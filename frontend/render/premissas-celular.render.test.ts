@@ -20,6 +20,7 @@ for (const caso of ['premissas-celular-areas', 'premissas-celular-produtos']) {
       assert.equal(x.cabecalhoVisivel, false, `em ${l}px o cabeçalho da tabela continua (modo bloco não aplicado)`);
       assert.equal(x.camposFora, 0, `em ${l}px ${x.camposFora} de ${x.campos} campos ficam fora da área visível`);
       assert.equal(x.cabe, true, `em ${l}px a tabela ainda precisa rolar na horizontal`);
+      assert.equal(x.numericosSemNome, 0, `em ${l}px ${x.numericosSemNome} campo(s) numérico(s) sem nome acessível — sem o cabeçalho, o leitor de tela não os distingue`);
     }
   });
 }

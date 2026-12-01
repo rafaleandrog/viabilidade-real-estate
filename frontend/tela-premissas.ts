@@ -1145,6 +1145,10 @@ export class ViabTelaPremissas extends LitElement {
     const vgvLinha = vgvProduto({ ...p, area_media_m2: areaMedia });
     const numOuNulo = (v: any) => (v !== null && v !== undefined ? Number(v) : null);
     const celula = (chave: string, rotulo: string): TemplateResult => {
+      // #1034 (achado P2 do Codex): no celular o cabeçalho da tabela sai e o
+      // rótulo de cada célula é só visual (::before), então cada campo
+      // numérico precisa do próprio nome acessível — a coluna e o produto.
+      const nomeAcessivel = p.nome ? `${rotulo} — ${p.nome}` : rotulo;
       switch (chave) {
         case 'nome': return html`
           <td class="nome" data-rotulo=${rotulo}>
@@ -1165,7 +1169,7 @@ export class ViabTelaPremissas extends LitElement {
           </td>`;
         case 'pct': return html`
           <td class="num" data-rotulo=${rotulo}>
-            <viab-num sufixo="%" ?desabilitado=${dis}
+            <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="%" ?desabilitado=${dis}
               .valor=${pctAlvEfetivo(p, alv)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { pct_alv: e.detail.valor ?? 0 })}
             ></viab-num>
@@ -1174,21 +1178,21 @@ export class ViabTelaPremissas extends LitElement {
         case 'area': return html`<td class="num calc" data-rotulo=${rotulo}>${p.unidades > 0 ? fmtM2(areaMedia) : '—'}</td>`;
         case 'preco': return html`
           <td class="num" data-rotulo=${rotulo}>
-            <viab-num sufixo="R$/m²" ?desabilitado=${dis}
+            <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="R$/m²" ?desabilitado=${dis}
               .valor=${numOuNulo(p.preco_venda_m2)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { preco_venda_m2: e.detail.valor })}
             ></viab-num>
           </td>`;
         case 'unidades': return html`
           <td class="num" data-rotulo=${rotulo}>
-            <viab-num casas-decimais="0" ?desabilitado=${dis}
+            <viab-num rotulo-acessivel=${nomeAcessivel} casas-decimais="0" ?desabilitado=${dis}
               .valor=${numOuNulo(p.unidades)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, dadosEdicaoUnidades(p, e.detail.valor))}
             ></viab-num>
           </td>`;
         case 'unidadesPermutadas': return html`
           <td class="num" data-rotulo=${rotulo}>
-            <viab-num class="u-permutadas" casas-decimais="0" ?desabilitado=${dis}
+            <viab-num rotulo-acessivel=${nomeAcessivel} class="u-permutadas" casas-decimais="0" ?desabilitado=${dis}
               .valor=${numOuNulo(p.unidades_permutadas) ?? 0}
               @urbi:input-numero-change=${(e: CustomEvent) => this._editarUnidadesPermutadas(p, e.detail.valor)}
             ></viab-num>
@@ -1513,7 +1517,7 @@ export class ViabTelaPremissas extends LitElement {
             @click=${() => { if (!bloqueado) this._trocarModoArea(campo, o.valor, l, ancora1, ancora2); }}
           >${o.rotulo}</urbi-badge>`;
         })}
-        <viab-num class="area-valor" sufixo=${sufixo} casas-decimais="2" ?desabilitado=${dis}
+        <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo=${sufixo} casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(`${campo}_valor`)}
           @urbi:input-numero-change=${(e: CustomEvent) => this._set(`${campo}_valor`, e.detail.valor ?? 0)}
         ></viab-num>
@@ -1594,7 +1598,7 @@ export class ViabTelaPremissas extends LitElement {
     // `area-seletor`, que é layout de badges que esta linha não tem.
     return html`
       <div role="group" aria-label=${l.label}>
-        <viab-num class="area-valor" sufixo="m²" casas-decimais="2" ?desabilitado=${dis}
+        <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo="m²" casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(campo)}
           @urbi:input-numero-change=${(e: CustomEvent) => this._set(campo, e.detail.valor ?? 0)}
         ></viab-num>

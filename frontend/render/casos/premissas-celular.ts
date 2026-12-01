@@ -6,7 +6,7 @@
 /** Roda no navegador: se a tabela cabe sem rolar e quantos campos saem da área visível. */
 export async function medirTabelaPremissas(
   raiz: HTMLElement, seletorTabela: string,
-): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean }> {
+): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number }> {
   const tela = raiz.querySelector('viab-tela-premissas') as any;
   const tabela = tela.shadowRoot.querySelector(seletorTabela) as HTMLElement;
   const wrap = tabela.parentElement as HTMLElement;
@@ -17,10 +17,18 @@ export async function medirTabelaPremissas(
     return r.width > 0 && (r.left < caixa.left - 1 || r.right > caixa.right + 1);
   });
   const thead = tabela.querySelector('thead') as HTMLElement;
+  // Sem o cabeçalho (oculto no celular), o rótulo de cada célula é só visual:
+  // todo campo numérico precisa de nome acessível próprio (achado do Codex).
+  const numericosSemNome = ([...tabela.querySelectorAll('viab-num')] as any[]).filter((n) => {
+    const input = n.shadowRoot?.querySelector('input');
+    const rotulo = n.shadowRoot?.querySelector('label');
+    return !(input?.getAttribute('aria-label')?.trim() || rotulo?.textContent?.trim());
+  }).length;
   return {
     cabe: wrap.scrollWidth <= wrap.clientWidth + 1,
     camposFora: fora.length,
     campos: campos.length,
     cabecalhoVisivel: getComputedStyle(thead).display !== 'none',
+    numericosSemNome,
   };
 }
