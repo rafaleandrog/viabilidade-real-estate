@@ -19,6 +19,7 @@ for (const caso of ['premissas-celular-areas', 'premissas-celular-produtos']) {
       assert.ok(x.campos > 0, `em ${l}px a tabela não tem campo nenhum — o caso não mede nada`);
       assert.equal(x.cabecalhoVisivel, false, `em ${l}px o cabeçalho da tabela continua à vista (modo bloco não aplicado)`);
       assert.equal(x.cabecalhoNaArvore, true, `em ${l}px o cabeçalho saiu da árvore de acessibilidade (display: none) — as células perdem a coluna`);
+      assert.equal(x.celulasForaDaArvore, 0, `em ${l}px ${x.celulasForaDaArvore} célula(s) com display:none — as seguintes mudariam de coluna para o leitor de tela`);
       assert.equal(x.celulasSemPapel, 0, `em ${l}px ${x.celulasSemPapel} célula(s)/tabela sem papel ARIA explícito`);
       assert.equal(x.camposFora, 0, `em ${l}px ${x.camposFora} de ${x.campos} campos ficam fora da área visível`);
       assert.equal(x.cabe, true, `em ${l}px a tabela ainda precisa rolar na horizontal`);

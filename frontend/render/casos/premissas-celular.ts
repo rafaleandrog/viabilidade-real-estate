@@ -6,7 +6,7 @@
 /** Roda no navegador: se a tabela cabe sem rolar e quantos campos saem da área visível. */
 export async function medirTabelaPremissas(
   raiz: HTMLElement, seletorTabela: string,
-): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number; controlesSemNome: number; cabecalhoNaArvore: boolean; celulasSemPapel: number }> {
+): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number; controlesSemNome: number; cabecalhoNaArvore: boolean; celulasSemPapel: number; celulasForaDaArvore: number }> {
   const tela = raiz.querySelector('viab-tela-premissas') as any;
   const tabela = tela.shadowRoot.querySelector(seletorTabela) as HTMLElement;
   const wrap = tabela.parentElement as HTMLElement;
@@ -42,6 +42,9 @@ export async function medirTabelaPremissas(
     // navegadores descartarem a semântica implícita da tabela.
     celulasSemPapel: [...tabela.querySelectorAll('tbody td')].filter((td) => td.getAttribute('role') !== 'cell').length
       + (tabela.getAttribute('role') === 'table' ? 0 : 1),
+    // Célula com display:none sai da árvore e as seguintes mudam de coluna para
+    // o leitor de tela; a vazia tem de sair só da vista (achado do Codex).
+    celulasForaDaArvore: [...tabela.querySelectorAll('tbody td')].filter((td) => getComputedStyle(td).display === 'none').length,
     numericosSemNome,
     controlesSemNome,
   };

@@ -592,7 +592,7 @@ export class ViabTelaPremissas extends LitElement {
       table.areas td, table.prod td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
       table.areas td.num, table.prod td.num { text-align: left; }
       table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome { grid-column: 1 / -1; }
-      table.areas td.area-campo:empty { display: none; }
+
       table.areas td[data-rotulo]::before, table.prod td[data-rotulo]::before {
         content: attr(data-rotulo); display: block; margin-bottom: 2px;
         font-size: 0.68rem; font-weight: 600; text-transform: uppercase; color: var(--cor-texto-sec);
@@ -601,7 +601,14 @@ export class ViabTelaPremissas extends LitElement {
       .area-seletor { flex-wrap: wrap; }
       .area-valor { width: 100%; }
       table.prod tr.total { border-bottom: 0; }
-      table.prod td:empty { display: none; }
+      /* Célula vazia (campo de linha calculada, Tipo e Preço na linha de Total)
+         sai só da vista, como o thead: fora da árvore de acessibilidade, as
+         células seguintes mudariam de coluna para o leitor de tela (achado P2
+         do Codex). */
+      table.areas td:empty, table.prod td:empty {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+      }
     }
     .acoes-topo { margin-top: 16px; }
   `];
