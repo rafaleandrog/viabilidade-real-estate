@@ -15,3 +15,6 @@ frontend/index.js
 CORPO-PR.md
 
 __pycache__/
+
+# smoke de celular (scripts/celular/rodar.mjs): bundle do shell baixado da instância
+scripts/celular/.shell/

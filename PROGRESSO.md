@@ -4,6 +4,32 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
+
+Pedido do dono: corrigir a visualização do app no celular, no app inteiro. Sem `schema.json`, migração
+nem `versao`; nenhum número, arredondamento ou exportação mudou.
+
+- **Diagnóstico medido.** App em Chromium a 390 e 360px, backend real sobre `req.dados` em memória,
+  estudos criados pela API e os primitivos `urbi-*` reais do bundle público da instância de homologação.
+  Onze issues abertas (1027 a 1037) e o índice (1038).
+- **Causa-raiz do Avançado** (1027): `.layout` em coluna com `align-items: flex-start` fazia o
+  `.conteudo` medir a maior tabela (até 4.708px) e ser cortado sem rolagem. Um `align-items: stretch`.
+- **Demais consertos**: botões do cabeçalho direto no slot `actions` (1028); só a coluna Linha presa no
+  Fluxo de Caixa e nos Cenários (1029); wrappers roláveis e cortes menores (1030, 1031);
+  `responsivo="multiline"` em todas as `urbi-tabela` (1032); Proforma e sensibilidade em ≤599px (1033);
+  Áreas e Produtos em bloco por linha, com cabeçalho na árvore de acessibilidade e papéis ARIA
+  explícitos (1034); páginas do estudo numa barra de abas no celular, decisão do dono (1035); KPIs do
+  Fluxo em duas colunas, cascata deitada e eixos legíveis (1036).
+- **Rede de regressão** (1037): cada PR deixou casos de render em 390/360px, vermelhos sem o conserto;
+  `scripts/celular/rodar.mjs` reproduz o smoke do app inteiro (manual, fora do CI — a fonte dos
+  primitivos é o bundle de uma instância, sem versão fixada). Depois da fila: nenhum conteúdo cortado
+  nas 42 rotas em 390 e 360px.
+- **Revisão**: App do Codex em todos os PRs (seis P2 reais — quatro no PR 1045, um no 1046, um no 1047 —, todos consertados); fan-out nativa (CLI do
+  Codex ausente; instalação do Kimi negada pela política de permissão da sessão).
+- **Fica para o dono**: release e conferência na Pinguim em celular; o `urbi-abas` usado só como barra
+  (sem painéis) e a leitura por leitor de tela não foram verificados com o primitivo real; pedir à
+  plataforma um nome acessível não visível em `urbi-input`/`urbi-select`.
+
 ## 2026-11-27 — Funding R16, fase 8: fechamento da rodada (issue 1013)
 
 Oitava e última fase do arco da Rodada 16 (guarda-chuva: issue 1005). Sem código de produto, sem

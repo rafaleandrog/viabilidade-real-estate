@@ -107,6 +107,13 @@ const TAMANHO_FIXO = '13px';
 // `.github/render-deps/package.json`. Não é asserção; é o nome que uma
 // divergência de geometria precisa ter para não virar mistério.
 const CHROMIUM_FIXADO = '141.0.7390.37';
+// As larguras PADRÃO não incluem celular, de propósito (#1037): somar 390px a
+// todos os casos dobraria o tempo do job de render sem medir nada novo na
+// maioria deles. Os casos de celular passam as larguras explicitamente
+// (`verificarRender({ caso, larguras: [390, 360] })`) — ver os
+// `frontend/render/*-celular*.render.test.ts`. E o que o stub não reproduz (o
+// fill e a forma de celular dos primitivos reais) é medido à mão pelo smoke do
+// app inteiro, `scripts/celular/rodar.mjs`.
 const LARGURAS_PADRAO = [1280, 900, 600];
 const ALTURA_PADRAO = 900;
 // Tolerância em px. 1px absorve o arredondamento de subpixel do layout engine
