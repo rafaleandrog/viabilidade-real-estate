@@ -6,7 +6,7 @@
 /** Roda no navegador: se a tabela cabe sem rolar e quantos campos saem da área visível. */
 export async function medirTabelaPremissas(
   raiz: HTMLElement, seletorTabela: string,
-): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number; controlesSemNome: number }> {
+): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number; controlesSemNome: number; cabecalhoNaArvore: boolean; celulasSemPapel: number }> {
   const tela = raiz.querySelector('viab-tela-premissas') as any;
   const tabela = tela.shadowRoot.querySelector(seletorTabela) as HTMLElement;
   const wrap = tabela.parentElement as HTMLElement;
@@ -34,7 +34,14 @@ export async function medirTabelaPremissas(
     cabe: wrap.scrollWidth <= wrap.clientWidth + 1,
     camposFora: fora.length,
     campos: campos.length,
-    cabecalhoVisivel: getComputedStyle(thead).display !== 'none',
+    // "Visível" é ocupar espaço na tela; no celular o cabeçalho fica oculto só
+    // visualmente (1px, recortado) e continua na árvore de acessibilidade.
+    cabecalhoVisivel: getComputedStyle(thead).display !== 'none' && thead.getBoundingClientRect().height > 1,
+    cabecalhoNaArvore: getComputedStyle(thead).display !== 'none' && getComputedStyle(thead).visibility !== 'hidden',
+    // Papel ARIA explícito em toda célula: o display de bloco do celular faz
+    // navegadores descartarem a semântica implícita da tabela.
+    celulasSemPapel: [...tabela.querySelectorAll('tbody td')].filter((td) => td.getAttribute('role') !== 'cell').length
+      + (tabela.getAttribute('role') === 'table' ? 0 : 1),
     numericosSemNome,
     controlesSemNome,
   };
