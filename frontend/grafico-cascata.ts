@@ -173,6 +173,36 @@ export class ViabGraficoCascata extends LitElement {
       outline-offset: 2px;
       border-radius: 4px;
     }
+    /* #1036: no celular as 14 colunas não cabiam (cada uma tem 76px mínimos) e
+       só as quatro primeiras apareciam — o Resultado ficava no fim de uma
+       rolagem lateral. Abaixo de 600px o mesmo gráfico sai deitado: uma linha
+       por etapa, com o rótulo, a barra na horizontal e o valor. A geometria é a
+       mesma (início e tamanho em % do eixo, vindos do motor); muda só o eixo. */
+    .linhas { display: none; }
+    /* O rodapé descreve o eixo do desenho que está à vista (achado P2 do
+       Codex): "altura"/"abaixo" nas colunas, "largura"/"à esquerda" deitado.
+       E no toque não há "passar o mouse". */
+    .eixo-h { display: none; }
+    @media (max-width: 599px) {
+      .colunas { display: none; }
+      .linhas { display: grid; gap: 6px; }
+      .eixo-v { display: none; }
+      .eixo-h { display: inline; }
+      .linha {
+        display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto;
+        align-items: center; gap: 8px;
+      }
+      .linha .rotulo { height: auto; text-align: left; -webkit-line-clamp: 2; }
+      .trilho-h {
+        position: relative; height: 14px;
+        background: var(--cor-borda-sutil); border-radius: 3px; overflow: hidden;
+      }
+      .trilho-h .barra { top: 0; bottom: 0; right: auto; min-height: 0; min-width: ${FILETE_PX}px; }
+      .trilho-h .zero { top: 0; bottom: 0; left: auto; right: auto; width: 1px; height: auto; }
+      .linha .valor { text-align: right; }
+      .linha.clicavel { cursor: pointer; }
+      .linha.clicavel:focus-visible { outline: 2px solid var(--cor-primaria-solida); outline-offset: 2px; border-radius: 4px; }
+    }
     .rodape {
       margin-top: 8px;
       font-size: 11px;
@@ -211,11 +241,16 @@ export class ViabGraficoCascata extends LitElement {
       return html`<urbi-estado-vazio icone="fa-solid fa-chart-simple" mensagem="Sem etapas para exibir."></urbi-estado-vazio>`;
     }
     const base = this.etapas.find((e) => e.id === 'vgv_tabela')?.valor ?? 0;
+    // #1036: os textos de cada etapa saem UMA vez e servem aos dois desenhos —
+    // as colunas (desktop) e as linhas deitadas (celular). Formatar dentro de
+    // cada desenho duplicaria os call sites que cascata-milhoes.test.ts trava
+    // por contagem exata.
+    const textos = this.etapas.map((e) => ({ exato: fmtR$(e.valor), milhoes: fmtR$Milhoes(e.valor) }));
     return html`
       <div class="colunas">
-        ${this.etapas.map((e) => {
+        ${this.etapas.map((e, i) => {
           const clicavel = e.id === this.idExpandivel;
-          const exato = fmtR$(e.valor);
+          const exato = textos[i].exato;
           return html`
             <div
               class="coluna ${clicavel ? 'clicavel' : ''}"
@@ -227,7 +262,7 @@ export class ViabGraficoCascata extends LitElement {
               @click=${clicavel ? () => this._clique(e.id) : nothing}
               @keydown=${clicavel ? (ev: KeyboardEvent) => this._tecla(ev, e.id) : nothing}
             >
-              <span class="valor">${fmtR$Milhoes(e.valor)}</span>
+              <span class="valor">${textos[i].milhoes}</span>
               <div class="trilho" style="height: ${this.altura};">
                 ${this.zeroPct > 0 ? html`<div class="zero" style="bottom: min(${this.zeroPct}%, calc(100% - 1px));"></div>` : nothing}
                 <div
@@ -240,13 +275,41 @@ export class ViabGraficoCascata extends LitElement {
           `;
         })}
       </div>
+      <div class="linhas">
+        ${this.etapas.map((e, i) => {
+          const clicavel = e.id === this.idExpandivel;
+          const exato = textos[i].exato;
+          return html`
+            <div
+              class="linha ${clicavel ? 'clicavel' : ''}"
+              title="${e.rotulo} — ${exato}"
+              role=${clicavel ? 'button' : nothing}
+              tabindex=${clicavel ? '0' : nothing}
+              aria-label=${clicavel ? `${e.rotulo} — ${exato}` : nothing}
+              aria-expanded=${clicavel ? String(this.expandido) : nothing}
+              @click=${clicavel ? () => this._clique(e.id) : nothing}
+              @keydown=${clicavel ? (ev: KeyboardEvent) => this._tecla(ev, e.id) : nothing}
+            >
+              <span class="rotulo ${clicavel ? 'clicavel' : ''}">${e.rotulo}</span>
+              <div class="trilho-h">
+                ${this.zeroPct > 0 ? html`<div class="zero" style="left: min(${this.zeroPct}%, calc(100% - 1px));"></div>` : nothing}
+                <div
+                  class="barra ${e.tipo} ${e.negativo ? 'negativa' : ''}"
+                  style="left: min(${e.inicioPct}%, calc(100% - ${FILETE_PX}px)); width: ${e.tamanhoPct}%;"
+                ></div>
+              </div>
+              <span class="valor">${textos[i].milhoes}</span>
+            </div>
+          `;
+        })}
+      </div>
       ${base > 0 || this.zeroPct > 0
         ? html`<div class="rodape">
             ${this.zeroPct > 0
               ? html`Escala: do menor saldo (${fmtR$(this.eixoMin)}) ${base > 0 ? html`ao VGV de tabela (${fmtR$(base)})` : html`ao zero`}; a
-                linha marca o zero, e o que fica abaixo dela é déficit.`
-              : html`Escala: altura total = VGV de tabela (${fmtR$(base)}).`}
-            Valores das barras em R$ milhões; o valor exato aparece ao passar o mouse.
+                linha marca o zero, e o que fica <span class="eixo-v">abaixo</span><span class="eixo-h">à esquerda</span> dela é déficit.`
+              : html`Escala: <span class="eixo-v">altura</span><span class="eixo-h">largura</span> total = VGV de tabela (${fmtR$(base)}).`}
+            Valores das barras em R$ milhões<span class="eixo-v">; o valor exato aparece ao passar o mouse</span><span class="eixo-h">; o valor exato está na Proforma</span>.
           </div>`
         : nothing}
     `;

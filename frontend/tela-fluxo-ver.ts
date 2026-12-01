@@ -219,6 +219,10 @@ export class ViabFluxoVer extends LitElement {
   static styles = [estiloPrimitivo, estiloConteudo, estiloFluxoTabela, css`
     .graficos { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
     .graf svg { display: block; width: 100%; height: auto; min-width: 560px; }
+    /* #1036: o desenho tem viewBox de 900 e texto de 9; espremido em 560px no
+       celular, os rótulos dos eixos saíam com 6px. Abaixo de 600px o gráfico
+       ganha 1000px dentro do próprio scroller e os rótulos voltam a ~10px. */
+    @media (max-width: 599px) { .graf svg { min-width: 1000px; } }
     .graf-wrap { overflow-x: auto; }
     /* #632 — mesmo diagnóstico da #595 (frontend/tela-cenarios.ts): a cor de
        cada série do gráfico "Contratação, Receita Bruta, Carteira e Repasse"
