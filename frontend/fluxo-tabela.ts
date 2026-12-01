@@ -156,6 +156,18 @@ export const estiloFluxoTabela = css`
     border-right: 2px solid var(--cor-borda); }
   table.fx thead .c1, table.fx thead .c4, table.fx thead .c5, table.fx thead .c6 { z-index: 4; }
   table.fx thead .c1 { text-align: left; }
+  /* #1029: no celular as quatro colunas fixas somavam 536px, mais que a área
+     visível da tabela (~340px em 390px). Ao rolar, os meses passavam POR BAIXO
+     delas e nunca apareciam. Em tela estreita só o nome da linha fica preso, mais
+     estreito; Total, VPL e % VGV rolam junto com os meses. O left:auto vale
+     também para o cabeçalho, que continua preso no topo pela regra do thead —
+     sem ele, o th de Total seguiria preso na horizontal e desalinharia da coluna. */
+  @media (max-width: 900px) {
+    .c1 { width: 140px; min-width: 140px; max-width: 140px; border-right: 2px solid var(--cor-borda); }
+    .c4, .c5, .c6 { position: static; left: auto; }
+    table.fx thead .c4, table.fx thead .c5, table.fx thead .c6 { position: sticky; top: 0; left: auto; }
+    .c6 { border-right: 0; }
+  }
 
   /* #269: tabela pequena e simples (sem sticky/scroll) — poucas linhas, uma
      por tipologia com permuta física declarada. */
