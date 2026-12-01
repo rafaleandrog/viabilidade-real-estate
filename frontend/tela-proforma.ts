@@ -363,6 +363,10 @@ export class ViabTelaProforma extends LitElement {
       font-style: italic; font-size: 0.72rem; max-width: 340px;
       color: var(--cor-texto-sec);
     }
+    /* #1033: a fórmula da linha (memo) também sai, escondida, embaixo do nome —
+       só aparece no celular, onde a coluna de descrição some. */
+    .pf .memo-inline { display: none; }
+    .pf.sens .rot-curto { display: none; }
     /* #34: indicadores da sensibilidade numa tabela separada com espaçamento. */
     .sens-indicadores { margin-top: 20px; }
     /* #731 — as faixas bear–base–bull dos indicadores, abaixo da tabela. */
@@ -417,6 +421,33 @@ export class ViabTelaProforma extends LitElement {
     .pf.sens th.num { text-align: right; }
     /* #76 — valores da sensibilidade em negrito. */
     .pf.sens td.num { font-weight: 700; text-align: right; }
+    /* #1033: no celular a Proforma tinha quatro colunas brigando por ~340px — a
+       descrição quebrava em 3 a 4 linhas e o R$ saía cortado na borda. Abaixo de
+       600px a coluna da fórmula some (a fórmula vai, menor, embaixo do nome), a de
+       R$/m² também, e o respiro das células diminui. Na sensibilidade ficam o rótulo e os três
+       cenários: Δ% e Amplitude saem, e a tabela deixa de ter os 640px mínimos.
+       Só layout de tela — nenhum número, arredondamento ou ordem de linha muda,
+       e CSV/PDF não passam por aqui. O limite é 599px: em 600px (tablet em pé)
+       a tabela completa continua. */
+    @media (max-width: 599px) {
+      .pf th, .pf td { padding: 6px 5px; }
+      .pf:not(.sens) th.desc, .pf:not(.sens) td.desc { display: none; }
+      /* R$/m² também sai (4ª coluna); continua no tablet, no desktop e no CSV/PDF. */
+      .pf:not(.sens) tr > :nth-child(4) { display: none; }
+      .pf .memo-inline {
+        display: block; margin-top: 2px;
+        font-style: italic; font-weight: 400; font-size: 0.7rem; color: var(--cor-texto-sec);
+      }
+      .pf tr.receita td, .pf tr.resultado td { font-size: 0.95rem; }
+      /* Layout automático: com o fixo, esconder célula desalinha as colunas do
+         colgroup. O !important vence a largura inline de cada col. */
+      .pf.sens { min-width: 0; table-layout: auto; }
+      .pf.sens col { width: auto !important; }
+      .pf.sens td, .pf.sens th { font-size: 0.75rem; }
+      .pf.sens .rot-longo { display: none; }
+      .pf.sens .rot-curto { display: inline; }
+      .pf.sens th.delta, .pf.sens td.delta, .pf.sens th.amplitude, .pf.sens td.amplitude { display: none; }
+    }
     /* #11 — os NÚMEROS na cor do cenário. #568: por classe, e não mais por
        atributo style inline: declaração inline vence qualquer seletor, e a
        marca de negativo abaixo precisa poder sobrepô-la. (Sem crase neste
@@ -681,6 +712,7 @@ export class ViabTelaProforma extends LitElement {
                         @click=${() => this._toggle(r.toggle!)}><urbi-icone classe=${this.colapso[r.toggle!] ? 'fa-solid fa-caret-right' : 'fa-solid fa-caret-down'}></urbi-icone></button>`
                     : nothing}
                   ${r.l}
+                  ${r.memo ? html`<span class="memo-inline">${r.memo}</span>` : nothing}
                 </td>
                 <td class="desc">${r.memo ?? ''}</td>
                 <td class="num ${sinal}">${celulaProforma(r)}</td>
@@ -866,7 +898,10 @@ export class ViabTelaProforma extends LitElement {
         <col style="width: 8%" />
         <col style="width: 17%" />
       </colgroup>`;
-    const thCenario = (c: typeof cenarios[0]) => html`<th class="num"><div class="sens-cab"><urbi-badge cor=${COR_BADGE[c.id]}><urbi-icone class="icone-cen" classe=${ICONE_CENARIO[c.id]}></urbi-icone>${c.rot}</urbi-badge></div></th>`;
+    // #1033: no celular o cabeçalho de cada cenário mostra só o nome — o estresse
+    // aplicado ("−10% Preço de venda") já está no seletor logo acima da tabela.
+    const ROTULO_CURTO_CENARIO = { bear: 'Bear', base: 'Base', bull: 'Bull' } as const;
+    const thCenario = (c: typeof cenarios[0]) => html`<th class="num"><div class="sens-cab"><urbi-badge cor=${COR_BADGE[c.id]}><urbi-icone class="icone-cen" classe=${ICONE_CENARIO[c.id]}></urbi-icone><span class="rot-longo">${c.rot}</span><span class="rot-curto">${ROTULO_CURTO_CENARIO[c.id]}</span></urbi-badge></div></th>`;
     // O cabeçalho é uma função porque só a tabela MONETÁRIA ordena: o `th`
     // continua `columnheader` (é onde `aria-sort` vale) e o controle é um
     // `<button>` dentro dele; nas outras duas tabelas a coluna é só rótulo.
