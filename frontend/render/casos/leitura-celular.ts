@@ -43,7 +43,7 @@ export const casoCascata = {
     { seletor: 'viab-grafico-cascata', minimo: 1 },
   ],
   async medir(raiz: HTMLElement): Promise<{
-    colunasVisiveis: boolean; linhas: number; ultimaDentro: boolean; cliqueEmitido: string | null;
+    colunasVisiveis: boolean; linhas: number; ultimaDentro: boolean; cliqueEmitido: string | null; rodape: string;
   }> {
     const el = acharTodos(raiz, 'viab-grafico-cascata')[0] as HTMLElement;
     const sr = el.shadowRoot!;
@@ -60,6 +60,8 @@ export const casoCascata = {
       linhas: linhas.filter((l) => getComputedStyle(l).display !== 'none' && l.getBoundingClientRect().height > 0).length,
       ultimaDentro: !!ultima && ultima.right <= window.innerWidth + 1 && ultima.left >= -1,
       cliqueEmitido,
+      // Só o texto À VISTA do rodapé (innerText respeita display: none).
+      rodape: ((sr.querySelector('div.rodape') as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').trim(),
     };
   },
 };

@@ -179,9 +179,15 @@ export class ViabGraficoCascata extends LitElement {
        por etapa, com o rótulo, a barra na horizontal e o valor. A geometria é a
        mesma (início e tamanho em % do eixo, vindos do motor); muda só o eixo. */
     .linhas { display: none; }
+    /* O rodapé descreve o eixo do desenho que está à vista (achado P2 do
+       Codex): "altura"/"abaixo" nas colunas, "largura"/"à esquerda" deitado.
+       E no toque não há "passar o mouse". */
+    .eixo-h { display: none; }
     @media (max-width: 599px) {
       .colunas { display: none; }
       .linhas { display: grid; gap: 6px; }
+      .eixo-v { display: none; }
+      .eixo-h { display: inline; }
       .linha {
         display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto;
         align-items: center; gap: 8px;
@@ -301,9 +307,9 @@ export class ViabGraficoCascata extends LitElement {
         ? html`<div class="rodape">
             ${this.zeroPct > 0
               ? html`Escala: do menor saldo (${fmtR$(this.eixoMin)}) ${base > 0 ? html`ao VGV de tabela (${fmtR$(base)})` : html`ao zero`}; a
-                linha marca o zero, e o que fica abaixo dela é déficit.`
-              : html`Escala: altura total = VGV de tabela (${fmtR$(base)}).`}
-            Valores das barras em R$ milhões; o valor exato aparece ao passar o mouse.
+                linha marca o zero, e o que fica <span class="eixo-v">abaixo</span><span class="eixo-h">à esquerda</span> dela é déficit.`
+              : html`Escala: <span class="eixo-v">altura</span><span class="eixo-h">largura</span> total = VGV de tabela (${fmtR$(base)}).`}
+            Valores das barras em R$ milhões<span class="eixo-v">; o valor exato aparece ao passar o mouse</span><span class="eixo-h">; o valor exato está na Proforma</span>.
           </div>`
         : nothing}
     `;

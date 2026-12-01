@@ -27,6 +27,11 @@ test('Cascata no celular: deitada, Resultado à vista, linha expansível clicáv
   assert.ok(x.linhas >= 5, `no celular só ${x.linhas} linhas deitadas`);
   assert.equal(x.ultimaDentro, true, 'a última etapa (Resultado) não está à vista sem rolar');
   assert.ok(x.cliqueEmitido, 'clicar na linha expansível deitada não emite viab:cascata-linha-click');
+  // O rodapé descreve o eixo do desenho à vista.
+  const d = a.extra?.['1280'] as any;
+  assert.match(d.rodape, /altura total|abaixo dela/, `o rodapé do desktop não descreve o eixo vertical: ${d.rodape}`);
+  assert.doesNotMatch(x.rodape, /altura|abaixo|passar o mouse/, `o rodapé do celular descreve o eixo errado: ${x.rodape}`);
+  assert.match(x.rodape, /largura total|à esquerda/, `o rodapé do celular não descreve o eixo deitado: ${x.rodape}`);
 });
 
 test('Gráficos do Resumo no celular: rótulos de eixo com ~10px', { skip: pular ?? false }, async () => {
