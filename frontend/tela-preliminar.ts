@@ -113,7 +113,10 @@ export class ViabTelaPreliminar extends LitElement {
        as sub-abas). Ver o mesmo bloco em tela-avancado.ts. */
     .paginas-celular { display: none; }
     @media (max-width: 900px) {
-      .layout { flex-direction: column; }
+      /* align-items: stretch pelo mesmo motivo da #1027 no Avançado: em coluna,
+         o flex-start herdado deixaria a barra de páginas do tamanho do próprio
+         conteúdo, e não da tela (achado P2 do Codex). */
+      .layout { flex-direction: column; align-items: stretch; }
       .nav-col { display: none; }
       .paginas-celular { display: flex; }
       /* #686 — .layout mantém align-items:flex-start em toda largura; em

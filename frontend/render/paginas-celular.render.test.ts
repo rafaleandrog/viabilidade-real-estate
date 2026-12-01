@@ -28,6 +28,7 @@ for (const c of CASOS) {
     assert.equal(m.listaVisivel, false, 'no celular a lista lateral de páginas continua');
     assert.equal(m.barraVisivel, true, 'no celular a barra de abas de páginas não apareceu');
     assert.equal(m.paginas.length, c.paginas, `a barra não tem as ${c.paginas} páginas: ${m.paginas}`);
+    assert.equal(m.barraOcupaLargura, true, 'no celular a barra de páginas não ocupa a largura da página');
     assert.equal(m.ativa, c.ativa, `a barra destaca ${m.ativa}, e não a página aberta (${c.ativa})`);
     assert.equal(m.emitido, c.emitido, `selecionar na barra emitiu ${m.emitido}, e não ${c.emitido}`);
   });
