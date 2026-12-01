@@ -1,0 +1,26 @@
+// Apoio dos casos `premissas-celular-*` (#1034): no celular, as tabelas de
+// Áreas (900px mínimos) e de Produtos (1060px) da tela de Premissas viram um
+// bloco por linha, e todo campo editável fica à vista sem rolagem lateral.
+// No desktop o cabeçalho e as colunas continuam.
+
+/** Roda no navegador: se a tabela cabe sem rolar e quantos campos saem da área visível. */
+export async function medirTabelaPremissas(
+  raiz: HTMLElement, seletorTabela: string,
+): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean }> {
+  const tela = raiz.querySelector('viab-tela-premissas') as any;
+  const tabela = tela.shadowRoot.querySelector(seletorTabela) as HTMLElement;
+  const wrap = tabela.parentElement as HTMLElement;
+  const caixa = wrap.getBoundingClientRect();
+  const campos = [...tabela.querySelectorAll('viab-num, urbi-input, urbi-select')] as HTMLElement[];
+  const fora = campos.filter((c) => {
+    const r = c.getBoundingClientRect();
+    return r.width > 0 && (r.left < caixa.left - 1 || r.right > caixa.right + 1);
+  });
+  const thead = tabela.querySelector('thead') as HTMLElement;
+  return {
+    cabe: wrap.scrollWidth <= wrap.clientWidth + 1,
+    camposFora: fora.length,
+    campos: campos.length,
+    cabecalhoVisivel: getComputedStyle(thead).display !== 'none',
+  };
+}
