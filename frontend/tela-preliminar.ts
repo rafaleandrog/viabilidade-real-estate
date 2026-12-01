@@ -108,9 +108,17 @@ export class ViabTelaPreliminar extends LitElement {
       box-sizing: border-box;
     }
     .conteudo { flex: 1 1 0%; min-width: 0; }
+    /* #1035 (decisão do dono, opção 2): em ≤900px a lista lateral de páginas
+       sai e as mesmas páginas viram a barra do urbi-abas (botões roláveis, como
+       as sub-abas). Ver o mesmo bloco em tela-avancado.ts. */
+    .paginas-celular { display: none; }
     @media (max-width: 900px) {
-      .layout { flex-direction: column; }
-      .nav-col { flex: 0 0 auto; max-width: none; width: 100%; position: static; }
+      /* align-items: stretch pelo mesmo motivo da #1027 no Avançado: em coluna,
+         o flex-start herdado deixaria a barra de páginas do tamanho do próprio
+         conteúdo, e não da tela (achado P2 do Codex). */
+      .layout { flex-direction: column; align-items: stretch; }
+      .nav-col { display: none; }
+      .paginas-celular { display: flex; }
       /* #686 — .layout mantém align-items:flex-start em toda largura; em
          flex-direction:column isso vira o eixo TRANSVERSAL (largura), e
          flex-start não estica os itens — cada um fica do tamanho do seu
@@ -157,6 +165,14 @@ export class ViabTelaPreliminar extends LitElement {
             }}
           ></urbi-nav>
         </div>
+        <urbi-abas class="paginas-celular"
+          .abas=${PAGINAS.map((p) => ({ id: p.id, label: p.label }))}
+          .ativa=${this.aba}
+          @urbi:aba-selecionar=${(e: CustomEvent) => {
+            const id = e.detail?.id || 'premissas';
+            this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id }, bubbles: true, composed: true }));
+          }}
+        ></urbi-abas>
         <div class="conteudo">${this._renderPagina()}</div>
       </div>
     `;

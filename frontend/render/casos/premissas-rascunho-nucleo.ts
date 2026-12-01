@@ -69,8 +69,16 @@ async function assentar(el: any): Promise<void> {
  * stub não a observa; `_pintar` é o repintar do próprio stub.)
  */
 function repintarAbas(raiz: ParentNode): void {
-  const abas = achar(raiz, 'urbi-abas') as any;
-  abas?._pintar?.();
+  // TODOS os urbi-abas, não o primeiro: desde a #1035 a tela tem também a
+  // barra de páginas do celular (urbi-abas sem slots), que vem antes das
+  // sub-abas na árvore — repintar só ela deixaria a sub-aba sem slot.
+  const visitar = (no: ParentNode) => {
+    for (const el of no.querySelectorAll('*')) {
+      if (el.tagName === 'URBI-ABAS') (el as any)._pintar?.();
+      if ((el as HTMLElement).shadowRoot) visitar((el as HTMLElement).shadowRoot!);
+    }
+  };
+  visitar(raiz);
 }
 
 let estudoEl: any = null;
