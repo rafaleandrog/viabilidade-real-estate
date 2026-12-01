@@ -561,6 +561,55 @@ export class ViabTelaPremissas extends LitElement {
     table.prod td.vgv-calc { font-weight: 600; color: var(--cor-texto-forte); }
     table.prod tr.total td { font-weight: 700; border-top: 2px solid var(--cor-borda); border-bottom: none; padding-top: 10px; }
     .prod-vazio { padding: 8px 0; }
+
+    /* #1034: no celular, Áreas (900px mínimos) e Produtos (1060px) deixavam os
+       campos a centenas de pixels à direita — quem abria a tela via só a coluna
+       Descrição e nenhum campo para preencher. Abaixo de 600px cada linha vira
+       um bloco: o nome em cima, o campo inteiro embaixo, e os números em duas
+       colunas com o rótulo (data-rotulo, a mesma lista que desenha o cabeçalho)
+       acima de cada valor. O rótulo visual não substitui o cabeçalho para leitor
+       de tela — ver a regra do thead abaixo. É o mesmo template e a mesma fiação de eventos do
+       desktop — só a disposição muda. O limite é 599px, e não 600px: em 600px
+       (tablet em pé) a tabela continua, e os casos de render dessas tabelas
+       medem justamente nessa largura. */
+    @media (max-width: 599px) {
+      table.areas, table.prod { min-width: 0; table-layout: auto; }
+      /* O cabeçalho sai só VISUALMENTE: continua na árvore de acessibilidade, e
+         com os papéis ARIA explícitos do template (table/rowgroup/row/
+         columnheader/cell) cada célula segue associada à sua coluna mesmo com o
+         display de bloco — sem os papéis, navegadores (o Safari do iOS, sobretudo)
+         descartam a semântica de tabela quando o display muda. */
+      table.areas thead, table.prod thead {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+      }
+      table.prod colgroup { display: none; }
+      table.areas, table.areas tbody, table.prod, table.prod tbody { display: block; }
+      table.areas tr, table.prod tr {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px;
+        padding: 10px 0; border-bottom: 1px solid var(--cor-borda-sutil);
+      }
+      table.areas td, table.prod td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
+      table.areas td.num, table.prod td.num { text-align: left; }
+      table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome { grid-column: 1 / -1; }
+
+      table.areas td[data-rotulo]::before, table.prod td[data-rotulo]::before {
+        content: attr(data-rotulo); display: block; margin-bottom: 2px;
+        font-size: 0.68rem; font-weight: 600; text-transform: uppercase; color: var(--cor-texto-sec);
+      }
+      table.areas td.num:empty::before, table.prod td[data-rotulo=""]::before { display: none; }
+      .area-seletor { flex-wrap: wrap; }
+      .area-valor { width: 100%; }
+      table.prod tr.total { border-bottom: 0; }
+      /* Célula vazia (campo de linha calculada, Tipo e Preço na linha de Total)
+         sai só da vista, como o thead: fora da árvore de acessibilidade, as
+         células seguintes mudariam de coluna para o leitor de tela (achado P2
+         do Codex). */
+      table.areas td:empty, table.prod td:empty {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+      }
+    }
     .acoes-topo { margin-top: 16px; }
   `];
 
@@ -1059,36 +1108,36 @@ export class ViabTelaPremissas extends LitElement {
     const colunas = colunasProduto(lot);
     const somaPct = somaPctAlv(this.produtos, alv);
     const areaTotal = this.produtos.reduce((t, x) => t + areaTotalDaLinha(x, alv), 0);
-    const totalPorColuna = (chave: string): TemplateResult => {
+    const totalPorColuna = (chave: string, rotulo: string): TemplateResult => {
       switch (chave) {
-        case 'nome': return html`<td>Total</td>`;
-        case 'pct': return html`<td class="num">${fmtPctAlv(somaPct)}</td>`;
-        case 'unidades': return html`<td class="num">${fmtNum(unidades, 0)}</td>`;
-        case 'unidadesPermutadas': return html`<td class="num">${fmtNum(this.produtos.reduce((t, x) => t + unidadesPermutadasDoProduto(x), 0), 0)}</td>`;
-        case 'areaTotal': return html`<td class="num">${fmtM2(areaTotal)}</td>`;
-        case 'area': return html`<td class="num">${unidades > 0 ? fmtM2(areaTotal / unidades) : '—'}</td>`;
-        case 'vgv': return html`<td class="num">${fmtR$(vgv)}</td>`;
-        default: return html`<td></td>`;
+        case 'nome': return html`<td role="cell" data-rotulo=${rotulo}>Total</td>`;
+        case 'pct': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtPctAlv(somaPct)}</td>`;
+        case 'unidades': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtNum(unidades, 0)}</td>`;
+        case 'unidadesPermutadas': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtNum(this.produtos.reduce((t, x) => t + unidadesPermutadasDoProduto(x), 0), 0)}</td>`;
+        case 'areaTotal': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtM2(areaTotal)}</td>`;
+        case 'area': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${unidades > 0 ? fmtM2(areaTotal / unidades) : '—'}</td>`;
+        case 'vgv': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtR$(vgv)}</td>`;
+        default: return html`<td role="cell" data-rotulo=${rotulo}></td>`;
       }
     };
     return html`
       <div class="prod-rolagem">
-      <table class="prod">
+      <table class="prod" role="table">
         <colgroup>
           ${colunas.map((c) => html`<col class=${c.classe}>`)}
           ${dis ? nothing : html`<col class="p-acao">`}
         </colgroup>
-        <thead>
-          <tr>
-            ${colunas.map((c) => html`<th class=${c.num ? 'num' : nothing}>${c.rotulo}</th>`)}
-            ${dis ? nothing : html`<th></th>`}
+        <thead role="rowgroup">
+          <tr role="row">
+            ${colunas.map((c) => html`<th role="columnheader" class=${c.num ? 'num' : nothing}>${c.rotulo}</th>`)}
+            ${dis ? nothing : html`<th role="columnheader"></th>`}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           ${this.produtos.map((p) => this._linhaProduto(p, dis, colunas, alv, lot))}
-          <tr class="total">
-            ${colunas.map((c) => totalPorColuna(c.chave))}
-            ${dis ? nothing : html`<td></td>`}
+          <tr role="row" class="total">
+            ${colunas.map((c) => totalPorColuna(c.chave, c.rotulo))}
+            ${dis ? nothing : html`<td role="cell"></td>`}
           </tr>
         </tbody>
       </table>
@@ -1112,16 +1161,26 @@ export class ViabTelaPremissas extends LitElement {
     const areaMedia = areaMediaDaLinha(p, alv);
     const vgvLinha = vgvProduto({ ...p, area_media_m2: areaMedia });
     const numOuNulo = (v: any) => (v !== null && v !== undefined ? Number(v) : null);
-    const celula = (chave: string): TemplateResult => {
+    const celula = (chave: string, rotulo: string): TemplateResult => {
+      // #1034 (achados P2 do Codex): no celular o cabeçalho da tabela sai e o
+      // rótulo de cada célula é só visual (::before), então cada campo precisa
+      // do próprio nome acessível — a coluna e o produto. O viab-num o recebe
+      // por rotulo-acessivel; o urbi-input do nome e o urbi-select do tipo não
+      // têm prop para isso no SDK, e vão num role="group" com aria-label — o
+      // mesmo padrão do campo de área (_renderCampoAreaInc).
+      const nomeAcessivel = p.nome ? `${rotulo} — ${p.nome}` : rotulo;
       switch (chave) {
         case 'nome': return html`
-          <td class="nome">
-            <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
-              @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
-            ></urbi-input>
+          <td role="cell" class="nome" data-rotulo=${rotulo}>
+            <div role="group" aria-label=${nomeAcessivel}>
+              <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
+                @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
+              ></urbi-input>
+            </div>
           </td>`;
         case 'tipo': return html`
-          <td class="tipo">
+          <td role="cell" class="tipo" data-rotulo=${rotulo}>
+            <div role="group" aria-label=${nomeAcessivel}>
             <urbi-select ?desabilitado=${dis}
               .valor=${tipoProdutoEfetivo(p)}
               .opcoes=${[
@@ -1130,46 +1189,47 @@ export class ViabTelaPremissas extends LitElement {
               ]}
               @urbi:select-change=${(e: CustomEvent) => this._salvarProduto(p, { tipo: e.detail.valor })}
             ></urbi-select>
+            </div>
           </td>`;
         case 'pct': return html`
-          <td class="num">
-            <viab-num sufixo="%" ?desabilitado=${dis}
+          <td role="cell" class="num" data-rotulo=${rotulo}>
+            <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="%" ?desabilitado=${dis}
               .valor=${pctAlvEfetivo(p, alv)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { pct_alv: e.detail.valor ?? 0 })}
             ></viab-num>
           </td>`;
-        case 'areaTotal': return html`<td class="num calc">${fmtM2(areaTotalDaLinha(p, alv))}</td>`;
-        case 'area': return html`<td class="num calc">${p.unidades > 0 ? fmtM2(areaMedia) : '—'}</td>`;
+        case 'areaTotal': return html`<td role="cell" class="num calc" data-rotulo=${rotulo}>${fmtM2(areaTotalDaLinha(p, alv))}</td>`;
+        case 'area': return html`<td role="cell" class="num calc" data-rotulo=${rotulo}>${p.unidades > 0 ? fmtM2(areaMedia) : '—'}</td>`;
         case 'preco': return html`
-          <td class="num">
-            <viab-num sufixo="R$/m²" ?desabilitado=${dis}
+          <td role="cell" class="num" data-rotulo=${rotulo}>
+            <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="R$/m²" ?desabilitado=${dis}
               .valor=${numOuNulo(p.preco_venda_m2)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { preco_venda_m2: e.detail.valor })}
             ></viab-num>
           </td>`;
         case 'unidades': return html`
-          <td class="num">
-            <viab-num casas-decimais="0" ?desabilitado=${dis}
+          <td role="cell" class="num" data-rotulo=${rotulo}>
+            <viab-num rotulo-acessivel=${nomeAcessivel} casas-decimais="0" ?desabilitado=${dis}
               .valor=${numOuNulo(p.unidades)}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, dadosEdicaoUnidades(p, e.detail.valor))}
             ></viab-num>
           </td>`;
         case 'unidadesPermutadas': return html`
-          <td class="num">
-            <viab-num class="u-permutadas" casas-decimais="0" ?desabilitado=${dis}
+          <td role="cell" class="num" data-rotulo=${rotulo}>
+            <viab-num rotulo-acessivel=${nomeAcessivel} class="u-permutadas" casas-decimais="0" ?desabilitado=${dis}
               .valor=${numOuNulo(p.unidades_permutadas) ?? 0}
               @urbi:input-numero-change=${(e: CustomEvent) => this._editarUnidadesPermutadas(p, e.detail.valor)}
             ></viab-num>
           </td>`;
-        case 'vgv': return html`<td class="num vgv-calc">${fmtR$(vgvLinha)}</td>`;
-        default: return html`<td></td>`;
+        case 'vgv': return html`<td role="cell" class="num vgv-calc" data-rotulo=${rotulo}>${fmtR$(vgvLinha)}</td>`;
+        default: return html`<td role="cell" data-rotulo=${rotulo}></td>`;
       }
     };
     return html`
-      <tr>
-        ${colunas.map((c) => celula(c.chave))}
+      <tr role="row">
+        ${colunas.map((c) => celula(c.chave, c.rotulo))}
         ${dis ? nothing : html`
-          <td class="num">
+          <td role="cell" class="num">
             <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover produto'} title="Remover produto"
               @click=${() => { this.confirmRemoverProduto = p; }}></urbi-botao>
           </td>`}
@@ -1388,23 +1448,23 @@ export class ViabTelaPremissas extends LitElement {
     const ancora2 = linhas.find((l) => l.papel.tipo === 'computada' && l.papel.ehAncora2)?.m2 ?? null;
     return html`
       <div class="areas-wrap">
-        <table class="areas">
-          <thead>
-            <tr>
-              <th>Descrição</th><th></th>
-              <th class="num">Área (m²)</th><th class="num">ha</th>
-              <th class="num">% Poligonal</th><th class="num">% Parcelável</th>
+        <table class="areas" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader">Descrição</th><th role="columnheader"></th>
+              <th role="columnheader" class="num">Área (m²)</th><th role="columnheader" class="num">ha</th>
+              <th role="columnheader" class="num">% Poligonal</th><th role="columnheader" class="num">% Parcelável</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             ${linhas.map((l) => html`
-              <tr class="${l.papel.tipo !== 'editavel' ? 'computada' : ''}${linhaCortada(l) ? ' deficit' : ''}">
-                <td>${l.label}</td>
-                <td>${this._renderSeletorArea(l, dis, ancora1, ancora2)}</td>
-                <td class="num">${fmtNum(l.m2, 2)}</td>
-                <td class="num">${fmtNum(l.ha, 4)}</td>
-                <td class="num">${fmtPct(l.pctAncora1)}</td>
-                <td class="num">${l.pctAncora2 === null ? '' : fmtPct(l.pctAncora2)}</td>
+              <tr role="row" class="${l.papel.tipo !== 'editavel' ? 'computada' : ''}${linhaCortada(l) ? ' deficit' : ''}">
+                <td role="cell" class="area-rotulo">${l.label}</td>
+                <td role="cell" class="area-campo">${this._renderSeletorArea(l, dis, ancora1, ancora2)}</td>
+                <td role="cell" class="num" data-rotulo="Área (m²)">${fmtNum(l.m2, 2)}</td>
+                <td role="cell" class="num" data-rotulo="ha">${fmtNum(l.ha, 4)}</td>
+                <td role="cell" class="num" data-rotulo="% Poligonal">${fmtPct(l.pctAncora1)}</td>
+                <td role="cell" class="num" data-rotulo="% Parcelável">${l.pctAncora2 === null ? '' : fmtPct(l.pctAncora2)}</td>
               </tr>`)}
           </tbody>
         </table>
@@ -1481,7 +1541,7 @@ export class ViabTelaPremissas extends LitElement {
             @click=${() => { if (!bloqueado) this._trocarModoArea(campo, o.valor, l, ancora1, ancora2); }}
           >${o.rotulo}</urbi-badge>`;
         })}
-        <viab-num class="area-valor" sufixo=${sufixo} casas-decimais="2" ?desabilitado=${dis}
+        <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo=${sufixo} casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(`${campo}_valor`)}
           @urbi:input-numero-change=${(e: CustomEvent) => this._set(`${campo}_valor`, e.detail.valor ?? 0)}
         ></viab-num>
@@ -1529,23 +1589,23 @@ export class ViabTelaPremissas extends LitElement {
     const linhas = linhasCascataIncorporacao(this._estadosCascataAreasInc(), ancora1, this._entradaProforma());
     return html`
       <div class="areas-wrap">
-        <table class="areas">
-          <thead>
-            <tr>
-              <th>Descrição</th><th></th>
-              <th class="num">Área (m²)</th><th class="num">ha</th>
-              <th class="num">% Potencial</th><th class="num">% Construída</th>
+        <table class="areas" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader">Descrição</th><th role="columnheader"></th>
+              <th role="columnheader" class="num">Área (m²)</th><th role="columnheader" class="num">ha</th>
+              <th role="columnheader" class="num">% Potencial</th><th role="columnheader" class="num">% Construída</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             ${linhas.map((l) => html`
-              <tr class="${l.papel.tipo !== 'editavel' ? 'computada' : ''}${linhaCortada(l) ? ' deficit' : ''}">
-                <td>${l.label}</td>
-                <td>${this._renderCampoAreaInc(l, dis)}</td>
-                <td class="num">${fmtNum(l.m2, 2)}</td>
-                <td class="num">${fmtNum(l.ha, 4)}</td>
-                <td class="num">${fmtPct(l.pctAncora1)}</td>
-                <td class="num">${l.pctAncora2 === null ? '' : fmtPct(l.pctAncora2)}</td>
+              <tr role="row" class="${l.papel.tipo !== 'editavel' ? 'computada' : ''}${linhaCortada(l) ? ' deficit' : ''}">
+                <td role="cell" class="area-rotulo">${l.label}</td>
+                <td role="cell" class="area-campo">${this._renderCampoAreaInc(l, dis)}</td>
+                <td role="cell" class="num" data-rotulo="Área (m²)">${fmtNum(l.m2, 2)}</td>
+                <td role="cell" class="num" data-rotulo="ha">${fmtNum(l.ha, 4)}</td>
+                <td role="cell" class="num" data-rotulo="% Potencial">${fmtPct(l.pctAncora1)}</td>
+                <td role="cell" class="num" data-rotulo="% Construída">${l.pctAncora2 === null ? '' : fmtPct(l.pctAncora2)}</td>
               </tr>`)}
           </tbody>
         </table>
@@ -1562,7 +1622,7 @@ export class ViabTelaPremissas extends LitElement {
     // `area-seletor`, que é layout de badges que esta linha não tem.
     return html`
       <div role="group" aria-label=${l.label}>
-        <viab-num class="area-valor" sufixo="m²" casas-decimais="2" ?desabilitado=${dis}
+        <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo="m²" casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(campo)}
           @urbi:input-numero-change=${(e: CustomEvent) => this._set(campo, e.detail.valor ?? 0)}
         ></viab-num>

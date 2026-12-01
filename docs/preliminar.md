@@ -48,7 +48,9 @@ O Avançado nasce do que está **salvo**. Com alterações não salvas nas Premi
 
 ### Premissas
 
-Quatro sub-abas, cada uma com os campos que valem para o tipo do estudo (Loteamento ou Incorporação):
+Quatro sub-abas, cada uma com os campos que valem para o tipo do estudo (Loteamento ou Incorporação).
+No celular, as tabelas de áreas e de produtos mostram cada linha como um bloco, com o rótulo acima de
+cada campo, sem rolagem lateral:
 
 | Sub-aba | O que se informa |
 |---|---|
