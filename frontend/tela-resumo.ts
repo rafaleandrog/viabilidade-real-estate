@@ -95,6 +95,10 @@ export class ViabTelaResumo extends LitElement {
     .medidores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .medidor-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .graf svg { display: block; width: 100%; height: auto; min-width: 560px; }
+    /* #1036: o desenho tem viewBox de 900 e texto de 9; espremido em 560px no
+       celular, os rótulos dos eixos saíam com 6px. Abaixo de 600px o gráfico
+       ganha 1000px dentro do próprio scroller e os rótulos voltam a ~10px. */
+    @media (max-width: 599px) { .graf svg { min-width: 1000px; } }
     .graf-wrap { overflow-x: auto; }
     /* #184: seletor macro/por grupo acima da pizza de composição de custos. */
     .pizza-ctrl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }

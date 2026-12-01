@@ -107,6 +107,16 @@ export const estiloFluxoTabela = css`
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+  /* #1036: no celular os nove cards ficavam um por linha (~1.000px de altura
+     antes da tabela). Abaixo de 600px eles vão em duas colunas, com menos
+     respiro e o valor menor — os cards continuam sendo os mesmos, com a linha
+     de detalhe e a variação dos Cenários, que o urbi-kpi não carrega. */
+  @media (max-width: 599px) {
+    .fx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-card { padding: 8px 10px; }
+    .kpi-card .valor { font-size: 1rem; margin-top: 2px; }
+    .kpi-var, .kpi-info { margin-top: 3px; }
+  }
   .kpi-card.erro .valor { color: var(--cor-erro); }
   .kpi-card.alerta .valor { color: var(--cor-alerta); }
   .kpi-card.sucesso .valor { color: var(--cor-sucesso); }
