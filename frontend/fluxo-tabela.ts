@@ -50,8 +50,12 @@ export const estiloFluxoTabela = css`
   .controles urbi-select { min-width: 160px; }
   .reconciliacao { margin-top: 16px; }
   .reconciliacao-resumo { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .reconciliacao-lista { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
-  .reconciliacao-lista li { color: var(--cor-texto-sec); }
+  /* #1031: corpo único para erro e alerta (o li.erro herdava o font-size do
+     .erro de estiloConteudo e o li.alerta não, e os dois saíam em tamanhos
+     diferentes) e quebra dentro dos códigos longos (DIVIDA_FINAL_NAO_ZERA),
+     que sem ela saíam da borda do card no celular. */
+  .reconciliacao-lista { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: var(--texto-corpo, 0.8125rem); }
+  .reconciliacao-lista li { color: var(--cor-texto-sec); overflow-wrap: anywhere; min-width: 0; }
   .reconciliacao-lista li.erro { color: var(--cor-erro); }
   .reconciliacao-lista strong { color: inherit; }
 

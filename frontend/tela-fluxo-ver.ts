@@ -247,7 +247,8 @@ export class ViabFluxoVer extends LitElement {
     }
 
     /* #351: tabela da Proforma e do quadro Livre × real — poucas linhas, sem
-       sticky nem scroll horizontal (não é a tabela mensal do fluxo). */
+       sticky. #1030/#1031: cada uma vai dentro de .tabela-wrap, que rola na
+       horizontal quando a tela não comporta as quatro colunas (celular de 360px). */
     table.proforma { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     table.proforma th, table.proforma td {
       padding: 6px 10px; font-size: 0.82rem; text-align: left;
@@ -635,6 +636,7 @@ export class ViabFluxoVer extends LitElement {
     return html`
       <urbi-card titulo="Proforma">
         ${this._resumoPermutaFisica()}
+        <div class="tabela-wrap">
         <table class="proforma">
           <thead>
             <tr><th>Linha</th><th class="num">R$</th><th class="num">R$/m²</th><th class="num">% VGV</th></tr>
@@ -656,6 +658,7 @@ export class ViabFluxoVer extends LitElement {
             })}
           </tbody>
         </table>
+        </div>
         <p class="sec">Área privativa: ${fmtNum(p.areaPrivativa)} m² · Margem sobre Receita Bruta: ${fmtPctOuIndef(p.margemPct)}.
           A coluna "Margem" do Painel de estudos usa esta mesma linha — "= Resultado", sem permutas
           (para a linha do Avançado; ver o atributo "title" da célula no Painel — #443).
@@ -699,6 +702,7 @@ export class ViabFluxoVer extends LitElement {
       ${kpisFluxo(c)}
       ${this._renderRoiProjeto(this.calcProjeto ?? c)}
       <urbi-card titulo="Fluxo de Caixa Livre × Fluxo de Caixa">
+        <div class="tabela-wrap">
         <table class="proforma">
           <tbody>
             <tr class="n0 receita">
@@ -715,6 +719,7 @@ export class ViabFluxoVer extends LitElement {
             </tr>
           </tbody>
         </table>
+        </div>
         <p class="sec">${this.funding
           ? html`TIR, VPL e Payback continuam <strong>desalavancados</strong> — leem o Fluxo de Caixa Livre,
               para manter comparabilidade entre estruturas de capital.`
@@ -779,6 +784,7 @@ export class ViabFluxoVer extends LitElement {
     const medido = p.investimentoTotal > 0;
     return html`
       <urbi-card titulo="ROI do projeto">
+        <div class="tabela-wrap">
         <table class="proforma">
           <tbody>
             <tr class="n1"><td>Resultado</td><td class="num">${fmtR$(p.resultado)}</td></tr>
@@ -789,6 +795,7 @@ export class ViabFluxoVer extends LitElement {
             </tr>
           </tbody>
         </table>
+        </div>
         <p class="sec">${medido
           ? html`Mesma fórmula da coluna <strong>ROI</strong> do Painel de estudos — resultado sobre
               custo direto + indireto. Os dois números são o mesmo para este estudo, de propósito.`
@@ -822,6 +829,7 @@ export class ViabFluxoVer extends LitElement {
       : html`<td class="num">${txt}</td>`;
     return html`
       <urbi-card titulo="Visão do investidor">
+        <div class="tabela-wrap">
         <table class="proforma visao-investidor">
           <tbody>
             <tr class="n0 vi-equity-multiple">
@@ -841,6 +849,7 @@ export class ViabFluxoVer extends LitElement {
                   </tr>`)}
           </tbody>
         </table>
+        </div>
         <p class="sec">
           <strong>Equity Multiple</strong> = retorno total pago ao equity ÷ aportes de equity
           (1,00× é empatar; "—" sem equity). <strong>Yield</strong> = Fluxo de Caixa Livre médio por
