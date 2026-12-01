@@ -211,9 +211,14 @@ export class ViabTelaAvancado extends LitElement {
       flex: 1 1 0%;
       min-width: 0;
     }
-    /* Empilha em telas estreitas: a lista de páginas vira barra superior. */
+    /* Empilha em telas estreitas: a lista de páginas vira barra superior.
+       #1027: em coluna, o align-items do eixo cruzado é a LARGURA. Herdado o
+       flex-start do desktop, o .conteudo media a largura do seu conteúdo — até
+       4.708px no Fluxo de Caixa — e o excedente saía cortado, sem rolagem,
+       porque até o wrapper rolável das tabelas crescia junto. stretch devolve
+       ao .conteudo a largura da tela. */
     @media (max-width: 900px) {
-      .layout { flex-direction: column; }
+      .layout { flex-direction: column; align-items: stretch; }
       .nav-col { flex: 0 0 auto; max-width: none; width: 100%; position: static; }
     }
   `];
