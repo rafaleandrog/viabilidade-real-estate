@@ -27,6 +27,9 @@ export const caso = {
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.mensagemVazio',
+    // #1032: modo responsivo do primitivo (só age ≤600px); o stub não o
+    // reproduz, e este caso não mede o layout em bloco do celular.
+    'urbi-tabela.responsivo',
   ] as string[],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-fluxo-custos');

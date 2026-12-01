@@ -678,6 +678,9 @@ export class ViabTelaDashboard extends LitElement {
       },
       {
         id: 'nome', label: 'Nome do estudo',
+        // #1032: no celular (≤600px, `responsivo="multiline"`) o nome ocupa a
+        // linha inteira; as demais colunas dividem as linhas de baixo.
+        colapsarMobile: true,
         render: (l: any) => html`<span class="cel-nome">${l.nome_exibicao || l.nome}</span>`,
       },
       {
@@ -874,6 +877,7 @@ export class ViabTelaDashboard extends LitElement {
       <urbi-tabela
         expandir
         clicavel
+        responsivo="multiline"
         .colunas=${this._colunas()}
         .linhas=${this._linhasFiltradas()}
         ?carregando=${this.carregando}
@@ -971,6 +975,7 @@ export class ViabTelaDashboard extends LitElement {
       <urbi-tabela
         expandir
         clicavel
+        responsivo="multiline"
         .colunas=${colunas}
         .linhas=${linhas}
         @urbi:tabela-click=${(e: CustomEvent) => { const l = e.detail?.linha; if (l?.id != null && l._tipo === 'lote') this.loteAberto = l; }}

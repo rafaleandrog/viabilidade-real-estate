@@ -1123,7 +1123,7 @@ export class ViabFunding extends LitElement {
         </section>
         <section class="bloco-estrutura">
           <h4>Sequência antes → depois</h4>
-          <urbi-tabela class="sequencia" .colunas=${colunas} .linhas=${d.linhas}></urbi-tabela>
+          <urbi-tabela class="sequencia" responsivo="multiline" .colunas=${colunas} .linhas=${d.linhas}></urbi-tabela>
         </section>
         <ul class="apoio">
           <li>Senioridade aqui é a ordem de pagamento e a ordem de entrada na comparação. O app paga
