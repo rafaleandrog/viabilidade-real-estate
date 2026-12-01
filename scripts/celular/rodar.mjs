@@ -92,7 +92,7 @@ async function subirServidor() {
   app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
   app.use('/.shell', express.static(SHELL));
   app.use('/frontend', express.static(join(RAIZ, 'frontend')));
-  return new Promise((ok) => { const s = app.listen(PORTA, () => ok(s)); });
+  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(s)); });
 }
 
 // ── 3. dados ────────────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ async function semear() {
     if (!r.ok) throw new Error(`${metodo} ${caminho}: ${JSON.stringify(t).slice(0, 200)}`);
     return t;
   };
-  const inc = await j('POST', '/estudos', { nome: 'Residencial Jardim das Acácias Torre Norte', tipo_empreendimento: 'incorporacao', nivel: 'preliminar' });
+  const inc = await j('POST', '/estudos', { nome: 'Residencial Jardim das Acácias Torre Norte', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar' });
   await j('PATCH', `/estudos/${inc.id}`, {
     uf: 'DF', terreno_manual_nome: 'Lote 12 Quadra 305', terreno_manual_area: 5400,
     coef_aproveitamento_basico: 2, coef_aproveitamento_maximo: 3.5, preco_venda_m2: 12500,
@@ -118,7 +118,7 @@ async function semear() {
     { nome: 'Apartamento 3 quartos', tipo: 'residencial', pct_alv: 30, area_media_m2: 98, preco_venda_m2: 13200, unidades: 30 },
     { nome: 'Loja térrea', tipo: 'nao_residencial', pct_alv: 10, area_media_m2: 55, preco_venda_m2: 15000, unidades: 6 },
   ]) await j('POST', `/estudos/${inc.id}/preliminar/produtos`, p);
-  const lot = await j('POST', '/estudos', { nome: 'Loteamento Vale Verde Etapa 2', tipo_empreendimento: 'loteamento', nivel: 'preliminar' });
+  const lot = await j('POST', '/estudos', { nome: 'Loteamento Vale Verde Etapa 2', tipo_empreendimento: 'loteamento', nivel_analise: 'preliminar' });
   await j('PATCH', `/estudos/${lot.id}`, {
     uf: 'GO', terreno_manual_nome: 'Gleba Fazenda Boa Vista', terreno_manual_area: 250000,
     app_pct: 10, sistema_viario_pct: 20, elup_pct: 5, epc_pct: 5, preco_venda_m2: 650,
@@ -193,8 +193,29 @@ try {
     for (const rota of rotas) {
       await pag.goto('about:blank');
       await pag.goto(`http://localhost:${PORTA}/#${rota}`);
-      await pag.waitForFunction(() => window.__pronto, null, { timeout: 30_000 });
+      await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
+      const erro = await pag.evaluate(() => window.__erro);
+      if (erro) throw new Error(erro);
       await pag.waitForTimeout(2500);
+      // As abas internas do Funding não vêm da URL (estado próprio de
+      // viab-funding): seleciona a aba pedida pelo mesmo evento da barra.
+      const abaFunding = /\/funding\/(financiamento_producao|estrutura)$/.exec(rota)?.[1];
+      if (abaFunding) {
+        const ok = await pag.evaluate((id) => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const abas = achar(document)?.shadowRoot?.querySelector('urbi-abas');
+          if (!abas) return false;
+          abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
+          return true;
+        }, abaFunding);
+        if (!ok) throw new Error(`não achei as abas do Funding em ${rota}`);
+        await pag.waitForTimeout(1500);
+        const ativa = await pag.evaluate(() => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          return achar(document)?.abaAtiva;
+        });
+        if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
+      }
       const cortados = await pag.evaluate(sonda, largura);
       if (cortados.length) {
         falhas += cortados.length;

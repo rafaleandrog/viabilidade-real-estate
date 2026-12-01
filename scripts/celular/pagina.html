@@ -16,6 +16,14 @@
   // subir a interface da instância e falha sem sessão — esperado e ignorado.
   await import('/.shell/shell.js').catch((e) => console.warn('shell:', e?.message));
   await new Promise((r) => setTimeout(r, 800));
+  // Sem os primitivos reais o smoke não mede nada: tags urbi-* indefinidas
+  // viram elementos inertes e toda rota "passaria". Falha alto.
+  const faltando = ['urbi-shell-page', 'urbi-abas', 'urbi-tabela', 'urbi-card', 'urbi-botao']
+    .filter((t) => !customElements.get(t));
+  if (faltando.length) {
+    window.__erro = 'primitivos do shell não registrados: ' + faltando.join(', ');
+    throw new Error(window.__erro);
+  }
   let rota = location.hash.replace(/^#/, '') || '/';
   const ouvintes = new Set();
   window.urbiVerso = {
