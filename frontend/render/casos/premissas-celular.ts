@@ -6,7 +6,7 @@
 /** Roda no navegador: se a tabela cabe sem rolar e quantos campos saem da área visível. */
 export async function medirTabelaPremissas(
   raiz: HTMLElement, seletorTabela: string,
-): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number }> {
+): Promise<{ cabe: boolean; camposFora: number; campos: number; cabecalhoVisivel: boolean; numericosSemNome: number; controlesSemNome: number }> {
   const tela = raiz.querySelector('viab-tela-premissas') as any;
   const tabela = tela.shadowRoot.querySelector(seletorTabela) as HTMLElement;
   const wrap = tabela.parentElement as HTMLElement;
@@ -24,11 +24,18 @@ export async function medirTabelaPremissas(
     const rotulo = n.shadowRoot?.querySelector('label');
     return !(input?.getAttribute('aria-label')?.trim() || rotulo?.textContent?.trim());
   }).length;
+  // urbi-input / urbi-select não têm prop de nome acessível no SDK: o nome vem
+  // de um grupo rotulado dentro da própria célula (role="group" + aria-label).
+  const controlesSemNome = ([...tabela.querySelectorAll('urbi-input, urbi-select')] as HTMLElement[]).filter((c) => {
+    const grupo = c.closest('[role="group"][aria-label]');
+    return !(grupo && grupo.getAttribute('aria-label')?.trim() && c.closest('td')?.contains(grupo));
+  }).length;
   return {
     cabe: wrap.scrollWidth <= wrap.clientWidth + 1,
     camposFora: fora.length,
     campos: campos.length,
     cabecalhoVisivel: getComputedStyle(thead).display !== 'none',
     numericosSemNome,
+    controlesSemNome,
   };
 }

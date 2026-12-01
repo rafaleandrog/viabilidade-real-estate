@@ -1145,19 +1145,25 @@ export class ViabTelaPremissas extends LitElement {
     const vgvLinha = vgvProduto({ ...p, area_media_m2: areaMedia });
     const numOuNulo = (v: any) => (v !== null && v !== undefined ? Number(v) : null);
     const celula = (chave: string, rotulo: string): TemplateResult => {
-      // #1034 (achado P2 do Codex): no celular o cabeçalho da tabela sai e o
-      // rótulo de cada célula é só visual (::before), então cada campo
-      // numérico precisa do próprio nome acessível — a coluna e o produto.
+      // #1034 (achados P2 do Codex): no celular o cabeçalho da tabela sai e o
+      // rótulo de cada célula é só visual (::before), então cada campo precisa
+      // do próprio nome acessível — a coluna e o produto. O viab-num o recebe
+      // por rotulo-acessivel; o urbi-input do nome e o urbi-select do tipo não
+      // têm prop para isso no SDK, e vão num role="group" com aria-label — o
+      // mesmo padrão do campo de área (_renderCampoAreaInc).
       const nomeAcessivel = p.nome ? `${rotulo} — ${p.nome}` : rotulo;
       switch (chave) {
         case 'nome': return html`
           <td class="nome" data-rotulo=${rotulo}>
-            <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
-              @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
-            ></urbi-input>
+            <div role="group" aria-label=${nomeAcessivel}>
+              <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
+                @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
+              ></urbi-input>
+            </div>
           </td>`;
         case 'tipo': return html`
           <td class="tipo" data-rotulo=${rotulo}>
+            <div role="group" aria-label=${nomeAcessivel}>
             <urbi-select ?desabilitado=${dis}
               .valor=${tipoProdutoEfetivo(p)}
               .opcoes=${[
@@ -1166,6 +1172,7 @@ export class ViabTelaPremissas extends LitElement {
               ]}
               @urbi:select-change=${(e: CustomEvent) => this._salvarProduto(p, { tipo: e.detail.valor })}
             ></urbi-select>
+            </div>
           </td>`;
         case 'pct': return html`
           <td class="num" data-rotulo=${rotulo}>
