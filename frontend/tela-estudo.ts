@@ -230,28 +230,31 @@ export class ViabTelaEstudo extends LitElement {
     `;
   }
 
+  // #1028: cada botão vai DIRETO no slot `actions` do `urbi-shell-page`, sem `div`
+  // em volta. O primitivo quebra a linha dos filhos do slot quando falta espaço; a
+  // `div` intermediária (com `display:flex` inline) crescia até caber todos numa linha
+  // só e o topo do primitivo cortava o excesso — no celular, "Membros" e "Criar
+  // estudo Avançado" ficavam fora da tela, inalcançáveis.
   private _renderAcoesStatus(p: any, st: string): TemplateResult {
     return html`
-      <div slot="actions" style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${p.podeEditar && st === 'rascunho'
-          ? html`<urbi-botao pequeno variante="primario" @click=${() => this._status('em_analise')}>Submeter para análise</urbi-botao>`
-          : nothing}
-        ${p.podeAprovar && st === 'em_analise'
-          ? html`
-              <urbi-botao pequeno variante="sucesso" @click=${() => this._pedirConfirmacao('aprovado', 'aprovar')}>Aprovar</urbi-botao>
-              <urbi-botao pequeno variante="perigo" @click=${() => this._pedirConfirmacao('reprovado', 'reprovar')}>Reprovar</urbi-botao>
-              <urbi-botao pequeno variante="fantasma" @click=${() => this._status('rascunho')}>Devolver ao rascunho</urbi-botao>`
-          : nothing}
-        ${p.podeAprovar && st === 'arquivado'
-          ? html`<urbi-botao pequeno variante="secundario" @click=${() => this._status('rascunho')}>Reabrir</urbi-botao>`
-          : nothing}
-        ${podeCriarAvancado(this.estudo, p)
-          ? html`<urbi-botao pequeno variante="secundario" icone="fa-solid fa-diagram-project"
-              @click=${this._abrirDerivar}>Criar estudo Avançado a partir deste</urbi-botao>`
-          : nothing}
-        <urbi-botao pequeno variante="secundario" icone="fa-solid fa-users"
-          @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
-      </div>
+      ${p.podeEditar && st === 'rascunho'
+        ? html`<urbi-botao slot="actions" pequeno variante="primario" @click=${() => this._status('em_analise')}>Submeter para análise</urbi-botao>`
+        : nothing}
+      ${p.podeAprovar && st === 'em_analise'
+        ? html`
+            <urbi-botao slot="actions" pequeno variante="sucesso" @click=${() => this._pedirConfirmacao('aprovado', 'aprovar')}>Aprovar</urbi-botao>
+            <urbi-botao slot="actions" pequeno variante="perigo" @click=${() => this._pedirConfirmacao('reprovado', 'reprovar')}>Reprovar</urbi-botao>
+            <urbi-botao slot="actions" pequeno variante="fantasma" @click=${() => this._status('rascunho')}>Devolver ao rascunho</urbi-botao>`
+        : nothing}
+      ${p.podeAprovar && st === 'arquivado'
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" @click=${() => this._status('rascunho')}>Reabrir</urbi-botao>`
+        : nothing}
+      ${podeCriarAvancado(this.estudo, p)
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-diagram-project"
+            @click=${this._abrirDerivar}>Criar estudo Avançado a partir deste</urbi-botao>`
+        : nothing}
+      <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-users"
+        @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
     `;
   }
 
