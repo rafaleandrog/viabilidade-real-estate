@@ -94,7 +94,7 @@ async function subirServidor() {
   app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
   app.use('/.shell', express.static(SHELL));
   app.use('/frontend', express.static(join(RAIZ, 'frontend')));
-  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(s)); });
+  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(Object.assign(s, { dados }))); });
 }
 
 // ── 3. dados ────────────────────────────────────────────────────────────────
@@ -136,6 +136,18 @@ async function semear() {
     { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000 },
     { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000 },
   ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
+  // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
+  // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
+  // a rotina diária), então o resultado dela entra direto no banco em memória.
+  for (const [i, r] of [
+    { nome: 'Plano Piloto e Sudoeste', uf: 'DF', palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte' },
+    { nome: 'Goiânia Setor Marista', uf: 'GO', palavras_chave: '' },
+  ].entries()) {
+    const reg = await j('POST', '/mercado/regioes', { ...r, ativa: true, ordem: i });
+    await servidor.dados.atualizar('mercado_regioes', reg.id, i === 0
+      ? { ultima_coleta_status: 'ok', ultima_coleta_itens: 42, ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' }
+      : { ultima_coleta_status: 'sem_fonte_externa', ultima_coleta_itens: 0, ultima_coleta_msg: 'Nenhuma fonte externa configurada para esta região' });
+  }
   return { inc: inc.id, lot: lot.id, av: av.id };
 }
 
@@ -189,7 +201,10 @@ function sonda(largura) {
   const visitar = (raiz, caminho) => {
     for (const el of raiz.querySelectorAll('*')) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.right > largura + 1 && el.offsetParent !== null) {
+      // As duas bordas: um elemento alinhado à direita, posicionado ou
+      // transformado pode sair pela esquerda com o lado direito dentro da tela.
+      const fora = r.right > largura + 1 || r.left < -1;
+      if (r.width > 0 && fora && el.offsetParent !== null) {
         let a = el; let rola = false;
         while (a) {
           a = a.parentElement || a.getRootNode?.().host || null;
@@ -197,7 +212,7 @@ function sonda(largura) {
           const cs = getComputedStyle(a);
           if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && a.scrollWidth > a.clientWidth + 1) { rola = true; break; }
         }
-        if (!rola) cortados.push(`${caminho} > ${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''} (${Math.round(r.right)}px)`);
+        if (!rola) cortados.push(`${caminho} > ${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''} (${r.left < -1 ? Math.round(r.left) + 'px à esquerda' : Math.round(r.right) + 'px'})`);
       }
       if (el.shadowRoot) visitar(el.shadowRoot, `${caminho} > ${el.tagName.toLowerCase()}`);
     }

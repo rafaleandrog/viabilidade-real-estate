@@ -22,9 +22,10 @@ nem `versao`; nenhum número, arredondamento ou exportação mudou.
   Fluxo em duas colunas, cascata deitada e eixos legíveis (1036).
 - **Rede de regressão** (1037): cada PR deixou casos de render em 390/360px, vermelhos sem o conserto;
   `scripts/celular/rodar.mjs` reproduz o smoke do app inteiro (manual, fora do CI — a fonte dos
-  primitivos é o bundle de uma instância, sem versão fixada). Depois da fila: nenhum conteúdo cortado
-  nas 42 rotas em 390 e 360px.
-- **Revisão**: App do Codex em todos os PRs (seis P2 reais nos de produto — quatro no PR 1045, um no 1046, um no 1047 — e dois P1 e dois P2 na ferramenta de smoke, no 1048; todos consertados); fan-out nativa (CLI do
+  primitivos é o bundle de uma instância, sem versão fixada). Ao semear regiões monitoradas, ela achou a
+  tabela de Regiões cortada em 390/360px, consertada no mesmo PR com wrapper rolável. Depois da fila:
+  nenhum conteúdo cortado nas 42 rotas em 390 e 360px.
+- **Revisão**: App do Codex em todos os PRs (seis P2 reais nos de produto — quatro no PR 1045, um no 1046, um no 1047 — e dois P1 e quatro P2 na ferramenta de smoke, no 1048; todos consertados); fan-out nativa (CLI do
   Codex ausente; instalação do Kimi negada pela política de permissão da sessão).
 - **Fica para o dono**: release e conferência na Pinguim em celular; o `urbi-abas` usado só como barra
   (sem painéis) e a leitura por leitor de tela não foram verificados com o primitivo real; pedir à

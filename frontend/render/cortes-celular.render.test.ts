@@ -36,3 +36,20 @@ for (const caso of ['tipologias-celular', 'grupo-badge-legado', 'reconciliacao-c
     }
   });
 }
+
+// Regiões monitoradas: a tabela passava da tela e a coluna de ações saía
+// cortada. Achado pelo smoke de celular quando ele passou a semear regiões.
+test('celular (regioes-celular): a tabela de regiões rola no próprio wrapper', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'regioes-celular', larguras: LARGURAS });
+  assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
+  assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
+  assert.deepEqual(declaracoesOciosas(a), [], 'declaração ociosa em aceitaNaoReproduzido' + relato(a));
+  assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
+  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'alguma caixa saiu do pai sem scroller' + relato(a));
+  assert.deepEqual(larguraComOverflowDeDocumento(a), [], 'o documento rolou na horizontal' + relato(a));
+  for (const l of LARGURAS) {
+    const m = a.extra?.[String(l)] as any;
+    assert.equal(m?.linhas, 2, `em ${l}px a tabela não desenhou as duas regiões`);
+    assert.equal(m?.rola, true, `em ${l}px a tabela de regiões não está num scroller declarado`);
+  }
+});
