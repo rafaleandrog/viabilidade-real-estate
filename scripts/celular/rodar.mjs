@@ -88,6 +88,7 @@ async function subirServidor() {
     req.modulos = {};
     next();
   }, rotas);
+  app.get('/api/shell/apps/viabilidade/roles/usuarios', (_q, r) => r.json([]));
   app.use('/api', (req, res) => res.status(404).json({ erro: 'smoke: rota fora do app — ' + req.path }));
   app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
   app.use('/.shell', express.static(SHELL));
@@ -156,6 +157,31 @@ async function carregarChromium() {
   return (await import(join(global, 'playwright', 'index.mjs'))).chromium;
 }
 
+/**
+ * Espera a rota terminar de carregar: rede ociosa e nenhum indicador de
+ * carregamento (`urbi-loading`, `urbi-spinner`) à vista em nenhuma shadow root.
+ * Um tempo fixo mediria estados intermediários e daria ✓ sem olhar a rota.
+ */
+async function esperarConteudo(pag, rota) {
+  await pag.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+  try {
+    await pag.waitForFunction(() => {
+      const carregando = (no) => {
+        for (const el of no.querySelectorAll('*')) {
+          if ((el.tagName === 'URBI-LOADING' || el.tagName === 'URBI-SPINNER') && el.getClientRects().length) return true;
+          if (el.shadowRoot && carregando(el.shadowRoot)) return true;
+        }
+        return false;
+      };
+      return !carregando(document);
+    }, null, { timeout: 30_000, polling: 250 });
+  } catch {
+    throw new Error(`${rota}: a rota não terminou de carregar em 30 s`);
+  }
+  // Uma folga curta para o Lit assentar o último render depois do carregamento.
+  await pag.waitForTimeout(500);
+}
+
 /** Roda no navegador: o que passa da borda, e se é alcançável por rolagem. */
 function sonda(largura) {
   const cortados = [];
@@ -190,13 +216,21 @@ try {
   const nav = await chromium.launch();
   for (const largura of larguras) {
     const pag = await (await nav.newContext({ viewport: { width: largura, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    // Erro de execução na página e falha do backend do app invalidam a medida:
+    // a rota mediria um estado de erro ou vazio e sairia com ✓.
+    const problemas = [];
+    pag.on('pageerror', (e) => problemas.push(`exceção na página: ${e.message}`));
+    pag.on('response', (r) => {
+      if (r.url().includes('/api/viabilidade/') && r.status() >= 500) problemas.push(`HTTP ${r.status()} em ${new URL(r.url()).pathname}`);
+    });
     for (const rota of rotas) {
+      problemas.length = 0;
       await pag.goto('about:blank');
       await pag.goto(`http://localhost:${PORTA}/#${rota}`);
       await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
       const erro = await pag.evaluate(() => window.__erro);
       if (erro) throw new Error(erro);
-      await pag.waitForTimeout(2500);
+      await esperarConteudo(pag, rota);
       // As abas internas do Funding não vêm da URL (estado próprio de
       // viab-funding): seleciona a aba pedida pelo mesmo evento da barra.
       const abaFunding = /\/funding\/(financiamento_producao|estrutura)$/.exec(rota)?.[1];
@@ -209,13 +243,14 @@ try {
           return true;
         }, abaFunding);
         if (!ok) throw new Error(`não achei as abas do Funding em ${rota}`);
-        await pag.waitForTimeout(1500);
+        await esperarConteudo(pag, rota);
         const ativa = await pag.evaluate(() => {
           const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
           return achar(document)?.abaAtiva;
         });
         if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
       }
+      if (problemas.length) throw new Error(`${rota} (${largura}px): ${problemas.join('; ')}`);
       const cortados = await pag.evaluate(sonda, largura);
       if (cortados.length) {
         falhas += cortados.length;
