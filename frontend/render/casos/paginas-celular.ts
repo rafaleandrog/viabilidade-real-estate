@@ -9,7 +9,7 @@
 /** Roda no navegador. `seletorTela` é a tela que contém as duas navegações. */
 export async function medirPaginas(
   raiz: HTMLElement, seletorTela: string, idSelecionar: string,
-): Promise<{ listaVisivel: boolean; barraVisivel: boolean; paginas: string[]; emitido: string | null }> {
+): Promise<{ listaVisivel: boolean; barraVisivel: boolean; paginas: string[]; ativa: string; emitido: string | null }> {
   const achar = (no: ParentNode): any => {
     const direto = no.querySelector(seletorTela);
     if (direto) return direto;
@@ -31,6 +31,8 @@ export async function medirPaginas(
     listaVisivel: getComputedStyle(lista).display !== 'none',
     barraVisivel: getComputedStyle(barra).display !== 'none',
     paginas: (barra.abas ?? []).map((a: { id: string }) => a.id),
+    // A barra destaca a página aberta — a mesma que a lista lateral marca.
+    ativa: barra.ativa,
     emitido,
   };
 }

@@ -10,8 +10,10 @@ import { larguraComOverflowDeDocumento, motivoParaPular, relato } from './apoio.
 const pular = await motivoParaPular();
 
 const CASOS = [
-  { caso: 'paginas-celular-avancado', paginas: 9, emitido: 'custos' },
-  { caso: 'paginas-celular-preliminar', paginas: 4, emitido: 'graficos' },
+  // `ativa`: a página com que cada caso monta (Empreendimento no Avançado, pelo
+  // caso data-room; Premissas no Preliminar, a página inicial).
+  { caso: 'paginas-celular-avancado', paginas: 9, ativa: 'empreendimento', emitido: 'custos' },
+  { caso: 'paginas-celular-preliminar', paginas: 4, ativa: 'premissas', emitido: 'graficos' },
 ];
 
 for (const c of CASOS) {
@@ -26,6 +28,7 @@ for (const c of CASOS) {
     assert.equal(m.listaVisivel, false, 'no celular a lista lateral de páginas continua');
     assert.equal(m.barraVisivel, true, 'no celular a barra de abas de páginas não apareceu');
     assert.equal(m.paginas.length, c.paginas, `a barra não tem as ${c.paginas} páginas: ${m.paginas}`);
+    assert.equal(m.ativa, c.ativa, `a barra destaca ${m.ativa}, e não a página aberta (${c.ativa})`);
     assert.equal(m.emitido, c.emitido, `selecionar na barra emitiu ${m.emitido}, e não ${c.emitido}`);
   });
 }
