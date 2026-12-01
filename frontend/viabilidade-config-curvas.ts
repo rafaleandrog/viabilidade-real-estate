@@ -77,6 +77,7 @@ export class ViabConfigCurvas extends LitElement {
 
       <urbi-tabela
         expandir
+        responsivo="multiline"
         .colunas=${this._colunas()}
         .linhas=${this.curvas}
         ?carregando=${this.carregando}

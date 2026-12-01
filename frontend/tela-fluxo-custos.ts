@@ -596,6 +596,7 @@ export class ViabFluxoCustos extends LitElement {
 
         <urbi-tabela
           expandir
+          responsivo="multiline"
           .colunas=${this._colunas(g)}
           .linhas=${linhas}
           mensagem-vazio="Nenhum custo nesta seção."

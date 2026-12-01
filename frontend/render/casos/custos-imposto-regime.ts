@@ -105,6 +105,9 @@ export const caso = {
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.mensagemVazio',
+    // #1032: modo responsivo do primitivo (só age ≤600px); o stub não o
+    // reproduz, e este caso não mede o layout em bloco do celular.
+    'urbi-tabela.responsivo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string, opts?: { method?: string; body?: string }) => {

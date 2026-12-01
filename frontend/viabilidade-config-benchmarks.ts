@@ -131,6 +131,7 @@ export class ViabConfigBenchmarks extends LitElement {
               <h3>Indicador de Benchmark</h3>
               <p class="sec">A meta a atingir. Alimenta os avisos verde/vermelho e a comparação de resultado.</p>
               <urbi-tabela
+                responsivo="multiline"
                 .colunas=${this._colunasBenchmark()}
                 .linhas=${this._itensMeta()}
                 mensagem-vazio="Nenhum benchmark definido para este tipo."
@@ -145,6 +146,7 @@ export class ViabConfigBenchmarks extends LitElement {
               <h3>Indicador de Sensibilidade</h3>
               <p class="sec">Faixa de variação (± %) que estressa cada variável nos cenários Bear / Base / Bull da Proforma e nos Cenários do Avançado (velocidade de vendas).</p>
               <urbi-tabela
+                responsivo="multiline"
                 .colunas=${this._colunasSensibilidade()}
                 .linhas=${this._itensSensibilidade()}
                 mensagem-vazio="Nenhum indicador definido para este tipo."
@@ -159,6 +161,7 @@ export class ViabConfigBenchmarks extends LitElement {
                 Em branco = faixas automáticas a partir da meta.
               </p>
               <urbi-tabela
+                responsivo="multiline"
                 .colunas=${this._colunasMedidor()}
                 .linhas=${this._itensMeta()}
                 mensagem-vazio="Nenhum indicador de meta definido."
