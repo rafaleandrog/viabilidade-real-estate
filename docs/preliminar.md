@@ -137,7 +137,9 @@ imposto, corretagem, marketing e permuta financeira; **= Receita líquida**; **=
 que abre os custos diretos; **= Receita operacional**; **= Custo indireto total**, que abre os
 indiretos; e **= Resultado**. A primeira linha da receita (**VGV sem permuta física** quando há
 permuta, **Receita bruta (VGV)** quando não há) e os três totais de grupo são cabeçalhos que
-mostram ou escondem as linhas do grupo, e linha de grupo zerada não aparece. Cada linha traz R$, percentual do VGV e R$/m²; a coluna R$ sai em inteiros. O bloco
+mostram ou escondem as linhas do grupo, e linha de grupo zerada não aparece. Cada linha traz R$, percentual do VGV e R$/m²; a coluna R$ sai em inteiros. No celular a
+tabela mostra R$ e percentual do VGV, e a fórmula de cada linha vai em letra menor embaixo do nome;
+o R$/m² fica no tablet, no computador e na exportação. O bloco
 **Unidades e preço médio por tipo** resume o catálogo. Os botões **Exportar Excel** e **Exportar PDF** geram a mesma
 tabela (ver [Exportação](exportacao)). As fórmulas de cada linha estão em [Fórmulas da Proforma](formulas).
 
@@ -163,7 +165,9 @@ gestão) varia exatamente o percentual aplicado. Abaixo do seletor:
   despesa, e a **Amplitude** — (Bull − Bear) ÷ |Base|, com sinal: numa despesa estressada para cima
   no Bear ela sai negativa —, cujo cabeçalho ordena a tabela monetária ao clicar. As linhas que
   não se movem com a variável ficam recolhidas num grupo **N linhas não afetadas por esta variável**,
-  expansível. Os dois indicadores em % — **Custo obras / VGV** e **Margem sobre VGV** — saem abaixo
+  expansível. No celular a tabela mostra a linha, o **Bear**, a **Base** e o **Bull** (este na
+  rolagem lateral), com o nome curto de cada cenário no cabeçalho; o **Δ%** e a **Amplitude** ficam no
+  tablet e no computador. Os dois indicadores em % — **Custo obras / VGV** e **Margem sobre VGV** — saem abaixo
   como uma **faixa** cada: o benchmark ao fundo, nas cores da regra de comparação (verde na região
   baixa quando a regra é *não exceder*), o valor Base como marcador cheio, Bear e Bull como
   marcadores finos ligados por um segmento, numa escala única, e os três valores à direita; se um
