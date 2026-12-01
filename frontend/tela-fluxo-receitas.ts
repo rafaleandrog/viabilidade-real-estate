@@ -105,6 +105,7 @@ export class ViabFluxoReceitas extends LitElement {
 
     /* #48 — table-layout fixo + colgroup (mesmo padrão do #44/Tipologias): cabeçalho
        e células alinham por coluna; campos ocupam 100% da célula. */
+    .aloc-rolagem { overflow-x: auto; }
     table.aloc {
       width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
       table-layout: fixed;
@@ -380,7 +381,10 @@ export class ViabFluxoReceitas extends LitElement {
       return html`<p class="sec">Nenhuma alocação — adicione a primeira.</p>`;
     }
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
+    // #1030: wrapper com rolagem lateral — as colunas fixas somam ~970px e, sem
+    // ele, o card do Grupo cortava preço, unidades e o botão de remover no celular.
     return html`
+      <div class="aloc-rolagem">
       <table class="aloc">
         <colgroup>
           <col class="c-tipo">
@@ -410,6 +414,7 @@ export class ViabFluxoReceitas extends LitElement {
           ${alocacoes.map((a: any) => this._renderAlocacao(f, a, dis))}
         </tbody>
       </table>
+      </div>
     `;
   }
 

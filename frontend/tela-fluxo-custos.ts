@@ -413,6 +413,10 @@ export class ViabFluxoCustos extends LitElement {
     .rodape-custo .espaco { flex: 1; }
     /* #834: regime do imposto, único controle global exibido dentro do grupo Financeiro. */
     .ret-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    /* #1031: o seletor de regime tomava a largura da opção mais longa (442px)
+       e saía cortado no celular; o SDK documenta que o container precisa deixar
+       o urbi-select encolher para o texto truncar em vez de vazar. */
+    .ret-box urbi-select { max-width: 100%; min-width: 0; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
     .total-valor { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
     .orc { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }

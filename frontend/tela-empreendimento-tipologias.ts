@@ -76,6 +76,12 @@ export class ViabEmpreendimentoTipologias extends LitElement {
        ATENCAO a quem editar este comentario: ele esta DENTRO de um
        template literal css e uma CRASE aqui encerra o template. Nao use
        crase para citar propriedade CSS neste bloco — use aspas. */
+    /* #1030: no celular a tabela rola dentro deste wrapper. O min-width dá às
+       colunas, que são dimensionadas em "ch" e sem folga, a mesma sobra que elas
+       têm no desktop: sem ele, a tabela ficava exatamente na soma das colunas e o
+       campo numérico de Vagas (7ch) não cabia na própria célula. */
+    .tip-rolagem { overflow-x: auto; }
+    .tip-rolagem table.tip { min-width: 1040px; }
     table.tip th {
       text-align: left; font-weight: 600; padding: 8px 8px;
       color: var(--cor-texto-sec);
@@ -229,7 +235,10 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const totalUnidades = tips.reduce((s, t) => s + n(t.quantidade), 0);
     const areaTotal = tips.reduce((s, t) => s + n(t.area_privativa_m2) * n(t.quantidade), 0);
     const totalVagas = tips.reduce((s, t) => s + n(t.vagas) * n(t.quantidade), 0);
+    // #1030: wrapper com rolagem lateral — a tabela tem larguras fixas por coluna
+    // (~900px) e, sem ele, o card cortava as colunas da direita no celular.
     return html`
+      <div class="tip-rolagem">
       <table class="tip">
         <colgroup>
           <col class="c-nome">
@@ -267,6 +276,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
           </tr>
         </tbody>
       </table>
+      </div>
     `;
   }
 

@@ -84,6 +84,16 @@ export class ViabFaixaCenarios extends LitElement {
       white-space: nowrap;
     }
     .valores urbi-icone { margin-right: 4px; }
+    /* #1031: em tela estreita a coluna do meio ficava com poucos pixels, os dois
+       extremos do eixo colavam ("0,0%70,0%") e o valor Bull saía da borda. Abaixo
+       de 600px o rótulo e os valores vão numa linha e a barra ganha a largura toda. */
+    @media (max-width: 600px) {
+      .linha { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+      .rotulo { grid-column: 1; grid-row: 1; }
+      .valores { grid-column: 2; grid-row: 1; }
+      .trilho { grid-column: 1 / -1; grid-row: 2; }
+      .extremos { grid-column: 1 / -1; grid-row: 3; }
+    }
     .valores .bear { color: var(--cor-erro); }
     .valores .base { color: var(--cor-texto-forte); font-weight: 700; }
     .valores .bull { color: var(--cor-info); }
