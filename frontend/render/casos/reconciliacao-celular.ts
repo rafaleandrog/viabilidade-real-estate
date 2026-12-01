@@ -6,6 +6,7 @@
 import { html, render } from 'lit';
 import { relatorioReconciliacao } from '../../fluxo-tabela.js';
 import { estiloFluxoTabela } from '../../fluxo-tabela.js';
+import { estiloConteudo } from '../../estilos.js';
 
 export const caso = {
   nome: 'reconciliacao-celular',
@@ -18,9 +19,16 @@ export const caso = {
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const estilo = document.createElement('style');
-    estilo.textContent = estiloFluxoTabela.cssText;
+    // As duas folhas que o shadow root real de `viab-fluxo-ver` carrega: sem o
+    // `.erro` de `estiloConteudo`, o li.erro não herdaria o corpo menor e a
+    // asserção de corpo único seria trivial.
+    estilo.textContent = estiloConteudo.cssText + estiloFluxoTabela.cssText;
     raiz.appendChild(estilo);
     const alvo = document.createElement('div');
+    // Corpo herdado de 16px, o que o card recebe na instância: com o corpo
+    // pequeno do harness, erro e alerta coincidiriam por acaso e a asserção de
+    // corpo único passaria mesmo sem o conserto.
+    alvo.style.fontSize = '16px';
     raiz.appendChild(alvo);
     render(html`${relatorioReconciliacao([
       { codigo: 'DIVIDA_FINAL_NAO_ZERA', severidade: 'erro', mes: 41, esperado: 0, encontrado: 15_000_000, diferenca: 15_000_000,

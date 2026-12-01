@@ -76,12 +76,13 @@ export class ViabEmpreendimentoTipologias extends LitElement {
        ATENCAO a quem editar este comentario: ele esta DENTRO de um
        template literal css e uma CRASE aqui encerra o template. Nao use
        crase para citar propriedade CSS neste bloco — use aspas. */
-    /* #1030: no celular a tabela rola dentro deste wrapper. O min-width dá às
-       colunas, que são dimensionadas em "ch" e sem folga, a mesma sobra que elas
-       têm no desktop: sem ele, a tabela ficava exatamente na soma das colunas e o
-       campo numérico de Vagas (7ch) não cabia na própria célula. */
+    /* #1030: no celular a tabela rola dentro deste wrapper. Abaixo de 900px o
+       min-width dá às colunas, que são dimensionadas em "ch" e sem folga, a mesma
+       sobra que elas têm no desktop: sem ele, a tabela ficava exatamente na soma
+       das colunas e o campo numérico de Vagas (7ch) não cabia na própria célula.
+       Acima de 900px nada muda, na Incorporação e no Loteamento. */
     .tip-rolagem { overflow-x: auto; }
-    .tip-rolagem table.tip { min-width: 1040px; }
+    @media (max-width: 900px) { .tip-rolagem table.tip { min-width: 1040px; } }
     table.tip th {
       text-align: left; font-weight: 600; padding: 8px 8px;
       color: var(--cor-texto-sec);
