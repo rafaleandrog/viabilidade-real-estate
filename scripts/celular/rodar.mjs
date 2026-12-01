@@ -24,9 +24,10 @@
 //
 // Uso:
 //   pnpm build
-//   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 390,360] [--rotas /,/detalhe/1/premissas/terreno]
+//   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 390,360] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
 //
-// Limitações declaradas: dados sintéticos; sem o chrome da instância (barra e
+// Limitações declaradas: dados sintéticos (inclusive o módulo imobiliário, simulado
+// em `pagina.html` com glebas e lotes de exemplo); sem o chrome da instância (barra e
 // menu do shell), só o `urbi-shell-page`; sem teclado virtual; tema claro.
 // Fontes externas (Font Awesome, Google Fonts) podem não carregar — os ícones
 // somem, a geometria não muda de forma relevante.
@@ -252,6 +253,12 @@ try {
       }
       if (problemas.length) throw new Error(`${rota} (${largura}px): ${problemas.join('; ')}`);
       const cortados = await pag.evaluate(sonda, largura);
+      // --fotos <pasta>: salva a captura de cada rota, para conferir a olho.
+      const fotos = opcao('--fotos');
+      if (fotos) {
+        mkdirSync(fotos, { recursive: true });
+        await pag.screenshot({ path: join(fotos, `${largura}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true });
+      }
       if (cortados.length) {
         falhas += cortados.length;
         console.log(`✗ ${largura}px ${rota}`);
