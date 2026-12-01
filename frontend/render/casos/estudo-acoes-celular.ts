@@ -21,7 +21,9 @@ export const caso = {
   exigir: [
     { seletor: 'urbi-botao[icone="fa-solid fa-users"]', minimo: 1 },
   ],
-  aceitaNaoReproduzido: ACEITA_NAO_REPRODUZIDO,
+  // Medido só no celular, onde a lista lateral de páginas (urbi-nav) sai de
+  // cena desde a #1035: as duas props dela ficariam declaradas à toa.
+  aceitaNaoReproduzido: ACEITA_NAO_REPRODUZIDO.filter((p) => !p.startsWith('urbi-nav.')),
   async montar(raiz: HTMLElement): Promise<void> {
     await montarEstudo(raiz, {
       estudo: {

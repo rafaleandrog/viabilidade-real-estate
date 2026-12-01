@@ -22,7 +22,8 @@ aqui: o que existe é o que se descreve abaixo.
 
 ## Para usuários
 
-As páginas ficam na lista lateral, nesta ordem. Cada uma abre em
+As páginas ficam na lista lateral, nesta ordem; no celular, a lista vira uma barra de abas no topo,
+que rola na horizontal. Cada uma abre em
 `/viabilidade/detalhe/<id>/<pagina>/<subaba>`, e a sub-aba faz parte da URL.
 
 ### Resumo

@@ -71,7 +71,7 @@ Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar 
 
 ### Estudo Avançado
 
-Páginas na lista lateral, nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — dados
+Páginas na lista lateral (no celular, numa barra de abas no topo), nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — dados
 do terreno, imagem e anexos —, Cronograma e Tipologias); **Custos** (Terreno, Obras, Diretos,
 Indiretos e Financeiro; a distribuição de cada custo no tempo é linear ou por uma curva do
 catálogo, o preço do terreno pode também acompanhar a receita das vendas — a que entra em caixa

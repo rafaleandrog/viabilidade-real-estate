@@ -217,9 +217,17 @@ export class ViabTelaAvancado extends LitElement {
        4.708px no Fluxo de Caixa — e o excedente saía cortado, sem rolagem,
        porque até o wrapper rolável das tabelas crescia junto. stretch devolve
        ao .conteudo a largura da tela. */
+    /* #1035 (decisão do dono, opção 2): no celular a lista lateral de páginas
+       virava uma lista vertical de nove itens (~300px) no topo de toda página.
+       Em ≤900px ela sai, e as mesmas páginas viram a barra de abas do
+       urbi-abas — o formato de botões roláveis que as sub-abas já usam. O
+       urbi-abas de páginas não tem conteúdo nos slots: é só a barra; a página
+       ativa continua abaixo dela. No desktop nada muda. */
+    .paginas-celular { display: none; }
     @media (max-width: 900px) {
       .layout { flex-direction: column; align-items: stretch; }
-      .nav-col { flex: 0 0 auto; max-width: none; width: 100%; position: static; }
+      .nav-col { display: none; }
+      .paginas-celular { display: flex; }
     }
   `];
 
@@ -258,6 +266,14 @@ export class ViabTelaAvancado extends LitElement {
             }}
           ></urbi-nav>
         </div>
+        <urbi-abas class="paginas-celular"
+          .abas=${PAGINAS.map((p) => ({ id: p.id, label: p.label }))}
+          .ativa=${this.aba}
+          @urbi:aba-selecionar=${(e: CustomEvent) => {
+            const id = (e.detail?.id || 'resumo') as AbaTopo;
+            this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
+          }}
+        ></urbi-abas>
         <div class="conteudo">${this._renderPagina()}</div>
       </div>
     `;
