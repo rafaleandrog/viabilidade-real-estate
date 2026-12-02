@@ -216,15 +216,18 @@ function montarAvancado(operacoes: OperacaoFunding[], extra: Record<string, unkn
 test('Avançado: os indicadores são os do fluxo do projeto, pelos formatadores da tela', () => {
   const { calc, fundingCalc, entrada } = montarAvancado(FUNDING);
   const k = kpis(dossieAvancado(entrada), 'indicadores');
-  const ind = indicadoresCenario(calc);
+  // Decisão do dono: os indicadores de resultado são os do fluxo REAL (depois do funding).
+  const real = fluxoRealDe(FUNDING)(calc);
+  assert.notEqual(real.fluxoAcumulado.at(-1), calc.fluxoAcumulado.at(-1), 'a fixture precisa ter efeito de funding');
+  const ind = indicadoresCenario(real);
   assert.equal(k['VGV potencial'], fmtR$(calc.vgvTotal));
   assert.equal(k['Receita Bruta — VGV'], fmtR$(calc.receitaBruta));
-  assert.equal(k['Resultado'], fmtR$(calc.fluxoAcumulado.at(-1)!));
+  assert.equal(k['Resultado'], fmtR$(real.fluxoAcumulado.at(-1)!));
   assert.equal(k['Margem de caixa'], fmtPct(ind.margemPct!));
-  assert.equal(k['TIR'], `${fmtPct(calc.tir!)} a.a.`);
-  assert.equal(k['VPL'], fmtR$(calc.vpl));
-  assert.equal(k['Payback'], calc.paybackData);
-  assert.ok(k['Exposição máxima (fluxo livre)'].startsWith(fmtR$(Math.abs(calc.exposicaoMaxima))), 'a exposição sai em módulo, como o card da tela');
+  assert.equal(k['TIR'], real.tir === null ? '—' : `${fmtPct(real.tir)} a.a.`);
+  assert.equal(k['VPL'], fmtR$(real.vpl));
+  assert.equal(k['Payback'], real.paybackData ?? '—');
+  assert.ok(k['Exposição máxima (após funding)'].startsWith(fmtR$(Math.abs(real.exposicaoMaxima))), 'a exposição sai em módulo, como o card da tela');
   assert.equal(k['Juros de clientes'], fmtR$(calc.jurosClientes));
   assert.ok(k['Carteira máxima de clientes'].startsWith(fmtR$(calc.carteiraClientesMaxima)));
   // Visão do investidor — a mesma `visaoInvestidor` do card da tela.
@@ -235,10 +238,11 @@ test('Avançado: os indicadores são os do fluxo do projeto, pelos formatadores 
 });
 
 test('Avançado: TIR, VPL e Payback do dossiê são os do PDF do Fluxo de Caixa', () => {
-  const { calc, entrada } = montarAvancado(FUNDING);
-  const pdf = htmlFluxo(ESTUDO_AV, calc, 'jan/2027');
+  const { calc, fundingCalc, entrada } = montarAvancado(FUNDING);
+  // O PDF da sub-aba Fluxo de Caixa com funding publica os KPIs após funding (os mesmos da tela).
+  const pdf = htmlFluxo(ESTUDO_AV, calc, 'jan/2027', 'Meses', fundingCalc!.noFluxo, [], [], '', fluxoRealDe(FUNDING)(calc));
   const k = kpis(dossieAvancado(entrada), 'indicadores');
-  for (const [rotuloPdf, valor] of [['TIR', k['TIR']], ['VPL', k['VPL']], ['Payback', k['Payback']], ['Juros de Clientes', k['Juros de clientes']], ['Receita Bruta — VGV', k['Receita Bruta — VGV']]]) {
+  for (const [rotuloPdf, valor] of [['TIR (após funding)', k['TIR']], ['VPL (após funding)', k['VPL']], ['Payback (após funding)', k['Payback']], ['Juros de Clientes', k['Juros de clientes']], ['Receita Bruta — VGV', k['Receita Bruta — VGV']]]) {
     assert.ok(pdf.includes(`<div class="r">${rotuloPdf}</div><div class="v">${valor}</div>`), `${rotuloPdf} difere do PDF do fluxo`);
   }
 });

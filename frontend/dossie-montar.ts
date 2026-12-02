@@ -267,7 +267,13 @@ function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | nul
 }
 
 function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null {
-  const c = e.calc;
+  // Decisão do dono: os indicadores de resultado do dossiê são os do fluxo de caixa REAL (depois do
+  // funding) — Resultado, Margem, TIR, VPL, Payback e Exposição, como o Resumo. O ROI do projeto e a
+  // Visão do investidor continuam sobre o Fluxo de Caixa Livre, as mesmas leituras dos cards da
+  // Análise Financeira (`livre` abaixo).
+  const livre = e.calc;
+  const c = e.fluxoReal(livre);
+  const aposFunding = c !== livre;
   const ind = indicadoresCenario(c);
   const expMag = Math.abs(c.exposicaoMaxima);
   const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
@@ -280,7 +286,7 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
     { rotulo: 'VPL', valor: fmtR$(c.vpl) },
     { rotulo: 'Payback', valor: c.paybackData ?? '—' },
     {
-      rotulo: 'Exposição máxima (fluxo livre)',
+      rotulo: aposFunding ? 'Exposição máxima (após funding)' : 'Exposição máxima (fluxo livre)',
       valor: `${fmtR$(expMag)} · ${fmtPct(pctDeReceitaBruta(expMag, c.receitaBruta))} do VGV${mesTxt(c.mesExposicaoMaxima)}`,
     },
     { rotulo: 'Juros de clientes', valor: fmtR$(c.jurosClientes) },
@@ -290,12 +296,12 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
     },
   ];
   // ROI do projeto: o `roiPct` de `proformaAvancado`, o mesmo do card "ROI do projeto" e do Painel.
-  const roi = proformaAvancado(c, areaPrivativaTotalLinhas(e.dados.receitas)).roiPct;
+  const roi = proformaAvancado(livre, areaPrivativaTotalLinhas(e.dados.receitas)).roiPct;
   if (roi !== null) kpis.push({ rotulo: 'ROI do projeto', valor: fmtPct(roi) });
 
   // Visão do investidor: só entra o que existe ("—" na tela vira ausência aqui).
   const v = visaoInvestidor({
-    funding: e.fundingCalc, fluxoLivreMensal: c.fluxoMensal, exposicaoMaxima: c.exposicaoMaxima, vgvTotal: c.vgvTotal,
+    funding: e.fundingCalc, fluxoLivreMensal: livre.fluxoMensal, exposicaoMaxima: livre.exposicaoMaxima, vgvTotal: livre.vgvTotal,
   });
   if (v.equityMultiple !== null) kpis.push({ rotulo: 'Equity Multiple', valor: `${fmtNum(v.equityMultiple, 2)}×` });
   if (v.yieldPct !== null) kpis.push({ rotulo: 'Yield a.a. (sobre a exposição máxima)', valor: fmtPct(v.yieldPct) });

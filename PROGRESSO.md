@@ -25,6 +25,12 @@ Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha um
   o Custo obras / VGV do Resumo, a Margem dos Cenários e do Dossiê e a Área líquida de venda do Painel tiram
   dele a permuta física (1056). O LTV ficou no VGV potencial, com pergunta ao dono. A aba Cenários lê o fluxo
   de caixa real, depois do funding: KPIs, gráfico, marcos e cenários salvos (1057).
+- **Resultado depois do funding em todo o estudo (1058).** O Resumo (KPIs e gráficos), os indicadores
+  principais do Dossiê e o Painel (Resultado, Margem e ROI) passam a ler o fluxo de caixa real. O
+  Painel virou o sexto consumidor de `fundingDoEstudo`, com o inventário (§9.2 de
+  `referencia/fluxo-investidor-formulas.md`) e os comentários dos outros cinco atualizados. A Análise
+  Financeira e a Proforma continuam desalavancadas. A 1059 fechou sem mudança: as leituras de mercado
+  contam o produto inteiro.
 - **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
   frases saiu com os testes dele.
 

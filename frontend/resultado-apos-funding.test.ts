@@ -1,0 +1,34 @@
+// Decisão do dono (issue 1058): o Resumo, os indicadores principais do Dossiê
+// e o Painel mostram o resultado DEPOIS do funding — como a sub-aba Fluxo de
+// Caixa e os Cenários. A Análise Financeira continua sendo a comparação Livre ×
+// Fluxo de Caixa, e a Proforma continua desalavancada.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const fonte = (arq: string) => readFileSync(new URL(arq, import.meta.url), 'utf8');
+
+test('Resumo: carrega as operações, monta o funding e usa o fluxo real nos KPIs e gráficos (fiação)', () => {
+  const f = fonte('./tela-resumo.ts');
+  assert.match(f, /listarFundingOperacoes\(this\.estudo\.id\)/);
+  assert.match(f, /operacoesFunding: ops,/);
+  assert.match(f, /this\.calc = fluxoCalcAposFunding\(livre, funding\?\.noFluxo \?\? null, dataInicio\);/);
+  assert.match(f, /this\.aposFunding = funding !== null;/);
+});
+
+test('Painel: resultado, margem e ROI do Avançado com o efeito líquido do funding (fiação)', () => {
+  const f = fonte('./tela-dashboard.ts');
+  assert.match(f, /listarFundingOperacoes\(estudo\.id\)/);
+  assert.match(f, /operacoesFunding: ops,/);
+  assert.match(f, /const resultadoPainel = Math\.round\(\(p\.resultado \+ efeitoFunding\) \* 100\) \/ 100;/);
+  assert.match(f, /resultado: resultadoPainel,/);
+  assert.match(f, /margemPct: margemPainel \?\? 0,/);
+  assert.match(f, /roiPct: roiPainel,/);
+});
+
+test('Dossiê: indicadores principais no fluxo real; ROI do projeto e Visão do investidor no Livre (fiação)', () => {
+  const f = fonte('./dossie-montar.ts');
+  assert.match(f, /const c = e\.fluxoReal\(livre\);/);
+  assert.match(f, /proformaAvancado\(livre,/);
+  assert.match(f, /fluxoLivreMensal: livre\.fluxoMensal/);
+});

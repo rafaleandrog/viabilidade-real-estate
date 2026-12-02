@@ -31,7 +31,9 @@ que rola na horizontal. Cada uma abre em
 Os KPIs do estudo, a **Composição dos custos**, o **Fluxo de Caixa Mensal**, o **Fluxo de Caixa
 Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo. O **VGV potencial**
 conta o projeto inteiro, inclusive as unidades da permuta física; a **Margem de caixa** e o **Custo
-obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física.
+obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física. Os KPIs e os
+gráficos do Resumo leem o **fluxo de caixa real** — depois das despesas financeiras e do funding,
+a última linha da tabela do Fluxo de Caixa —, com uma nota acima dos KPIs quando há funding.
 
 ### Empreendimento
 
@@ -402,7 +404,8 @@ fora, e o relatório diz: documentos, membros, cenários de sensibilidade, a cas
 Loteamento, a data de início (quando o Preliminar não tem) e os juros de tabela (0% até preencher).
 
 O fluxo de caixa não é persistido: o cliente o calcula a partir desses dados, e a listagem do
-Painel refaz o mesmo cálculo para mostrar VGV, resultado e margem de cada estudo Avançado.
+Painel refaz o mesmo cálculo, com o funding, para mostrar VGV, resultado e margem de cada estudo
+Avançado — o resultado depois do funding.
 
 ## Veja também
 

@@ -469,10 +469,10 @@ export class ViabFluxoVer extends LitElement {
     // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
     // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
     // foi CONSIDERADA E RECUSADA pelo autor; ver
-    // `referencia/fluxo-investidor-formulas.md` §9. Os outros quatro
+    // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
     // consumidores: frontend/tela-funding.ts:365 · frontend/tela-cenarios.ts:240
-    // · frontend/tela-resumo.ts:182 (só remonta resultadoFinal, não chama
-    // fundingDoEstudo) · scripts/conferir-estudo.ts:153.
+    // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
+    // · scripts/conferir-estudo.ts:153.
     //
     // Sem operações de Funding, `fundingDoEstudo` devolve `null` e a tabela
     // não ganha nenhuma linha nova (blast radius zero em estudo sem captação).
