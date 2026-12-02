@@ -132,7 +132,9 @@ reduzir ou excluir uma alocação ou um grupo de Receitas. Com um catálogo de 2
 permutadas, alocam-se as 200 em Receitas: o VGV total conta as 200, o VGV da permuta física as 20 e
 o VGV vendável as 180. Em Viabilidade → Receitas, o rodapé de cada Grupo que tem unidades em
 permuta mostra o **alocado**, o que vai **em permuta física** (com o VGV), o que fica **à venda** e o
-**VGV à venda**, e a célula de unidades da alocação diz quantas estão **em permuta**; a reserva segue a ordem dos Grupos e é a mesma que o fluxo de caixa usa. Com o filtro
+**VGV à venda**, e a célula de unidades da alocação diz quantas estão **em permuta**; a reserva segue a ordem dos Grupos e é a mesma que o fluxo de caixa usa. Se os Custos do estudo não
+puderem ser lidos ao abrir a aba, um aviso no topo diz que a permuta física não está descontada dos
+Grupos, e o rodapé mostra só o VGV do Grupo. Com o filtro
 por Grupo do Fluxo de Caixa e dos Cenários, cada Grupo leva só a permuta que a reserva do estudo
 inteiro pôs nele, e a soma dos Grupos filtrados fecha com o estudo inteiro. Enquanto sobrar catálogo sem alocar, a reconciliação e a aba Tipologias
 avisam a tipologia com unidades ainda não alocadas; permuta acima do alocado é erro na

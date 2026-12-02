@@ -67,8 +67,10 @@ export class ViabFluxoReceitas extends LitElement {
   @state() private tipologias: any[] = [];      // catálogo do estudo
   // Linhas de Custos: só para ler a permuta física (Terreno › Preço › Permuta
   // física), que tira unidades de dentro das alocações. Falha ao carregar não
-  // trava a aba — a permuta só deixa de aparecer.
+  // trava a aba — a permuta deixa de aparecer e `custosFalhou` põe um aviso no
+  // topo, para o VGV cheio do rodapé não passar por VGV à venda.
   @state() private custos: any[] = [];
+  @state() private custosFalhou = false;
   @state() private carregando = true;
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
@@ -229,7 +231,8 @@ export class ViabFluxoReceitas extends LitElement {
         buscarParametrosAvancado(this.estudo.id),
         listarCustosAvancado(this.estudo.id).catch(() => null),
       ]);
-      this.custos = custos && !custos.erro ? (custos.dados || []) : [];
+      this.custosFalhou = !custos || !!custos.erro;
+      this.custos = this.custosFalhou ? [] : (custos.dados || []);
       if (!fases?.erro) this.fases = fases.dados || [];
       if (!tipologias?.erro) this.tipologias = tipologias.dados || [];
       if (!crono?.erro) this.crono = crono.dados || [];
@@ -294,6 +297,12 @@ export class ViabFluxoReceitas extends LitElement {
     this._permuta = permutaPorGrupo(this.fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`
+      ${this.custosFalhou ? html`
+        <div class="aviso-cat aviso-permuta">
+          <urbi-banner variante="alerta">
+            Não foi possível ler os Custos deste estudo: a permuta física não está descontada dos Grupos abaixo. Recarregue a aba para tentar de novo.
+          </urbi-banner>
+        </div>` : nothing}
       ${semCatalogo ? html`
         <div class="aviso-cat">
           <urbi-banner variante="info">
