@@ -13,7 +13,7 @@
 //   2. sobe o backend do app (`backend/rotas.js`, do `pnpm build`) sobre um
 //      `req.dados` em memória, e serve o frontend (`frontend/index.js`);
 //   3. cria pela API um Preliminar de Incorporação, um de Loteamento e um
-//      Avançado derivado, com três operações de Funding;
+//      Avançado derivado, com três operações de Funding e uma permuta física;
 //   4. abre cada rota num Chromium com viewport de celular e marca todo
 //      elemento que passa da borda: "rola" (há um ancestral com rolagem lateral)
 //      ou "CORTADO" (inalcançável). Sai com código 1 se houver CORTADO.
@@ -136,6 +136,16 @@ async function semear() {
     { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000 },
     { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000 },
   ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
+  // Permuta física (Terreno › Preço › Permuta física) de 3 unidades da primeira
+  // tipologia: sem ela, o rodapé de permuta da aba Receitas e a tabela "Permuta
+  // física" do Fluxo de Caixa nunca eram medidos — e a tabela saía cortada a 360px.
+  {
+    const tips = await j('GET', `/estudos/${av.id}/avancado/tipologias`);
+    const t0 = (tips.dados ?? tips)[0];
+    await j('POST', `/estudos/${av.id}/avancado/custos`, {
+      grupo: 'terreno', categoria: 'Preço', subcategoria: 'Permuta física', permuta_tipologia_id: t0.id, permuta_quantidade: 3,
+    });
+  }
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
   // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
   // a rotina diária), então o resultado dela entra direto no banco em memória.

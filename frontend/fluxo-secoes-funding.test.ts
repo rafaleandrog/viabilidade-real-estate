@@ -481,3 +481,9 @@ test('PDF na visão Anual sem funding: o marco do payback do Livre também vai p
   const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /return periodos \? paybackPorPeriodo\(agregarFluxoPorPeriodos\(this\.calc, periodos\), periodos\) : this\.calc;/);
 });
+
+test('tabela de permuta física do Fluxo de Caixa rola de lado no celular (wrapper com overflow-x)', () => {
+  const fonte = readFileSync(new URL('./fluxo-tabela.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /\.permuta-rolagem \{ overflow-x: auto; \}/);
+  assert.match(fonte, /<div class="permuta-rolagem">\s*<table class="tabela-permuta">/);
+});
