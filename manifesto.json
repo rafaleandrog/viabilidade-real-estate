@@ -155,5 +155,447 @@
       "api": "estudos/{estudo_id}",
       "rota": "detalhe/{estudo_id}"
     }
+  },
+  "rotas": {
+    "estudos_criar": {
+      "rota": "POST /estudos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_listar": {
+      "rota": "GET /estudos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_ler": {
+      "rota": "GET /estudos/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_editar": {
+      "rota": "PATCH /estudos/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_remover": {
+      "rota": "PATCH /estudos/:id/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_excluir": {
+      "rota": "DELETE /estudos/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_duplicar_criar": {
+      "rota": "POST /estudos/:id/duplicar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_status_criar": {
+      "rota": "POST /estudos/:id/status",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_derivar_avancado_criar": {
+      "rota": "POST /estudos/:id/derivar-avancado",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_membros_listar": {
+      "rota": "GET /estudos/:id/membros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_membros_criar": {
+      "rota": "POST /estudos/:id/membros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_membros_editar": {
+      "rota": "PATCH /estudos/:id/membros/:usuarioId",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_membros_remover": {
+      "rota": "PATCH /estudos/:id/membros/:usuarioId/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_imoveis_listar": {
+      "rota": "GET /estudos/:id/imoveis",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_imoveis_criar": {
+      "rota": "POST /estudos/:id/imoveis",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_imoveis_remover": {
+      "rota": "PATCH /estudos/:id/imoveis/:vinculoId/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_imoveis_excluir": {
+      "rota": "DELETE /estudos/:id/imoveis/:vinculoId",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "benchmarks_listar": {
+      "rota": "GET /benchmarks",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "benchmarks_criar": {
+      "rota": "POST /benchmarks",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "benchmarks_editar": {
+      "rota": "PATCH /benchmarks/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "benchmarks_excluir": {
+      "rota": "DELETE /benchmarks/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "benchmarks_semear_criar": {
+      "rota": "POST /benchmarks/semear",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "parametros_app_ler": {
+      "rota": "GET /config",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_apelo_comercial_listar": {
+      "rota": "GET /estudos/:id/apelo-comercial",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_apelo_comercial_documentos_criar": {
+      "rota": "POST /estudos/:id/apelo-comercial/documentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_apelo_comercial_documentos_remover": {
+      "rota": "PATCH /estudos/:id/apelo-comercial/documentos/:docId/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_apelo_comercial_documentos_excluir": {
+      "rota": "DELETE /estudos/:id/apelo-comercial/documentos/:docId",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_apelo_comercial_criar": {
+      "rota": "POST /estudos/:id/apelo-comercial",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_empreendimento_documentos_listar": {
+      "rota": "GET /estudos/:id/empreendimento/documentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_empreendimento_documentos_criar": {
+      "rota": "POST /estudos/:id/empreendimento/documentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_empreendimento_documentos_remover": {
+      "rota": "PATCH /estudos/:id/empreendimento/documentos/:docId/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_empreendimento_documentos_excluir": {
+      "rota": "DELETE /estudos/:id/empreendimento/documentos/:docId",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_preliminar_produtos_listar": {
+      "rota": "GET /estudos/:id/preliminar/produtos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_preliminar_produtos_criar": {
+      "rota": "POST /estudos/:id/preliminar/produtos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_preliminar_produtos_editar": {
+      "rota": "PATCH /estudos/:id/preliminar/produtos/:pid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_preliminar_produtos_remover": {
+      "rota": "PATCH /estudos/:id/preliminar/produtos/:pid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_preliminar_produtos_excluir": {
+      "rota": "DELETE /estudos/:id/preliminar/produtos/:pid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "manutencao_arquivar_inativos_criar": {
+      "rota": "POST /manutencao/arquivar-inativos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_parametros_listar": {
+      "rota": "GET /estudos/:id/avancado/parametros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_parametros_editar": {
+      "rota": "PATCH /estudos/:id/avancado/parametros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_cronograma_listar": {
+      "rota": "GET /estudos/:id/avancado/cronograma",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_cronograma_editar": {
+      "rota": "PATCH /estudos/:id/avancado/cronograma",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "avancado_curvas_listar": {
+      "rota": "GET /avancado/curvas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "avancado_curvas_semear_criar": {
+      "rota": "POST /avancado/curvas/semear",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "avancado_curvas_criar": {
+      "rota": "POST /avancado/curvas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "avancado_curvas_editar": {
+      "rota": "PATCH /avancado/curvas/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "avancado_curvas_excluir": {
+      "rota": "DELETE /avancado/curvas/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_tipologias_listar": {
+      "rota": "GET /estudos/:id/avancado/tipologias",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_tipologias_criar": {
+      "rota": "POST /estudos/:id/avancado/tipologias",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_tipologias_editar": {
+      "rota": "PATCH /estudos/:id/avancado/tipologias/:tid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_tipologias_remover": {
+      "rota": "PATCH /estudos/:id/avancado/tipologias/:tid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_tipologias_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/tipologias/:tid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_listar": {
+      "rota": "GET /estudos/:id/avancado/fases",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_fases_criar": {
+      "rota": "POST /estudos/:id/avancado/fases",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_editar": {
+      "rota": "PATCH /estudos/:id/avancado/fases/:fid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_remover": {
+      "rota": "PATCH /estudos/:id/avancado/fases/:fid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/fases/:fid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_alocacoes_criar": {
+      "rota": "POST /estudos/:id/avancado/fases/:fid/alocacoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_alocacoes_editar": {
+      "rota": "PATCH /estudos/:id/avancado/fases/:fid/alocacoes/:aid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_alocacoes_remover": {
+      "rota": "PATCH /estudos/:id/avancado/fases/:fid/alocacoes/:aid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_fases_alocacoes_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/fases/:fid/alocacoes/:aid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_receitas_listar": {
+      "rota": "GET /estudos/:id/avancado/receitas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_custos_listar": {
+      "rota": "GET /estudos/:id/avancado/custos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_custos_criar": {
+      "rota": "POST /estudos/:id/avancado/custos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_custos_editar": {
+      "rota": "PATCH /estudos/:id/avancado/custos/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_custos_remover": {
+      "rota": "PATCH /estudos/:id/avancado/custos/:cid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_custos_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/custos/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_cenarios_listar": {
+      "rota": "GET /estudos/:id/avancado/cenarios",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_cenarios_criar": {
+      "rota": "POST /estudos/:id/avancado/cenarios",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_cenarios_editar": {
+      "rota": "PATCH /estudos/:id/avancado/cenarios/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_cenarios_remover": {
+      "rota": "PATCH /estudos/:id/avancado/cenarios/:cid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_cenarios_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/cenarios/:cid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_analise_mercado_listar": {
+      "rota": "GET /estudos/:id/analise-mercado",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_analise_mercado_regiao_editar": {
+      "rota": "PATCH /estudos/:id/analise-mercado/regiao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_analise_mercado_criar": {
+      "rota": "POST /estudos/:id/analise-mercado",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "mercado_regioes_listar": {
+      "rota": "GET /mercado/regioes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "mercado_regioes_criar": {
+      "rota": "POST /mercado/regioes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "mercado_regioes_editar": {
+      "rota": "PATCH /mercado/regioes/:rid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "mercado_regioes_excluir": {
+      "rota": "DELETE /mercado/regioes/:rid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "mercado_regioes_coletas_listar": {
+      "rota": "GET /mercado/regioes/:rid/coletas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_funding_listar": {
+      "rota": "GET /estudos/:id/avancado/funding",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "estudos_avancado_funding_criar": {
+      "rota": "POST /estudos/:id/avancado/funding",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_funding_editar": {
+      "rota": "PATCH /estudos/:id/avancado/funding/:oid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_funding_remover": {
+      "rota": "PATCH /estudos/:id/avancado/funding/:oid/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "estudos_avancado_funding_excluir": {
+      "rota": "DELETE /estudos/:id/avancado/funding/:oid",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "lote_parametros_listar": {
+      "rota": "GET /lote-parametros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "lote_parametros_salvar": {
+      "rota": "PUT /lote-parametros/:imovelId",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "lote_parametros_importar_criar": {
+      "rota": "POST /lote-parametros/importar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    }
   }
 }
