@@ -31,6 +31,14 @@ Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha um
   `referencia/fluxo-investidor-formulas.md`) e os comentários dos outros cinco atualizados. A Análise
   Financeira e a Proforma continuam desalavancadas. A 1059 fechou sem mudança: as leituras de mercado
   contam o produto inteiro.
+- **Verificação (1060) e falha de leitura do funding.** Casos de render em Chromium para a aba Receitas
+  com permuta (a 1280, 390 e 360px), os KPIs depois do funding, os Cenários e os cartões do PDF. A aba
+  Receitas avisa quando os Custos não carregam. Uma falha ao ler as operações de funding não vira mais
+  "estudo sem funding": o Painel mostra o estudo como indisponível, o Resumo, o Fluxo de Caixa e os
+  Cenários mostram um aviso, e o CSV, o PDF e o Dossiê são recusados (dois P1 do App do Codex). Medido e
+  deixado para depois, na issue 1069: depois de remoções, a aba Receitas e o motor atribuem a permuta a
+  alocações diferentes, e o conserto é no servidor. A cota do Codex acabou no fim do ciclo, e as últimas
+  rodadas foram só do Kimi, pela API direta (o CLI não está instalado).
 - **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
   frases saiu com os testes dele.
 
