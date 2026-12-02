@@ -72,14 +72,25 @@ test('cenariosPadrao: faixa sem um dos lados não gera -0', () => {
 
 test('indicadoresCenario: margem nula sem VGV, exposição em módulo', () => {
   const c = {
-    vgvTotal: 0, fluxoAcumulado: [-50, 30], tir: null, vpl: -3, exposicaoMaxima: -50,
+    vgvTotal: 0, vgvVendavel: 0, fluxoAcumulado: [-50, 30], tir: null, vpl: -3, exposicaoMaxima: -50,
   } as unknown as FluxoCalc;
   const i = indicadoresCenario(c);
   assert.equal(i.margemPct, null);
   assert.equal(i.resultado, 30);
   assert.equal(i.exposicao, 50);
-  const d = indicadoresCenario({ ...c, vgvTotal: 300 } as FluxoCalc);
+  const d = indicadoresCenario({ ...c, vgvTotal: 300, vgvVendavel: 300 } as FluxoCalc);
   assert.equal(d.margemPct, 10);
+});
+
+test('indicadoresCenario: o VGV exibido é o potencial e a margem divide pelo VGV do incorporador (sem a permuta física)', () => {
+  // Decisão do dono: VGV potencial conta o projeto inteiro; as métricas de
+  // resultado tiram dele o que sai de permuta física.
+  const c = {
+    vgvTotal: 400, vgvVendavel: 300, fluxoAcumulado: [-50, 30], tir: null, vpl: -3, exposicaoMaxima: -50,
+  } as unknown as FluxoCalc;
+  const i = indicadoresCenario(c);
+  assert.equal(i.vgv, 400);
+  assert.equal(i.margemPct, 10);
 });
 
 test('#889 critério 2: o cenário "Base" reproduz o estudo exatamente nos seis indicadores', () => {

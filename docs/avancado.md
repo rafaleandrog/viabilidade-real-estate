@@ -29,7 +29,13 @@ que rola na horizontal. Cada uma abre em
 ### Resumo
 
 Os KPIs do estudo, a **Composição dos custos**, o **Fluxo de Caixa Mensal**, o **Fluxo de Caixa
-Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo.
+Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo. O **VGV potencial**
+conta o projeto inteiro, inclusive as unidades da permuta física; a **Margem de caixa** e o **Custo
+obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física. Os KPIs e os
+gráficos do Resumo leem o **fluxo de caixa real** — depois das despesas financeiras e do funding,
+a última linha da tabela do Fluxo de Caixa —, com uma nota acima dos KPIs quando há funding. Se as
+operações de funding não puderem ser lidas, o Resumo, a sub-aba Fluxo de Caixa e os Cenários mostram um
+aviso de que os números estão sem o funding, e o Painel mostra o estudo como indisponível.
 
 ### Empreendimento
 
@@ -126,7 +132,13 @@ tipologia para alocar é o catálogo menos o alocado, e o catálogo não pode se
 alocado nem abaixo da quantidade permutada. A quantidade permutada não pode passar do alocado: nem ao gravar a permuta, nem depois, ao
 reduzir ou excluir uma alocação ou um grupo de Receitas. Com um catálogo de 200 unidades e 20
 permutadas, alocam-se as 200 em Receitas: o VGV total conta as 200, o VGV da permuta física as 20 e
-o VGV vendável as 180. Enquanto sobrar catálogo sem alocar, a reconciliação e a aba Tipologias
+o VGV vendável as 180. Em Viabilidade → Receitas, o rodapé de cada Grupo que tem unidades em
+permuta mostra o **alocado**, o que vai **em permuta física** (com o VGV), o que fica **à venda** e o
+**VGV à venda**, e a célula de unidades da alocação diz quantas estão **em permuta**; a reserva segue a ordem dos Grupos e é a mesma que o fluxo de caixa usa. Se os Custos do estudo não
+puderem ser lidos ao abrir a aba, um aviso no topo diz que a permuta física não está descontada dos
+Grupos, e o rodapé mostra só o VGV do Grupo. Com o filtro
+por Grupo do Fluxo de Caixa e dos Cenários, cada Grupo leva só a permuta que a reserva do estudo
+inteiro pôs nele, e a soma dos Grupos filtrados fecha com o estudo inteiro. Enquanto sobrar catálogo sem alocar, a reconciliação e a aba Tipologias
 avisam a tipologia com unidades ainda não alocadas; permuta acima do alocado é erro na
 reconciliação.
 
@@ -167,13 +179,13 @@ cada tipo estão em [Funding](funding).
 
 | Sub-aba | O que mostra |
 |---|---|
-| **Fluxo de Caixa** | Os KPIs do fluxo, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a reconciliação com os avisos de consistência e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida. |
+| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, uma nota acima dos cards diz isso) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a reconciliação com os avisos de consistência e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "após funding" quando o estudo tem funding). |
 | **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. |
 | **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
 
 **Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). Veja também [Funding](funding).
 
-**Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre.
+**Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos KPIs da sub-aba **Fluxo de Caixa**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o card diz **Exposição máxima (após funding)**.
 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
@@ -245,7 +257,10 @@ Cenários simulados sobre o estudo real: dê um nome, altere os **parâmetros do
 venda, custo de obra e velocidade de vendas, em %) e compare o cenário com o real, com o gráfico
 **Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**. O eixo vertical do gráfico é
 fixo: ele cobre o fluxo acumulado da base e o de todas as posições dos três controles, então mover um controle move
-a curva, não a escala, e a ordem de grandeza da variação fica visível. Quando o cenário real não tem
+a curva, não a escala, e a ordem de grandeza da variação fica visível. A aba inteira lê o **fluxo de
+caixa real** do estudo — o Fluxo de Caixa depois das despesas financeiras e do funding, a última
+linha da tabela —: o gráfico, os marcos de payback e exposição, os KPIs (com uma nota que diz isso
+quando há funding) e a tabela de cenários salvos. Quando o cenário real não tem
 exposição (exposição máxima 0), a variação da exposição aparece como **n/d**. Os cenários ficam salvos no
 estudo.
 
@@ -262,7 +277,8 @@ A tabela **Cenários salvos** mostra as três alavancas de cada cenário (preço
 velocidade), começa pela linha travada do cenário real e compara cada cenário salvo com ela em seis
 indicadores: VGV, Resultado, Margem, VPL, TIR e Exposição máxima, cada um com a
 variação em relação ao real (o Payback aparece ao lado, sem variação). Resultado é o fluxo de caixa
-livre acumulado no fim do horizonte, e Margem é Resultado ÷ VGV, a mesma leitura de caixa do Resumo.
+real acumulado no fim do horizonte (depois do funding), VGV é o potencial e Margem é Resultado ÷ o
+VGV do incorporador (sem a permuta física).
 
 O botão **Gerar otimista, base e pessimista** cria de uma vez os três cenários clássicos. Ele abre
 um diálogo com os três já preenchidos, editáveis antes de salvar:
@@ -392,7 +408,8 @@ fora, e o relatório diz: documentos, membros, cenários de sensibilidade, a cas
 Loteamento, a data de início (quando o Preliminar não tem) e os juros de tabela (0% até preencher).
 
 O fluxo de caixa não é persistido: o cliente o calcula a partir desses dados, e a listagem do
-Painel refaz o mesmo cálculo para mostrar VGV, resultado e margem de cada estudo Avançado.
+Painel refaz o mesmo cálculo, com o funding, para mostrar VGV, resultado e margem de cada estudo
+Avançado — o resultado depois do funding.
 
 ## Veja também
 

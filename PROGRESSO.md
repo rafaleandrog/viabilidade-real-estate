@@ -4,6 +4,44 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-02 — Avançado: KPIs após funding, permuta física e Funding sem "Leitura da operação" (issues 1050, 1051, 1052)
+
+Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha uma branch só). Sem
+`schema.json`, migração nem `versao`.
+
+- **KPIs do Fluxo de Caixa (1050).** Os cards da sub-aba Fluxo de Caixa leem a última linha da tabela
+  (Fluxo de Caixa após funding) por `fluxoCalcAposFunding` (`frontend/fluxo-tabela.ts`): Resultado, VPL
+  (o mesmo da coluna VPL da linha), TIR, Payback e Exposição máxima ("após funding"). Sem funding, nada
+  muda. A Análise Financeira segue desalavancada.
+- **Permuta física (1051).** Medido: o motor já descontava a permuta do VGV vendável. O erro de fórmula
+  era o filtro por Grupo (Fluxo de Caixa e Cenários): as telas filtravam as receitas antes do motor, e
+  ele reservava a permuta inteira de novo nos Grupos que sobravam. Agora a reserva é feita sobre o
+  estudo inteiro (`receitasDoFiltroComPermuta` + `FluxoConfig.permutaJaReservada`). A aba Receitas
+  passou a mostrar, por Grupo, alocados, em permuta física, à venda e VGV à venda
+  (`frontend/receitas-permuta.ts`, mesma reserva do motor). **Pergunta aberta ao dono:** o VGV
+  potencial, a Margem de caixa e Custo obras/VGV do Resumo e a "Área líquida de venda" do Painel
+  continuam contando a permuta (decisões anteriores); não mudaram aqui.
+- **Decisões do dono no mesmo dia (1056, 1057).** O VGV potencial conta o projeto inteiro. A Margem de caixa e
+  o Custo obras / VGV do Resumo, a Margem dos Cenários e do Dossiê e a Área líquida de venda do Painel tiram
+  dele a permuta física (1056). O LTV ficou no VGV potencial, com pergunta ao dono. A aba Cenários lê o fluxo
+  de caixa real, depois do funding: KPIs, gráfico, marcos e cenários salvos (1057).
+- **Resultado depois do funding em todo o estudo (1058).** O Resumo (KPIs e gráficos), os indicadores
+  principais do Dossiê e o Painel (Resultado, Margem e ROI) passam a ler o fluxo de caixa real. O
+  Painel virou o sexto consumidor de `fundingDoEstudo`, com o inventário (§9.2 de
+  `referencia/fluxo-investidor-formulas.md`) e os comentários dos outros cinco atualizados. A Análise
+  Financeira e a Proforma continuam desalavancadas. A 1059 fechou sem mudança: as leituras de mercado
+  contam o produto inteiro.
+- **Verificação (1060) e falha de leitura do funding.** Casos de render em Chromium para a aba Receitas
+  com permuta (a 1280, 390 e 360px), os KPIs depois do funding, os Cenários e os cartões do PDF. A aba
+  Receitas avisa quando os Custos não carregam. Uma falha ao ler as operações de funding não vira mais
+  "estudo sem funding": o Painel mostra o estudo como indisponível, o Resumo, o Fluxo de Caixa e os
+  Cenários mostram um aviso, e o CSV, o PDF e o Dossiê são recusados (dois P1 do App do Codex). Medido e
+  deixado para depois, na issue 1069: depois de remoções, a aba Receitas e o motor atribuem a permuta a
+  alocações diferentes, e o conserto é no servidor. A cota do Codex acabou no fim do ciclo, e as últimas
+  rodadas foram só do Kimi, pela API direta (o CLI não está instalado).
+- **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
+  frases saiu com os testes dele.
+
 ## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
 
 Pedido do dono: corrigir a visualização do app no celular, no app inteiro. Sem `schema.json`, migração

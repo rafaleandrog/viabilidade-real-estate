@@ -72,6 +72,7 @@ export const estiloFluxoTabela = css`
      de css FECHA o template, e o guard acusa "comentario CSS sem fechar" —
      apontando para o lugar errado. Aconteceu duas vezes ao escrever este
      proprio comentario, a segunda na frase que descrevia a armadilha.) */
+  .fx-kpis-nota { margin: 0 0 8px; font-size: 0.8rem; color: var(--cor-texto-sec); }
   .fx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
 
   /* #352 (BUG7-44): a variação % (#132) precisa ficar DENTRO da mesma moldura
@@ -267,6 +268,8 @@ export function tabelaPermutaFisica(linhas: PermutaFisicaTipologia[]): TemplateR
     </urbi-card>`;
 }
 
+export { fluxoCalcAposFunding, paybackPorPeriodo } from './fluxo-real.js';
+
 /** Resultado do fluxo = último ponto do acumulado. */
 function resultadoDe(c: FluxoCalc): number {
   return c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
@@ -299,7 +302,7 @@ function varKpi(novo: number | null, base: number | null | undefined, maiorMelho
  * uma data, não um escalar comparável — fica sem indicador. Sem `base` o
  * componente renderiza exatamente como antes (aba Fluxo de Caixa e Resumo).
  */
-export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null): TemplateResult {
+export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null, aposFunding = false): TemplateResult {
   const resultado = resultadoDe(c);
   const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
   const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
@@ -326,6 +329,7 @@ export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null): TemplateResult
   const pctExp = pctDeReceitaBruta(expMag, c.receitaBruta);
   const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
   return html`
+    ${aposFunding ? html`<p class="fx-kpis-nota">Resultado, TIR, VPL, Payback e Exposição máxima do <strong>Fluxo de Caixa após funding</strong> — a última linha da tabela.</p>` : nothing}
     <div class="fx-kpis">
       <div class="kpi-card ${resultado >= 0 ? 'sucesso' : 'erro'}">
         <div class="rotulo">Resultado</div>
@@ -347,11 +351,11 @@ export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null): TemplateResult
         <div class="valor">${c.paybackData ?? '—'}</div>
       </div>
       <div class="kpi-card ${expVariante}">
-        <!-- #456 critério 6: o rótulo declara que é o fluxo LIVRE (desalavancado)
-             — FluxoCalc.exposicaoMaxima nunca inclui funding. Sem esta
-             declaração, um estudo com Capital Stack leria "exposição" e
-             suporia que já é pós-financiamento. -->
-        <div class="rotulo">Exposição máxima (fluxo livre)</div>
+        <!-- #456 critério 6: o rótulo declara de que fluxo é a exposição. Por
+             padrão é o fluxo LIVRE (desalavancado) — FluxoCalc.exposicaoMaxima
+             do motor nunca inclui funding. Com \`aposFunding\`, \`c\` veio de
+             \`fluxoCalcAposFunding\` e a exposição é a do caixa final. -->
+        <div class="rotulo">Exposição máxima ${aposFunding ? '(após funding)' : '(fluxo livre)'}</div>
         <div class="valor">${fmtR$Kpi(expMag)}</div>
         ${base && exposicaoSemBase(base.exposicaoMaxima)
           ? html`<span class="kpi-var kpi-nd" title=${MOTIVO_SEM_BASE} aria-label=${MOTIVO_SEM_BASE}>${TEXTO_VARIACAO_SEM_BASE}</span>`
@@ -618,8 +622,9 @@ export function tabelaFluxo(
   // (`Caixa Livre` → fluxos de funding → `Caixa`):
   //
   //   · o Fluxo de Caixa LIVRE é o desalavancado do motor (`c.fluxoMensal`),
-  //     com o VPL desalavancado (`c.vpl`) — é ele que TIR/VPL/Payback dos KPIs
-  //     leem, por §8.1, e esta issue NÃO realavanca indicador nenhum;
+  //     com o VPL desalavancado (`c.vpl`) — é ele que os KPIs da Análise
+  //     Financeira leem, por §8.1; os KPIs da sub-aba Fluxo de Caixa leem a
+  //     linha de baixo (`fluxoCalcAposFunding`), por pedido do dono;
   //   · o Fluxo de Caixa é o alavancado (`funding.fluxoMensal`), com
   //     `c.vpl + funding.vplLiquido`.
   //

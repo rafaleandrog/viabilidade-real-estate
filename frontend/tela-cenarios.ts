@@ -8,13 +8,14 @@ import {
   impostoDoEstudoAvancado,
 } from './fluxo-shared.js';
 import {
-  calcularFluxo, aplicarCenario, agregarFluxoPorPeriodos,
+  calcularFluxo, aplicarCenario, agregarFluxoPorPeriodos, receitasDoFiltroComPermuta,
   type FluxoCalc, type FluxoConfig, type CenarioParams,
 } from './fluxo-caixa-motor.js';
 import { marcos, comparacaoCenario, emMilhoes, dominioYEstatico, ESCALA_MILHOES } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, kpisFluxo, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
+  estiloFluxoTabela, fluxoCalcAposFunding, kpisFluxo, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
 } from './fluxo-tabela.js';
+import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
 import { faixaDoBenchmark, faixaDaVelocidade, cenariosPadrao, indicadoresCenario, ordemDaTentativa, gravarCenariosPadrao, FAIXA_PADRAO_PCT, type Faixa, type CenarioPadrao } from './cenarios-padrao.js';
 import {
@@ -60,6 +61,8 @@ export class ViabTelaCenarios extends LitElement {
    */
   @property({ type: Boolean }) editavel = false;
 
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   @state() private carregando = true;
   @state() private precoPct = 0;
   @state() private custoPct = 0;
@@ -226,6 +229,8 @@ export class ViabTelaCenarios extends LitElement {
         listarCenarios(this.estudo.id),
         listarFundingOperacoes(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
       this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
@@ -266,7 +271,9 @@ export class ViabTelaCenarios extends LitElement {
   private _configFiltrado(): FluxoConfig {
     const cfg = this.baseConfig!;
     if (!this.faseFiltro) return cfg;
-    return { ...cfg, linhasReceita: cfg.linhasReceita.filter((l: any) => (l.fase_label || '') === this.faseFiltro) };
+    // A permuta física é reservada sobre o estudo inteiro antes do filtro.
+    const filtro = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, this.faseFiltro);
+    return { ...cfg, linhasReceita: filtro.linhasReceita, permutaJaReservada: filtro.permutaJaReservada };
   }
 
   private _calc(params: CenarioParams): FluxoCalc {
@@ -292,10 +299,10 @@ export class ViabTelaCenarios extends LitElement {
   // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
   // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
   // foi CONSIDERADA E RECUSADA pelo autor; ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros quatro
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
   // consumidores: frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365
-  // · frontend/tela-resumo.ts:182 (só remonta resultadoFinal, não chama
-  // fundingDoEstudo) · scripts/conferir-estudo.ts:153. (Este arquivo remonta
+  // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
+  // · scripts/conferir-estudo.ts:153. (Este arquivo remonta
   // resultadoFinal DE NOVO em `:263`, como `resultadoDesalavancado`.)
   /** §13.3/item 5: simula o Funding sobre o `FluxoCalc` de UM cenário (base ou simulado). `null` sem operações. */
   private _fundingCalcDe(calc: FluxoCalc): FundingCalc | null {
@@ -311,6 +318,24 @@ export class ViabTelaCenarios extends LitElement {
       },
     );
   }
+
+  /**
+   * O fluxo de caixa REAL de um cálculo — o que sobra depois das despesas
+   * financeiras e do funding, a última linha da tabela (`fluxoCalcAposFunding`).
+   * Pedido do dono: os cards, o gráfico, os marcos e a tabela de cenários
+   * salvos desta aba mostram o fluxo real, não o Livre. Sem operação de
+   * funding é o próprio cálculo. Guardado por cálculo: `_calc` já devolve o
+   * mesmo objeto para os mesmos parâmetros, e o funding custa uma simulação.
+   */
+  private _cacheReal = new WeakMap<FluxoCalc, FluxoCalc>();
+  private _real(calc: FluxoCalc): FluxoCalc {
+    const memo = this._cacheReal.get(calc);
+    if (memo) return memo;
+    const real = fluxoCalcAposFunding(calc, this._fundingCalcDe(calc)?.noFluxo ?? null, this.dataInicio);
+    this._cacheReal.set(calc, real);
+    return real;
+  }
+
 
   /**
    * #349: o funding do cenário projetado nas categorias da tabela principal —
@@ -367,7 +392,7 @@ export class ViabTelaCenarios extends LitElement {
       { precoVendaPct: this.faixaPreco.max, custoObraPct: this.faixaCusto.max, velocidadeVendasPct: vMin },
       { precoVendaPct: this.faixaPreco.max, custoObraPct: this.faixaCusto.max, velocidadeVendasPct: vMax },
     ];
-    return [base, ...cantos.map((c) => this._calc(c))]
+    return [base, ...cantos.map((c) => this._real(this._calc(c)))]
       .map((c) => c.fluxoAcumulado.map((v) => v / ESCALA_MILHOES));
   }
 
@@ -440,14 +465,23 @@ export class ViabTelaCenarios extends LitElement {
     // #747: as séries vão ao gráfico em R$ MILHÕES (divisão pura, e o título
     // do card publica a unidade) — com `formato="moeda"` o tick de nove
     // dígitos não cabe na margem fixa do primitivo e sai clipado.
+    // O gráfico, os marcos, os cards e a tabela de cenários salvos leem o fluxo
+    // REAL (depois do funding); a tabela do fluxo continua recebendo o cálculo
+    // e o funding separados, porque ela desenha as duas seções.
+    const baseReal = this._real(base);
+    const cenarioReal = this._real(cenario);
+    // Só operação EFETIVA conta: com operações inativas (o Financiamento à
+    // produção desligado, criado automaticamente) o motor devolve `null` e o
+    // fluxo real é o próprio Livre — a nota "após funding" mentiria.
+    const comFunding = this._fundingCalcDe(base) !== null;
     const comparacao = emMilhoes(comparacaoCenario(
-      base, cenario, alterado ? this._rotuloCenario() : 'Cenário simulado', periodos,
+      baseReal, cenarioReal, alterado ? this._rotuloCenario() : 'Cenário simulado', periodos,
     ));
     // #747: o eixo Y é ESTÁTICO — o envelope da base e dos oito cantos das
     // faixas dos sliders (assimétricas, dos benchmarks), arredondado para fora.
     // Sem `min-y`/`max-y` o primitivo refaz o domínio a cada pixel do slider,
     // e o que anda na tela é o eixo, não o dado.
-    const dominio = dominioYEstatico(this._envelopeCenarios(base));
+    const dominio = dominioYEstatico(this._envelopeCenarios(baseReal));
     return html`
       <div class="topo">
         ${this._renderControles()}
@@ -463,18 +497,19 @@ export class ViabTelaCenarios extends LitElement {
               .series=${comparacao.series}
             ></urbi-grafico-linha>
           </div></div>
-          ${this._renderMarcos(cenario)}
+          ${this._renderMarcos(cenarioReal)}
         </urbi-card>
       </div>
 
       <section class="secao-fluxo">
         <h3>${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}</h3>
-        ${kpisFluxo(cenario, alterado ? base : null)}
+        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+        ${kpisFluxo(cenarioReal, alterado ? baseReal : null, comFunding)}
         ${this._renderControlesFluxo()}
         ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}
       </section>
 
-      ${this._renderCenariosSalvos(base)}
+      ${this._renderCenariosSalvos(baseReal)}
     `;
   }
 
@@ -586,8 +621,10 @@ export class ViabTelaCenarios extends LitElement {
     // ⚠️ #596: esta tabela já teve uma coluna extra condicional ("Resultado
     // após custo financ.", só com operação de Funding). Ela saiu — a tabela
     // não ramifica mais por presença de funding.
-    // #889: a coluna "Resultado" de hoje é OUTRA grandeza — o fluxo de caixa
-    // livre acumulado (`indicadoresCenario`), sem custo financeiro descontado.
+    // A coluna "Resultado" (e VPL, TIR, Payback e Exposição) é a do fluxo de
+    // caixa REAL, depois do funding: quem chama passa `this._real(...)` —
+    // decisão do dono. Ela continua não sendo o "Resultado após custo
+    // financ." que a #596 tirou: este é a última linha da tabela.
     return html`
       <section class="secao-cenarios">
         <div class="cen-topo">
@@ -689,7 +726,7 @@ export class ViabTelaCenarios extends LitElement {
   }
 
   private _linhaCenario(c: any, base: FluxoCalc): TemplateResult {
-    const calc = this._calc({ precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct) });
+    const calc = this._real(this._calc({ precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct) }));
     const pctTxt = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
     const tir = calc.tir === null ? '—' : `${fmtPct(calc.tir)}`;
     return html`

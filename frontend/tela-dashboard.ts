@@ -4,8 +4,9 @@ import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS, COR_NIVEL, formatarD
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct, fmtPctOuIndef, fmtNum, fmtM2 } from './viab-format.js';
 import { calcularProforma } from './proforma.js';
-import { calcularFluxo, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
+import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado, mesRepasse } from './fluxo-shared.js';
+import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import {
   acoesDoEstudo,
@@ -16,7 +17,7 @@ import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
-  buscarCronogramaAvancado, buscarParametrosAvancado,
+  buscarCronogramaAvancado, buscarParametrosAvancado, listarFundingOperacoes,
 } from './viabilidade-api.js';
 import {
   coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao,
@@ -446,12 +447,18 @@ export class ViabTelaDashboard extends LitElement {
    */
   private async _calcularUmAvancado(estudo: any, curvas: any[]) {
     try {
-      const [receitas, custos, crono, params] = await Promise.all([
+      const [receitas, custos, crono, params, operacoes] = await Promise.all([
         listarReceitasAvancado(estudo.id),
         listarCustosAvancado(estudo.id),
         buscarCronogramaAvancado(estudo.id),
         buscarParametrosAvancado(estudo.id),
+        listarFundingOperacoes(estudo.id),
       ]);
+      // Falha na leitura das operações NÃO é "estudo sem funding": o Painel
+      // publicaria o resultado sem funding como se fosse o real. Vira erro, e
+      // o estudo cai no estado `indisponivel` do catch abaixo.
+      if (operacoes?.erro) throw new Error('não foi possível ler as operações de funding');
+      const ops = operacoes?.dados || [];
       const linhasReceita = receitas?.erro ? [] : (receitas.dados || []);
       const linhasCusto = custos?.erro ? [] : (custos.dados || []);
       const cronograma = crono?.erro ? [] : (crono.dados || []);
@@ -469,23 +476,46 @@ export class ViabTelaDashboard extends LitElement {
         // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo
         // OBRIGATORIO de `FluxoConfig`: parar de passa-lo vira TS2741, nao silencio.
         jurosTabelaAaEstudo: Number(estudo?.juros_tabela_aa_padrao) || 0,
+        // #446: o horizonte cobre a quitação das operações de funding.
+        operacoesFunding: ops,
       };
       const c = calcularFluxo(config);
 
-      // #474: este arquivo NÃO é (mais) consumidor da cadeia dos Passos
-      // 23–25 (fundingDoEstudo + fluxoAcumulado) — a #521/#529 (proforma do
-      // Avançado desalavancada) tiraram daqui a chamada a `fundingDoEstudo`
-      // que existia na vistoria de pré-PR da issue. `proformaAvancado` nem
-      // recebe funding (#426). Os cinco consumidores reais estão listados em
-      // `referencia/fluxo-investidor-formulas.md` §9 — não adicione
-      // este arquivo de volta à lista sem reintroduzir a chamada.
+      // #474 (Passos 23–25): este arquivo é consumidor da cadeia
+      // `resultadoFinal → fundingDoEstudo` — a montagem logo abaixo é LOCAL,
+      // como em cada um dos outros (fonte única foi CONSIDERADA E RECUSADA
+      // pelo autor, `referencia/fluxo-investidor-formulas.md` §9). Os outros
+      // cinco: frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
+      // frontend/tela-cenarios.ts · frontend/tela-resumo.ts ·
+      // scripts/conferir-estudo.ts. Decisão do dono: o Painel mostra o
+      // resultado DEPOIS do funding. A Proforma continua desalavancada (#426);
+      // o Painel soma a ela o efeito líquido do funding (entradas − saídas),
+      // o mesmo que separa a última linha da tabela do Fluxo de Caixa Livre.
+      const receitaLiquida = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, linhasCusto);
+      const funding = ops.length > 0
+        ? fundingDoEstudo(
+          ops, c.fluxoMensal, receitaLiquida, c.fluxoAcumulado[c.fluxoAcumulado.length - 1] ?? 0,
+          mesRepasse(cronograma), taxaDescontoAa,
+          { custosRaw: linhasCusto, linhasCusto: c.linhasCusto, cronograma, recebimentoPorSafraMensal: c.recebimentoPorSafraMensal },
+        )
+        : null;
+      const efeitoFunding = funding
+        ? funding.noFluxo.fluxoMensal.reduce((s, v) => s + v, 0) - c.fluxoMensal.reduce((s, v) => s + v, 0)
+        : 0;
       const area = areaPrivativaTotalLinhas(linhasReceita);
       const p = proformaAvancado(c, area);
       // #677: área VENDÁVEL do Avançado — só a parte fechada das tipologias
       // (`areaVendavelTotalLinhas`), NUNCA `areaPrivativaTotalLinhas` (usada
       // acima só para `proformaAvancado`/custo, inclui a aberta de propósito
       // — Decisão 1 da #462 — e não muda com esta issue).
-      const areaVendavel = areaVendavelTotalLinhas(linhasReceita);
+      // Sem as unidades da permuta física (reservadas pelos Custos, como no
+      // motor): a área líquida de venda é a do incorporador.
+      const resultadoPainel = Math.round((p.resultado + efeitoFunding) * 100) / 100;
+      // Mesmas bases da Proforma: Receita Bruta (VGV sem a permuta física) e
+      // investimento total — `null` sem base, como lá.
+      const margemPainel = p.vgv > 0 ? (resultadoPainel / p.vgv) * 100 : null;
+      const roiPainel = p.investimentoTotal > 0 ? (resultadoPainel / p.investimentoTotal) * 100 : null;
+      const areaVendavel = areaVendavelTotalLinhas(linhasReceitaComPermutaReservada(linhasReceita, linhasCusto));
       // #427 — a EVI fecha com TRÊS leituras (Resultado / +Perm. Financ. /
       // +Permutas — ver `proforma-avancado.ts`). O Painel só declara UMA: esta
       // continua sendo `p.resultado`/`p.margemPct`, a leitura "= Resultado"
@@ -495,7 +525,7 @@ export class ViabTelaDashboard extends LitElement {
         ...this.calculosAvancado,
         [estudo.id]: {
           vgv: p.vgv,
-          resultado: p.resultado,
+          resultado: resultadoPainel,
           // #604: `margemPct` virou `number | null` (indefinido com Receita
           // Bruta ≤ 0). O `?? 0` aqui é a MESMA convenção que o Preliminar já
           // usa em `resumoListagem` acima, e pelo mesmo motivo: `resumoListagem`
@@ -504,7 +534,7 @@ export class ViabTelaDashboard extends LitElement {
           // muda de comportamento com esta issue.** Trocá-lo por "—" é decisão
           // de desenho de uma tabela compacta, e vale igualmente para o
           // Preliminar: fica fora desta issue, de propósito.
-          margemPct: p.margemPct ?? 0,
+          margemPct: margemPainel ?? 0,
           areaLiquidaVenda: areaVendavel,
           // #611: idem para o Avançado — `roiPct` passa DIRETO, sem `?? 0`,
           // pelo mesmo motivo do ramo Preliminar: a guarda `calc.vgv > 0` de
@@ -515,7 +545,7 @@ export class ViabTelaDashboard extends LitElement {
           // Bruta, que a guarda de VGV de fato cobre. Dois campos vizinhos, a
           // mesma forma de código, garantias OPOSTAS — é por isso que "mesma
           // convenção" tem de ser conferida pelo predicado, nunca pela forma.
-          roiPct: p.roiPct,
+          roiPct: roiPainel,
         },
       };
     } catch (e) {

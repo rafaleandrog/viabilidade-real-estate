@@ -41,10 +41,11 @@ const CONSUMIDORES_DECLARADOS = [
   'frontend/tela-funding.ts',
   'frontend/tela-cenarios.ts',
   'frontend/tela-resumo.ts',
+  'frontend/tela-dashboard.ts',
   'scripts/conferir-estudo.ts',
 ].sort();
 
-test('Passos 23-25: exatamente 5 consumidores chamam fundingDoEstudo( ou remontam fluxoAcumulado[ (fora de testes)', () => {
+test('Passos 23-25: exatamente 6 consumidores chamam fundingDoEstudo( ou remontam fluxoAcumulado[ (fora de testes)', () => {
   // Grep 1 — fundingDoEstudo(, em frontend/ + scripts/, excluindo o motor.
   const candidatosFrontend = arquivosEm('frontend').filter((f) => !f.endsWith('/funding-motor.ts'));
   const candidatosScripts = arquivosEm('scripts');
@@ -67,10 +68,10 @@ test('Passos 23-25: exatamente 5 consumidores chamam fundingDoEstudo( ou remonta
     'do doc precisa ser atualizada (é a sexta montagem que a #474 existe para não deixar passar em silêncio). ' +
     'Se um arquivo SAIU: atualize a mesma seção declarando o passo que ficou obsoleto (como a #521/#529 fez com tela-dashboard.ts).',
   );
-  assert.equal(uniao.length, 5, 'a contagem declarada (§9.2 do doc e critério de aceite 2 da #474) é 5');
+  assert.equal(uniao.length, 6, 'a contagem declarada (§9.2 do doc) é 6 — o Painel entrou quando o dono decidiu que ele mostra o resultado depois do funding');
 });
 
-test('Passos 23-25: cada um dos 5 consumidores carrega o comentário-aviso (grep -c "Passos 23" === 1)', () => {
+test('Passos 23-25: cada um dos 6 consumidores carrega o comentário-aviso (grep -c "Passos 23" === 1)', () => {
   for (const arquivo of CONSUMIDORES_DECLARADOS) {
     const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
     const ocorrencias = conteudo.split('\n').filter((linha) => linha.includes('Passos 23')).length;
@@ -81,7 +82,7 @@ test('Passos 23-25: cada um dos 5 consumidores carrega o comentário-aviso (grep
   }
 });
 
-test('Passos 23-25: cada comentário cita os OUTROS quatro consumidores por nome de arquivo', () => {
+test('Passos 23-25: cada comentário cita os OUTROS cinco consumidores por nome de arquivo', () => {
   for (const arquivo of CONSUMIDORES_DECLARADOS) {
     const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
     const outros = CONSUMIDORES_DECLARADOS.filter((a) => a !== arquivo);
@@ -89,7 +90,7 @@ test('Passos 23-25: cada comentário cita os OUTROS quatro consumidores por nome
       const nomeArquivo = outro.split('/').pop()!;
       assert.ok(
         conteudo.includes(nomeArquivo),
-        `${arquivo} não cita ${nomeArquivo} — cada consumidor precisa citar os outros quatro (critério de aceite 1 da #474)`,
+        `${arquivo} não cita ${nomeArquivo} — cada consumidor precisa citar os outros cinco (critério de aceite 1 da #474)`,
       );
     }
   }

@@ -706,11 +706,19 @@ export function areaPrivativaTotalLinhas(linhas: any[]): number {
  * é a mesma que `proforma.ts` já aplica no Preliminar (`areaVendavel` da
  * Incorporação = `rFech + nrFech`) — sem este helper, a coluna "Área líquida
  * de venda" do Painel significaria "fechada" num nível e "fechada + aberta"
- * no outro. */
+ * no outro.
+ *
+ * As unidades da permuta física (`unidades_permutadas`, já reservadas pelas
+ * linhas de Custos — passe as linhas por `linhasReceitaComPermutaReservada`)
+ * saem da área: são entregues ao permutante, não vendidas pelo incorporador.
+ * Decisão do dono: só o VGV potencial conta o projeto inteiro. */
 export function areaVendavelTotalLinhas(linhas: any[]): number {
   return (linhas ?? []).reduce((s, l) =>
-    s + (l.tipologias ?? []).reduce((si: number, t: any) =>
-      si + n(t.area_privativa_m2) * n(t.quantidade), 0), 0);
+    s + (l.tipologias ?? []).reduce((si: number, t: any) => {
+      const qtd = n(t.quantidade);
+      const permutadas = Math.min(Math.max(0, n(t.unidades_permutadas)), qtd);
+      return si + n(t.area_privativa_m2) * (qtd - permutadas);
+    }, 0), 0);
 }
 
 /** Converte o orçamento de uma linha de custo para R$ absolutos. */

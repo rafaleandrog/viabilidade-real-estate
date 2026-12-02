@@ -222,6 +222,12 @@ export interface EntradaDossieAvancado {
   operacoes: OperacaoFunding[];
   /** O funding sobre `calc` (`fundingCalcProjeto`); `null` sem operações. */
   fundingCalc: FundingCalc | null;
+  /**
+   * O fluxo de caixa REAL (depois do funding) de um cálculo do estudo — a tela entrega a sua
+   * montagem (`_fluxoReal` de `viab-fluxo-ver`). OBRIGATÓRIO: esquecê-lo vira erro de compilação,
+   * não um dossiê que volta a mostrar os cenários no fluxo Livre.
+   */
+  fluxoReal: (c: FluxoCalc) => FluxoCalc;
   /** Cenários salvos (`GET /estudos/:id/avancado/cenarios`). */
   cenarios: any[];
   /** `GET /estudos/:id/analise-mercado`: `{ analise, regiao }`; `null` sem resposta. */
@@ -261,7 +267,13 @@ function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | nul
 }
 
 function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null {
-  const c = e.calc;
+  // Decisão do dono: os indicadores de resultado do dossiê são os do fluxo de caixa REAL (depois do
+  // funding) — Resultado, Margem, TIR, VPL, Payback e Exposição, como o Resumo. O ROI do projeto e a
+  // Visão do investidor continuam sobre o Fluxo de Caixa Livre, as mesmas leituras dos cards da
+  // Análise Financeira (`livre` abaixo).
+  const livre = e.calc;
+  const c = e.fluxoReal(livre);
+  const aposFunding = c !== livre;
   const ind = indicadoresCenario(c);
   const expMag = Math.abs(c.exposicaoMaxima);
   const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
@@ -274,7 +286,7 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
     { rotulo: 'VPL', valor: fmtR$(c.vpl) },
     { rotulo: 'Payback', valor: c.paybackData ?? '—' },
     {
-      rotulo: 'Exposição máxima (fluxo livre)',
+      rotulo: aposFunding ? 'Exposição máxima (após funding)' : 'Exposição máxima (fluxo livre)',
       valor: `${fmtR$(expMag)} · ${fmtPct(pctDeReceitaBruta(expMag, c.receitaBruta))} do VGV${mesTxt(c.mesExposicaoMaxima)}`,
     },
     { rotulo: 'Juros de clientes', valor: fmtR$(c.jurosClientes) },
@@ -284,12 +296,12 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
     },
   ];
   // ROI do projeto: o `roiPct` de `proformaAvancado`, o mesmo do card "ROI do projeto" e do Painel.
-  const roi = proformaAvancado(c, areaPrivativaTotalLinhas(e.dados.receitas)).roiPct;
+  const roi = proformaAvancado(livre, areaPrivativaTotalLinhas(e.dados.receitas)).roiPct;
   if (roi !== null) kpis.push({ rotulo: 'ROI do projeto', valor: fmtPct(roi) });
 
   // Visão do investidor: só entra o que existe ("—" na tela vira ausência aqui).
   const v = visaoInvestidor({
-    funding: e.fundingCalc, fluxoLivreMensal: c.fluxoMensal, exposicaoMaxima: c.exposicaoMaxima, vgvTotal: c.vgvTotal,
+    funding: e.fundingCalc, fluxoLivreMensal: livre.fluxoMensal, exposicaoMaxima: livre.exposicaoMaxima, vgvTotal: livre.vgvTotal,
   });
   if (v.equityMultiple !== null) kpis.push({ rotulo: 'Equity Multiple', valor: `${fmtNum(v.equityMultiple, 2)}×` });
   if (v.yieldPct !== null) kpis.push({ rotulo: 'Yield a.a. (sobre a exposição máxima)', valor: fmtPct(v.yieldPct) });
@@ -307,6 +319,8 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
  * Os cenários SALVOS do estudo, na ordem da aba Cenários: a linha "Cenário real" e uma por cenário,
  * cada um calculado por `calcularFluxo(aplicarCenario(config, alavancas))` — o `_calc` da tela — e
  * lido por `indicadoresCenario`, as mesmas colunas de VGV, Resultado, Margem, VPL, TIR e Exposição.
+ * Como na tela, cada linha lê o fluxo de caixa REAL (depois do funding, `fluxoCalcAposFunding`), com o
+ * funding de cada cenário montado pela tela que gera o dossiê (`e.fluxoReal`).
  * Sem nenhum cenário salvo a seção some: o "Cenário real" sozinho não é um resumo de cenários.
  */
 function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
@@ -325,13 +339,13 @@ function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
     tabelas: [{
       colunas: ['Cenário', 'Preço', 'Custo de obra', 'Velocidade', 'VGV potencial', 'Resultado', 'Margem de caixa', 'VPL', 'TIR', 'Payback', 'Exposição'],
       linhas: [
-        linha('Cenário real', ['—', '—', '—'], e.calc),
+        linha('Cenário real', ['—', '—', '—'], e.fluxoReal(e.calc)),
         ...salvos.map((c) => {
           const params = { precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct) };
           return linha(
             texto(c.nome) || 'Cenário',
             [pctTxt(params.precoVendaPct), pctTxt(params.custoObraPct), pctTxt(params.velocidadeVendasPct)],
-            calcularFluxo(aplicarCenario(e.config, params)),
+            e.fluxoReal(calcularFluxo(aplicarCenario(e.config, params))),
           );
         }),
       ],

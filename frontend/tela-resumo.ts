@@ -2,8 +2,10 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$Kpi, fmtPct, fmtPctOuIndef } from './viab-format.js';
-import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
+import { impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
+import { fluxoCalcAposFunding, AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado } from './fluxo-graficos.js';
 import { GRUPOS_CUSTO, GRUPO_CUSTO_LABEL } from './fluxo-tabela.js';
 import { montarMedidor } from './medidor-faixas.js';
@@ -12,7 +14,7 @@ import {
   urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
-  listarBenchmarks,
+  listarBenchmarks, listarFundingOperacoes,
 } from './viabilidade-api.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -55,6 +57,10 @@ export class ViabTelaResumo extends LitElement {
 
   @state() private carregando = true;
   @state() private calc: FluxoCalc | null = null;
+  /** O `calc` é o fluxo real, depois de um funding efetivo (há nota acima dos KPIs). */
+  @state() private aposFunding = false;
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   @state() private benchmarks: any[] = [];
   // #184: visão da pizza de custos — '' = macro (uma fatia por grupo); um id de
   // grupo abre em uma fatia por linha daquele grupo.
@@ -78,6 +84,7 @@ export class ViabTelaResumo extends LitElement {
        real — é o mesmo mecanismo que o stub do harness reproduz
        (scripts/render-check.mjs:304-308). Alargar a track é a única defesa
        que não depende de markup interno que este repo não enxerga. */
+    .kpis-nota { margin: 0 0 8px; font-size: 0.8rem; color: var(--cor-texto-sec); }
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 20px; }
     /* ⚠️ NÃO volte a impor largura ao urbi-kpi daqui de fora. O :host dele soma
        padding: 14px 16px + border: 1px e não declara box-sizing: border-box,
@@ -119,14 +126,18 @@ export class ViabTelaResumo extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const [receitas, custos, curvas, crono, params, bm] = await Promise.all([
+      const [receitas, custos, curvas, crono, params, bm, operacoes] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
         listarCustosAvancado(this.estudo.id),
         listarCurvas(),
         buscarCronogramaAvancado(this.estudo.id),
         buscarParametrosAvancado(this.estudo.id),
         listarBenchmarks(this.estudo.tipo_empreendimento),
+        listarFundingOperacoes(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a tela avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
+      const ops = operacoes?.erro ? [] : (operacoes.dados || []);
       const cronoDados: EventoCrono[] = crono?.erro ? [] : (crono.dados || []);
       const dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
       const config: FluxoConfig = {
@@ -143,9 +154,25 @@ export class ViabTelaResumo extends LitElement {
         // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo
         // OBRIGATORIO de `FluxoConfig`: parar de passa-lo vira TS2741, nao silencio.
         jurosTabelaAaEstudo: Number(this.estudo?.juros_tabela_aa_padrao) || 0,
+        // #446: o horizonte cobre a quitação das operações de funding.
+        operacoesFunding: ops,
       };
       this.dados = { crono: cronoDados, dataInicio };
-      this.calc = calcularFluxo(config);
+      const livre = calcularFluxo(config);
+      // Decisão do dono: o Resumo mostra o resultado DEPOIS do funding — o
+      // fluxo de caixa real, a última linha da tabela do Fluxo de Caixa. A
+      // montagem do funding é a mesma de `viab-fluxo-ver._fundingDe`. Sem
+      // operação efetiva, `fundingDoEstudo` devolve `null` e o fluxo é o Livre.
+      const receitaLiquida = receitaLiquidaComCorretagemMensal(livre.receitaMensal, livre.linhasCusto, config.linhasCusto);
+      const funding = ops.length > 0
+        ? fundingDoEstudo(
+          ops, livre.fluxoMensal, receitaLiquida, livre.fluxoAcumulado[livre.fluxoAcumulado.length - 1] ?? 0,
+          mesRepasse(cronoDados), config.taxaDescontoAa,
+          { custosRaw: config.linhasCusto, linhasCusto: livre.linhasCusto, cronograma: cronoDados, recebimentoPorSafraMensal: livre.recebimentoPorSafraMensal },
+        )
+        : null;
+      this.aposFunding = funding !== null;
+      this.calc = fluxoCalcAposFunding(livre, funding?.noFluxo ?? null, dataInicio);
       this.benchmarks = bm?.dados || [];
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar o resumo', 'erro');
@@ -191,17 +218,22 @@ export class ViabTelaResumo extends LitElement {
   // reusados pelos KPIs (#182) e pelos medidores vs. benchmark (#183).
   // #474 (Passos 23–25, D-Q03 2026-08-22): `resultado` abaixo remonta
   // `resultadoFinal` = `fluxoAcumulado[último]` — a MESMA remontagem que os
-  // outros quatro consumidores fazem, cada um do seu jeito (R-A36). Esta
-  // função NÃO chama `fundingDoEstudo` (é a leitura "de caixa" do Resumo,
-  // #443 "Margem de caixa") mas remonta o mesmo `resultadoFinal` da sequência
-  // descrita em
+  // outros quatro consumidores fazem, cada um do seu jeito (R-A36). O `c` que
+  // chega aqui já é o fluxo REAL (depois do funding, montado em `_carregar`,
+  // que chama `fundingDoEstudo` — decisão do dono), e esta função remonta o
+  // `resultadoFinal` da sequência descrita em
   // `referencia/inteligencia-evi-incorporacao.md:1584-1594`. Fonte
   // única foi CONSIDERADA E RECUSADA pelo autor — ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros quatro:
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco:
   // frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365 ·
-  // frontend/tela-cenarios.ts:240 · scripts/conferir-estudo.ts:153.
+  // frontend/tela-cenarios.ts:240 · frontend/tela-dashboard.ts ·
+  // scripts/conferir-estudo.ts:153.
   private _kpisAvancado(c: FluxoCalc) {
+    // Decisão do dono: o VGV POTENCIAL (o card) conta o projeto inteiro, e as
+    // métricas de resultado dividem pelo VGV do incorporador — o potencial
+    // menos a permuta física (`vgvVendavel`). Sem permuta, os dois são iguais.
     const vgv = c.vgvTotal;
+    const vgvIncorporador = c.vgvVendavel;
     const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
     const custoTotal = c.linhasCusto.reduce((s, l) => s + l.total, 0);
     const custoObras = c.linhasCusto.filter((l) => l.grupo === 'obra').reduce((s, l) => s + l.total, 0);
@@ -209,9 +241,9 @@ export class ViabTelaResumo extends LitElement {
       vgv, resultado,
       // #571: `null`, não 0 — mesmo padrão do Preliminar (`proforma.ts`):
       // vgv ≤ 0 é "sem base", não "margem zero".
-      margemLiquidaPct: vgv > 0 ? (resultado / vgv) * 100 : null,
+      margemLiquidaPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
       roiPct: custoTotal > 0 ? (resultado / custoTotal) * 100 : 0,
-      custoObrasVgvPct: vgv > 0 ? (custoObras / vgv) * 100 : null,
+      custoObrasVgvPct: vgvIncorporador > 0 ? (custoObras / vgvIncorporador) * 100 : null,
     };
   }
 
@@ -219,6 +251,8 @@ export class ViabTelaResumo extends LitElement {
     const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
     const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
     return html`
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+      ${this.aposFunding ? html`<p class="kpis-nota">Indicadores e gráficos do <strong>Fluxo de Caixa após funding</strong> — o resultado do estudo depois das despesas financeiras e do funding.</p>` : nothing}
       <div class="kpis">
         <urbi-kpi rotulo="VPL" .valor=${fmtR$Kpi(c.vpl)} variante=${c.vpl >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
         <urbi-kpi rotulo="TIR" .valor=${tirTxt} variante=${tirVar}></urbi-kpi>
@@ -304,7 +338,7 @@ export class ViabTelaResumo extends LitElement {
   // ⚠️ `margem_liquida` e `roi` NÃO usam o rótulo devolvido pela tabela
   // compartilhada. Os dois já têm rótulo próprio, registrado em
   // `rotulos-indicador.ts`, para a MESMA fórmula usada aqui ("Margem de
-  // caixa" = fluxoAcumulado/vgvTotal; "ROI sobre custo total" =
+  // caixa" = fluxoAcumulado/vgvVendavel; "ROI sobre custo total" =
   // resultado/custoTotal — os dois em `_kpisAvancado`, `_renderKpis` acima).
   // O rótulo compartilhado representa uma fórmula DIFERENTE no Preliminar
   // ("Margem sobre VGV" = resultado/vgv; "ROI" bare = resultado/investimentoTotal,

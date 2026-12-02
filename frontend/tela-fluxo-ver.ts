@@ -12,13 +12,14 @@ import {
   comInformativasAntesDoResultado,
   type LinhaProformaAv,
 } from './proforma-avancado.js';
-import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, receitasDoFiltroComPermuta, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado, seriesEconomicasFluxo } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, kpisFluxo, tabelaFluxo,
+  estiloFluxoTabela, fluxoCalcAposFunding, paybackPorPeriodo, kpisFluxo, tabelaFluxo,
   chavesColapso, alternarColapso, controlesFluxo, relatorioReconciliacao,
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
+import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { exportarFluxoCSV, exportarFluxoPDF } from './exportar.js';
 import { exportarDossiePDF } from './dossie.js';
 import { dossieAvancado } from './dossie-montar.js';
@@ -171,6 +172,8 @@ export class ViabFluxoVer extends LitElement {
   @state() private calc: FluxoCalc | null = null;
   @state() private colapso: Record<string, boolean> = {};
   @state() private faseFiltro = '';
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   /** View das colunas da tabela e dos gráficos (#127) — sempre uma das duas. */
   @state() private visao: 'mensal' | 'anual' = 'mensal';
   /**
@@ -366,6 +369,8 @@ export class ViabFluxoVer extends LitElement {
         listarFundingOperacoes(this.estudo.id),
         listarTipologiasCatalogo(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.dados = {
         receitas: receitas?.erro ? [] : (receitas.dados || []),
@@ -436,13 +441,32 @@ export class ViabFluxoVer extends LitElement {
     );
   }
 
+  /**
+   * O fluxo de caixa REAL de um cálculo qualquer do estudo (depois do funding):
+   * a montagem `_fundingDe` desta tela, mais `fluxoCalcAposFunding`. É o que o
+   * Dossiê recebe para os cenários salvos, como a aba Cenários os mostra — e é
+   * por ele passar por aqui que o Dossiê não vira um sexto consumidor de
+   * `fundingDoEstudo`.
+   */
+  private _fluxoReal(c: FluxoCalc): FluxoCalc {
+    if (this.operacoes.length === 0 || !this.dados) return c;
+    const receitaLiquida = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, this.dados.custos);
+    return fluxoCalcAposFunding(c, this._fundingDe(c, receitaLiquida)?.noFluxo ?? null, this.dados.dataInicio);
+  }
+
   private _recalcular() {
     if (!this.dados) return;
     const d = this.dados;
-    const receitas = this.faseFiltro
-      ? d.receitas.filter((l) => (l.fase_label || '') === this.faseFiltro)
-      : d.receitas;
-    this.calc = calcularFluxo(this._configFluxo(receitas));
+    // A permuta física é reservada sobre o estudo INTEIRO antes do filtro de
+    // Grupo; senão o motor a descontaria inteira de novo nos Grupos filtrados.
+    const filtro = receitasDoFiltroComPermuta(d.receitas, d.custos, this.faseFiltro);
+    const receitas = filtro.linhasReceita;
+    this.calc = calcularFluxo({ ...this._configFluxo(receitas), permutaJaReservada: filtro.permutaJaReservada });
+    // Com o filtro, as linhas JÁ trazem a reserva do estudo inteiro em
+    // `unidades_permutadas`. As invariantes de receita recebem então custos
+    // vazios, para não reservarem de novo só sobre os Grupos filtrados — o que
+    // as faria discordar do motor e acusar um VENDA_BRUTA_NAO_RECONCILIA falso.
+    const custosDaReserva = filtro.permutaJaReservada ? [] : d.custos;
     this.fundingCalc = null;
     this.funding = null;
     // #474 (Passos 23–25, D-Q03 2026-08-22): esta montagem
@@ -450,10 +474,10 @@ export class ViabFluxoVer extends LitElement {
     // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
     // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
     // foi CONSIDERADA E RECUSADA pelo autor; ver
-    // `referencia/fluxo-investidor-formulas.md` §9. Os outros quatro
+    // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
     // consumidores: frontend/tela-funding.ts:365 · frontend/tela-cenarios.ts:240
-    // · frontend/tela-resumo.ts:182 (só remonta resultadoFinal, não chama
-    // fundingDoEstudo) · scripts/conferir-estudo.ts:153.
+    // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
+    // · scripts/conferir-estudo.ts:153.
     //
     // Sem operações de Funding, `fundingDoEstudo` devolve `null` e a tabela
     // não ganha nenhuma linha nova (blast radius zero em estudo sem captação).
@@ -496,11 +520,11 @@ export class ViabFluxoVer extends LitElement {
       // #335: categoria de custo repetida no mesmo grupo — reversão da #179
       // deixou de bloquear, agora é alerta visível na Reconciliação.
       ...validarCustosDuplicados(d.custos),
-      ...validarContratacao(receitas, d.crono, this.calc.prazo, this.calc.vendaBrutaContratada, TOLERANCIA_PADRAO, d.custos),
+      ...validarContratacao(receitas, d.crono, this.calc.prazo, this.calc.vendaBrutaContratada, TOLERANCIA_PADRAO, custosDaReserva),
       // #585: a taxa de tabela do estudo — as invariantes têm de ver os MESMOS
       // componentes que o motor viu ao produzir `this.calc`.
       ...validarSafrasReceita(
-        receitas, d.crono, this.calc.prazo, TOLERANCIA_PADRAO, d.custos,
+        receitas, d.crono, this.calc.prazo, TOLERANCIA_PADRAO, custosDaReserva,
         Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       ),
       ...validarFluxoCalc(this.calc),
@@ -548,12 +572,29 @@ export class ViabFluxoVer extends LitElement {
     if (this.vista === 'proforma') return this._renderProforma(c);
     if (this.vista === 'analise') return this._renderAnaliseFinanceira(c, exib, periodos);
     return html`
-      ${kpisFluxo(c)}
+      ${this._kpis(c)}
       ${this._renderControles()}
       ${tabelaFluxo(exib, this.dados?.dataInicio ?? null, this.colapso, (ch) => this._t(ch), fundingExib)}
       ${relatorioReconciliacao(this.divergencias)}
       ${tabelaPermutaFisica(this.permutaFisica)}
     `;
+  }
+
+  /**
+   * Os cards de indicadores da sub-aba Fluxo de Caixa leem a ÚLTIMA linha da
+   * tabela — o Fluxo de Caixa depois das despesas financeiras e do funding —,
+   * e não o Fluxo de Caixa Livre (pedido do dono). A sub-aba Análise
+   * Financeira continua com os indicadores desalavancados: é ela que compara
+   * Livre × Fluxo de Caixa. Sem funding as duas linhas são a mesma e
+   * `fluxoCalcAposFunding` devolve `c` intacto. Usa o funding MENSAL
+   * (`this.funding`), nunca o agregado por ano da view Anual: TIR, VPL,
+   * payback e exposição são grandezas do fluxo mês a mês.
+   */
+  private _kpis(c: FluxoCalc): TemplateResult {
+    const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
+    return html`
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+      ${kpisFluxo(final, null, this.funding !== null)}`;
   }
 
   /**
@@ -1030,7 +1071,11 @@ export class ViabFluxoVer extends LitElement {
   private _exportavel(): FluxoCalc | null {
     if (!this.calc) return null;
     const periodos = this._periodos();
-    return periodos ? agregarFluxoPorPeriodos(this.calc, periodos) : this.calc;
+    // Na visão Anual o PDF desenha a curva por PERÍODO, e o marco do payback
+    // usa `paybackMes` como índice de coluna — `agregarFluxoPorPeriodos` o
+    // mantém em meses, de propósito ("quem desenha converte"). Sem a
+    // conversão, o marco caía fora do gráfico ou no ano errado.
+    return periodos ? paybackPorPeriodo(agregarFluxoPorPeriodos(this.calc, periodos), periodos) : this.calc;
   }
 
   // #349: o funding exportado segue a MESMA view da tela. Antes ele só saía na
@@ -1043,18 +1088,48 @@ export class ViabFluxoVer extends LitElement {
     return periodos ? agregarFundingPorPeriodos(this.funding, periodos) : this.funding;
   }
 
+  /**
+   * Os KPIs que o CSV/PDF da sub-aba Fluxo de Caixa publicam: os MESMOS dos
+   * cards da tela — lidos na última linha, depois do funding —, sobre o
+   * cálculo e o funding MENSAIS (a visão Anual só reagrupa as colunas).
+   * `null` sem funding: a exportação usa o próprio cálculo, como antes.
+   */
+  private _kpisExportaveis(): FluxoCalc | null {
+    if (!this.calc || !this.funding) return null;
+    const k = fluxoCalcAposFunding(this.calc, this.funding, this.dados?.dataInicio ?? null);
+    // Na visão Anual o PDF desenha a curva por PERÍODO, e o marco do payback
+    // usa `paybackMes` como índice de coluna: converte o mês para o período
+    // que o contém. A data (`paybackData`) continua a do mês.
+    return paybackPorPeriodo(k, this._periodos());
+  }
+
+  /**
+   * Com as operações de funding ilegíveis, nenhuma exportação sai: o arquivo
+   * publicaria o Fluxo de Caixa Livre como resultado, sem o aviso da tela.
+   * Achado P1 do App do Codex no PR 1053.
+   */
+  private _recusarSemFunding(): boolean {
+    if (!this.fundingIlegivel) return false;
+    urbiVerso.notificar('Não foi possível ler as operações de Funding. Recarregue a página antes de exportar.', 'alerta');
+    return true;
+  }
+
   private _csv = () => {
+    if (this._recusarSemFunding()) return;
     const c = this._exportavel();
     if (!c) return;
-    exportarFluxoCSV(this.estudo, c, this.dados?.dataInicio ?? null, this._fundingExportavel(), this.divergencias, this.permutaFisica);
+    exportarFluxoCSV(this.estudo, c, this.dados?.dataInicio ?? null, this._fundingExportavel(), this.divergencias, this.permutaFisica,
+      this._kpisExportaveis());
     urbiVerso.notificar('CSV do fluxo exportado.', 'sucesso');
   };
 
   private _pdf = () => {
+    if (this._recusarSemFunding()) return;
     const c = this._exportavel();
     if (!c) return;
     const ok = exportarFluxoPDF(this.estudo, c, this.dados?.dataInicio ?? null,
-      this.visao === 'anual' ? 'Anos' : 'Meses', this._fundingExportavel(), this.divergencias, this.permutaFisica);
+      this.visao === 'anual' ? 'Anos' : 'Meses', this._fundingExportavel(), this.divergencias, this.permutaFisica,
+      this._kpisExportaveis());
     if (!ok) urbiVerso.notificar('Permita pop-ups para exportar o PDF.', 'alerta');
   };
 
@@ -1063,6 +1138,7 @@ export class ViabFluxoVer extends LitElement {
   // e não da fase filtrada nem da view mensal/anual da tabela. A janela abre antes de as rotas dos
   // complementos (cenários salvos, mercado, Apelo) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
+    if (this._recusarSemFunding()) return;
     const d = this.dados;
     const calc = this.calcProjeto ?? this.calc;
     if (!d || !calc) return;
@@ -1070,6 +1146,7 @@ export class ViabFluxoVer extends LitElement {
       const ok = await exportarDossiePDF(async () => dossieAvancado({
         estudo: this.estudo, dados: d, calc, config: this._configFluxo(d.receitas),
         operacoes: this.operacoes, fundingCalc: this.fundingCalcProjeto,
+        fluxoReal: (c) => this._fluxoReal(c),
         ...(await carregarComplementosAvancado(this.estudo.id)),
       }), `${this.estudo.id}:avancado`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
