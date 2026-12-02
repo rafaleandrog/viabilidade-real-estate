@@ -76,7 +76,7 @@ Observações que pesam no desenho:
 - **Ainda não há no app:** macro (IPCA, Selic, INCC, CUB), zoneamento, déficit habitacional,
   crédito, IA, eventos e rotinas. O dado entra por importação de CSV e cadastro manual.
 - **Permissão.** Todo `GET` exige só nível `leitura` no app de inteligência; áreas de estudo do tipo
-  `propria` são sigilosas: só as veem quem tem a role `estrategico` ou `curador` e o responsável da área. A rota genérica
+  `propria` são sigilosas: só as veem o admin do app, quem tem a role `estrategico` ou `curador` e o responsável da área. A rota genérica
   `/api/dados/inteligencia_imobiliaria/<tabela>` está aberta (só leitura) nas tabelas
   `somente_leitura`: `cidades`, `localidade_perfis`, `ivv_mensal`, `ivv_regional`,
   `fipezap_mensal`, `pdad_observacoes`, `pdad_figuras`, `procedencias`, os eventos de anúncio e
@@ -158,8 +158,8 @@ o módulo para outros apps também.**
   origem dele depende da área:
   - área de estudo **não sigilosa** ou localidade: o **servidor** relê o recorte pela via C a partir
     do id, e grava com procedência;
-  - área **`propria`**: só a leem, no app de inteligência, quem tem a role `estrategico` ou `curador`
-    e o responsável da área — o token de serviço da via C não a lê. O recorte vem então do navegador
+  - área **`propria`**: só a leem, no app de inteligência, o admin, quem tem a role `estrategico` ou
+    `curador` e o responsável da área — o token de serviço da via C não a lê. O recorte vem então do navegador
     de quem confirma (via B, a medir na Fase 0) e é gravado como **escolha declarada pelo usuário**,
     com quem e quando, não como dado lido pelo servidor. É a mesma ressalva de procedência que a via
     B tem no §5, aceita aqui só para a localização, nunca para número de mercado.
@@ -239,7 +239,7 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
 | Fase | Onde | O quê | Depende de |
 |---|---|---|---|
 | 0 | este repo | Medir na Pinguim: o app de inteligência instalado e o que de fato foi importado nele (volumes por tabela); se o navegador, de dentro deste app, lê o outro com a sessão do usuário (`api('/dados/…')` e as rotas próprias, via B); as roles necessárias; e se a URL do Pages está publicada (via E) | — |
-| 1 | este repo | Localização do estudo (§ 6.1) e sugestão pelo imóvel do núcleo | D1, Fase 0 |
+| 1 | este repo | Localização do estudo (§ 6.1) e sugestão pelo imóvel do núcleo. Sem a via C (D3 recusada ou pendente), todo recorte entra como escolha declarada pelo usuário, como o da área `propria` | D1, D3, Fase 0 |
 | 2 | este repo | Blocos ao vivo pela via B, sem gravar (§ 6.2), com o que já está implementado lá | Fase 0 |
 | 3 | este repo | Retratos gravados pelo servidor (via C e E), um por pedido, e o congelamento na aprovação (§ 6.3) | D2, D3 |
 | 4 | este repo | Leitura subjetiva da IA sobre o retrato, com a trava nova de nota com indicador (§ 6.4) | Fase 3 |
@@ -271,7 +271,26 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
   quase vazias. A curadoria desses dados no app de inteligência entra no mesmo plano, ou a página
   nasce mostrando o que houver, com o tamanho da amostra visível?
 
-## 9. Achado de passagem
+## 9. O que a spec de cada fase precisa resolver
+
+O estudo fixa o desenho; os pontos abaixo são de implementação e ficam para a spec da fase, onde
+cabem critérios de aceite e testes:
+
+- **Fase 1 — distinguir área sigilosa de id inválido.** Para um token sem role, o app de inteligência
+  responde `404` à área `propria`, a mesma resposta de id inexistente ou removido. A spec diz como o
+  servidor decide que um recorte declarado pelo navegador é aceitável, sem gravar id inválido.
+- **Fase 3 — aprovação atômica.** Conferir que o retrato exibido ainda é o vigente e passar o estudo
+  a `aprovado` têm de acontecer na mesma transação ou por atualização condicional; senão uma
+  atualização entra entre as duas e a aprovação congela um retrato que já não é o vigente. É a mesma
+  classe da #865 (checagem e escrita não atômicas na mudança de status).
+- **Fase 3 — duplicação e derivação.** Hoje a duplicação copia toda coluna do estudo fora da lista de
+  não copiáveis e trata `analise_mercado` como uma linha por estudo. Com retratos múltiplos e um
+  retrato congelado, a spec define o que a cópia leva: nenhum retrato congelado (a cópia nasce em
+  Rascunho) e quais retratos, se algum.
+- **Fase 3 — retratos múltiplos no schema.** `analise_mercado` deixa de ser uma linha por estudo; a
+  spec escolhe entre tabela-filha nova e mudança da existente, com a regra de `versao` da D1.
+
+## 10. Achado de passagem
 
 O comentário de `backend/rotinas.ts` diz que `mercado_busca_url`/`mercado_busca_chave` saíram do
 manifesto porque não se sabia o vocabulário de `parametros`. O SDK fixado documenta: os tipos são
