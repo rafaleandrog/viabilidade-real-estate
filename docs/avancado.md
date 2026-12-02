@@ -46,9 +46,9 @@ categorias, na ordem **Terreno**, **Jurídico**, **Projeto**, **Comercial**, **F
 **Outros**. Cada documento aparece com o nome e o tipo. Os anexos de Informações trazem o link
 **Abrir**. As fontes comerciais que o estudo tiver guardadas aparecem pelo nome, sem link; as que
 são só texto mostram apenas o texto. Ao voltar à sub-aba, a lista é recarregada e
-mostra o que foi anexado nesse intervalo. Se uma das fontes (documentos de Informações ou fontes
-comerciais) não carregar, o checklist dela aparece como "não verificado", e não como pendente; as
-categorias que recebem dessa fonte, Outros inclusive, avisam que podem estar incompletas.
+mostra o que foi anexado nesse intervalo. Se os documentos de Informações não carregarem, o
+checklist de Projeto aparece como "não verificado", e não como pendente. Se uma das fontes não
+carregar, as categorias que recebem dela, Outros inclusive, avisam que podem estar incompletas.
 
 O mapa das categorias é fixo: imagem principal, render e planta (de Informações) entram em
 **Projeto**; as fontes comerciais de anúncios, população e mercado entram em **Comercial**; a fonte

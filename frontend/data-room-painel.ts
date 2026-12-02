@@ -11,7 +11,8 @@ import {
 // Data room do estudo — só LÊ os documentos já anexados (Empreendimento e Apelo
 // Comercial) e os agrupa por categoria. Anexar e remover continuam nas telas de origem.
 // #1049: o Avançado não tem mais a página do Apelo; as fontes comerciais que o estudo
-// já tem (inclusive as que vieram do Preliminar) seguem listadas, sem atalho nem checklist.
+// tiver guardadas seguem listadas, sem atalho nem checklist. (Derivar do Preliminar não
+// copia os documentos do Apelo: um Avançado derivado chega com Comercial vazio.)
 
 @customElement('viab-data-room')
 export class ViabDataRoom extends LitElement {
@@ -76,7 +77,7 @@ export class ViabDataRoom extends LitElement {
     if (emp.status === 'fulfilled' && !emp.value?.erro) this.docsEmpreendimento = emp.value?.dados || [];
     else { this.docsEmpreendimento = null; avisos.push('Não foi possível carregar os documentos do Empreendimento.'); }
     if (ape.status === 'fulfilled' && !ape.value?.erro) this.docsApelo = ape.value?.documentos || [];
-    else { this.docsApelo = null; avisos.push('Não foi possível carregar as fontes do Apelo Comercial.'); }
+    else { this.docsApelo = null; avisos.push('Não foi possível carregar as fontes comerciais.'); }
     this.avisos = avisos;
     this.cargaConcluida = true;
     this.carregando = false;

@@ -150,8 +150,12 @@ test('#1049: o Avançado não tem a página Apelo Comercial, e o link antigo `�
   el.aba = 'viabilidade';
   el.aba = 'apelo';
   assert.equal(el.aba, 'resumo', '/detalhe/:id/apelo cai no fallback da aba padrão');
-  assert.ok(!String(el.render().strings?.join('') ?? '').includes('viab-tela-apelo'),
-    'o render do Avançado não monta mais o viab-tela-apelo');
+  // O setter já normaliza 'apelo' para 'resumo'; para provar que o `case 'apelo'` saiu do
+  // render, força o estado interno e pede a página: sem o case, cai no default (Resumo).
+  el._aba = 'apelo';
+  const pagina = el._renderPagina();
+  assert.ok(!(pagina.strings ?? []).join('').includes('viab-tela-apelo'),
+    'o render do Avançado voltou a montar o viab-tela-apelo');
 });
 
 test('#589: selecionar Custos no menu leva o SLUG público para a URL, não o id', () => {

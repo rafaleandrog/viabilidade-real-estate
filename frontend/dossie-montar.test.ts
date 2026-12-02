@@ -370,9 +370,12 @@ test('Escape de ponta a ponta: nome do estudo, do cenário, da tipologia, da ope
 
   const pre = htmlDossie(dossiePreliminar({
     estudo: { ...ESTUDO_PRE, nome: IMG, nome_exibicao: IMG, descricao: IMG, uf: IMG },
-    entrada: { ...ENTRADA_PRE, produtos: [{ ...(ENTRADA_PRE.produtos as any[])[0], nome: IMG }] }, benchmarks: [], apelo: { ...APELO, score_geral: IMG },
+    entrada: { ...ENTRADA_PRE, produtos: [{ ...(ENTRADA_PRE.produtos as any[])[0], nome: IMG }] }, benchmarks: [],
+    // O Apelo só sai no dossiê do Preliminar: é aqui que o escape dos campos dele é provado.
+    apelo: { score_geral: IMG, resultado: { fatores: [{ nome: IMG, nota_consolidada: IMG, justificativa_geral: IMG }], relatorio: { vantagens: [IMG], desvantagens: [IMG], ganhos: [IMG], riscos: [IMG] } } },
   }));
   assert.equal(conta(pre, /<img\b/gi), 0);
+  assert.ok(conta(pre, /&lt;img src=x onerror=alert\(1\)&gt;/g) >= 8, 'os campos do Apelo aparecem escapados no dossiê do Preliminar');
 });
 
 test('ROTULO_TIPO_OPERACAO: os rótulos são os da tela (seletor de Funding e card de retorno por parte)', () => {

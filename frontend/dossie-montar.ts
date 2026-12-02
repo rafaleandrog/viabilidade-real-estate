@@ -45,7 +45,7 @@ const somenteComDado = (lista: (DossieSecao | null)[]): DossieSecao[] =>
   lista.filter((s): s is DossieSecao => s !== null);
 
 // ─────────────────────────────────────────────────────────────────────────
-// Apelo Comercial (IA) — compartilhado entre os dois níveis
+// Apelo Comercial (IA) — só no dossiê do Preliminar (o Avançado não tem a página)
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
