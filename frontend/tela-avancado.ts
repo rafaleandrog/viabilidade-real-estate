@@ -3,7 +3,6 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { urbiVerso } from './viabilidade-api.js';
 import './tela-cenarios.js';
-import './tela-apelo.js';
 import './tela-fluxo-cronograma.js';
 import './tela-empreendimento-info.js';
 import './tela-empreendimento-tipologias.js';
@@ -42,16 +41,19 @@ import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estud
 //   Resultados        → Ver Fluxo (#350: era "Fluxo de Caixa")
 //   Cenários          → Simulação de cenários (sliders + fluxo do cenário)
 //   Análise de mercado→ Projeto × mercado (#199)
-//   Apelo Comercial   → Score qualitativo do ativo por IA
 //
 // #199 — a aba "Análise de mercado" apontava para o Apelo Comercial, que é
 // outra coisa: o Apelo pontua o ATIVO (localização, infraestrutura, vetor de
 // crescimento) e não compara o projeto com o mercado. A aba passou a ser a
 // análise de mercado de verdade e o Apelo ganhou página própria — nada foi
 // removido, só desambiguado. Decisão registrada em docs/analise-mercado.md.
+//
+// #1049: a página Apelo Comercial saiu do Avançado, por pedido do dono. O
+// Preliminar a mantém (aba "Análise de Mercado"); rotas, tabelas e o evento do
+// Apelo continuam. Um link antigo `…/apelo` cai no fallback da aba padrão.
 // ─────────────────────────────────────────────────────────────────────────
 
-type AbaTopo = 'resumo' | 'empreendimento' | 'viabilidade' | 'funding' | 'obra' | 'fluxo' | 'cenarios' | 'mercado' | 'apelo';
+type AbaTopo = 'resumo' | 'empreendimento' | 'viabilidade' | 'funding' | 'obra' | 'fluxo' | 'cenarios' | 'mercado';
 
 // Páginas (nível 1) — ordem da lista lateral (urbi-nav). O id 'obra' é
 // preservado como slug de rota; só o rótulo virou "Custos" (#40).
@@ -80,7 +82,6 @@ const PAGINAS: { id: AbaTopo; label: string }[] = [
   { id: 'fluxo',          label: 'Resultados' },
   { id: 'cenarios',       label: 'Cenários' },
   { id: 'mercado',        label: 'Análise de mercado' },
-  { id: 'apelo',          label: 'Apelo Comercial' },
 ];
 const IDS_TOPO = PAGINAS.map((a) => a.id) as AbaTopo[];
 
@@ -233,8 +234,8 @@ export class ViabTelaAvancado extends LitElement {
 
   /**
    * Escrita pela régua do servidor (`acessoEscritaEstudo`): editor em status
-   * aberto; só aprovador em Aprovado/Reprovado/Arquivado. É o que as abas de IA
-   * (Apelo, Análise de Mercado) usam — sem isto elas ofereciam anexar e analisar
+   * aberto; só aprovador em Aprovado/Reprovado/Arquivado. É o que a aba de IA
+   * (Análise de Mercado) usa — sem isto ela oferecia analisar
    * num estudo travado, e o clique terminava em 403 (com o upload já feito).
    * É `podeEditarEstudo`, a MESMA função que o `PATCH /estudos/:id` chama, sobre
    * a função efetiva que `_permissao` descreve (`funcaoDaPermissao`).
@@ -299,15 +300,13 @@ export class ViabTelaAvancado extends LitElement {
         // #718: página de nível 1 própria. `viab-funding` já tem sua própria
         // navegação interna (Operações · Financiamento à produção · Dívida ·
         // Equity, #586) — nenhum `urbi-abas` de nível 2 aqui, mesmo padrão de
-        // 'cenarios'/'mercado'/'apelo' logo abaixo.
+        // 'cenarios'/'mercado' logo abaixo.
         return html`<viab-funding .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-funding>`;
       case 'mercado':
         // #199: projeto × mercado (preço/custo por m², VSO, macros). O lado
         // "projeto" é derivado do estudo; o lado "mercado" vem do snapshot que
         // a rota de IA (#200) preenche — ausente, a tela explica a limitação.
         return html`<viab-tela-analise-mercado .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-analise-mercado>`;
-      case 'apelo':
-        return html`<viab-tela-apelo .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-apelo>`;
       case 'resumo':
       default:
         // Resumo consolidado do Avançado: KPIs-chave + gráficos que leem os

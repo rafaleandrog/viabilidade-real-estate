@@ -10,6 +10,8 @@ import {
 
 // Data room do estudo — só LÊ os documentos já anexados (Empreendimento e Apelo
 // Comercial) e os agrupa por categoria. Anexar e remover continuam nas telas de origem.
+// #1049: o Avançado não tem mais a página do Apelo; as fontes comerciais que o estudo
+// já tem (inclusive as que vieram do Preliminar) seguem listadas, sem atalho nem checklist.
 
 @customElement('viab-data-room')
 export class ViabDataRoom extends LitElement {
@@ -93,9 +95,7 @@ export class ViabDataRoom extends LitElement {
         <span class="tipo">${i.rotuloTipo}${i.soTexto ? ' · só texto' : ''}</span>
         ${i.url
           ? html`<a href=${i.url} target="_blank" rel="noopener">Abrir</a>`
-          : i.origem === 'apelo' && !i.soTexto
-            ? html`<urbi-botao class="arquivo-apelo" variante="texto" pequeno @click=${() => this._ir('apelo')}>arquivo no Apelo Comercial</urbi-botao>`
-            : nothing}
+          : nothing}
       </li>`;
   }
 
@@ -104,12 +104,6 @@ export class ViabDataRoom extends LitElement {
       return html`<div class="acoes">
         <span class="tipo">Anexe em Empreendimento › Informações</span>
         <urbi-botao variante="texto" pequeno @click=${() => this._ir('empreendimento', 'informacoes')}>Ir para Informações</urbi-botao>
-      </div>`;
-    }
-    if (id === 'comercial') {
-      return html`<div class="acoes">
-        <span class="tipo">Anexe em Apelo Comercial</span>
-        <urbi-botao variante="texto" pequeno @click=${() => this._ir('apelo')}>Ir para Apelo Comercial</urbi-botao>
       </div>`;
     }
     return nothing;

@@ -64,7 +64,6 @@ test('#589: a lista lateral do Avançado mostra Custos ANTES de Viabilidade', ()
     'Resultados',
     'Cenários',
     'Análise de mercado',
-    'Apelo Comercial',
   ]);
 
   // Redundante com o `deepEqual` acima de propósito: é esta a frase do pedido,
@@ -80,7 +79,7 @@ test('#589: a lista lateral do Avançado mostra Custos ANTES de Viabilidade', ()
 test('#718: Funding é página de nível 1, logo abaixo de Viabilidade', () => {
   const secoes = bindingPorSufixo(telaAvancado().render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
   const itens = secoes[0].itens;
-  assert.equal(itens.length, 9, 'a lista lateral do Avançado agora tem 9 páginas');
+  assert.equal(itens.length, 8, 'a lista lateral do Avançado tem 8 páginas (a #1049 tirou o Apelo Comercial)');
   const idxViabilidade = itens.findIndex((p) => p.label === 'Viabilidade');
   const idxFunding = itens.findIndex((p) => p.label === 'Funding');
   assert.notEqual(idxFunding, -1, '"Funding" precisa existir na lista lateral');
@@ -117,7 +116,7 @@ test('#718: a página Viabilidade perdeu a aba Funding — só Receitas e Financ
 test('#589: o id interno da página de Custos continua `obra` (#40)', () => {
   const secoes = bindingPorSufixo(telaAvancado().render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
   const ids = secoes[0].itens.map((p) => p.id);
-  assert.deepEqual(ids, ['resumo', 'empreendimento', 'obra', 'viabilidade', 'funding', 'fluxo', 'cenarios', 'mercado', 'apelo']);
+  assert.deepEqual(ids, ['resumo', 'empreendimento', 'obra', 'viabilidade', 'funding', 'fluxo', 'cenarios', 'mercado']);
   assert.equal(secoes[0].itens.find((p) => p.label === 'Custos')?.id, 'obra');
   assert.equal(secoes[0].itens.find((p) => p.label === 'Resultados')?.id, 'fluxo');
 });
@@ -141,6 +140,18 @@ test('#589: deep link continua abrindo a página certa — slug público e alias
   // Página sem tradução: slug = id.
   el.aba = 'viabilidade';
   assert.equal(el.aba, 'viabilidade');
+});
+
+test('#1049: o Avançado não tem a página Apelo Comercial, e o link antigo `…/apelo` abre o Resumo', () => {
+  const el = telaAvancado();
+  const secoes = bindingPorSufixo(el.render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
+  assert.ok(!secoes[0].itens.some((p) => p.id === 'apelo' || p.label === 'Apelo Comercial'),
+    'a página Apelo Comercial voltou ao menu do Avançado');
+  el.aba = 'viabilidade';
+  el.aba = 'apelo';
+  assert.equal(el.aba, 'resumo', '/detalhe/:id/apelo cai no fallback da aba padrão');
+  assert.ok(!String(el.render().strings?.join('') ?? '').includes('viab-tela-apelo'),
+    'o render do Avançado não monta mais o viab-tela-apelo');
 });
 
 test('#589: selecionar Custos no menu leva o SLUG público para a URL, não o id', () => {

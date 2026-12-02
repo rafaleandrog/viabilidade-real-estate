@@ -226,7 +226,6 @@ export interface EntradaDossieAvancado {
   cenarios: any[];
   /** `GET /estudos/:id/analise-mercado`: `{ analise, regiao }`; `null` sem resposta. */
   mercado?: { analise: any; regiao: any } | null;
-  apelo?: any | null;
 }
 
 function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | null {
@@ -476,7 +475,7 @@ function secaoMercado(e: EntradaDossieAvancado): DossieSecao | null {
   });
 }
 
-/** O dossiê de um estudo AVANÇADO: identificação, indicadores (com a visão do investidor), cenários salvos, funding, mercado e Apelo Comercial. */
+/** O dossiê de um estudo AVANÇADO: identificação, indicadores (com a visão do investidor), cenários salvos, funding e mercado. Sem Apelo Comercial (#1049): a página saiu do Avançado. */
 export function dossieAvancado(e: EntradaDossieAvancado): DadosDossie {
   return {
     nome: nomeDoEstudo(e.estudo), tipo: e.estudo?.tipo_empreendimento, status: e.estudo?.status, nivel: 'Avançado',
@@ -486,7 +485,6 @@ export function dossieAvancado(e: EntradaDossieAvancado): DadosDossie {
       secaoCenariosAvancado(e),
       secaoFunding(e),
       secaoMercado(e),
-      secaoApelo(e.apelo, 'Apelo Comercial do Imóvel (IA)'),
     ]),
   };
 }

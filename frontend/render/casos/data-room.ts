@@ -61,7 +61,10 @@ export const caso = {
     const cards = Array.from(painel?.shadowRoot?.querySelectorAll('urbi-card[data-categoria]') ?? []) as HTMLElement[];
     return {
       ativa: painel?.ativa === true,
-      arquivoApelo: Array.from(painel?.shadowRoot?.querySelectorAll('.arquivo-apelo') ?? []).map((n: any) => n.textContent.trim()),
+      // #1049: qualquer botão ou texto que mande o usuário ao Apelo Comercial, que não existe mais
+      // no Avançado. O render prova que nada disso sobrou na tela.
+      arquivoApelo: Array.from(painel?.shadowRoot?.querySelectorAll('urbi-botao, .acoes .tipo') ?? [])
+        .map((n: any) => n.textContent.trim()).filter((t: string) => t.includes('Apelo')),
       secoes: cards.map((c) => c.getAttribute('data-categoria') || ''),
       nomes: Array.from(painel?.shadowRoot?.querySelectorAll('li.doc .nome') ?? []).map((n: any) => n.textContent.trim()),
       // A marca do item é um `urbi-icone`, não texto: a sonda a traduz pelo

@@ -1061,7 +1061,7 @@ export class ViabFluxoVer extends LitElement {
   // Dossiê do projeto (PDF para investidor). Sempre do PROJETO INTEIRO — `calcProjeto` e
   // `fundingCalcProjeto`, como os cards ROI do projeto, Retorno por parte e Visão do investidor —,
   // e não da fase filtrada nem da view mensal/anual da tabela. A janela abre antes de as rotas dos
-  // complementos (cenários salvos, mercado, Apelo) responderem, para o pop-up não ser bloqueado.
+  // complementos (cenários salvos, mercado) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
     const d = this.dados;
     const calc = this.calcProjeto ?? this.calc;

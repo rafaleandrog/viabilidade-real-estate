@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-02 — A página Apelo Comercial sai do Avançado (issue 1049)
+
+Pedido do dono. O Preliminar mantém o Apelo (aba "Análise de Mercado"); rotas, tabelas e o evento do
+Apelo continuam; nenhuma mudança em `schema.json`, migração ou `versao`.
+
+- **Navegação**: `apelo` saiu de `PAGINAS` e do render de `tela-avancado.ts`; `…/apelo` cai no Resumo.
+- **Data room** (opção recomendada na issue): as fontes comerciais guardadas seguem listadas, sem os
+  atalhos para o Apelo e sem checklist em Comercial (`CHECKLIST_DATA_ROOM.comercial = []`).
+- **Dossiê do Avançado**: sem a seção e sem a carga do Apelo (`dossieAvancado`,
+  `carregarComplementosAvancado`). O do Preliminar não mudou.
+- **Criar Avançado**: a lista "o que vai" deixa de citar o que o Avançado não mostra.
+- **Testes alterados** (o comportamento mudou de propósito): `nav-avancado`, `dossie-montar`,
+  `data-room` e os casos de render do data room e da barra de páginas no celular, mais um teste novo
+  que falha se a página voltar. Guias `avancado`, `apelo-comercial`, `analise-mercado`, `README`,
+  `exportacao` e `preliminar` atualizados.
+- **Mesmo pedido, outra frente:** a conexão da Análise de mercado com o app Inteligência Imobiliária
+  virou a issue 1055 (desenho completo, fases e decisões D1–D8 do dono), para ser trabalhada depois.
+  O estudo que a originou foi revisado em oito rodadas no PR 1054 e saiu do repositório: a issue é a
+  fonte.
+
 ## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
 
 Pedido do dono: corrigir a visualização do app no celular, no app inteiro. Sem `schema.json`, migração

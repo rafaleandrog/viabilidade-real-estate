@@ -1,6 +1,6 @@
 ---
 titulo: Apelo Comercial (IA)
-descricao: A avaliação qualitativa do imóvel por IA — seis fatores pontuados de 1 a 5 a partir dos documentos e do texto anexados ao estudo, um score geral e um relatório.
+descricao: A avaliação qualitativa do imóvel por IA no estudo Preliminar — seis fatores pontuados de 1 a 5 a partir dos documentos e do texto anexados ao estudo, um score geral e um relatório.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
@@ -11,10 +11,11 @@ descricao: A avaliação qualitativa do imóvel por IA — seis fatores pontuado
 ## O que é
 
 O Apelo Comercial usa o framework de IA do UrbiVerso para pontuar o ativo em seis fatores
-qualitativos, a partir de documentos e texto anexados ao estudo. É a mesma funcionalidade nos
-dois níveis, com nomes diferentes na tela: no Preliminar é a aba **Análise de Mercado**; no
-Avançado é a página **Apelo Comercial**, porque lá existe outra página chamada Análise de mercado,
-a comparação numérica com o mercado da região (ver [Análise de Mercado](analise-mercado)).
+qualitativos, a partir de documentos e texto anexados ao estudo. Ele existe só no estudo
+**Preliminar**, na aba **Análise de Mercado**. O Avançado não tem essa página: lá, a página
+**Análise de mercado** é outra coisa, a comparação numérica com o mercado da região (ver
+[Análise de Mercado](analise-mercado)), e as fontes comerciais que um estudo Avançado tiver
+guardadas aparecem só no Data room.
 
 ## Para usuários
 

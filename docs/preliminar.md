@@ -33,7 +33,8 @@ para quem pode editar o estudo Preliminar. Ele abre uma confirmação que lista 
 completar, e o botão **Criar** gera um estudo Avançado **novo**, em Rascunho, com você como editor.
 
 - **O que vai:** o catálogo de produtos, que vira tipologias com um grupo de receita; os custos das
-  Premissas; o imposto; a data de início; a análise de mercado e o apelo comercial.
+  Premissas; o imposto; a data de início. O resultado da Análise de Mercado (o Apelo Comercial)
+  também é copiado, mas o Avançado não tem página para ele.
 - **O que fica a completar no Avançado:** cronograma, absorção, plano de pagamento, juros de tabela,
   funding e cenários.
 - **O Preliminar não muda.** A área privativa aberta fica como referência: continua registrada nas
