@@ -76,7 +76,7 @@ Observações que pesam no desenho:
 - **Ainda não há no app:** macro (IPCA, Selic, INCC, CUB), zoneamento, déficit habitacional,
   crédito, IA, eventos e rotinas. O dado entra por importação de CSV e cadastro manual.
 - **Permissão.** Todo `GET` exige só nível `leitura` no app de inteligência; áreas de estudo do tipo
-  `propria` são sigilosas e só quem as lê as vê. A rota genérica
+  `propria` são sigilosas: só as veem quem tem a role `estrategico` ou `curador` e o responsável da área. A rota genérica
   `/api/dados/inteligencia_imobiliaria/<tabela>` está aberta (só leitura) nas tabelas
   `somente_leitura`: `cidades`, `localidade_perfis`, `ivv_mensal`, `ivv_regional`,
   `fipezap_mensal`, `pdad_observacoes`, `pdad_figuras`, `procedencias`, os eventos de anúncio e
@@ -119,7 +119,7 @@ comunicam exclusivamente via API"**, com o middleware checando permissão como p
 |---|---|---|
 | **A. Módulo de terceiro** (contrato de autor desde o SDK 96; o canal que instala módulo de pacote está documentado no 100 e não existe no 93, o pin deste app) | O repo de inteligência publica um **módulo** de leitura (`.urbimod.tgz`, tag `<slug>-m<versao>_<sha8>`); este app o declara em `dependencias`, com versão de contrato, flags `ler` e toggle do admin | **É o caminho nativo** para "conteúdo que várias apps consomem". Pelo **backend**, `req.modulos.<slug>` tem os quatro métodos do contrato: `batch` e `buscarPorChave` (servidos pela fatia do módulo, `batch` e `chave`), `chamarSubrecurso` (POST) e `atualizar` (PATCH). `buscarPorChave` lê por chave natural, uma linha por chave, pelo `buscar` que a fatia do próprio módulo implementa: uma série por localidade e mês sai enumerando as chaves (em `ivv_regional`, também a faixa de quartos), se o módulo as declarar. Para recorte espacial, o `chamarSubrecurso` faz *"fetch HTTP interno … com cookie do request original propagado"* em qualquer caminho do módulo e devolve a resposta: um módulo com rotas `POST` de consulta deixaria o servidor deste app ler o `bbox` — com nível `escrita` neste app (o gate de todo POST) e a flag que a rota do módulo exigir, que pode ser só `ler`. Isso está documentado para os módulos da plataforma, não para módulo de terceiro: **a medir**. Custo: o dado precisa morar no schema do módulo, então é uma reorganização do repo de inteligência; e este app teria de subir o pin do SDK. Não há helper de módulo em rotina |
 | **B. HTTP com a sessão do usuário, pelo navegador** | O navegador lê o outro app | Só no **frontend**. O SDK diz para apps usarem a API uma da outra (`/api/outra-app/...`) e avisa que `fetch` cru *"perde o auto-prefix e a autenticação"*; `urbiVerso.api()` injeta o slug deste app nas rotas próprias, e o exemplo de `api('/dados/…')` do SDK é da própria app. Se `api('/dados/inteligencia_imobiliaria/<tabela>')` alcança as tabelas `somente_leitura` de outro app, e como chamar as rotas próprias dele (lançamentos, âncoras, vínculos) com a sessão, é coisa a **medir na Fase 0**, não fato. O usuário precisa de leitura no outro app. Serve para **mostrar ao vivo**, não para gravar: o servidor deste app não saberia se o número veio mesmo de lá |
-| **C. Token de usuário de serviço** | Parâmetro `secret` (`tipo: "string"`, `secret: true`) com um token somente leitura; o backend chama a API da instância | É o caso que o SDK nomeia: *"App chamando app \| Token de serviço Bearer \| Backend de uma app acessando API de outra"* (`autenticacao.md`, SDK 100). Funciona no backend, **em qualquer rota** (inclusive `bbox`) e **em rotina** (a coleta diária poderia virar fonte). Mas o token ignora a permissão de quem pediu: o usuário de serviço tem de ser de leitura sem a role `estrategico` do outro app, senão áreas sigilosas vazam para quem não as lê. É uma integração "externa" dentro da própria instância |
+| **C. Token de usuário de serviço** | Parâmetro `secret` (`tipo: "string"`, `secret: true`) com um token somente leitura; o backend chama a API da instância | É o caso que o SDK nomeia: *"App chamando app \| Token de serviço Bearer \| Backend de uma app acessando API de outra"* (`autenticacao.md`, SDK 100). Funciona no backend, **em qualquer rota** (inclusive `bbox`) e **em rotina** (a coleta diária poderia virar fonte). Mas o token ignora a permissão de quem pediu: o usuário de serviço tem de ser só de leitura, sem a role `estrategico` nem a `curador` do outro app e sem ser responsável de área, senão áreas sigilosas vazam para quem não as lê. É uma integração "externa" dentro da própria instância |
 | **D. Disparadores** (piso `sdk_min: 95` e `shell_min: "0.56.26"`; o doc não existe no SDK 93) | O outro app publica evento; este declara um disparador; os dois admins autorizam | Empurra fatos (ex.: "série do IVV de novembro carregada"), não responde consulta por localização. E o app de inteligência não declara evento nenhum hoje. Complemento futuro, não base |
 | **E. Dados públicos do Pages** | O backend deste app baixa `data/public/*.json` do GitHub Pages | Funciona no backend e em rotina, sem credencial, com procedência no `manifest.json`. Cobre só a parte pública (domicílios, empregos, centralidade por RA e por célula), não o dado curado (lançamentos, IVV, FipeZap). A URL base aparece nos `$id` dos schemas públicos (`https://rafaleandrog.github.io/inteligencia-real-estate/data/public/…`); falta confirmar que está publicada |
 
@@ -154,12 +154,17 @@ o módulo para outros apps também.**
   Referências **lógicas** (id inteiro), como `imovel_nucleo_id` — o app de inteligência não é módulo
   hoje, e `tabela_ref` só alcança tabela exposta por módulo.
 - Sugestão automática a partir do imóvel do núcleo (§ 4, passo 1), com confirmação do usuário.
-- **O recorte resolvido é gravado no estudo na confirmação** — centroide, localidade e `bbox` (ou a
-  geometria), lidos com a sessão de quem confirma —, não só o id. Motivo: área de estudo `propria` só
-  é lida por quem tem a role `estrategico` no app de inteligência, e o token de serviço da via C não
-  a tem; sem a cópia, o servidor não remontaria o recorte da opção mais precisa. A contrapartida
-  também é do dono: gravar o `bbox` de uma área sigilosa o expõe a todos os membros do estudo, que
-  podem não ter aquela role (D1).
+- **O recorte resolvido (centroide, localidade, `bbox`) é gravado no estudo na confirmação**, e a
+  origem dele depende da área:
+  - área de estudo **não sigilosa** ou localidade: o **servidor** relê o recorte pela via C a partir
+    do id, e grava com procedência;
+  - área **`propria`**: só a leem, no app de inteligência, quem tem a role `estrategico` ou `curador`
+    e o responsável da área — o token de serviço da via C não a lê. O recorte vem então do navegador
+    de quem confirma (via B, a medir na Fase 0) e é gravado como **escolha declarada pelo usuário**,
+    com quem e quando, não como dado lido pelo servidor. É a mesma ressalva de procedência que a via
+    B tem no §5, aceita aqui só para a localização, nunca para número de mercado.
+  - a contrapartida também é do dono: gravar o recorte de uma área sigilosa o expõe a todos os
+    membros do estudo, que podem não ler aquela área (D1).
 - A região monitorada (`regiao_mercado_id`) continua existindo; ela é da coleta de notícias, não do
   recorte de dados.
 - Mudança de `schema.json` com colunas novas toca uma divergência já registrada no `CLAUDE.md` como
@@ -192,8 +197,10 @@ Hoje a página não garante isso: o `POST` da análise sobrescreve a única linh
 do estudo, e o aprovador continua podendo escrever em estudo Aprovado.
 
 Por isso o desenho precisa **congelar na aprovação**: a transição para `aprovado` grava no estudo
-qual retrato vale (o mais recente naquele momento), e a leitura de um estudo Aprovado mostra esse
-retrato, não o dado de hoje. Um retrato novo pedido depois disso fica como "atualização posterior",
+qual retrato vale, e a leitura de um estudo Aprovado mostra esse retrato, não o dado de hoje. O
+retrato congelado é **o que o aprovador estava vendo**, não "o mais recente": a ação de aprovar envia
+o id do retrato exibido, e o servidor recusa a transição se ele já não for o vigente (outro membro
+pediu um retrato novo no meio), pedindo que a tela seja recarregada. Um retrato novo pedido depois disso fica como "atualização posterior",
 lado a lado, sem tomar o lugar do aprovado. É o item 6 do Estado da Arte: o estudo aprovado
 *"precisa ser o número que ela viu"*.
 
@@ -232,7 +239,7 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
 | Fase | Onde | O quê | Depende de |
 |---|---|---|---|
 | 0 | este repo | Medir na Pinguim: o app de inteligência instalado e o que de fato foi importado nele (volumes por tabela); se o navegador, de dentro deste app, lê o outro com a sessão do usuário (`api('/dados/…')` e as rotas próprias, via B); as roles necessárias; e se a URL do Pages está publicada (via E) | — |
-| 1 | este repo | Localização do estudo (§ 6.1) e sugestão pelo imóvel do núcleo | D1 |
+| 1 | este repo | Localização do estudo (§ 6.1) e sugestão pelo imóvel do núcleo | D1, Fase 0 |
 | 2 | este repo | Blocos ao vivo pela via B, sem gravar (§ 6.2), com o que já está implementado lá | Fase 0 |
 | 3 | este repo | Retratos gravados pelo servidor (via C e E), um por pedido, e o congelamento na aprovação (§ 6.3) | D2, D3 |
 | 4 | este repo | Leitura subjetiva da IA sobre o retrato, com a trava nova de nota com indicador (§ 6.4) | Fase 3 |
@@ -249,8 +256,8 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
   desenho nativo e serve a outros apps; o servidor deste app leria por chave natural, e o recorte
   espacial dependeria de rotas de consulta via `chamarSubrecurso`, uso que o SDK não documenta para
   módulo de terceiro e que teria de ser medido. Sem ele, o retrato gravado vem da via C.
-- **D3.** Vale um **usuário de serviço** somente leitura do app de inteligência, sem a role
-  `estrategico` (via C), para o servidor gravar o retrato e a coleta diária deixar de rodar sem fonte?
+- **D3.** Vale um **usuário de serviço** somente leitura do app de inteligência, sem as roles
+  `estrategico` e `curador` e sem ser responsável de área (via C), para o servidor gravar o retrato e a coleta diária deixar de rodar sem fonte?
 - **D4.** A integração vale também para o **Preliminar**? Lá a aba chamada "Análise de Mercado" é o
   Apelo Comercial (análise do imóvel por IA sobre documentos anexados), não a comparação com o
   mercado que o Avançado tem.
