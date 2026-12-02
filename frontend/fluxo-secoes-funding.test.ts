@@ -21,9 +21,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularFluxo, type FluxoConfig, type FluxoCalc } from './fluxo-caixa-motor.js';
+import { calcularFluxo, tirFluxo, type FluxoConfig, type FluxoCalc } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, type OperacaoFunding, type FundingNoFluxo } from './funding-motor.js';
-import { tabelaFluxo, chavesColapso, kpisFluxo } from './fluxo-tabela.js';
+import { tabelaFluxo, chavesColapso, kpisFluxo, fluxoCalcAposFunding } from './fluxo-tabela.js';
 import { linhasFluxo } from './exportar.js';
 
 const CRONO = [
@@ -381,4 +381,50 @@ test('#592 (O2) "recolher/expandir tudo" alcança os dois blocos de funding', ()
   const chaves = chavesColapso(c, funding);
   assert.ok(chaves.includes('funding-capital'), 'a chave existente é preservada — só mudou de lugar');
   assert.ok(chaves.includes('funding-servico'), 'o bloco novo de saídas também colapsa');
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// KPIs da sub-aba Fluxo de Caixa leem a ÚLTIMA linha (depois do funding)
+// ─────────────────────────────────────────────────────────────────────────
+// Pedido do dono: os cards da sub-aba Fluxo de Caixa mostram o que aparece na
+// última linha da tabela — o Fluxo de Caixa depois das despesas financeiras e
+// do funding —, não o Fluxo de Caixa Livre. `fluxoCalcAposFunding` é quem
+// troca a série; a sub-aba Análise Financeira continua desalavancada.
+
+for (const [padrao, cfg] of PADROES) {
+  test(`KPIs após funding (${padrao}): Resultado e VPL são os da última linha da tabela`, () => {
+    const { c, funding } = comFunding(cfg);
+    const linhas = linhasFluxo(c, funding);
+    const ultima = linhas.find((l) => l.nome === 'Fluxo de Caixa Acumulado')!;
+    const final = fluxoCalcAposFunding(c, funding, cfg.dataInicio ?? null);
+
+    assert.ok(Math.abs(funding.vplLiquido) > 0.01, 'o funding precisa mexer no VPL');
+    assert.equal(final.fluxoAcumulado[final.fluxoAcumulado.length - 1], funding.fluxoAcumulado[funding.fluxoAcumulado.length - 1]);
+    assert.notEqual(final.fluxoAcumulado.at(-1), c.fluxoAcumulado.at(-1), 'o resultado tem de ser o da última linha, não o do Livre');
+    assert.equal(final.vpl, ultima.vpl, 'VPL do card = coluna VPL da última linha');
+    assert.equal(final.tir, tirFluxo(funding.fluxoMensal));
+    // Mesma regra do motor sobre a série final.
+    const menor = Math.min(...funding.fluxoAcumulado);
+    assert.equal(final.exposicaoMaxima, menor < 0 ? menor : 0);
+    // O que não depende do funding não muda, e a entrada não é mutada.
+    assert.equal(final.receitaBruta, c.receitaBruta);
+    assert.equal(final.vgvVendavel, c.vgvVendavel);
+    assert.notEqual(c.vpl, final.vpl);
+
+    const textos = textosDoTemplate(kpisFluxo(final, null, true));
+    assert.ok(textos.some((t) => t.includes('(após funding)')), 'o card de exposição declara que é após funding');
+  });
+}
+
+test('KPIs após funding: sem funding devolve o próprio cálculo, e o rótulo segue "fluxo livre"', () => {
+  const c = calcularFluxo(INCORPORACAO);
+  assert.equal(fluxoCalcAposFunding(c, null, 'jan/2027'), c);
+  assert.ok(textosDoTemplate(kpisFluxo(c)).some((t) => t.includes('(fluxo livre)')));
+});
+
+test('a sub-aba Fluxo de Caixa monta os KPIs pela última linha (fiação)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /fluxoCalcAposFunding\(c, this\.funding,/);
+  assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*\$\{this\._renderControles\(\)\}/);
 });

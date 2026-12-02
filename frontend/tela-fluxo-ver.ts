@@ -12,10 +12,10 @@ import {
   comInformativasAntesDoResultado,
   type LinhaProformaAv,
 } from './proforma-avancado.js';
-import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, receitasDoFiltroComPermuta, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado, seriesEconomicasFluxo } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, kpisFluxo, tabelaFluxo,
+  estiloFluxoTabela, fluxoCalcAposFunding, kpisFluxo, tabelaFluxo,
   chavesColapso, alternarColapso, controlesFluxo, relatorioReconciliacao,
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
@@ -439,10 +439,11 @@ export class ViabFluxoVer extends LitElement {
   private _recalcular() {
     if (!this.dados) return;
     const d = this.dados;
-    const receitas = this.faseFiltro
-      ? d.receitas.filter((l) => (l.fase_label || '') === this.faseFiltro)
-      : d.receitas;
-    this.calc = calcularFluxo(this._configFluxo(receitas));
+    // A permuta física é reservada sobre o estudo INTEIRO antes do filtro de
+    // Grupo; senão o motor a descontaria inteira de novo nos Grupos filtrados.
+    const filtro = receitasDoFiltroComPermuta(d.receitas, d.custos, this.faseFiltro);
+    const receitas = filtro.linhasReceita;
+    this.calc = calcularFluxo({ ...this._configFluxo(receitas), permutaJaReservada: filtro.permutaJaReservada });
     this.fundingCalc = null;
     this.funding = null;
     // #474 (Passos 23–25, D-Q03 2026-08-22): esta montagem
@@ -548,12 +549,27 @@ export class ViabFluxoVer extends LitElement {
     if (this.vista === 'proforma') return this._renderProforma(c);
     if (this.vista === 'analise') return this._renderAnaliseFinanceira(c, exib, periodos);
     return html`
-      ${kpisFluxo(c)}
+      ${this._kpis(c)}
       ${this._renderControles()}
       ${tabelaFluxo(exib, this.dados?.dataInicio ?? null, this.colapso, (ch) => this._t(ch), fundingExib)}
       ${relatorioReconciliacao(this.divergencias)}
       ${tabelaPermutaFisica(this.permutaFisica)}
     `;
+  }
+
+  /**
+   * Os cards de indicadores da sub-aba Fluxo de Caixa leem a ÚLTIMA linha da
+   * tabela — o Fluxo de Caixa depois das despesas financeiras e do funding —,
+   * e não o Fluxo de Caixa Livre (pedido do dono). A sub-aba Análise
+   * Financeira continua com os indicadores desalavancados: é ela que compara
+   * Livre × Fluxo de Caixa. Sem funding as duas linhas são a mesma e
+   * `fluxoCalcAposFunding` devolve `c` intacto. Usa o funding MENSAL
+   * (`this.funding`), nunca o agregado por ano da view Anual: TIR, VPL,
+   * payback e exposição são grandezas do fluxo mês a mês.
+   */
+  private _kpis(c: FluxoCalc): TemplateResult {
+    const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
+    return kpisFluxo(final, null, this.funding !== null);
   }
 
   /**

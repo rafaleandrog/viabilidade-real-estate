@@ -220,7 +220,8 @@ diferença que sobrar depois disso vem do calendário dos custos, não da defini
 
 ### Exposição máxima e payback
 
-Duas grandezas lidas do **Fluxo de Caixa Acumulado livre** (antes do funding):
+Duas grandezas lidas do **Fluxo de Caixa Acumulado livre** (antes do funding) — nos KPIs da sub-aba
+**Fluxo de Caixa** do Avançado, a mesma regra lê o Fluxo de Caixa Acumulado depois do funding:
 
 ```text
 Exposição máxima = menor valor do acumulado, com piso em zero
