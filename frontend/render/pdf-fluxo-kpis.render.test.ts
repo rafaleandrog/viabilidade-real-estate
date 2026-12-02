@@ -40,4 +40,6 @@ test('PDF do Fluxo de Caixa: os cartões de KPI "(após funding)" cabem na folha
   // Os rótulos mais longos não custam uma linha de cartões a mais no topo de cada página.
   assert.equal(x.funding.linhas, x.livre.linhas, `a faixa com funding tem ${x.funding.linhas} linha(s) de cartões, a sem funding ${x.livre.linhas}`);
   assert.ok(x.funding.linhas <= 2, `a faixa ocupa ${x.funding.linhas} linhas de cartões`);
+  // E não fica mais ALTA: um valor que quebre em duas linhas aumentaria o cartão sem mudar a contagem de linhas.
+  assert.ok(x.funding.alturaFaixa <= x.livre.alturaFaixa, `a faixa com funding mede ${x.funding.alturaFaixa}px, a sem funding ${x.livre.alturaFaixa}px`);
 });
