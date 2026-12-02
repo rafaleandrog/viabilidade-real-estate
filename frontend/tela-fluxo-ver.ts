@@ -1103,7 +1103,19 @@ export class ViabFluxoVer extends LitElement {
     return paybackPorPeriodo(k, this._periodos());
   }
 
+  /**
+   * Com as operações de funding ilegíveis, nenhuma exportação sai: o arquivo
+   * publicaria o Fluxo de Caixa Livre como resultado, sem o aviso da tela.
+   * Achado P1 do App do Codex no PR 1053.
+   */
+  private _recusarSemFunding(): boolean {
+    if (!this.fundingIlegivel) return false;
+    urbiVerso.notificar('Não foi possível ler as operações de Funding. Recarregue a página antes de exportar.', 'alerta');
+    return true;
+  }
+
   private _csv = () => {
+    if (this._recusarSemFunding()) return;
     const c = this._exportavel();
     if (!c) return;
     exportarFluxoCSV(this.estudo, c, this.dados?.dataInicio ?? null, this._fundingExportavel(), this.divergencias, this.permutaFisica,
@@ -1112,6 +1124,7 @@ export class ViabFluxoVer extends LitElement {
   };
 
   private _pdf = () => {
+    if (this._recusarSemFunding()) return;
     const c = this._exportavel();
     if (!c) return;
     const ok = exportarFluxoPDF(this.estudo, c, this.dados?.dataInicio ?? null,
@@ -1125,6 +1138,7 @@ export class ViabFluxoVer extends LitElement {
   // e não da fase filtrada nem da view mensal/anual da tabela. A janela abre antes de as rotas dos
   // complementos (cenários salvos, mercado, Apelo) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
+    if (this._recusarSemFunding()) return;
     const d = this.dados;
     const calc = this.calcProjeto ?? this.calc;
     if (!d || !calc) return;
