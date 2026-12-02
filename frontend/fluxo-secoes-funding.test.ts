@@ -447,3 +447,17 @@ test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs 
   const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.equal((fonte.match(/this\._kpisExportaveis\(\)\)/g) ?? []).length, 2, 'CSV e PDF passam os KPIs da tela');
 });
+
+test('PDF da sub-aba Fluxo de Caixa: com KPIs após funding, os gráficos usam a mesma série e o mesmo payback', async () => {
+  const { htmlFluxo } = await import('./exportar.js');
+  const { c, funding } = comFunding(PADROES[0][1]);
+  const final = fluxoCalcAposFunding(c, funding, 'jan/2027');
+  const html = htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final);
+  assert.match(html, /Fluxo de Caixa Acumulado \(após funding\)<\/h2>/);
+  if (final.paybackData) assert.ok(html.includes(`Payback ${final.paybackData}`), 'o marco do gráfico é o payback dos cards');
+  if (c.paybackData && c.paybackData !== final.paybackData) {
+    assert.ok(!html.includes(`>Payback ${c.paybackData}<`), 'o gráfico ainda anota o payback do Livre');
+  }
+  // Sem KPIs após funding, o PDF fica como antes.
+  assert.match(htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], []), /Fluxo de Caixa Acumulado<\/h2>/);
+});

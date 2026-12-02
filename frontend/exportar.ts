@@ -698,6 +698,14 @@ export function htmlFluxo(
   const linhas = linhasFluxo(c, funding);
   const k = kpisAposFunding ?? c;
   const sufixo = kpisAposFunding ? ' (após funding)' : '';
+  // Os gráficos acompanham os cards: com os KPIs após funding, as barras e a
+  // curva são as do Fluxo de Caixa após funding (`funding`, na MESMA visão das
+  // colunas de `c`) e o marco de payback é o dos cards — senão o PDF mostraria
+  // um Payback no topo e outro anotado na curva.
+  const graficos: FluxoCalc = kpisAposFunding && funding
+    ? { ...c, fluxoMensal: funding.fluxoMensal, fluxoAcumulado: funding.fluxoAcumulado,
+        paybackMes: kpisAposFunding.paybackMes, paybackData: kpisAposFunding.paybackData }
+    : c;
   const kpis: [string, string][] = [
     [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
     [`VPL${sufixo}`, fmtR$(k.vpl)],
@@ -746,8 +754,8 @@ export function htmlFluxo(
   paginas.push(`
     <section class="pagina">
       ${cab}
-      <h2>Fluxo de Caixa Mensal</h2>${svgFluxoMensal(c)}
-      <h2>Fluxo de Caixa Acumulado</h2>${svgFluxoAcumulado(c)}
+      <h2>Fluxo de Caixa Mensal${sufixo}</h2>${svgFluxoMensal(graficos)}
+      <h2>Fluxo de Caixa Acumulado${sufixo}</h2>${svgFluxoAcumulado(graficos)}
     </section>`);
   const linhasReconciliacao = divergencias.length
     ? divergencias.map((d) => `<tr class="${d.severidade === 'erro' ? 'div-erro' : 'div-alerta'}">

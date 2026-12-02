@@ -62,7 +62,8 @@ os indicadores (TIR, VPL, payback, exposição máxima, venda bruta, desconto co
 líquida contratadas, receita bruta, juros de clientes e carteira máxima) e o relatório de
 reconciliação. No CSV os indicadores vêm ao fim, com o mês da carteira máxima; no PDF vão como
 cartões no topo de cada página. Com funding, TIR, VPL, payback e exposição máxima são os mesmos dos
-cards da tela, lidos no Fluxo de Caixa depois do funding, e saem marcados **(após funding)**. Quando o estudo tem permuta física declarada, a tabela por
+cards da tela, lidos no Fluxo de Caixa depois do funding, e saem marcados **(após funding)**; no PDF, os gráficos de Fluxo de Caixa Mensal e Acumulado acompanham
+os cards e mostram a mesma série, com o mesmo payback. Quando o estudo tem permuta física declarada, a tabela por
 tipologia (quantidade permutada, quantidade total do catálogo e área permutada) sai junto, da mesma
 fonte da tela. As células monetárias saem em duas casas, com o mesmo limiar de célula vazia da
 tela.
