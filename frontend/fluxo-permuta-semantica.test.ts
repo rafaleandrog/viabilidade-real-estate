@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularFluxo, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, receitasDoFiltroComPermuta, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { validarProduto } from './fluxo-invariantes.js';
 import type { EventoCrono } from './fluxo-shared.js';
 
@@ -58,4 +58,54 @@ test('#792 3 — estado A (regra antiga, 180 + 20 = 200) calcula igual e passa a
 test('#792 4 — o catálogo continua o teto: 201 alocadas é PRODUTO_EXCEDE_ESTOQUE', () => {
   assert.equal(codigos(201, 'PRODUTO_EXCEDE_ESTOQUE').length, 1);
   assert.deepEqual(codigos(200, 'PRODUTO_EXCEDE_ESTOQUE'), []);
+});
+
+// Filtro por Grupo — a permuta física é reservada sobre o estudo INTEIRO antes
+// de filtrar. Antes, o filtro tirava os outros Grupos e o motor reservava de
+// novo as 20 unidades inteiras dentro do Grupo que sobrava: filtrando G2 o
+// VGV vendável saía 80 unidades em vez de 100, e G1 + G2 filtrados somavam
+// 160 vendáveis em vez de 180.
+const dois = (): FluxoConfig => {
+  const base = config(200);
+  const l0 = base.linhasReceita[0];
+  const grupo = (id: number, nome: string) => ({
+    ...l0, id, nome, fase_label: nome,
+    tipologias: [{ ...l0.tipologias[0], id: id * 10, quantidade: 100 }],
+  });
+  return { ...base, linhasReceita: [grupo(1, 'G1'), grupo(2, 'G2')] } as FluxoConfig;
+};
+const filtrado = (fase: string) => {
+  const cfg = dois();
+  const f = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, fase);
+  return calcularFluxo({ ...cfg, linhasReceita: f.linhasReceita, permutaJaReservada: f.permutaJaReservada });
+};
+
+test('filtro por Grupo: a permuta não é descontada de novo no Grupo que sobra', () => {
+  const unit = 25 * 12_000;
+  assert.equal(calcularFluxo(dois()).vgvVendavel, 180 * unit, 'estudo inteiro');
+  // A reserva consome primeiro o G1 (ordem das linhas), então o G2 vende as 100.
+  assert.equal(filtrado('G1').vgvVendavel, 80 * unit);
+  assert.equal(filtrado('G1').vgvPermutaFisica, 20 * unit);
+  assert.equal(filtrado('G2').vgvVendavel, 100 * unit);
+  assert.equal(filtrado('G2').vgvPermutaFisica, 0);
+  // A soma dos Grupos filtrados fecha com o estudo inteiro.
+  assert.equal(filtrado('G1').vgvVendavel + filtrado('G2').vgvVendavel, calcularFluxo(dois()).vgvVendavel);
+  assert.equal(filtrado('G1').receitaBruta + filtrado('G2').receitaBruta, calcularFluxo(dois()).receitaBruta);
+});
+
+test('filtro por Grupo: sem filtro, nada muda e o motor reserva sozinho', () => {
+  const cfg = dois();
+  const f = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, '');
+  assert.equal(f.linhasReceita, cfg.linhasReceita);
+  assert.equal(f.permutaJaReservada, false);
+});
+
+test('filtro por Grupo: as duas telas com filtro usam o filtro com permuta (fiação)', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const arq of ['./tela-fluxo-ver.ts', './tela-cenarios.ts']) {
+    const fonte = readFileSync(new URL(arq, import.meta.url), 'utf8');
+    assert.match(fonte, /receitasDoFiltroComPermuta\(/, arq);
+    assert.match(fonte, /permutaJaReservada: filtro\.permutaJaReservada/, arq);
+    assert.doesNotMatch(fonte, /\.filter\(\(l(: any)?\) => \(l\.fase_label \|\| ''\) === this\.faseFiltro\)/, `${arq} ainda filtra as receitas cru`);
+  }
 });

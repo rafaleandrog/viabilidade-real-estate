@@ -25,10 +25,11 @@ import {
   urbiVerso, atualizarEstudo,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarFasesAvancado, criarFaseAvancado, atualizarFaseAvancado, removerFaseAvancado,
-  listarTipologiasCatalogo,
+  listarTipologiasCatalogo, listarCustosAvancado,
   criarAlocacao, atualizarAlocacao, removerAlocacao,
 } from './viabilidade-api.js';
 import './viab-num.js';
+import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -64,6 +65,10 @@ export class ViabFluxoReceitas extends LitElement {
 
   @state() private fases: any[] = [];
   @state() private tipologias: any[] = [];      // catálogo do estudo
+  // Linhas de Custos: só para ler a permuta física (Terreno › Preço › Permuta
+  // física), que tira unidades de dentro das alocações. Falha ao carregar não
+  // trava a aba — a permuta só deixa de aparecer.
+  @state() private custos: any[] = [];
   @state() private carregando = true;
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
@@ -152,6 +157,7 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: nowrap; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
@@ -216,12 +222,14 @@ export class ViabFluxoReceitas extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const [fases, tipologias, crono, params] = await Promise.all([
+      const [fases, tipologias, crono, params, custos] = await Promise.all([
         listarFasesAvancado(this.estudo.id, 'receita'),
         listarTipologiasCatalogo(this.estudo.id),
         buscarCronogramaAvancado(this.estudo.id),
         buscarParametrosAvancado(this.estudo.id),
+        listarCustosAvancado(this.estudo.id).catch(() => null),
       ]);
+      this.custos = custos && !custos.erro ? (custos.dados || []) : [];
       if (!fases?.erro) this.fases = fases.dados || [];
       if (!tipologias?.erro) this.tipologias = tipologias.dados || [];
       if (!crono?.erro) this.crono = crono.dados || [];
@@ -274,8 +282,16 @@ export class ViabFluxoReceitas extends LitElement {
     }, 0);
   }
 
+  /**
+   * Permuta física por Grupo — quantas unidades saem para a permuta e quantas
+   * sobram à venda, com a mesma reserva do motor do fluxo. Calculada uma vez
+   * por render (as alocações mudam a cada edição).
+   */
+  private _permuta: Map<number, PermutaDoGrupo> = new Map();
+
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando receitas..."></urbi-loading>`;
+    this._permuta = permutaPorGrupo(this.fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`
       ${semCatalogo ? html`
@@ -364,10 +380,28 @@ export class ViabFluxoReceitas extends LitElement {
               ?desabilitado=${this._tipologiasDisponiveis(f).length === 0}
               @click=${() => this._adicionarAlocacao(f)}>Adicionar tipologia</urbi-botao>` : nothing}
           <span class="espaco"></span>
-          <span><span class="total-rotulo">VGV do grupo</span><span class="total-valor">${fmtR$(vgv)}</span></span>
+          ${this._renderTotaisFase(f, vgv)}
         </div>
       </urbi-card>
     `;
+  }
+
+  /**
+   * Totais do Grupo. Com permuta física, o que vai para a permuta sai do que
+   * se vende: o rodapé mostra as unidades em permuta, as que sobram à venda e
+   * o VGV à venda — o mesmo VGV vendável que o fluxo de caixa usa.
+   */
+  private _renderTotaisFase(f: any, vgv: number): TemplateResult {
+    const p = this._permuta.get(Number(f.id));
+    if (!p || p.permutadas <= 0) {
+      return html`<span><span class="total-rotulo">VGV do grupo</span><span class="total-valor">${fmtR$(vgv)}</span></span>`;
+    }
+    const un = this.estudo?.tipo_empreendimento === 'loteamento' ? 'lotes' : 'unidades';
+    return html`
+      <span><span class="total-rotulo">Alocados</span><span class="total-valor">${p.unidades} ${un}</span></span>
+      <span><span class="total-rotulo">Em permuta física</span><span class="total-valor">${p.permutadas} ${un} · ${fmtR$(p.vgvPermuta)}</span></span>
+      <span><span class="total-rotulo">À venda</span><span class="total-valor">${p.aVenda} ${un}</span></span>
+      <span><span class="total-rotulo">VGV à venda</span><span class="total-valor">${fmtR$(p.vgvAVenda)}</span></span>`;
   }
 
   /** Tipologias com saldo > 0 (agregado por todas as fases; para novas alocações). */
@@ -432,6 +466,7 @@ export class ViabFluxoReceitas extends LitElement {
     // "Saldo" é esse total menos as unidades vendidas na própria linha.
     const total = totalAntesAlocacao(this.fases, this.tipologias, a.id, a.tipologia_id);
     const saldo = total - n(a.unidades);
+    const permutadas = this._permuta.get(Number(f.id))?.porAlocacao.get(Number(a.id)) ?? 0;
     // Opções: a atual, mais os destinos cujo saldo comporta as unidades desta
     // alocação — a regra com que o servidor aceita a troca.
     const opcoes = tipologiasDestinoAlocacao(this.fases, this.tipologias, a)
@@ -450,6 +485,7 @@ export class ViabFluxoReceitas extends LitElement {
             .valor=${a.unidades !== null && a.unidades !== undefined ? Number(a.unidades) : null}
             @urbi:input-numero-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { unidades: e.detail.valor ?? 0 })}
           ></viab-num>
+          ${permutadas > 0 ? html`<div class="em-permuta">${permutadas} em permuta física</div>` : nothing}
         </td>
         <td class="num"><span class="saldo ${saldo <= 0 ? 'zero' : ''}">${saldo}</span></td>
         <td class="num">

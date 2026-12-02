@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-02 — Avançado: KPIs após funding, permuta física e Funding sem "Leitura da operação" (issues 1050, 1051, 1052)
+
+Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha uma branch só). Sem
+`schema.json`, migração nem `versao`.
+
+- **KPIs do Fluxo de Caixa (1050).** Os cards da sub-aba Fluxo de Caixa leem a última linha da tabela
+  (Fluxo de Caixa após funding) por `fluxoCalcAposFunding` (`frontend/fluxo-tabela.ts`): Resultado, VPL
+  (o mesmo da coluna VPL da linha), TIR, Payback e Exposição máxima ("após funding"). Sem funding, nada
+  muda. A Análise Financeira segue desalavancada.
+- **Permuta física (1051).** Medido: o motor já descontava a permuta do VGV vendável. O erro de fórmula
+  era o filtro por Grupo (Fluxo de Caixa e Cenários): as telas filtravam as receitas antes do motor, e
+  ele reservava a permuta inteira de novo nos Grupos que sobravam. Agora a reserva é feita sobre o
+  estudo inteiro (`receitasDoFiltroComPermuta` + `FluxoConfig.permutaJaReservada`). A aba Receitas
+  passou a mostrar, por Grupo, alocados, em permuta física, à venda e VGV à venda
+  (`frontend/receitas-permuta.ts`, mesma reserva do motor). **Pergunta aberta ao dono:** o VGV
+  potencial, a Margem de caixa e Custo obras/VGV do Resumo e a "Área líquida de venda" do Painel
+  continuam contando a permuta (decisões anteriores); não mudaram aqui.
+- **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
+  frases saiu com os testes dele.
+
 ## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
 
 Pedido do dono: corrigir a visualização do app no celular, no app inteiro. Sem `schema.json`, migração

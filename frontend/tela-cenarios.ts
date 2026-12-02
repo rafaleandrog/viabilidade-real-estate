@@ -8,7 +8,7 @@ import {
   impostoDoEstudoAvancado,
 } from './fluxo-shared.js';
 import {
-  calcularFluxo, aplicarCenario, agregarFluxoPorPeriodos,
+  calcularFluxo, aplicarCenario, agregarFluxoPorPeriodos, receitasDoFiltroComPermuta,
   type FluxoCalc, type FluxoConfig, type CenarioParams,
 } from './fluxo-caixa-motor.js';
 import { marcos, comparacaoCenario, emMilhoes, dominioYEstatico, ESCALA_MILHOES } from './fluxo-graficos.js';
@@ -266,7 +266,9 @@ export class ViabTelaCenarios extends LitElement {
   private _configFiltrado(): FluxoConfig {
     const cfg = this.baseConfig!;
     if (!this.faseFiltro) return cfg;
-    return { ...cfg, linhasReceita: cfg.linhasReceita.filter((l: any) => (l.fase_label || '') === this.faseFiltro) };
+    // A permuta física é reservada sobre o estudo inteiro antes do filtro.
+    const filtro = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, this.faseFiltro);
+    return { ...cfg, linhasReceita: filtro.linhasReceita, permutaJaReservada: filtro.permutaJaReservada };
   }
 
   private _calc(params: CenarioParams): FluxoCalc {
