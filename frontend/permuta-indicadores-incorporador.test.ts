@@ -33,7 +33,10 @@ test('Cenários: cards, gráfico, marcos e cenários salvos leem o fluxo real (f
   const f = fonte('./tela-cenarios.ts');
   assert.match(f, /fluxoCalcAposFunding\(calc, this\._fundingCalcDe\(calc\)\?\.noFluxo \?\? null, this\.dataInicio\)/);
   assert.match(f, /kpisFluxo\(cenarioReal, alterado \? baseReal : null, comFunding\)/);
+  assert.match(f, /const comFunding = this\._fundingCalcDe\(base\) !== null;/);
   assert.match(f, /this\._renderMarcos\(cenarioReal\)/);
+  // A nota "após funding" só com funding EFETIVO (operações inativas dão `null`).
+  assert.match(f, /const comFunding = this\._fundingCalcDe\(base\) !== null;/);
   assert.match(f, /this\._renderCenariosSalvos\(baseReal\)/);
   assert.match(f, /const calc = this\._real\(this\._calc\(/);
   assert.match(f, /cantos\.map\(\(c\) => this\._real\(this\._calc\(c\)\)\)/);

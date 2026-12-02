@@ -465,7 +465,10 @@ export class ViabTelaCenarios extends LitElement {
     // e o funding separados, porque ela desenha as duas seções.
     const baseReal = this._real(base);
     const cenarioReal = this._real(cenario);
-    const comFunding = this.operacoes.length > 0;
+    // Só operação EFETIVA conta: com operações inativas (o Financiamento à
+    // produção desligado, criado automaticamente) o motor devolve `null` e o
+    // fluxo real é o próprio Livre — a nota "após funding" mentiria.
+    const comFunding = this._fundingCalcDe(base) !== null;
     const comparacao = emMilhoes(comparacaoCenario(
       baseReal, cenarioReal, alterado ? this._rotuloCenario() : 'Cenário simulado', periodos,
     ));
