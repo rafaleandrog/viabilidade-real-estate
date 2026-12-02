@@ -45,3 +45,27 @@ test('a aba Receitas carrega os Custos e mostra o que sobra à venda (fiação)'
   assert.match(fonte, /permutaPorGrupo\(this\.fases, this\.tipologias, this\.custos\)/);
   assert.match(fonte, /VGV à venda/);
 });
+
+test('issue 1069: com ordem repetida (dado antigo) e a alocação nova no fim da lista local, a tela reserva como o motor', () => {
+  // Cenário medido: removidas as alocações de ordem 0 e 1, a nova recebeu ordem 1
+  // (regra antiga `existentes.length`) e o servidor a pôs ANTES da de ordem 2. A
+  // tela a acrescentou no fim da lista local. A reserva de 15 unidades consome na
+  // ordem: a tela deve consumir na ordem do SERVIDOR (ordem, depois id).
+  const cat = [{ id: 7, area_privativa_m2: 100, quantidade: 100 }];
+  const custos = [{ id: 1, grupo: 'terreno', categoria: 'Preço', subcategoria: 'Permuta física', permuta_tipologia_id: 7, permuta_quantidade: 15 }];
+  const antiga = { id: 30, tipologia_id: 7, unidades: 10, preco_m2: 10_000, ordem: 2 };
+  const nova = { id: 40, tipologia_id: 7, unidades: 10, preco_m2: 15_000, ordem: 1 };
+  const listaLocal = [{ id: 1, nome: 'G1', ordem: 0, alocacoes: [antiga, nova] }];
+  const ordemServidor = [{ id: 1, nome: 'G1', ordem: 0, alocacoes: [nova, antiga] }];
+  const m = permutaPorGrupo(listaLocal, cat, custos).get(1)!;
+  assert.equal(m.porAlocacao.get(40), 10, 'a de ordem 1 vem primeiro e é consumida inteira');
+  assert.equal(m.porAlocacao.get(30), 5);
+  const calc = calcularFluxo({
+    dataInicio: 'jan/2027', taxaDescontoAa: 12, jurosTabelaAaEstudo: 0,
+    cronograma: [{ evento: 'lancamento', inicio_mes: 0, duracao_meses: 1 }, { evento: 'obra', inicio_mes: 1, duracao_meses: 6 }],
+    linhasReceita: linhasReceitaDosGrupos(ordemServidor, cat).map((l) => ({ ...l, absorcao: { modo: 'linear' } })),
+    linhasCusto: custos, areaTerreno: 0,
+  } as FluxoConfig);
+  assert.equal(calc.vgvPermutaFisica, m.vgvPermuta, 'o VGV em permuta da tela é o do motor');
+  assert.equal(calc.vgvVendavel, m.vgvAVenda);
+});
