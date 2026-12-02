@@ -117,9 +117,9 @@ comunicam exclusivamente via API"**, com o middleware checando permissão como p
 
 | Via | Como | Serve aqui? |
 |---|---|---|
-| **A. Módulo de terceiro** (contrato de autor desde o SDK 96; o canal que instala módulo de pacote está documentado no 100 e não existe no 93, o pin deste app) | O repo de inteligência publica um **módulo** de leitura (`.urbimod.tgz`, tag `<slug>-m<versao>_<sha8>`); este app o declara em `dependencias`, com versão de contrato, flags `ler` e toggle do admin | **É o caminho nativo** para "conteúdo que várias apps consomem", mas a leitura pelo **backend** é estreita: `req.modulos.<slug>` tem os quatro métodos do contrato (`batch`, `buscarPorChave`, `chamarSubrecurso` e `atualizar`, os dois últimos POST e PATCH), e a fatia do módulo serve `batch` e `chave`. O servidor deste app leria o módulo **só por chave exata** (localidade e mês: IVV, FipeZap, perfil, PDAD); consulta por recorte (lançamentos e âncoras por `bbox`) só pelo mount HTTP, que o frontend alcança com `urbiVerso.modulo`. Custo: o dado precisa morar no schema do módulo, então é uma reorganização do repo de inteligência; e este app teria de subir o pin do SDK. Não há helper de módulo em rotina |
+| **A. Módulo de terceiro** (contrato de autor desde o SDK 96; o canal que instala módulo de pacote está documentado no 100 e não existe no 93, o pin deste app) | O repo de inteligência publica um **módulo** de leitura (`.urbimod.tgz`, tag `<slug>-m<versao>_<sha8>`); este app o declara em `dependencias`, com versão de contrato, flags `ler` e toggle do admin | **É o caminho nativo** para "conteúdo que várias apps consomem". Pelo **backend**, `req.modulos.<slug>` tem os quatro métodos do contrato: `batch` e `buscarPorChave` (servidos pela fatia do módulo, `batch` e `chave`), `chamarSubrecurso` (POST) e `atualizar` (PATCH). `buscarPorChave` lê por chave natural **UNIQUE**: uma série por localidade e mês sai enumerando as chaves (em `ivv_regional`, também a faixa de quartos), se o módulo as declarar. Para recorte espacial, o `chamarSubrecurso` faz *"fetch HTTP interno … com cookie do request original propagado"* em qualquer caminho do módulo e devolve a resposta: um módulo com rotas `POST` de consulta deixaria o servidor deste app ler o `bbox`, sob o gate de escrita da rota. Isso está documentado para os módulos da plataforma, não para módulo de terceiro: **a medir**. Custo: o dado precisa morar no schema do módulo, então é uma reorganização do repo de inteligência; e este app teria de subir o pin do SDK. Não há helper de módulo em rotina |
 | **B. HTTP com a sessão do usuário, pelo navegador** | O navegador lê o outro app | Só no **frontend**. O SDK diz para apps usarem a API uma da outra (`/api/outra-app/...`) e avisa que `fetch` cru *"perde o auto-prefix e a autenticação"*; `urbiVerso.api()` injeta o slug deste app nas rotas próprias, e o exemplo de `api('/dados/…')` do SDK é da própria app. Se `api('/dados/inteligencia_imobiliaria/<tabela>')` alcança as tabelas `somente_leitura` de outro app, e como chamar as rotas próprias dele (lançamentos, âncoras, vínculos) com a sessão, é coisa a **medir na Fase 0**, não fato. O usuário precisa de leitura no outro app. Serve para **mostrar ao vivo**, não para gravar: o servidor deste app não saberia se o número veio mesmo de lá |
-| **C. Token de usuário de serviço** | Parâmetro `secret` (`tipo: "string"`, `secret: true`) com um token somente leitura; o backend chama a API da instância | Funciona no backend, **em qualquer rota** (inclusive `bbox`) e **em rotina** (a coleta diária poderia virar fonte). Mas o token ignora a permissão de quem pediu: o usuário de serviço tem de ser de leitura sem a role `estrategico` do outro app, senão áreas sigilosas vazam para quem não as lê. É uma integração "externa" dentro da própria instância |
+| **C. Token de usuário de serviço** | Parâmetro `secret` (`tipo: "string"`, `secret: true`) com um token somente leitura; o backend chama a API da instância | É o caso que o SDK nomeia: *"App chamando app | Token de serviço Bearer | Backend de uma app acessando API de outra"* (`autenticacao.md`, SDK 100). Funciona no backend, **em qualquer rota** (inclusive `bbox`) e **em rotina** (a coleta diária poderia virar fonte). Mas o token ignora a permissão de quem pediu: o usuário de serviço tem de ser de leitura sem a role `estrategico` do outro app, senão áreas sigilosas vazam para quem não as lê. É uma integração "externa" dentro da própria instância |
 | **D. Disparadores** (piso `sdk_min: 95` e `shell_min: "0.56.26"`; o doc não existe no SDK 93) | O outro app publica evento; este declara um disparador; os dois admins autorizam | Empurra fatos (ex.: "série do IVV de novembro carregada"), não responde consulta por localização. E o app de inteligência não declara evento nenhum hoje. Complemento futuro, não base |
 | **E. Dados públicos do Pages** | O backend deste app baixa `data/public/*.json` do GitHub Pages | Funciona no backend e em rotina, sem credencial, com procedência no `manifest.json`. Cobre só a parte pública (domicílios, empregos, centralidade por RA e por célula), não o dado curado (lançamentos, IVV, FipeZap). A URL base aparece nos `$id` dos schemas públicos (`https://rafaleandrog.github.io/inteligencia-real-estate/data/public/…`); falta confirmar que está publicada |
 
@@ -128,8 +128,8 @@ gravar com procedência:
 
 | Parte do retrato | A (módulo) | C (token) | E (Pages) |
 |---|---|---|---|
-| Séries por localidade e mês (IVV, FipeZap, perfil, PDAD) | sim, por chave | sim | — |
-| Recorte espacial (lançamentos, âncoras, anúncios por `bbox`) | **não** pelo backend | sim | — |
+| Séries por localidade e mês (IVV, FipeZap, perfil, PDAD) | sim, por chave UNIQUE declarada no módulo | sim | — |
+| Recorte espacial (lançamentos, âncoras, anúncios por `bbox`) | a medir: rota `POST` de consulta via `chamarSubrecurso`, não documentada para módulo de terceiro | sim | — |
 | Dados públicos por RA e célula | — | — | sim |
 
 **Recomendação: B para mostrar ao vivo desde já; C + E para o retrato gravado; A só se o dono quiser
@@ -137,11 +137,13 @@ o módulo para outros apps também.**
 
 - B começa sem mudar o outro repo, desde que a tela deixe claro que é leitura ao vivo e nada vire
   número gravado nem entrada da IA.
-- C é a única via que lê pelo servidor tudo o que a página mostra, inclusive o recorte espacial, e
-  funciona em rotina. O preço é um usuário de serviço sem acesso às áreas sigilosas (D3).
+- C é a via que o SDK documenta para o backend de um app ler outro, lê tudo o que a página mostra,
+  inclusive o recorte espacial, e funciona em rotina. O preço é um usuário de serviço sem acesso às
+  áreas sigilosas (D3).
 - E é barato e independente: os dados públicos por RA entram no retrato com procedência.
-- A é o desenho mais limpo da plataforma, mas pede reorganizar o repo de inteligência, subir o pin
-  do SDK deste app e, mesmo assim, não lê recorte espacial pelo servidor (D2).
+- A é o desenho mais limpo da plataforma, mas pede reorganizar o repo de inteligência e subir o pin
+  do SDK deste app, e a leitura de recorte espacial pelo servidor depende de um uso de
+  `chamarSubrecurso` que o SDK não documenta para módulo de terceiro (D2).
 
 ## 6. Desenho proposto
 
@@ -177,7 +179,9 @@ e data de referência** visíveis:
 ### 6.3 O retrato congelado
 
 Cada "Atualizar dados de mercado" grava um **retrato novo** — uma linha por retrato, sem
-sobrescrever o anterior —, com a via e a versão do contrato lido, o recorte, a data e quem pediu.
+sobrescrever o anterior —, com a via de leitura (e, quando houver, a versão do contrato: só a via A
+tem uma; pela C e pela E fica a data e o `manifest.json` de procedência), o recorte, a data e quem
+pediu.
 Hoje a página não garante isso: o `POST` da análise sobrescreve a única linha de `analise_mercado`
 do estudo, e o aprovador continua podendo escrever em estudo Aprovado.
 
@@ -187,7 +191,7 @@ retrato, não o dado de hoje. Um retrato novo pedido depois disso fica como "atu
 lado a lado, sem tomar o lugar do aprovado. É o item 6 do Estado da Arte: o estudo aprovado
 *"precisa ser o número que ela viu"*.
 
-Com a via B não há retrato gravado; com C e E, há.
+Com a via B não há retrato gravado; com C e E, há; com A, haveria, se o dono a escolher (D2).
 
 ### 6.4 A leitura subjetiva
 
@@ -232,8 +236,9 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
   houver, localidade como mínimo. Junto: as colunas novas sobem a `versao` (regra do SDK) ou não
   (regra deste repositório)?
 - **D2.** Reorganizar o repo de inteligência para publicar um **módulo** de leitura (via A)? Ele é o
-  desenho nativo e serve a outros apps, mas o servidor deste app só leria por chave exata. Sem ele,
-  o retrato gravado vem da via C.
+  desenho nativo e serve a outros apps; o servidor deste app leria por chave UNIQUE, e o recorte
+  espacial dependeria de rotas de consulta via `chamarSubrecurso`, uso que o SDK não documenta para
+  módulo de terceiro e que teria de ser medido. Sem ele, o retrato gravado vem da via C.
 - **D3.** Vale um **usuário de serviço** somente leitura do app de inteligência, sem a role
   `estrategico` (via C), para o servidor gravar o retrato e a coleta diária deixar de rodar sem fonte?
 - **D4.** A integração vale também para o **Preliminar**? Lá a aba chamada "Análise de Mercado" é o
