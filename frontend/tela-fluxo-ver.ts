@@ -15,7 +15,7 @@ import {
 import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, receitasDoFiltroComPermuta, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado, seriesEconomicasFluxo } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, fluxoCalcAposFunding, kpisFluxo, tabelaFluxo,
+  estiloFluxoTabela, fluxoCalcAposFunding, paybackPorPeriodo, kpisFluxo, tabelaFluxo,
   chavesColapso, alternarColapso, controlesFluxo, relatorioReconciliacao,
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
@@ -1072,7 +1072,11 @@ export class ViabFluxoVer extends LitElement {
    */
   private _kpisExportaveis(): FluxoCalc | null {
     if (!this.calc || !this.funding) return null;
-    return fluxoCalcAposFunding(this.calc, this.funding, this.dados?.dataInicio ?? null);
+    const k = fluxoCalcAposFunding(this.calc, this.funding, this.dados?.dataInicio ?? null);
+    // Na visão Anual o PDF desenha a curva por PERÍODO, e o marco do payback
+    // usa `paybackMes` como índice de coluna: converte o mês para o período
+    // que o contém. A data (`paybackData`) continua a do mês.
+    return paybackPorPeriodo(k, this._periodos());
   }
 
   private _csv = () => {

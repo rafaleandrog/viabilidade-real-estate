@@ -461,3 +461,17 @@ test('PDF da sub-aba Fluxo de Caixa: com KPIs após funding, os gráficos usam a
   // Sem KPIs após funding, o PDF fica como antes.
   assert.match(htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], []), /Fluxo de Caixa Acumulado<\/h2>/);
 });
+
+test('PDF na visão Anual: o marco do payback após funding vai para a coluna do ano que contém o mês', async () => {
+  const { paybackPorPeriodo } = await import('./fluxo-tabela.js');
+  const { c, funding } = comFunding(PADROES[0][1]);
+  const final = fluxoCalcAposFunding(c, funding, 'jan/2027');
+  const periodos = [{ rotulo: '2027', inicio: 0, fim: 11 }, { rotulo: '2028', inicio: 12, fim: 23 }, { rotulo: '2029+', inicio: 24, fim: 10_000 }];
+  const k = paybackPorPeriodo({ ...final, paybackMes: 14 }, periodos);
+  assert.equal(k.paybackMes, 1);
+  assert.equal(k.paybackData, final.paybackData, 'a data continua a do mês');
+  assert.equal(paybackPorPeriodo(final, null), final, 'Mensal: intacto');
+  assert.equal(paybackPorPeriodo({ ...final, paybackMes: null }, periodos).paybackMes, null);
+  const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /return paybackPorPeriodo\(k, this\._periodos\(\)\);/);
+});

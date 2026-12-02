@@ -1,6 +1,6 @@
 import { html, css, nothing, type TemplateResult } from 'lit';
 import { fmtR$, fmtR$Kpi, fmtPct, fmtNum, semZeroNegativo, celula as celulaCompartilhada } from './viab-format.js';
-import { rotuloMesRelativo, mesRelativoCompleto, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
+import { rotuloMesRelativo, mesRelativoCompleto, DEDUCOES_RECEITA_EH_CUSTO, type PeriodoAgregado } from './fluxo-shared.js';
 import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
 import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta, tirFluxo } from './fluxo-caixa-motor.js';
 import { type FundingNoFluxo } from './funding-motor.js';
@@ -307,6 +307,18 @@ export function fluxoCalcAposFunding(
     exposicaoMaxima,
     mesExposicaoMaxima: exposicaoMaxima < 0 ? fluxoAcumulado.indexOf(exposicaoMaxima) : null,
   };
+}
+
+/**
+ * `paybackMes` como índice de COLUNA na visão por período: o período que
+ * contém o mês do payback. Sem períodos (visão Mensal), devolve `c` intacto;
+ * mês fora de todo período vira `null`. A data (`paybackData`) não muda.
+ */
+export function paybackPorPeriodo(c: FluxoCalc, periodos: PeriodoAgregado[] | null): FluxoCalc {
+  if (!periodos || c.paybackMes === null) return c;
+  const mes = c.paybackMes;
+  const i = periodos.findIndex((p) => mes >= p.inicio && mes <= p.fim);
+  return { ...c, paybackMes: i >= 0 ? i : null };
 }
 
 /** Resultado do fluxo = último ponto do acumulado. */
