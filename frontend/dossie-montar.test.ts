@@ -12,7 +12,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calcularProforma, vgvBrutoDeProforma, type ProformaInput } from './proforma.js';
-import { calcularFluxo, aplicarCenario, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, aplicarCenario, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { fluxoCalcAposFunding } from './fluxo-real.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, indicadoresOperacao, tranchesDeInvestimento, type OperacaoFunding } from './funding-motor.js';
 import { mesRepasse, areaPrivativaTotalLinhas } from './fluxo-shared.js';
 import { visaoInvestidor } from './visao-investidor.js';
@@ -180,6 +181,18 @@ const SALVOS = [
 ];
 const ESTUDO_AV = { id: 9, nome: 'Torre Aurora', tipo_empreendimento: 'incorporacao', status: 'rascunho', uf: 'DF', terreno_manual_area: 3_000 };
 
+/** O fluxo real (depois do funding) — cálculo INDEPENDENTE do de `viab-fluxo-ver._fluxoReal`, com as mesmas peças. */
+function fluxoRealDe(operacoes: OperacaoFunding[]) {
+  return (c: FluxoCalc): FluxoCalc => {
+    if (operacoes.length === 0) return c;
+    const rl = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, CUSTOS);
+    const f = fundingDoEstudo(operacoes, c.fluxoMensal, rl, c.fluxoAcumulado.at(-1) ?? 0, mesRepasse(CRONO as any), 12, {
+      custosRaw: CUSTOS, linhasCusto: c.linhasCusto, cronograma: CRONO as any, recebimentoPorSafraMensal: c.recebimentoPorSafraMensal,
+    });
+    return fluxoCalcAposFunding(c, f?.noFluxo ?? null, 'jan/2027');
+  };
+}
+
 function montarAvancado(operacoes: OperacaoFunding[], extra: Record<string, unknown> = {}, estudo: any = ESTUDO_AV) {
   const config: FluxoConfig = {
     dataInicio: 'jan/2027', taxaDescontoAa: 12, jurosTabelaAaEstudo: 0, cronograma: CRONO as any,
@@ -195,7 +208,7 @@ function montarAvancado(operacoes: OperacaoFunding[], extra: Record<string, unkn
     : null;
   const entrada = {
     estudo, dados: { receitas: RECEITAS, tipologias: TIPOLOGIAS, crono: CRONO as any, dataInicio: 'jan/2027', taxa: 12 },
-    calc, config, operacoes, fundingCalc, cenarios: SALVOS, mercado: null, apelo: null, ...extra,
+    calc, config, operacoes, fundingCalc, fluxoReal: fluxoRealDe(operacoes), cenarios: SALVOS, mercado: null, apelo: null, ...extra,
   };
   return { config, calc, fundingCalc, entrada: entrada as any };
 }
@@ -231,13 +244,17 @@ test('Avançado: TIR, VPL e Payback do dossiê são os do PDF do Fluxo de Caixa'
 });
 
 test('Avançado: cada cenário salvo é recalculado como a aba Cenários o faz (cálculo independente)', () => {
-  const { config, calc, entrada } = montarAvancado(FUNDING);
+  const { config, calc, fundingCalc, entrada } = montarAvancado(FUNDING);
+  // Decisão do dono: como na tela, o fluxo de caixa REAL — depois do funding.
+  const real = fluxoRealDe(FUNDING);
   const t = tabela(dossieAvancado(entrada), 'cenarios')!;
   assert.deepEqual(t.linhas.map((l) => l[0]), ['Cenário real', 'Pessimista', 'Otimista']);
   for (const [i, c] of [[1, SALVOS[0]], [2, SALVOS[1]]] as const) {
-    const cc = calcularFluxo(aplicarCenario(config, {
+    const livre = calcularFluxo(aplicarCenario(config, {
       precoVendaPct: c.preco_venda_pct, custoObraPct: c.custo_obra_pct, velocidadeVendasPct: c.velocidade_vendas_pct,
     }));
+    const cc = real(livre);
+    assert.notEqual(cc.fluxoAcumulado.at(-1), livre.fluxoAcumulado.at(-1), 'a fixture precisa ter efeito de funding');
     const ind = indicadoresCenario(cc);
     const l = t.linhas[i];
     assert.deepEqual(l.slice(1, 4), [`${c.preco_venda_pct > 0 ? '+' : ''}${c.preco_venda_pct}%`, `${c.custo_obra_pct > 0 ? '+' : ''}${c.custo_obra_pct}%`, `${c.velocidade_vendas_pct > 0 ? '+' : ''}${c.velocidade_vendas_pct}%`]);
@@ -246,7 +263,7 @@ test('Avançado: cada cenário salvo é recalculado como a aba Cenários o faz (
     assert.equal(l[7], fmtR$(cc.vpl));
     assert.equal(l[10], fmtR$(Math.abs(cc.exposicaoMaxima)));
   }
-  assert.equal(t.linhas[0][5], fmtR$(indicadoresCenario(calc).resultado));
+  assert.equal(t.linhas[0][5], fmtR$(indicadoresCenario(fluxoCalcAposFunding(calc, fundingCalc!.noFluxo, 'jan/2027')).resultado));
   assert.notEqual(t.linhas[1][5], t.linhas[2][5], 'os dois cenários precisam diferir');
 });
 
@@ -378,4 +395,10 @@ test('ROTULO_TIPO_OPERACAO: os rótulos são os da tela (seletor de Funding e ca
   const fluxo = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.equal(ROTULO_TIPO_OPERACAO.divida, 'Dívida');
   assert.ok(fluxo.includes("eDivida(s.operacao.tipo) ? 'Dívida' : 'Equity'"));
+});
+
+test('Avançado: o dossiê recebe da tela a montagem do fluxo real (fiação)', () => {
+  const tela = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.match(tela, /fluxoReal: \(c\) => this\._fluxoReal\(c\),/);
+  assert.match(tela, /return fluxoCalcAposFunding\(c, this\._fundingDe\(c, receitaLiquida\)\?\.noFluxo \?\? null, this\.dados\.dataInicio\);/);
 });

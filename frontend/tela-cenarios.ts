@@ -315,13 +315,6 @@ export class ViabTelaCenarios extends LitElement {
   }
 
   /**
-   * #349: o funding do cenário projetado nas categorias da tabela principal —
-   * as mesmas funções puras da aba Fluxo de Caixa, que é o que faz a correção
-   * valer para as duas telas de uma vez (o autor reportou o mesmo defeito
-   * aqui). Já reagrupado pela view Anual quando ela está ativa: a tabela
-   * separada só existia na Mensal e o funding sumia ao trocar de view.
-   */
-  /**
    * O fluxo de caixa REAL de um cálculo — o que sobra depois das despesas
    * financeiras e do funding, a última linha da tabela (`fluxoCalcAposFunding`).
    * Pedido do dono: os cards, o gráfico, os marcos e a tabela de cenários
@@ -338,6 +331,14 @@ export class ViabTelaCenarios extends LitElement {
     return real;
   }
 
+
+  /**
+   * #349: o funding do cenário projetado nas categorias da tabela principal —
+   * as mesmas funções puras da aba Fluxo de Caixa, que é o que faz a correção
+   * valer para as duas telas de uma vez (o autor reportou o mesmo defeito
+   * aqui). Já reagrupado pela view Anual quando ela está ativa: a tabela
+   * separada só existia na Mensal e o funding sumia ao trocar de view.
+   */
   private _fundingDe(calc: FluxoCalc, periodos: PeriodoAgregado[] | null) {
     const f = this._fundingCalcDe(calc)?.noFluxo ?? null;
     if (!f) return null;

@@ -222,6 +222,12 @@ export interface EntradaDossieAvancado {
   operacoes: OperacaoFunding[];
   /** O funding sobre `calc` (`fundingCalcProjeto`); `null` sem operações. */
   fundingCalc: FundingCalc | null;
+  /**
+   * O fluxo de caixa REAL (depois do funding) de um cálculo do estudo — a tela entrega a sua
+   * montagem (`_fluxoReal` de `viab-fluxo-ver`). OBRIGATÓRIO: esquecê-lo vira erro de compilação,
+   * não um dossiê que volta a mostrar os cenários no fluxo Livre.
+   */
+  fluxoReal: (c: FluxoCalc) => FluxoCalc;
   /** Cenários salvos (`GET /estudos/:id/avancado/cenarios`). */
   cenarios: any[];
   /** `GET /estudos/:id/analise-mercado`: `{ analise, regiao }`; `null` sem resposta. */
@@ -307,6 +313,8 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
  * Os cenários SALVOS do estudo, na ordem da aba Cenários: a linha "Cenário real" e uma por cenário,
  * cada um calculado por `calcularFluxo(aplicarCenario(config, alavancas))` — o `_calc` da tela — e
  * lido por `indicadoresCenario`, as mesmas colunas de VGV, Resultado, Margem, VPL, TIR e Exposição.
+ * Como na tela, cada linha lê o fluxo de caixa REAL (depois do funding, `fluxoCalcAposFunding`), com o
+ * funding de cada cenário montado pela tela que gera o dossiê (`e.fluxoReal`).
  * Sem nenhum cenário salvo a seção some: o "Cenário real" sozinho não é um resumo de cenários.
  */
 function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
@@ -325,13 +333,13 @@ function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
     tabelas: [{
       colunas: ['Cenário', 'Preço', 'Custo de obra', 'Velocidade', 'VGV potencial', 'Resultado', 'Margem de caixa', 'VPL', 'TIR', 'Payback', 'Exposição'],
       linhas: [
-        linha('Cenário real', ['—', '—', '—'], e.calc),
+        linha('Cenário real', ['—', '—', '—'], e.fluxoReal(e.calc)),
         ...salvos.map((c) => {
           const params = { precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct) };
           return linha(
             texto(c.nome) || 'Cenário',
             [pctTxt(params.precoVendaPct), pctTxt(params.custoObraPct), pctTxt(params.velocidadeVendasPct)],
-            calcularFluxo(aplicarCenario(e.config, params)),
+            e.fluxoReal(calcularFluxo(aplicarCenario(e.config, params))),
           );
         }),
       ],

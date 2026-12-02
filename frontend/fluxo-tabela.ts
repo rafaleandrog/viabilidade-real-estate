@@ -1,8 +1,8 @@
 import { html, css, nothing, type TemplateResult } from 'lit';
-import { fmtR$, fmtR$Kpi, fmtPct, fmtNum, semZeroNegativo, celula as celulaCompartilhada } from './viab-format.js';
-import { rotuloMesRelativo, mesRelativoCompleto, DEDUCOES_RECEITA_EH_CUSTO, type PeriodoAgregado } from './fluxo-shared.js';
+import { fmtR$, fmtR$Kpi, fmtPct, fmtNum, celula as celulaCompartilhada } from './viab-format.js';
+import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
-import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta, tirFluxo } from './fluxo-caixa-motor.js';
+import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta } from './fluxo-caixa-motor.js';
 import { type FundingNoFluxo } from './funding-motor.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
 
@@ -268,58 +268,7 @@ export function tabelaPermutaFisica(linhas: PermutaFisicaTipologia[]): TemplateR
     </urbi-card>`;
 }
 
-/**
- * Os indicadores do fluxo lidos na ÚLTIMA linha da tabela — o Fluxo de Caixa
- * depois das despesas financeiras e do funding (`funding.fluxoMensal`), em vez
- * do Fluxo de Caixa Livre. Pedido do dono: os cards da aba Fluxo de Caixa
- * mostram o que a última linha mostra.
- *
- * Devolve um `FluxoCalc` com as séries e os indicadores do caixa final
- * trocados — resultado (último acumulado), VPL (o mesmo `c.vpl +
- * vplLiquido` da coluna VPL da última linha), TIR, payback e exposição
- * máxima, pela mesma regra do motor (payback é o primeiro mês com acumulado
- * >= 0 depois de algum negativo; exposição é o pior acumulado, com piso em
- * zero). O resto (VGV, carteira, juros de clientes) não depende do funding e
- * fica como está. Sem funding o Fluxo de Caixa É o Livre, e a função devolve
- * `c` intacto. Função pura: não muta a entrada.
- */
-export function fluxoCalcAposFunding(
-  c: FluxoCalc, funding: FundingNoFluxo | null, dataInicio: string | null,
-): FluxoCalc {
-  if (!funding) return c;
-  const fluxoMensal = funding.fluxoMensal;
-  const fluxoAcumulado = funding.fluxoAcumulado;
-  let ficouNegativo = false;
-  const paybackMes = fluxoAcumulado.findIndex((v) => {
-    if (v < 0) { ficouNegativo = true; return false; }
-    return ficouNegativo;
-  });
-  const menor = fluxoAcumulado.length ? Math.min(...fluxoAcumulado) : 0;
-  const exposicaoMaxima = menor < 0 ? menor : 0;
-  return {
-    ...c,
-    fluxoMensal,
-    fluxoAcumulado,
-    vpl: semZeroNegativo(Math.round((c.vpl + funding.vplLiquido) * 100) / 100),
-    tir: tirFluxo(fluxoMensal),
-    paybackMes: paybackMes >= 0 ? paybackMes : null,
-    paybackData: paybackMes >= 0 ? mesRelativoCompleto(dataInicio, paybackMes) : null,
-    exposicaoMaxima,
-    mesExposicaoMaxima: exposicaoMaxima < 0 ? fluxoAcumulado.indexOf(exposicaoMaxima) : null,
-  };
-}
-
-/**
- * `paybackMes` como índice de COLUNA na visão por período: o período que
- * contém o mês do payback. Sem períodos (visão Mensal), devolve `c` intacto;
- * mês fora de todo período vira `null`. A data (`paybackData`) não muda.
- */
-export function paybackPorPeriodo(c: FluxoCalc, periodos: PeriodoAgregado[] | null): FluxoCalc {
-  if (!periodos || c.paybackMes === null) return c;
-  const mes = c.paybackMes;
-  const i = periodos.findIndex((p) => mes >= p.inicio && mes <= p.fim);
-  return { ...c, paybackMes: i >= 0 ? i : null };
-}
+export { fluxoCalcAposFunding, paybackPorPeriodo } from './fluxo-real.js';
 
 /** Resultado do fluxo = último ponto do acumulado. */
 function resultadoDe(c: FluxoCalc): number {

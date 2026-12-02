@@ -436,6 +436,19 @@ export class ViabFluxoVer extends LitElement {
     );
   }
 
+  /**
+   * O fluxo de caixa REAL de um cálculo qualquer do estudo (depois do funding):
+   * a montagem `_fundingDe` desta tela, mais `fluxoCalcAposFunding`. É o que o
+   * Dossiê recebe para os cenários salvos, como a aba Cenários os mostra — e é
+   * por ele passar por aqui que o Dossiê não vira um sexto consumidor de
+   * `fundingDoEstudo`.
+   */
+  private _fluxoReal(c: FluxoCalc): FluxoCalc {
+    if (this.operacoes.length === 0 || !this.dados) return c;
+    const receitaLiquida = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, this.dados.custos);
+    return fluxoCalcAposFunding(c, this._fundingDe(c, receitaLiquida)?.noFluxo ?? null, this.dados.dataInicio);
+  }
+
   private _recalcular() {
     if (!this.dados) return;
     const d = this.dados;
@@ -1108,6 +1121,7 @@ export class ViabFluxoVer extends LitElement {
       const ok = await exportarDossiePDF(async () => dossieAvancado({
         estudo: this.estudo, dados: d, calc, config: this._configFluxo(d.receitas),
         operacoes: this.operacoes, fundingCalc: this.fundingCalcProjeto,
+        fluxoReal: (c) => this._fluxoReal(c),
         ...(await carregarComplementosAvancado(this.estudo.id)),
       }), `${this.estudo.id}:avancado`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
