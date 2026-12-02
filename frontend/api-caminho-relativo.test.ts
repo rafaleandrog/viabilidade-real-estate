@@ -43,12 +43,7 @@ import { readFileSync } from 'node:fs';
 
 const APP_ID = 'viabilidade';
 
-// O manifesto declara cada módulo pela IDENTIDADE dele (`{owner}/{repo}::{slug}`), e o slug
-// dessa chave é o que as funções do wrapper passam a `urbiVerso.modulo()`. Lido do arquivo,
-// e não repetido aqui como literal, para que a frase "que o manifesto não declara" das
-// asserções abaixo seja verdade medida.
 const MANIFESTO = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
-const SLUGS_DECLARADOS = Object.keys(MANIFESTO.dependencias ?? {}).map((chave) => chave.split('::')[1]);
 
 // Marca da recusa vinda do resolver simulado, para distingui-la de qualquer
 // outra exceção que uma função do wrapper possa lançar.
@@ -74,10 +69,6 @@ const MARCA_RECUSA = Symbol('recusa-do-resolver');
 // outra — pô-la aqui a isentaria do teste que ela deve passar. O que ela tem
 // de próprio é conferido em separado, no fim.
 const SEM_CHAMADA_API: Record<string, string> = {
-  listarGlebasNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  listarLotesNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  listarParcelamentosNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  buscarImovelNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
   uploadDocumentoApelo: 'fetch nativo em /api/dados/... — caminho absoluto, fora do resolver',
   uploadDocumentoEmpreendimento: 'fetch nativo em /api/dados/... — caminho absoluto, fora do resolver',
 };
@@ -299,23 +290,18 @@ test('nenhuma função do wrapper repete o slug da app no caminho', async () => 
       `${fn}() usa fetch nativo e deve bater em /api/dados/... — veio "${url}"`
     );
   }
-  // `modulo()` recebe o slug do MÓDULO como argumento próprio e o caminho
-  // RELATIVO a ele: nem o slug da app, nem o prefixo `/modulos/…`, nem o slug
-  // do módulo repetido, nem o `/nucleo/…` do contrato anterior entram no
-  // caminho — qualquer um deles viraria `/api/viabilidade/modulos/imobiliario/
-  // modulos/…` e um 404. O único módulo declarado no manifesto é o imobiliário.
-  assert.deepEqual(
-    [...new Set(chamadasModulo.map((c) => c.fn))].sort(),
-    ['buscarImovelNucleo', 'listarGlebasNucleo', 'listarLotesNucleo', 'listarParcelamentosNucleo'],
-    'as funções que leem o módulo imobiliário divergiram das que chamam urbiVerso.modulo()'
-  );
-  for (const { fn, slug, url } of chamadasModulo) {
-    assert.ok(SLUGS_DECLARADOS.includes(slug), `${fn}() chamou o módulo "${slug}", que o manifesto não declara`);
-    const primeiro = comBarra(url.split(/[?#]/)[0]).split('/')[1] ?? '';
-    assert.ok(
-      ![APP_ID, 'modulos', 'nucleo', slug].includes(primeiro),
-      `${fn}() passou "${url}" a modulo() — o caminho é relativo ao módulo`
-    );
+  // Nenhuma função do wrapper chama `urbiVerso.modulo()`: dentro de app ele está em obsolescência
+  // (`urbiverso-modulo-em-app`) e o mount `/modulos/<slug>` fecha para quem chama de fora do servidor.
+  // O módulo imobiliário é lido por rotas DA APP (`/imobiliario/…`), que usam `req.modulos`.
+  assert.deepEqual(chamadasModulo.map((c) => c.fn), [], 'alguma função voltou a chamar urbiVerso.modulo()');
+  const viaRotaDaApp = ['buscarImovelNucleo', 'listarGlebasNucleo', 'listarLotesNucleo', 'listarParcelamentosNucleo'];
+  for (const fn of viaRotaDaApp) {
+    const chamadas = chamadasApi.filter((c) => c.fn === fn);
+    assert.ok(chamadas.length > 0, `${fn}() deve chamar a rota da app`);
+    for (const { url } of chamadas) {
+      assert.ok(url.startsWith('/imobiliario/'), `${fn}() passou "${url}" — deve ser uma rota da app em /imobiliario/…`);
+      assert.ok(!url.includes('/modulos/'), `${fn}() voltou ao mount do módulo: "${url}"`);
+    }
   }
 });
 

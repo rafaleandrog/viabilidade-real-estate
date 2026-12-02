@@ -13,7 +13,7 @@
 // `urbiVerso.api`/`urbiVerso.modulo` de `painel-abas-lazy.ts`.
 
 import '../../tela-dashboard.js';
-import { forcarEstado } from './dados.js';
+import { forcarEstado, rotearImobiliarioPorRotaDaApp } from './dados.js';
 
 export const caso = {
   nome: 'painel-abas-lazy-terrenos',
@@ -42,6 +42,8 @@ export const caso = {
       if (slug !== 'imobiliario') throw new Error(`módulo não declarado: ${slug}`);
       return registrar(rota);
     };
+
+    rotearImobiliarioPorRotaDaApp();
 
     const el = document.createElement('viab-tela-dashboard');
     // Simula chegar direto na aba Terrenos (deep link) — não é 'estudos' desde

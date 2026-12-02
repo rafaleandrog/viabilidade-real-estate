@@ -263,3 +263,21 @@ export async function abrirCartao(tela: any, id: number | string): Promise<void>
   await new Promise((r) => setTimeout(r, 0));
   await tela.updateComplete;
 }
+
+/**
+ * O módulo imobiliário chega à tela por rotas DA APP (`/imobiliario/…`), e não mais por
+ * `urbiVerso.modulo`. Os casos simulam o módulo em `urbiVerso.modulo(slug, caminho)`, com o caminho
+ * relativo a ele (`/glebas?…`); isto faz a rota da app cair nesse mesmo simulador, para os casos
+ * continuarem afirmando o que o módulo recebe. Chamar DEPOIS de atribuir `urbiVerso.api` e
+ * `urbiVerso.modulo`, e antes de montar a tela.
+ */
+export function rotearImobiliarioPorRotaDaApp(): void {
+  const uv = (globalThis as any).urbiVerso;
+  const apiBase = uv.api;
+  const modulo = uv.modulo;
+  uv.api = (rota: string, opts?: any) => (
+    String(rota).startsWith('/imobiliario/')
+      ? modulo('imobiliario', String(rota).slice('/imobiliario'.length))
+      : apiBase(rota, opts)
+  );
+}

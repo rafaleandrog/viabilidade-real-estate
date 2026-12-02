@@ -6,7 +6,7 @@
 // `/parcelamentos`, sem `urbi-input.busca`, com a paginação numérica antiga.
 
 import '../../tela-premissas.js';
-import { ESTUDO, forcarEstado } from './dados.js';
+import { ESTUDO, forcarEstado, rotearImobiliarioPorRotaDaApp } from './dados.js';
 
 export const caso = {
   nome: 'terreno-nucleo-loteamento-sem-filtro',
@@ -45,6 +45,8 @@ export const caso = {
       }
       return { dados: [] };
     };
+
+    rotearImobiliarioPorRotaDaApp();
 
     const el = document.createElement('viab-tela-premissas');
     forcarEstado(el, {

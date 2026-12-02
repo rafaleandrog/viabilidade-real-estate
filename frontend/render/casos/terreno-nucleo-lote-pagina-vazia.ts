@@ -11,7 +11,7 @@
 // caso exercita.
 
 import '../../tela-premissas.js';
-import { ESTUDO, forcarEstado } from './dados.js';
+import { ESTUDO, forcarEstado, rotearImobiliarioPorRotaDaApp } from './dados.js';
 
 export const caso = {
   nome: 'terreno-nucleo-lote-pagina-vazia',
@@ -64,6 +64,8 @@ export const caso = {
       }
       return { dados: [] };
     };
+
+    rotearImobiliarioPorRotaDaApp();
 
     const el = document.createElement('viab-tela-premissas');
     forcarEstado(el, {

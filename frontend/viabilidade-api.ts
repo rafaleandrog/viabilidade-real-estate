@@ -25,13 +25,11 @@
 // que "repor a constante é erro de compilação". Era falso, e uma frase falsa e
 // plausível é pior que nenhuma: ela desincentiva a conferência.
 //
-// As três exceções legítimas:
-//   · `urbiVerso.modulo('imobiliario', `/glebas?${qs}`)` — modulo() não passa
-//     pelo resolver: o shell monta `/api/<appId>/modulos/<slug>` sozinho;
+// As duas exceções legítimas:
 //   · `api('/shell/apps/...')`       — `shell` é namespace cross-app, sem injeção;
 //   · `fetch('/api/dados/viabilidade/...')` — fetch nativo, caminho absoluto.
 //
-// ⚠️ A fonte dessas três é o código do resolver no monorepo, NÃO o bundle do
+// ⚠️ A fonte dessas duas é o código do resolver no monorepo, NÃO o bundle do
 // SDK que esta app fixa: `SEGMENTOS_CROSS_APP` não aparece em lugar nenhum do
 // bundle, nem no pin `57.0.0` (conferido por grep). É leitura legítima, mas
 // mede uma referência à frente do que a app declara — então está declarado aqui
@@ -43,11 +41,6 @@
 
 interface UrbiVersoApi {
   api(url: string, opts?: RequestInit): Promise<any>;
-  // Acesso a um módulo da plataforma declarado no bloco `dependencias` do
-  // manifesto. Monta /api/<appId>/modulos/<slug><caminho>, com o caminho
-  // RELATIVO ao módulo, e aplica os gates (flag pedida + toggle do admin na
-  // aba Núcleo). Lança em não-2xx.
-  modulo(slug: string, caminho: string, opts?: RequestInit): Promise<any>;
   usuario(): { id: number; nome: string; email: string; tipo: string; avatar_url: string };
   contexto(): { nivel: string | null; roles: string[] };
   navegar(rota: string): void;
@@ -351,15 +344,13 @@ export function removerCenario(estudoId: number, cid: number): Promise<any> {
 }
 
 // ── Módulo imobiliário (glebas/lotes/imóveis/parcelamentos) ──
-// Consumo via urbiVerso.modulo('imobiliario', …) → /api/viabilidade/modulos/
-// imobiliario/... — o shell monta essas rotas para a dependência
-// `urbiverso/modulos-urbiverso::imobiliario` declarada no bloco `dependencias` do
-// manifesto. No imobiliário os caminhos são os mesmos do antigo contrato do
-// núcleo (`/glebas`, `/lotes`, `/imoveis/:id`); só o prefixo mudou.
+// A tela chama rotas DA APP (`/imobiliario/…`), que consultam o módulo por dentro do servidor com
+// `req.modulos.imobiliario.chamar` e devolvem o corpo do módulo intacto. O mount
+// `/api/viabilidade/modulos/imobiliario/…` não é chamado daqui: ele está em obsolescência para
+// quem chama de fora do servidor. Os caminhos do módulo são `/glebas`, `/lotes`, `/imoveis/:id`.
 // Loteamento usa glebas; Incorporação usa lotes. Só leitura (flag "ler").
-const MODULO_IMOBILIARIO = 'imobiliario';
 function imobiliario(caminho: string): Promise<any> {
-  return urbiVerso.modulo(MODULO_IMOBILIARIO, caminho);
+  return urbiVerso.api(`/imobiliario${caminho}`);
 }
 export function listarGlebasNucleo(busca = '', pagina = 1, porPagina = 100): Promise<any> {
   const qs = new URLSearchParams({ por_pagina: String(porPagina), pagina: String(pagina) });

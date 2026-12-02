@@ -10,7 +10,7 @@
 // TODOS os lotes e avisar, não listar sem filtro.
 
 import '../../tela-dashboard.js';
-import { forcarEstado } from './dados.js';
+import { forcarEstado, rotearImobiliarioPorRotaDaApp } from './dados.js';
 
 // Lista MEDIDA: o banner (e a prop `variante` dele) só monta no caso sem permissão.
 export const aceitaNaoReproduzidoBase = [
@@ -73,6 +73,8 @@ export function montarCaso(modo: ModoParcelamentos, parametros: any[] | 'rejeita
       }
       return pag([]);
     };
+
+    rotearImobiliarioPorRotaDaApp();
 
     const el = document.createElement('viab-tela-dashboard');
     forcarEstado(el, { aba: 'terrenos' });

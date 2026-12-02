@@ -3,7 +3,7 @@
   "nome": "Estudo de Viabilidade",
   "versao": "0.1.42",
   "shell_min": "0.56.23",
-  "sdk_min": 87,
+  "sdk_min": 103,
   "descricao": "Análise econômico-financeira de empreendimentos imobiliários (Loteamento e Incorporação) — proforma automática, comparação de cenários, sensibilidade e análise de mercado do imóvel por IA.",
   "rotas_publicas": [],
   "dependencias": {
@@ -596,6 +596,26 @@
       "rota": "POST /lote-parametros/importar",
       "classe": "auxiliar_de_tela",
       "motivo": "Escrita da tela do app; ainda não exposta como ferramenta a agentes de IA (a permissão segue no handler)."
+    },
+    "imobiliario_glebas_listar": {
+      "rota": "GET /imobiliario/glebas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "imobiliario_lotes_listar": {
+      "rota": "GET /imobiliario/lotes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "imobiliario_parcelamentos_listar": {
+      "rota": "GET /imobiliario/parcelamentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
+    },
+    "imobiliario_imoveis_ler": {
+      "rota": "GET /imobiliario/imoveis/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura que alimenta uma tela do app; ainda não exposta como ferramenta a agentes de IA."
     }
   }
 }

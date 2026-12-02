@@ -17,7 +17,7 @@
 // `urbiVerso.api`/`urbiVerso.modulo` e devolver o resultado por `medir()`.
 
 import '../../tela-dashboard.js';
-import { forcarEstado } from './dados.js';
+import { forcarEstado, rotearImobiliarioPorRotaDaApp } from './dados.js';
 
 export const caso = {
   nome: 'painel-abas-lazy',
@@ -72,6 +72,8 @@ export const caso = {
       if (slug !== 'imobiliario') throw new Error(`módulo não declarado: ${slug}`);
       return r;
     };
+
+    rotearImobiliarioPorRotaDaApp();
 
     const el = document.createElement('viab-tela-dashboard');
     forcarEstado(el, { aba: 'estudos' });
