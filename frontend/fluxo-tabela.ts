@@ -187,7 +187,7 @@ export const estiloFluxoTabela = css`
   /* #269: tabela pequena e simples (sem coluna presa) — poucas linhas, uma
      por tipologia com permuta física declarada. No celular ela ROLA de lado:
      a 360px as quatro colunas medem 381px, e sem o contêiner abaixo saíam
-     cortadas. Não tire o `.permuta-rolagem`. */
+     cortadas. Não tire o contêiner .permuta-rolagem. */
   .permuta-rolagem { overflow-x: auto; }
   table.tabela-permuta { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   table.tabela-permuta th, table.tabela-permuta td {
