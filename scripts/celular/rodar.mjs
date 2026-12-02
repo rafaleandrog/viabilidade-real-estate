@@ -157,7 +157,7 @@ function rotasPadrao({ inc, lot, av }) {
   const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/financiamento_producao',
-    'funding/estrutura', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado', 'apelo']
+    'funding/estrutura', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }

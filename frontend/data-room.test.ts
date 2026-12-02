@@ -81,28 +81,31 @@ test('checklist com presente e ausente', () => {
     { rotulo: 'Render', presente: true, estado: 'presente' },
     { rotulo: 'Planta', presente: false, estado: 'pendente' },
   ]);
-  assert.deepEqual(c.comercial.map((x) => x.presente), [false, false, true]);
+  // #1049: sem página do Apelo no Avançado, Comercial não cobra checklist.
+  assert.deepEqual(c.comercial, []);
   assert.deepEqual(c.terreno, []);
   assert.deepEqual(c.outros, []);
 });
 
 test('checklist não confunde origem: tipo do apelo não marca empreendimento', () => {
-  const c = checklistDataRoom(agruparDataRoom([], [apelo(1, 'anuncios')]));
+  const g = agruparDataRoom([], [apelo(1, 'anuncios')]);
+  const c = checklistDataRoom(g);
   assert.ok(c.projeto.every((x) => !x.presente));
-  assert.equal(c.comercial[0].presente, true);
+  // #1049: a fonte do Apelo continua LISTADA em Comercial, mas não há checklist ali.
+  assert.equal(g.comercial.length, 1);
+  assert.deepEqual(c.comercial, []);
 });
 
 test('checklist: fonte indisponível vira "indisponivel", nunca "pendente"', () => {
   const g = agruparDataRoom([emp(1, 'render')], null);
   const c = checklistDataRoom(g, { apelo: true });
   assert.deepEqual(c.projeto.map((x) => x.estado), ['pendente', 'presente', 'pendente']);
-  assert.deepEqual(c.comercial.map((x) => x.estado), ['indisponivel', 'indisponivel', 'indisponivel']);
-  assert.ok(c.comercial.every((x) => !x.presente));
+  assert.deepEqual(c.comercial, []);
   const d = checklistDataRoom(agruparDataRoom(null, [apelo(1, 'mercado')]), { empreendimento: true });
   assert.deepEqual(d.projeto.map((x) => x.estado), ['indisponivel', 'indisponivel', 'indisponivel']);
-  assert.deepEqual(d.comercial.map((x) => x.estado), ['pendente', 'pendente', 'presente']);
+  assert.deepEqual(d.comercial, []);
   // sem o argumento, nada é indisponível
-  assert.ok(checklistDataRoom(g).comercial.every((x) => x.estado === 'pendente'));
+  assert.ok(checklistDataRoom(g).projeto.every((x) => x.estado !== 'indisponivel'));
 });
 
 test('entradas nulas ou indefinidas', () => {

@@ -1,6 +1,6 @@
 ---
 titulo: Estudo Avançado
-descricao: As páginas do estudo Avançado — Resumo, Empreendimento, Custos, Viabilidade, Funding, Resultados, Cenários, Análise de mercado e Apelo Comercial — e como o fluxo de caixa mensal é montado.
+descricao: As páginas do estudo Avançado — Resumo, Empreendimento, Custos, Viabilidade, Funding, Resultados, Cenários e Análise de mercado — e como o fluxo de caixa mensal é montado.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
@@ -44,25 +44,23 @@ Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estud
 A sub-aba **Data room** reúne, num só lugar, os documentos já anexados ao estudo, agrupados em seis
 categorias, na ordem **Terreno**, **Jurídico**, **Projeto**, **Comercial**, **Financeiro** e
 **Outros**. Cada documento aparece com o nome e o tipo. Os anexos de Informações trazem o link
-**Abrir**; as fontes do Apelo Comercial aparecem sem link — as que têm arquivo indicam
-"arquivo no Apelo Comercial" e o arquivo se abre no próprio Apelo Comercial, e as que são só texto
-mostram apenas o texto. Ao voltar à sub-aba, a lista é recarregada e mostra o que foi anexado nesse
-intervalo. Se uma das fontes (documentos de Informações ou fontes do Apelo Comercial) não carregar, o
-checklist dela aparece como "não verificado", e não como pendente; as categorias que recebem
-dessa fonte, Outros inclusive, avisam que podem estar incompletas.
+**Abrir**. As fontes comerciais que o estudo tiver guardadas aparecem pelo nome, sem link; as que
+são só texto mostram apenas o texto. Ao voltar à sub-aba, a lista é recarregada e
+mostra o que foi anexado nesse intervalo. Se os documentos de Informações não carregarem, o
+checklist de Projeto aparece como "não verificado", e não como pendente. Se uma das fontes não
+carregar, as categorias que recebem dela, Outros inclusive, avisam que podem estar incompletas.
 
 O mapa das categorias é fixo: imagem principal, render e planta (de Informações) entram em
-**Projeto**; anúncios, população e mercado (do Apelo Comercial) entram em **Comercial**; a fonte do
-Apelo Comercial do tipo outro, ou sem tipo, entra em **Outros**. Nenhum documento fica de fora: o que
+**Projeto**; as fontes comerciais de anúncios, população e mercado entram em **Comercial**; a fonte
+comercial do tipo outro, ou sem tipo, entra em **Outros**. Nenhum documento fica de fora: o que
 não casa com nenhuma regra cai em Outros. **Terreno**, **Jurídico** e **Financeiro** aparecem vazias,
 avisando que ainda não há tipo de documento para elas.
 
-Cada categoria com tipos conhecidos mostra um **checklist** do que já foi anexado (✓) e do que ainda
-está pendente.
+**Projeto** mostra um **checklist** do que já foi anexado (✓) e do que ainda está pendente.
+**Comercial** não tem checklist: no Avançado não há onde anexar fontes comerciais.
 
-O Data room **só lê**: anexar e remover continuam onde sempre foram — **Empreendimento › Informações**
-para imagem principal, renders e plantas, e **Apelo Comercial** para as fontes comerciais; a própria
-sub-aba traz atalhos para essas telas. O acesso do Data room para avaliadores externos ainda não existe.
+O Data room **só lê**: imagem principal, renders e plantas se anexam e removem em
+**Empreendimento › Informações**, e a própria sub-aba traz o atalho para lá. O acesso do Data room para avaliadores externos ainda não existe.
 
 #### Loteamento no Avançado
 
@@ -287,13 +285,14 @@ análise, só `aprovador` em Aprovado, Reprovado e Arquivado; para quem não pod
 tabela continuam disponíveis, sem os botões **Salvar cenário**, **Gerar otimista, base e
 pessimista** e **Remover**.
 
-### Análise de mercado e Apelo Comercial
+### Análise de mercado
 
 **Análise de mercado** compara os números do estudo com os do mercado da região monitorada —
 **Projeto × mercado** (preço de venda e custo de obra por m², velocidade de vendas), **Sinais de
 risco**, o que foi **Coletado sobre a região** e os **Indicadores macro** (IPCA, Selic, INCC e o
-Focus); o lado "projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)). **Apelo Comercial** é a avaliação qualitativa do imóvel por
-IA, a partir dos documentos anexados (ver [Apelo Comercial (IA)](apelo-comercial)).
+Focus); o lado "projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)).
+O Avançado não tem a página Apelo Comercial: a avaliação qualitativa do imóvel por IA fica no
+Preliminar (ver [Apelo Comercial (IA)](apelo-comercial)).
 
 ## Instruções para não humanos
 
@@ -364,7 +363,8 @@ qualquer passo falhar, nada fica gravado.
 O que a rota leva:
 
 - as colunas do estudo (menos as de permuta física, que não viajam), o catálogo de produtos, a análise
-  de mercado, o apelo comercial e os imóveis vinculados, como na duplicação;
+  de mercado, o resultado do apelo comercial (guardado, sem página no Avançado) e os imóveis
+  vinculados, como na duplicação;
 - **uma tipologia por produto** do catálogo efetivo (`apartamento` ou `loja` na Incorporação, `lote` no
   Loteamento), com a área por unidade em 2 casas. A área privativa aberta é só informação de referência: não
   entra no valor das tipologias (todas nascem com área aberta zero) e continua registrada nas

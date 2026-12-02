@@ -12,7 +12,7 @@ descricao: Como a página Análise de mercado do estudo Avançado compara os nú
 
 A análise de mercado responde "como este projeto se posiciona em relação ao mercado da região?".
 Ela **não** é o [Apelo Comercial (IA)](apelo-comercial), que pontua o ativo em seis fatores
-qualitativos: aqui a comparação é numérica. Os dois lados têm origens diferentes, e isso explica
+qualitativos e existe só no Preliminar: aqui a comparação é numérica. Os dois lados têm origens diferentes, e isso explica
 quase tudo o que a página faz:
 
 | Lado | De onde vem | Persistido? |

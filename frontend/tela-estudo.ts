@@ -270,7 +270,7 @@ export class ViabTelaEstudo extends LitElement {
             <ul class="derivar-lista">
               <li>O catálogo de produtos vira tipologias, com um grupo de receita.</li>
               <li>Os custos das Premissas, o imposto e a data de início.</li>
-              <li>A análise de mercado e o apelo comercial.</li>
+              <li>O retrato de análise de mercado (projeto × mercado), quando o estudo tiver um.</li>
             </ul>
           </div>
           <div>

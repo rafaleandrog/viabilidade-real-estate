@@ -124,11 +124,10 @@ export const CHECKLIST_DATA_ROOM: Record<
     { tipo: 'render', rotulo: 'Render', origem: 'empreendimento' },
     { tipo: 'planta', rotulo: 'Planta', origem: 'empreendimento' },
   ],
-  comercial: [
-    { tipo: 'anuncios', rotulo: 'Anúncios', origem: 'apelo' },
-    { tipo: 'populacao', rotulo: 'População', origem: 'apelo' },
-    { tipo: 'mercado', rotulo: 'Mercado', origem: 'apelo' },
-  ],
+  // #1049: vazio. As fontes comerciais vinham do Apelo Comercial, que não tem mais página no
+  // Avançado: cobrar Anúncios/População/Mercado como "pendente" pediria algo que não há onde
+  // anexar. As fontes que o estudo já tem continuam listadas na categoria.
+  comercial: [],
   financeiro: [],
   outros: [],
 };
@@ -157,7 +156,7 @@ export function checklistDataRoom(
 }
 
 /** Recarrega ao VOLTAR à sub-aba (inativa -> ativa) quando já houve carga: os documentos
- *  podem ter sido anexados em Informações ou no Apelo Comercial enquanto o painel esteve oculto. */
+ *  podem ter sido anexados em Informações enquanto o painel esteve oculto. */
 export function deveRecarregarDataRoom(ativaAntes: boolean, ativaAgora: boolean, jaCarregou: boolean): boolean {
   return !ativaAntes && ativaAgora && jaCarregou;
 }

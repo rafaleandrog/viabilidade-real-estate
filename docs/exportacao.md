@@ -88,7 +88,7 @@ Cada nível leva as seções que tem, e **seção sem dado não aparece** — ne
 | **Cenários** | a sensibilidade ao preço de venda (Bear, Base e Bull), com a variação do benchmark | os cenários salvos, ao lado do cenário real: alavancas, VGV potencial, resultado, margem de caixa, VPL, TIR, payback e exposição |
 | **Estrutura de funding** | — | as operações, o Fluxo de Caixa Livre contra o Fluxo de Caixa e, havendo dívida ou equity, o retorno por parte |
 | **Análise de mercado** | — | projeto contra mercado e indicadores macro, só onde o dado tem origem informada |
-| **Apelo Comercial** | só com análise rodada (aparece como "Análise de Mercado do Imóvel (IA)") | só com análise rodada |
+| **Apelo Comercial** | só com análise rodada (aparece como "Análise de Mercado do Imóvel (IA)") | — |
 
 Os números são os da tela, pelos mesmos formatadores: o dossiê não recalcula nada que a tela não
 calcule. O Avançado sai sempre do **projeto inteiro** — o filtro de fase e a visão mensal ou anual
@@ -97,8 +97,8 @@ saem com duas casas, como nos KPIs do PDF da Proforma, e não nos inteiros da co
 Na visão do investidor (Equity Multiple, Yield e LTV), o que a tela mostraria como "—" sai sem a
 linha; nos demais indicadores e nas tabelas sai "—".
 
-Se a leitura do Apelo, dos cenários salvos ou da análise de mercado falhar, a seção correspondente
-deixa de sair, e o resto do dossiê é gerado.
+Se a leitura do Apelo (no Preliminar), dos cenários salvos ou da análise de mercado (no Avançado)
+falhar, a seção correspondente deixa de sair, e o resto do dossiê é gerado.
 
 ### Cores do PDF
 
@@ -114,8 +114,8 @@ Não há rota de exportação: os arquivos são montados no cliente a partir dos
 tela lê (`GET /estudos/:id` e as rotas do Avançado). Um cliente que queira reproduzir um arquivo
 precisa reproduzir o motor de cálculo, descrito em [Fórmulas da Proforma](formulas).
 
-O dossiê não tem rota própria: além dos dados que a tela já carregou, ele lê o Apelo Comercial
-(`GET /estudos/:id/apelo-comercial`), e, no Avançado, os cenários salvos
+O dossiê não tem rota própria: além dos dados que a tela já carregou, ele lê, no Preliminar, o
+Apelo Comercial (`GET /estudos/:id/apelo-comercial`), e, no Avançado, os cenários salvos
 (`GET /estudos/:id/avancado/cenarios`) e a análise de mercado (`GET /estudos/:id/analise-mercado`).
 
 No PDF, todo texto vindo de dado (nome do estudo, tipologia, linha de custo, nome de cenário ou de

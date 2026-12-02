@@ -4,6 +4,54 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-02 — A página Apelo Comercial sai do Avançado (issue 1049)
+
+Pedido do dono. O Preliminar mantém o Apelo (aba "Análise de Mercado"); rotas, tabelas e o evento do
+Apelo continuam; nenhuma mudança em `schema.json`, migração ou `versao`.
+
+- **Navegação**: `apelo` saiu de `PAGINAS` e do render de `tela-avancado.ts`; `…/apelo` cai no Resumo.
+- **Data room** (opção recomendada na issue): as fontes comerciais guardadas seguem listadas, sem os
+  atalhos para o Apelo e sem checklist em Comercial (`CHECKLIST_DATA_ROOM.comercial = []`).
+- **Dossiê do Avançado**: sem a seção e sem a carga do Apelo (`dossieAvancado`,
+  `carregarComplementosAvancado`). O do Preliminar não mudou.
+- **Criar Avançado**: a lista "o que vai" deixa de citar o que o Avançado não mostra.
+- **Testes alterados** (o comportamento mudou de propósito): `nav-avancado`, `dossie-montar`,
+  `data-room` e os casos de render do data room e da barra de páginas no celular, mais um teste novo
+  que falha se a página voltar. Guias `avancado`, `apelo-comercial`, `analise-mercado`, `README`,
+  `exportacao` e `preliminar` atualizados.
+- **Mesmo pedido, outra frente:** a conexão da Análise de mercado com o app Inteligência Imobiliária,
+  na seção abaixo.
+
+## 2026-12-02 — Inteligência Imobiliária na Análise de mercado (issue 1055): só discussão, em etapas
+
+Pedido do dono: conectar a Análise de mercado ao app Inteligência Imobiliária
+(`rafaleandrog/inteligencia-real-estate::inteligencia_imobiliaria`) para trazer demanda, oferta,
+concorrência, infraestrutura e o que ajude na avaliação subjetiva da viabilidade pela localização do
+estudo. **Nada foi implementado, por decisão do dono:** o tema é discutido em etapas, e a issue 1055 é
+a fonte de tudo o que foi pensado (o estudo em `historico/` que a originou, revisado em oito rodadas
+no PR 1054, saiu do repositório).
+
+- **Como está organizado:** a 1055 é a issue-mãe, com o material de apoio (o que cada app tem, a
+  chave comum, as vias de conexão, o desenho proposto, riscos) e um roteiro de 8 etapas de discussão.
+  Sub-issues: 1061 (Etapa 2, Dados — decidida e fechada), 1062 (Localização), 1063 (Conexão), 1064
+  (A página), 1065 (Registro e aprovação), 1066 (Leitura subjetiva), 1067 (Plano) e 1068 (Fase 0,
+  medição na Pinguim, que pode correr já). Cada etapa fecha com um comentário "Etapa N — decidido:".
+- **Etapa 1 decidida:** a análise responde as 24 perguntas dos 6 temas do Apelo Comercial
+  (`FATORES`, `backend/apelo-comercial.ts`), mais preço e ritmo de vendas do projeto frente à região:
+  26 perguntas, cada uma mapeada ao dado do app de inteligência (5 respondidas hoje, 11 em parte, 5 só
+  na spec dele, 1 do módulo imobiliário, 4 exceções web). Fonte exclusiva: o app de inteligência; web
+  só por exceção, marcada e com fonte. Só o Avançado. Multicidade desde o início.
+- **Etapa 2 decidida:** sem fila priorizada de pedidos — quando a ação roda, este app busca o dado ou
+  **envia um comando para o app de inteligência atuar** (a conexão é de duas mãos; vai para a Etapa
+  4); as 4 exceções web ficam; a página mostra o que houver, com a amostra visível.
+- **Fatos de plataforma medidos nos SDKs 93 e 100, para não redescobrir:** apps conversam só por
+  API; o caso "app chamando app" que o SDK nomeia é o token de serviço Bearer (`autenticacao.md`);
+  módulo de terceiro tem contrato de autor desde o SDK 96 e canal de instalação no 100, e
+  `req.modulos` só lê por chave (`buscarPorChave`) ou por `chamarSubrecurso` (POST, não documentado
+  para módulo de terceiro); disparadores pedem `sdk_min: 95`; `urbi-mapa` existe a partir do SDK 98;
+  a URL da instância vem de `config.urlPublica`. Este app fixa o SDK 93.
+- **Para retomar:** responder a Etapa 3 (1062) e, em paralelo, rodar a Fase 0 (1068).
+
 ## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
 
 Pedido do dono: corrigir a visualização do app no celular, no app inteiro. Sem `schema.json`, migração
