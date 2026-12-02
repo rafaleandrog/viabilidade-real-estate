@@ -21,6 +21,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { calcularFluxo, tirFluxo, type FluxoConfig, type FluxoCalc } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, type OperacaoFunding, type FundingNoFluxo } from './funding-motor.js';
 import { tabelaFluxo, chavesColapso, kpisFluxo, fluxoCalcAposFunding } from './fluxo-tabela.js';
@@ -474,4 +475,9 @@ test('PDF na visão Anual: o marco do payback após funding vai para a coluna do
   assert.equal(paybackPorPeriodo({ ...final, paybackMes: null }, periodos).paybackMes, null);
   const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /return paybackPorPeriodo\(k, this\._periodos\(\)\);/);
+});
+
+test('PDF na visão Anual sem funding: o marco do payback do Livre também vai para a coluna do ano (fiação)', () => {
+  const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /return periodos \? paybackPorPeriodo\(agregarFluxoPorPeriodos\(this\.calc, periodos\), periodos\) : this\.calc;/);
 });

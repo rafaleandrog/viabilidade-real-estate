@@ -1064,7 +1064,11 @@ export class ViabFluxoVer extends LitElement {
   private _exportavel(): FluxoCalc | null {
     if (!this.calc) return null;
     const periodos = this._periodos();
-    return periodos ? agregarFluxoPorPeriodos(this.calc, periodos) : this.calc;
+    // Na visão Anual o PDF desenha a curva por PERÍODO, e o marco do payback
+    // usa `paybackMes` como índice de coluna — `agregarFluxoPorPeriodos` o
+    // mantém em meses, de propósito ("quem desenha converte"). Sem a
+    // conversão, o marco caía fora do gráfico ou no ano errado.
+    return periodos ? paybackPorPeriodo(agregarFluxoPorPeriodos(this.calc, periodos), periodos) : this.calc;
   }
 
   // #349: o funding exportado segue a MESMA view da tela. Antes ele só saía na

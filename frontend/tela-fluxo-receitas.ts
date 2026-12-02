@@ -157,7 +157,7 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
