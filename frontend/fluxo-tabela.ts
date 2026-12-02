@@ -184,8 +184,11 @@ export const estiloFluxoTabela = css`
     .c6 { border-right: 0; }
   }
 
-  /* #269: tabela pequena e simples (sem sticky/scroll) — poucas linhas, uma
-     por tipologia com permuta física declarada. */
+  /* #269: tabela pequena e simples (sem coluna presa) — poucas linhas, uma
+     por tipologia com permuta física declarada. No celular ela ROLA de lado:
+     a 360px as quatro colunas medem 381px, e sem o contêiner abaixo saíam
+     cortadas. Não tire o contêiner .permuta-rolagem. */
+  .permuta-rolagem { overflow-x: auto; }
   table.tabela-permuta { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   table.tabela-permuta th, table.tabela-permuta td {
     padding: 6px 10px; font-size: 0.8rem; text-align: left;
@@ -251,6 +254,10 @@ export function tabelaPermutaFisica(linhas: PermutaFisicaTipologia[]): TemplateR
   if (linhas.length === 0) return nothing;
   return html`
     <urbi-card titulo="Permuta física — área e quantidade por tipologia" class="reconciliacao">
+      <!-- Rola de lado no celular: a 360px as quatro colunas mediam 381px e a
+           tabela saía cortada, sem rolagem (achado do smoke de celular com um
+           estudo com permuta física, que o smoke padrão não semeia). -->
+      <div class="permuta-rolagem">
       <table class="tabela-permuta">
         <thead>
           <tr><th>Tipologia</th><th class="num">Permutada</th><th class="num">Catálogo</th><th class="num">Área permutada</th></tr>
@@ -265,6 +272,7 @@ export function tabelaPermutaFisica(linhas: PermutaFisicaTipologia[]): TemplateR
             </tr>`)}
         </tbody>
       </table>
+      </div>
     </urbi-card>`;
 }
 
