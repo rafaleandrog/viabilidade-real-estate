@@ -35,7 +35,7 @@ function entrada(s: SerieOperacao | null, passo: PassoEstrutura | null, op: Part
 function semLixo(d: DadosCartao) {
   const textos = [
     ...d.termos.map((t) => t.valor.texto), ...d.kpis.map((k) => k.valor.texto),
-    ...d.kpis.map((k) => k.antes?.texto ?? ''), ...d.leitura,
+    ...d.kpis.map((k) => k.antes?.texto ?? ''),
   ];
   for (const t of textos) {
     assert.ok(!/NaN|undefined|Infinity/.test(t), `texto inválido: ${t}`);
@@ -67,7 +67,7 @@ const DIVIDA = serie('divida', {
 }, { valor: 2_000_000, taxa_anual: 12, periodo_amortizacao_meses: 36, periodo_carencia_meses: 12 } as any);
 const PASSO: PassoEstrutura = { operacao: DIVIDA.operacao, antes: est(-9_000_000, 18), depois: est(-7_000_000, 22) };
 
-test('dívida: quatro termos, quatro KPIs, leitura e o "antes → depois" da sequência', () => {
+test('dívida: quatro termos, quatro KPIs e o "antes → depois" da sequência', () => {
   const d = dadosDoCartao(entrada(DIVIDA, PASSO));
   assert.deepEqual(d.termos.map((t) => t.rotulo), ['Aporte', 'Taxa', 'Prazo', 'Amortização']);
   assert.deepEqual(d.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima']);
@@ -81,7 +81,7 @@ test('dívida: quatro termos, quatro KPIs, leitura e o "antes → depois" da seq
   assert.equal(norm(d.kpis[3].antes?.texto ?? ''), 'R$ 9,0 mi');
   assert.equal(norm(d.kpis[3].valor.texto), 'R$ 7,0 mi');
   assert.equal(norm(d.kpis[3].valor.titulo ?? ''), 'R$ 7.000.000,00');
-  assert.ok(d.leitura.length > 0, 'sem leitura');
+  assert.equal('leitura' in d, false, 'o cartão não tem mais a Leitura da operação');
   assert.equal(d.corBadge, varianteDoBadge('divida'));
   semLixo(d);
 });
@@ -89,12 +89,6 @@ test('dívida: quatro termos, quatro KPIs, leitura e o "antes → depois" da seq
 test('dívida com aporte distribuído mostra "em N meses"', () => {
   const d = dadosDoCartao(entrada(DIVIDA, PASSO, { distribuir_aporte: true, aporte_meses: 3 } as any));
   assert.equal(norm(d.termos[0].valor.texto), 'R$ 2,0 mi em 3 meses');
-});
-
-test('leitura: o mês sai pelo rótulo de mês da tela (0-based, a partir da data de início)', () => {
-  const d = dadosDoCartao(entrada(DIVIDA, PASSO));
-  // entradas no índice 0 → jan/27; última saída no índice 4 → mai/27.
-  assert.ok(d.leitura.some((f) => f.includes('a partir de jan/27') && f.includes('até mai/27')), d.leitura.join(' | '));
 });
 
 test('sem passo (sequência ainda não calculada): TIR alavancada e exposição "—", sem seta', () => {
@@ -126,11 +120,10 @@ test('operação de valor zero: KPIs "—", nunca zero nem NaN, e a grade contin
   semLixo(d);
 });
 
-test('sem série (antes do primeiro cálculo): termos do contrato, KPIs "—", sem leitura', () => {
+test('sem série (antes do primeiro cálculo): termos do contrato, KPIs "—"', () => {
   const d = dadosDoCartao(entrada(null, null, { tipo: 'divida', valor: 1_000_000, taxa_anual: 10 } as any));
   assert.equal(d.kpis.length, 4);
   assert.ok(d.kpis.every((k) => k.valor.texto === '—'));
-  assert.deepEqual(d.leitura, []);
   semLixo(d);
 });
 
