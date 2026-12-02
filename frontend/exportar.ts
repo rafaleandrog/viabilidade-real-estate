@@ -561,6 +561,8 @@ export function csvFluxo(
   funding: FundingNoFluxo | null = null,
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
+  /** KPIs após funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
+  kpisAposFunding: FluxoCalc | null = null,
 ): string {
   const rows: string[] = [];
   rows.push('Estudo;' + celulaTextoCsv(estudo.nome_exibicao || estudo.nome));
@@ -583,10 +585,12 @@ export function csvFluxo(
     ].join(';'));
   }
   rows.push('');
-  rows.push(`TIR (a.a.);${c.tir === null ? '' : fmtPct(c.tir)}`);
-  rows.push(`VPL;${fmtR$(c.vpl, false)}`);
-  rows.push(`Payback;${c.paybackData ?? ''}`);
-  rows.push(`Exposição Máxima;${fmtR$(c.exposicaoMaxima, false)}`);
+  const k = kpisAposFunding ?? c;
+  const sufixo = kpisAposFunding ? ' (após funding)' : '';
+  rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
+  rows.push(`VPL${sufixo};${fmtR$(k.vpl, false)}`);
+  rows.push(`Payback${sufixo};${k.paybackData ?? ''}`);
+  rows.push(`Exposição Máxima${sufixo};${fmtR$(k.exposicaoMaxima, false)}`);
   // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
   // da tela (tooltip do KPI "VGV Vendável", fluxo-tabela.ts), nunca antes
   // exportadas.
@@ -626,9 +630,10 @@ export function exportarFluxoCSV(
   funding: FundingNoFluxo | null = null,
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
+  kpisAposFunding: FluxoCalc | null = null,
 ) {
   const nome = (estudo.id_legivel || 'estudo') + '_fluxo-caixa.csv';
-  baixar(nome, csvFluxo(estudo, c, dataInicio, funding, divergencias, permutaFisica), 'text/csv;charset=utf-8');
+  baixar(nome, csvFluxo(estudo, c, dataInicio, funding, divergencias, permutaFisica, kpisAposFunding), 'text/csv;charset=utf-8');
 }
 
 /** SVG (string) de barras do fluxo mensal para o PDF. As cores vêm das classes, no CSS de `htmlFluxo`. */
@@ -686,14 +691,18 @@ export function htmlFluxo(
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
   temaCss = '',
+  /** KPIs após funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
+  kpisAposFunding: FluxoCalc | null = null,
 ): string {
   const POR_PAGINA = 18; // colunas por página (paisagem)
   const linhas = linhasFluxo(c, funding);
+  const k = kpisAposFunding ?? c;
+  const sufixo = kpisAposFunding ? ' (após funding)' : '';
   const kpis: [string, string][] = [
-    ['TIR', c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`],
-    ['VPL', fmtR$(c.vpl)],
-    ['Payback', c.paybackData ?? '—'],
-    ['Exposição Máx.', fmtR$(c.exposicaoMaxima)],
+    [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
+    [`VPL${sufixo}`, fmtR$(k.vpl)],
+    [`Payback${sufixo}`, k.paybackData ?? '—'],
+    [`Exposição Máx.${sufixo}`, fmtR$(k.exposicaoMaxima)],
     // #241: mesmo cálculo-base da tela (tooltip do KPI "VGV Vendável").
     ['Venda Bruta Contratada', fmtR$(c.vendaBrutaContratada)],
     ['Desconto Comercial', fmtR$(c.descontoComercial)],
@@ -817,10 +826,11 @@ export function exportarFluxoPDF(
   funding: FundingNoFluxo | null = null,
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
+  kpisAposFunding: FluxoCalc | null = null,
 ): boolean {
   const w = window.open('', '_blank');
   if (!w) return false;
-  w.document.write(htmlFluxo(estudo, c, dataInicio, rotuloColunas, funding, divergencias, permutaFisica, cssTemaClaro(document)));
+  w.document.write(htmlFluxo(estudo, c, dataInicio, rotuloColunas, funding, divergencias, permutaFisica, cssTemaClaro(document), kpisAposFunding));
   w.document.close();
   setTimeout(() => w.print(), 400);
   return true;

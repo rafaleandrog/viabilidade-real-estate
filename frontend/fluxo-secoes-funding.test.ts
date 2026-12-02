@@ -25,6 +25,8 @@ import { calcularFluxo, tirFluxo, type FluxoConfig, type FluxoCalc } from './flu
 import { fundingDoEstudo, type OperacaoFunding, type FundingNoFluxo } from './funding-motor.js';
 import { tabelaFluxo, chavesColapso, kpisFluxo, fluxoCalcAposFunding } from './fluxo-tabela.js';
 import { linhasFluxo } from './exportar.js';
+import { fmtR$ } from './viab-format.js';
+const fmtR$Exp = (v: number) => fmtR$(v, false);
 
 const CRONO = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -317,8 +319,9 @@ for (const [padrao, cfg] of PADROES) {
     aoCentavo(nome('Fluxo de Caixa Mensal').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Mensal');
     aoCentavo(nome('Fluxo de Caixa Acumulado').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Acumulado');
 
-    // Os KPIs (`kpisFluxo`) leem `FluxoCalc`, que o funding não toca: TIR, VPL
-    // e Payback são os desalavancados por §8.1.
+    // `FluxoCalc` do motor não é tocado pelo funding: TIR, VPL e Payback dele
+    // são os desalavancados por §8.1 (os da Análise Financeira). Os cards da
+    // sub-aba Fluxo de Caixa leem a última linha — ver os testes do fim.
     //
     // ⚠️ A comparação é contra um `calcularFluxo(cfg)` SEM `operacoesFunding` —
     // e a distinção não é cosmética. Comparar contra `{ ...cfg,
@@ -427,4 +430,20 @@ test('a sub-aba Fluxo de Caixa monta os KPIs pela última linha (fiação)', asy
   const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /fluxoCalcAposFunding\(c, this\.funding,/);
   assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*\$\{this\._renderControles\(\)\}/);
+});
+
+test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs da tela, após funding', async () => {
+  const { csvFluxo, htmlFluxo } = await import('./exportar.js');
+  const { c, funding } = comFunding(PADROES[0][1]);
+  const final = fluxoCalcAposFunding(c, funding, 'jan/2027');
+  const csv = csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final);
+  const vpl = csv.split('\n').find((l) => l.startsWith('VPL (após funding);'));
+  assert.ok(vpl, 'o CSV não publica o VPL após funding');
+  assert.ok(vpl!.endsWith(fmtR$Exp(final.vpl)), vpl);
+  // Sem os KPIs após funding, a exportação fica como antes.
+  assert.ok(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], []).split('\n').some((l) => l.startsWith('VPL;')));
+  const html = htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final);
+  assert.match(html, /VPL \(após funding\)/);
+  const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.equal((fonte.match(/this\._kpisExportaveis\(\)\)/g) ?? []).length, 2, 'CSV e PDF passam os KPIs da tela');
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcularFluxo, receitasDoFiltroComPermuta, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { validarProduto } from './fluxo-invariantes.js';
+import { validarProduto, validarContratacao } from './fluxo-invariantes.js';
 import type { EventoCrono } from './fluxo-shared.js';
 
 // #792 — semântica da permuta física, decisão do autor pela opção (b): as
@@ -108,4 +108,23 @@ test('filtro por Grupo: as duas telas com filtro usam o filtro com permuta (fia�
     assert.match(fonte, /permutaJaReservada: filtro\.permutaJaReservada/, arq);
     assert.doesNotMatch(fonte, /\.filter\(\(l(: any)?\) => \(l\.fase_label \|\| ''\) === this\.faseFiltro\)/, `${arq} ainda filtra as receitas cru`);
   }
+});
+
+test('filtro por Grupo: a reconciliação de contratação concorda com o motor (sem VENDA_BRUTA falso)', () => {
+  const cfg = dois();
+  for (const fase of ['G1', 'G2']) {
+    const f = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, fase);
+    const calc = calcularFluxo({ ...cfg, linhasReceita: f.linhasReceita, permutaJaReservada: true });
+    // A tela passa custos vazios quando a reserva já veio feita.
+    const div = validarContratacao(f.linhasReceita, CRONO, calc.prazo, calc.vendaBrutaContratada, undefined, []);
+    assert.deepEqual(div, [], `${fase}: ${JSON.stringify(div)}`);
+  }
+});
+
+test('filtro por Grupo: a tela não deixa as invariantes reservarem de novo (fiação)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /const custosDaReserva = filtro\.permutaJaReservada \? \[\] : d\.custos;/);
+  assert.match(fonte, /validarContratacao\(receitas,[^\n]*custosDaReserva\)/);
+  assert.match(fonte, /TOLERANCIA_PADRAO, custosDaReserva,/);
 });

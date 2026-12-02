@@ -72,6 +72,7 @@ export const estiloFluxoTabela = css`
      de css FECHA o template, e o guard acusa "comentario CSS sem fechar" —
      apontando para o lugar errado. Aconteceu duas vezes ao escrever este
      proprio comentario, a segunda na frase que descrevia a armadilha.) */
+  .fx-kpis-nota { margin: 0 0 8px; font-size: 0.8rem; color: var(--cor-texto-sec); }
   .fx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
 
   /* #352 (BUG7-44): a variação % (#132) precisa ficar DENTRO da mesma moldura
@@ -367,6 +368,7 @@ export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null, aposFunding = f
   const pctExp = pctDeReceitaBruta(expMag, c.receitaBruta);
   const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
   return html`
+    ${aposFunding ? html`<p class="fx-kpis-nota">Resultado, TIR, VPL, Payback e Exposição máxima do <strong>Fluxo de Caixa após funding</strong> — a última linha da tabela.</p>` : nothing}
     <div class="fx-kpis">
       <div class="kpi-card ${resultado >= 0 ? 'sucesso' : 'erro'}">
         <div class="rotulo">Resultado</div>

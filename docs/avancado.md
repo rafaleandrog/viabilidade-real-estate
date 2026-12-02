@@ -127,9 +127,8 @@ alocado nem abaixo da quantidade permutada. A quantidade permutada não pode pas
 reduzir ou excluir uma alocação ou um grupo de Receitas. Com um catálogo de 200 unidades e 20
 permutadas, alocam-se as 200 em Receitas: o VGV total conta as 200, o VGV da permuta física as 20 e
 o VGV vendável as 180. Em Viabilidade → Receitas, o rodapé de cada Grupo que tem unidades em
-permuta mostra os **alocados**, os que vão **em permuta física** (com o VGV deles), os que ficam
-**à venda** e o **VGV à venda**, e a linha da alocação diz quantas das suas unidades estão em
-permuta; a reserva segue a ordem dos Grupos e é a mesma que o fluxo de caixa usa. Com o filtro
+permuta mostra o **alocado**, o que vai **em permuta física** (com o VGV), o que fica **à venda** e o
+**VGV à venda**, e a célula de unidades da alocação diz quantas estão **em permuta**; a reserva segue a ordem dos Grupos e é a mesma que o fluxo de caixa usa. Com o filtro
 por Grupo do Fluxo de Caixa e dos Cenários, cada Grupo leva só a permuta que a reserva do estudo
 inteiro pôs nele, e a soma dos Grupos filtrados fecha com o estudo inteiro. Enquanto sobrar catálogo sem alocar, a reconciliação e a aba Tipologias
 avisam a tipologia com unidades ainda não alocadas; permuta acima do alocado é erro na
@@ -172,7 +171,7 @@ cada tipo estão em [Funding](funding).
 
 | Sub-aba | O que mostra |
 |---|---|
-| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a reconciliação com os avisos de consistência e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida. |
+| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, uma nota acima dos cards diz isso) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a reconciliação com os avisos de consistência e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "após funding" quando o estudo tem funding). |
 | **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. |
 | **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
 

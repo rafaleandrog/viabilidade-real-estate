@@ -157,7 +157,7 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: nowrap; }
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
@@ -398,7 +398,7 @@ export class ViabFluxoReceitas extends LitElement {
     }
     const un = this.estudo?.tipo_empreendimento === 'loteamento' ? 'lotes' : 'unidades';
     return html`
-      <span><span class="total-rotulo">Alocados</span><span class="total-valor">${p.unidades} ${un}</span></span>
+      <span><span class="total-rotulo">Alocado</span><span class="total-valor">${p.unidades} ${un}</span></span>
       <span><span class="total-rotulo">Em permuta física</span><span class="total-valor">${p.permutadas} ${un} · ${fmtR$(p.vgvPermuta)}</span></span>
       <span><span class="total-rotulo">À venda</span><span class="total-valor">${p.aVenda} ${un}</span></span>
       <span><span class="total-rotulo">VGV à venda</span><span class="total-valor">${fmtR$(p.vgvAVenda)}</span></span>`;
@@ -485,7 +485,7 @@ export class ViabFluxoReceitas extends LitElement {
             .valor=${a.unidades !== null && a.unidades !== undefined ? Number(a.unidades) : null}
             @urbi:input-numero-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { unidades: e.detail.valor ?? 0 })}
           ></viab-num>
-          ${permutadas > 0 ? html`<div class="em-permuta">${permutadas} em permuta física</div>` : nothing}
+          ${permutadas > 0 ? html`<div class="em-permuta" title=${`${permutadas} em permuta física`}>${permutadas} em permuta</div>` : nothing}
         </td>
         <td class="num"><span class="saldo ${saldo <= 0 ? 'zero' : ''}">${saldo}</span></td>
         <td class="num">
