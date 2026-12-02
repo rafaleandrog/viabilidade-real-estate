@@ -42,11 +42,15 @@ export class ViabConfigMercado extends LitElement {
   static styles = [estiloConteudo, css`
     .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .topo h2 { margin: 0; }
+    /* No celular as quatro colunas (com os três botões de ação, que não
+       quebram) passam da tela: a tabela rola dentro do próprio wrapper em vez
+       de ser cortada na borda. */
+    .regioes-rolagem { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--cor-borda-sutil); font-size: 0.85rem; }
     th { color: var(--cor-texto-sec); font-weight: 600; }
     td.acoes { text-align: right; white-space: nowrap; }
-    .chaves { color: var(--cor-texto-sec); font-size: 0.8rem; }
+    .chaves { color: var(--cor-texto-sec); font-size: 0.8rem; overflow-wrap: anywhere; }
     .status-ok { color: var(--cor-sucesso); }
     .status-alerta { color: var(--cor-alerta); }
     .status-erro { color: var(--cor-erro); }
@@ -96,7 +100,7 @@ export class ViabConfigMercado extends LitElement {
         ? html`<urbi-estado-vazio icone="fa-solid fa-location-dot"
             mensagem="Nenhuma região monitorada. Adicione as regiões administrativas ou bairros que interessam aos seus estudos."></urbi-estado-vazio>`
         : html`
-          <table>
+          <div class="regioes-rolagem"><table>
             <thead>
               <tr>
                 <th>Região</th>
@@ -108,7 +112,7 @@ export class ViabConfigMercado extends LitElement {
             <tbody>
               ${this.regioes.map((r) => this._linha(r))}
             </tbody>
-          </table>`}
+          </table></div>`}
 
       ${this.editando ? this._renderForm() : nothing}
       ${this.removerAlvo ? this._renderConfirm() : nothing}

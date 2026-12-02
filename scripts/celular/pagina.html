@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Smoke de celular (scripts/celular/rodar.mjs). O CSS e o JS do shell vêm do
+     bundle público da instância, baixado para .shell/; o app é o build local
+     (frontend/index.js). window.urbiVerso é simulado e fala com o backend local. -->
+<link rel="stylesheet" href="/.shell/shell.css">
+<style>html, body { margin: 0; height: 100%; }</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  // O bundle do shell registra os primitivos urbi-* reais. Ele também tenta
+  // subir a interface da instância e falha sem sessão — esperado e ignorado.
+  await import('/.shell/shell.js').catch((e) => console.warn('shell:', e?.message));
+  await new Promise((r) => setTimeout(r, 800));
+  // Sem os primitivos reais o smoke não mede nada: tags urbi-* indefinidas
+  // viram elementos inertes e toda rota "passaria". Falha alto.
+  const faltando = ['urbi-shell-page', 'urbi-abas', 'urbi-tabela', 'urbi-card', 'urbi-botao']
+    .filter((t) => !customElements.get(t));
+  if (faltando.length) {
+    window.__erro = 'primitivos do shell não registrados: ' + faltando.join(', ');
+    throw new Error(window.__erro);
+  }
+  let rota = location.hash.replace(/^#/, '') || '/';
+  const ouvintes = new Set();
+  window.urbiVerso = {
+    async api(url, opts = {}) {
+      const base = url.startsWith('/shell') ? '/api' : '/api/viabilidade';
+      const r = await fetch(base + url, { ...opts, headers: { 'content-type': 'application/json', ...(opts.headers || {}) } });
+      const texto = await r.text();
+      let corpo; try { corpo = texto ? JSON.parse(texto) : null; } catch { corpo = texto; }
+      if (!r.ok) { const e = new Error((corpo && (corpo.erro || corpo.mensagem)) || 'HTTP ' + r.status); e.status = r.status; throw e; }
+      return corpo;
+    },
+    // Módulo imobiliário simulado (só nesta página de smoke): glebas, lotes e um
+    // parcelamento fora da regularização, para a aba Terrenos medir a tabela
+    // PREENCHIDA, e não só o estado vazio.
+    async modulo(_slug, caminho) {
+      const pagina = Number(new URL(caminho, 'http://x').searchParams.get('pagina') || 1);
+      const pg = (dados) => ({ dados: pagina === 1 ? dados : [], total: dados.length, pagina, paginas: 1 });
+      if (caminho.startsWith('/glebas')) return pg([
+        { id: 101, id_legivel: 'GLEBA-FAZENDA-BOA-VISTA-ETAPA-2', nome: 'Gleba Fazenda Boa Vista', area: 250000 },
+        { id: 102, id_legivel: 'GLEBA-VALE-VERDE', nome: 'Gleba Vale Verde', area: 1234567.89 },
+      ]);
+      if (caminho.startsWith('/lotes')) return pg([
+        { id: 201, id_legivel: 'LOTE-12-QUADRA-305-SUDOESTE', area: 5400, parcelamento_id: 1 },
+        { id: 202, id_legivel: 'LOTE-7-QUADRA-104-NOROESTE', area: 3200.5, parcelamento_id: 1 },
+        { id: 203, id_legivel: 'LOTE-1-CONJUNTO-A-SETOR-COMERCIAL-SUL', area: 12850, parcelamento_id: null },
+      ]);
+      if (caminho.startsWith('/parcelamentos')) return pg([{ id: 1, nome: 'Parcelamento Sudoeste', regularizacao: false }]);
+      return { dados: [], total: 0, pagina: 1, paginas: 1 };
+    },
+    usuario: () => ({ id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin', avatar_url: '' }),
+    contexto: () => ({ nivel: 'admin', roles: ['admin'] }),
+    navegar: () => {},
+    notificar: (m, t) => console.log('notificar', t, m),
+    subRota: () => rota,
+    href: (s) => '#' + s,
+    navegarSub: (s) => { rota = s; location.hash = s; ouvintes.forEach((f) => f(s)); },
+    escutarRota: (cb) => { ouvintes.add(cb); return () => ouvintes.delete(cb); },
+    confirmar: async () => true,
+  };
+  // Mesmo contêiner usado nas medições da rodada de celular: uma página do
+  // shell (urbi-shell-page) em volta da raiz do app, como na instância.
+  document.body.innerHTML = '<div style="height:100%;display:flex;flex-direction:column">'
+    + '<urbi-shell-page titulo="Viabilidade" dashboard><app-viabilidade></app-viabilidade></urbi-shell-page></div>';
+  await import('/frontend/index.js');
+  window.__pronto = true;
+</script>
+</body>
+</html>

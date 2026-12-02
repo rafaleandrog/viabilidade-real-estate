@@ -1,0 +1,291 @@
+// Smoke de celular do app inteiro — ferramenta MANUAL, fora do CI (#1037).
+//
+// Por que existe: o harness de render (`scripts/render-check.mjs`) monta um
+// componente por vez com STUBS dos primitivos `urbi-*`. O defeito mais grave da
+// rodada de celular (o conteúdo do Avançado medindo 4.708px numa tela de 390px)
+// só aparecia com a cadeia completa `viab-tela-estudo → urbi-shell-page →
+// viab-tela-avancado → urbi-abas → …` e com os primitivos REAIS, que mudam de
+// forma em ≤900px. Este script reproduz essa medição.
+//
+// O que ele faz:
+//   1. baixa o bundle público do shell (JS e CSS) da instância informada, para
+//      `scripts/celular/.shell/` (fora do git) — é de lá que vêm os primitivos;
+//   2. sobe o backend do app (`backend/rotas.js`, do `pnpm build`) sobre um
+//      `req.dados` em memória, e serve o frontend (`frontend/index.js`);
+//   3. cria pela API um Preliminar de Incorporação, um de Loteamento e um
+//      Avançado derivado, com três operações de Funding;
+//   4. abre cada rota num Chromium com viewport de celular e marca todo
+//      elemento que passa da borda: "rola" (há um ancestral com rolagem lateral)
+//      ou "CORTADO" (inalcançável). Sai com código 1 se houver CORTADO.
+//
+// Por que fica fora do CI: a fonte dos primitivos é o bundle servido por uma
+// instância, com nome de arquivo com hash e sem versão fixada — não é uma
+// referência reproduzível. Rode-o à mão antes de mexer em layout.
+//
+// Uso:
+//   pnpm build
+//   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 390,360] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
+//
+// Limitações declaradas: dados sintéticos (inclusive o módulo imobiliário, simulado
+// em `pagina.html` com glebas e lotes de exemplo); sem o chrome da instância (barra e
+// menu do shell), só o `urbi-shell-page`; sem teclado virtual; tema claro.
+// Fontes externas (Font Awesome, Google Fonts) podem não carregar — os ícones
+// somem, a geometria não muda de forma relevante.
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { criarDados } from './dados-mem.mjs';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const RAIZ = resolve(AQUI, '../..');
+const SHELL = join(AQUI, '.shell');
+const PORTA = Number(process.env.PORTA_SMOKE || 5174);
+
+const args = process.argv.slice(2);
+const instancia = args.find((a) => /^https?:\/\//.test(a));
+const opcao = (nome) => { const i = args.indexOf(nome); return i === -1 ? null : args[i + 1]; };
+const larguras = (opcao('--larguras') ?? '390,360').split(',').map(Number);
+if (!instancia) {
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 390,360] [--rotas /,/detalhe/1/...]');
+  process.exit(2);
+}
+for (const arq of ['backend/rotas.js', 'frontend/index.js']) {
+  if (!existsSync(join(RAIZ, arq))) { console.error(`falta ${arq} — rode \`pnpm build\` antes.`); process.exit(2); }
+}
+
+// ── 1. shell ────────────────────────────────────────────────────────────────
+async function baixarShell() {
+  mkdirSync(SHELL, { recursive: true });
+  const html = await (await fetch(instancia)).text();
+  const js = /<script[^>]*src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+  const css = /<link[^>]*href="(\/assets\/[^"]+\.css)"/.exec(html)?.[1];
+  if (!js || !css) throw new Error('não achei /assets/*.js e *.css na página da instância');
+  for (const [orig, destino] of [[js, 'shell.js'], [css, 'shell.css']]) {
+    const r = await fetch(new URL(orig, instancia));
+    if (!r.ok) throw new Error(`${orig}: HTTP ${r.status}`);
+    writeFileSync(join(SHELL, destino), Buffer.from(await r.arrayBuffer()));
+  }
+  // O bundle principal carrega pedaços por import dinâmico relativo
+  // (`./tela-....js`); eles não são necessários para registrar os primitivos.
+  console.log(`shell: ${js}`);
+}
+
+// ── 2. servidor ─────────────────────────────────────────────────────────────
+async function subirServidor() {
+  const { rotas } = await import(join(RAIZ, 'backend/rotas.js'));
+  const dados = criarDados();
+  const parametros = { async obter(s) { return ({ aliquota_ret_pct: 4, prazo_arquivamento_dias: 30 })[s] ?? null; } };
+  const app = express();
+  app.use(express.json({ limit: '10mb' }));
+  app.use('/api/viabilidade', (req, _res, next) => {
+    req.dados = dados;
+    req.parametros = parametros;
+    req.contexto = { usuario: { id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin' }, nivel: 'admin', nivelApp: 'admin', roles: ['admin'] };
+    // Eventos e notificações não fazem parte do que o smoke mede.
+    req.eventos = new Proxy({}, { get: () => async () => {} });
+    req.modulos = {};
+    next();
+  }, rotas);
+  app.get('/api/shell/apps/viabilidade/roles/usuarios', (_q, r) => r.json([]));
+  app.use('/api', (req, res) => res.status(404).json({ erro: 'smoke: rota fora do app — ' + req.path }));
+  app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
+  app.use('/.shell', express.static(SHELL));
+  app.use('/frontend', express.static(join(RAIZ, 'frontend')));
+  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(Object.assign(s, { dados }))); });
+}
+
+// ── 3. dados ────────────────────────────────────────────────────────────────
+async function semear() {
+  const base = `http://localhost:${PORTA}/api/viabilidade`;
+  const j = async (metodo, caminho, corpo) => {
+    const r = await fetch(base + caminho, { method: metodo, headers: { 'content-type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+    const t = await r.json();
+    if (!r.ok) throw new Error(`${metodo} ${caminho}: ${JSON.stringify(t).slice(0, 200)}`);
+    return t;
+  };
+  const inc = await j('POST', '/estudos', { nome: 'Residencial Jardim das Acácias Torre Norte', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar' });
+  await j('PATCH', `/estudos/${inc.id}`, {
+    uf: 'DF', terreno_manual_nome: 'Lote 12 Quadra 305', terreno_manual_area: 5400,
+    coef_aproveitamento_basico: 2, coef_aproveitamento_maximo: 3.5, preco_venda_m2: 12500,
+    imposto_percentual: 4, corretagem_percentual: 5, marketing_percentual: 2,
+    custo_construcao_m2: 4800, construcao_modo: 'm2', custo_terreno_m2: 2500, considerar_custo_terreno: true,
+    projetos_pct: 3, contingencias_pct: 5, considerar_contingencias: true,
+    area_pvt_r_fechada: 9800, area_comum_total: 3200,
+  });
+  for (const p of [
+    { nome: 'Apartamento 2 quartos com suíte e varanda gourmet', tipo: 'residencial', pct_alv: 60, area_media_m2: 72, preco_venda_m2: 12500, unidades: 80 },
+    { nome: 'Apartamento 3 quartos', tipo: 'residencial', pct_alv: 30, area_media_m2: 98, preco_venda_m2: 13200, unidades: 30 },
+    { nome: 'Loja térrea', tipo: 'nao_residencial', pct_alv: 10, area_media_m2: 55, preco_venda_m2: 15000, unidades: 6 },
+  ]) await j('POST', `/estudos/${inc.id}/preliminar/produtos`, p);
+  const lot = await j('POST', '/estudos', { nome: 'Loteamento Vale Verde Etapa 2', tipo_empreendimento: 'loteamento', nivel_analise: 'preliminar' });
+  await j('PATCH', `/estudos/${lot.id}`, {
+    uf: 'GO', terreno_manual_nome: 'Gleba Fazenda Boa Vista', terreno_manual_area: 250000,
+    app_pct: 10, sistema_viario_pct: 20, elup_pct: 5, epc_pct: 5, preco_venda_m2: 650,
+    custo_infra_m2: 120, imposto_percentual: 6.73, corretagem_percentual: 5,
+  });
+  for (const p of [
+    { nome: 'Lote residencial padrão', tipo: 'residencial', pct_alv: 85, area_media_m2: 300, preco_venda_m2: 650, unidades: 400 },
+    { nome: 'Lote comercial', tipo: 'nao_residencial', pct_alv: 15, area_media_m2: 600, preco_venda_m2: 900, unidades: 30 },
+  ]) await j('POST', `/estudos/${lot.id}/preliminar/produtos`, p);
+  const av = (await j('POST', `/estudos/${inc.id}/derivar-avancado`, {})).estudo;
+  for (const op of [
+    { tipo: 'divida', nome: 'CCB para capital de giro', valor: 15_000_000 },
+    { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000 },
+    { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000 },
+  ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
+  // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
+  // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
+  // a rotina diária), então o resultado dela entra direto no banco em memória.
+  for (const [i, r] of [
+    { nome: 'Plano Piloto e Sudoeste', uf: 'DF', palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte' },
+    { nome: 'Goiânia Setor Marista', uf: 'GO', palavras_chave: '' },
+  ].entries()) {
+    const reg = await j('POST', '/mercado/regioes', { ...r, ativa: true, ordem: i });
+    await servidor.dados.atualizar('mercado_regioes', reg.id, i === 0
+      ? { ultima_coleta_status: 'ok', ultima_coleta_itens: 42, ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' }
+      : { ultima_coleta_status: 'sem_fonte_externa', ultima_coleta_itens: 0, ultima_coleta_msg: 'Nenhuma fonte externa configurada para esta região' });
+  }
+  return { inc: inc.id, lot: lot.id, av: av.id };
+}
+
+function rotasPadrao({ inc, lot, av }) {
+  const pre = (id) => ['premissas/terreno', 'premissas/custos', 'premissas/permutas', 'premissas/produtos',
+    'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
+  const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
+    'empreendimento/data-room', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
+    'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/financiamento_producao',
+    'funding/estrutura', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado', 'apelo']
+    .map((s) => `/detalhe/${av}/${s}`);
+  return ['/', '/terrenos', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
+}
+
+// ── 4. sonda ────────────────────────────────────────────────────────────────
+async function carregarChromium() {
+  try { return (await import('playwright')).chromium; } catch { /* segue */ }
+  if (process.env.PLAYWRIGHT_MODULO) return (await import(process.env.PLAYWRIGHT_MODULO)).chromium;
+  const global = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
+  return (await import(join(global, 'playwright', 'index.mjs'))).chromium;
+}
+
+/**
+ * Espera a rota terminar de carregar: rede ociosa e nenhum indicador de
+ * carregamento (`urbi-loading`, `urbi-spinner`) à vista em nenhuma shadow root.
+ * Um tempo fixo mediria estados intermediários e daria ✓ sem olhar a rota.
+ */
+async function esperarConteudo(pag, rota) {
+  await pag.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+  try {
+    await pag.waitForFunction(() => {
+      const carregando = (no) => {
+        for (const el of no.querySelectorAll('*')) {
+          if ((el.tagName === 'URBI-LOADING' || el.tagName === 'URBI-SPINNER') && el.getClientRects().length) return true;
+          if (el.shadowRoot && carregando(el.shadowRoot)) return true;
+        }
+        return false;
+      };
+      return !carregando(document);
+    }, null, { timeout: 30_000, polling: 250 });
+  } catch {
+    throw new Error(`${rota}: a rota não terminou de carregar em 30 s`);
+  }
+  // Uma folga curta para o Lit assentar o último render depois do carregamento.
+  await pag.waitForTimeout(500);
+}
+
+/** Roda no navegador: o que passa da borda, e se é alcançável por rolagem. */
+function sonda(largura) {
+  const cortados = [];
+  const visitar = (raiz, caminho) => {
+    for (const el of raiz.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      // As duas bordas: um elemento alinhado à direita, posicionado ou
+      // transformado pode sair pela esquerda com o lado direito dentro da tela.
+      const fora = r.right > largura + 1 || r.left < -1;
+      if (r.width > 0 && fora && el.offsetParent !== null) {
+        let a = el; let rola = false;
+        while (a) {
+          a = a.parentElement || a.getRootNode?.().host || null;
+          if (!a || a === document.documentElement) break;
+          const cs = getComputedStyle(a);
+          if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && a.scrollWidth > a.clientWidth + 1) { rola = true; break; }
+        }
+        if (!rola) cortados.push(`${caminho} > ${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''} (${r.left < -1 ? Math.round(r.left) + 'px à esquerda' : Math.round(r.right) + 'px'})`);
+      }
+      if (el.shadowRoot) visitar(el.shadowRoot, `${caminho} > ${el.tagName.toLowerCase()}`);
+    }
+  };
+  visitar(document, '');
+  // Só os mais externos: filho de um nó já cortado é o mesmo defeito.
+  return cortados.filter((c, i) => !cortados.slice(0, i).some((p) => c.startsWith(p.split(' (')[0] + ' >')));
+}
+
+const servidor = await subirServidor();
+let falhas = 0;
+try {
+  await baixarShell();
+  const ids = await semear();
+  const rotas = (opcao('--rotas')?.split(',')) ?? rotasPadrao(ids);
+  const chromium = await carregarChromium();
+  const nav = await chromium.launch();
+  for (const largura of larguras) {
+    const pag = await (await nav.newContext({ viewport: { width: largura, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    // Erro de execução na página e falha do backend do app invalidam a medida:
+    // a rota mediria um estado de erro ou vazio e sairia com ✓.
+    const problemas = [];
+    pag.on('pageerror', (e) => problemas.push(`exceção na página: ${e.message}`));
+    pag.on('response', (r) => {
+      if (r.url().includes('/api/viabilidade/') && r.status() >= 500) problemas.push(`HTTP ${r.status()} em ${new URL(r.url()).pathname}`);
+    });
+    for (const rota of rotas) {
+      problemas.length = 0;
+      await pag.goto('about:blank');
+      await pag.goto(`http://localhost:${PORTA}/#${rota}`);
+      await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
+      const erro = await pag.evaluate(() => window.__erro);
+      if (erro) throw new Error(erro);
+      await esperarConteudo(pag, rota);
+      // As abas internas do Funding não vêm da URL (estado próprio de
+      // viab-funding): seleciona a aba pedida pelo mesmo evento da barra.
+      const abaFunding = /\/funding\/(financiamento_producao|estrutura)$/.exec(rota)?.[1];
+      if (abaFunding) {
+        const ok = await pag.evaluate((id) => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const abas = achar(document)?.shadowRoot?.querySelector('urbi-abas');
+          if (!abas) return false;
+          abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
+          return true;
+        }, abaFunding);
+        if (!ok) throw new Error(`não achei as abas do Funding em ${rota}`);
+        await esperarConteudo(pag, rota);
+        const ativa = await pag.evaluate(() => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          return achar(document)?.abaAtiva;
+        });
+        if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
+      }
+      if (problemas.length) throw new Error(`${rota} (${largura}px): ${problemas.join('; ')}`);
+      const cortados = await pag.evaluate(sonda, largura);
+      // --fotos <pasta>: salva a captura de cada rota, para conferir a olho.
+      const fotos = opcao('--fotos');
+      if (fotos) {
+        mkdirSync(fotos, { recursive: true });
+        await pag.screenshot({ path: join(fotos, `${largura}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true });
+      }
+      if (cortados.length) {
+        falhas += cortados.length;
+        console.log(`✗ ${largura}px ${rota}`);
+        for (const c of cortados.slice(0, 8)) console.log(`    CORTADO ${c.split(' > ').slice(-4).join(' > ')}`);
+      } else {
+        console.log(`✓ ${largura}px ${rota}`);
+      }
+    }
+  }
+  await nav.close();
+} finally {
+  servidor.close();
+}
+console.log(falhas ? `\n${falhas} elemento(s) cortado(s) sem rolagem.` : '\nNenhum conteúdo cortado sem rolagem.');
+process.exit(falhas ? 1 : 0);
