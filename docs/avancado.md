@@ -29,7 +29,9 @@ que rola na horizontal. Cada uma abre em
 ### Resumo
 
 Os KPIs do estudo, a **Composição dos custos**, o **Fluxo de Caixa Mensal**, o **Fluxo de Caixa
-Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo.
+Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo. O **VGV potencial**
+conta o projeto inteiro, inclusive as unidades da permuta física; a **Margem de caixa** e o **Custo
+obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física.
 
 ### Empreendimento
 
@@ -249,7 +251,10 @@ Cenários simulados sobre o estudo real: dê um nome, altere os **parâmetros do
 venda, custo de obra e velocidade de vendas, em %) e compare o cenário com o real, com o gráfico
 **Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**. O eixo vertical do gráfico é
 fixo: ele cobre o fluxo acumulado da base e o de todas as posições dos três controles, então mover um controle move
-a curva, não a escala, e a ordem de grandeza da variação fica visível. Quando o cenário real não tem
+a curva, não a escala, e a ordem de grandeza da variação fica visível. A aba inteira lê o **fluxo de
+caixa real** do estudo — o Fluxo de Caixa depois das despesas financeiras e do funding, a última
+linha da tabela —: o gráfico, os marcos de payback e exposição, os KPIs (com uma nota que diz isso
+quando há funding) e a tabela de cenários salvos. Quando o cenário real não tem
 exposição (exposição máxima 0), a variação da exposição aparece como **n/d**. Os cenários ficam salvos no
 estudo.
 
@@ -266,7 +271,8 @@ A tabela **Cenários salvos** mostra as três alavancas de cada cenário (preço
 velocidade), começa pela linha travada do cenário real e compara cada cenário salvo com ela em seis
 indicadores: VGV, Resultado, Margem, VPL, TIR e Exposição máxima, cada um com a
 variação em relação ao real (o Payback aparece ao lado, sem variação). Resultado é o fluxo de caixa
-livre acumulado no fim do horizonte, e Margem é Resultado ÷ VGV, a mesma leitura de caixa do Resumo.
+real acumulado no fim do horizonte (depois do funding), VGV é o potencial e Margem é Resultado ÷ o
+VGV do incorporador (sem a permuta física).
 
 O botão **Gerar otimista, base e pessimista** cria de uma vez os três cenários clássicos. Ele abre
 um diálogo com os três já preenchidos, editáveis antes de salvar:

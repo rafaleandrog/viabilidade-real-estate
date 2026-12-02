@@ -34,7 +34,8 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 A tela inicial tem cinco abas: **Estudos**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
 monitoradas**. A aba **Estudos** lista os estudos aos quais você tem acesso, com filtros por tipo e
 status e as colunas Nome, Status, Nível, Área do terreno, Área líquida de venda, VGV, Margem, ROI e
-Criador. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
+Criador. No estudo Avançado, a Área líquida de venda já sai sem a área das unidades da permuta
+física. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
 de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo

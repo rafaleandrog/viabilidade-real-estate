@@ -4,7 +4,7 @@ import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS, COR_NIVEL, formatarD
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct, fmtPctOuIndef, fmtNum, fmtM2 } from './viab-format.js';
 import { calcularProforma } from './proforma.js';
-import { calcularFluxo, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import {
@@ -485,7 +485,9 @@ export class ViabTelaDashboard extends LitElement {
       // (`areaVendavelTotalLinhas`), NUNCA `areaPrivativaTotalLinhas` (usada
       // acima só para `proformaAvancado`/custo, inclui a aberta de propósito
       // — Decisão 1 da #462 — e não muda com esta issue).
-      const areaVendavel = areaVendavelTotalLinhas(linhasReceita);
+      // Sem as unidades da permuta física (reservadas pelos Custos, como no
+      // motor): a área líquida de venda é a do incorporador.
+      const areaVendavel = areaVendavelTotalLinhas(linhasReceitaComPermutaReservada(linhasReceita, linhasCusto));
       // #427 — a EVI fecha com TRÊS leituras (Resultado / +Perm. Financ. /
       // +Permutas — ver `proforma-avancado.ts`). O Painel só declara UMA: esta
       // continua sendo `p.resultado`/`p.margemPct`, a leitura "= Resultado"

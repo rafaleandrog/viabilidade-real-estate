@@ -201,7 +201,11 @@ export class ViabTelaResumo extends LitElement {
   // frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365 ·
   // frontend/tela-cenarios.ts:240 · scripts/conferir-estudo.ts:153.
   private _kpisAvancado(c: FluxoCalc) {
+    // Decisão do dono: o VGV POTENCIAL (o card) conta o projeto inteiro, e as
+    // métricas de resultado dividem pelo VGV do incorporador — o potencial
+    // menos a permuta física (`vgvVendavel`). Sem permuta, os dois são iguais.
     const vgv = c.vgvTotal;
+    const vgvIncorporador = c.vgvVendavel;
     const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
     const custoTotal = c.linhasCusto.reduce((s, l) => s + l.total, 0);
     const custoObras = c.linhasCusto.filter((l) => l.grupo === 'obra').reduce((s, l) => s + l.total, 0);
@@ -209,9 +213,9 @@ export class ViabTelaResumo extends LitElement {
       vgv, resultado,
       // #571: `null`, não 0 — mesmo padrão do Preliminar (`proforma.ts`):
       // vgv ≤ 0 é "sem base", não "margem zero".
-      margemLiquidaPct: vgv > 0 ? (resultado / vgv) * 100 : null,
+      margemLiquidaPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
       roiPct: custoTotal > 0 ? (resultado / custoTotal) * 100 : 0,
-      custoObrasVgvPct: vgv > 0 ? (custoObras / vgv) * 100 : null,
+      custoObrasVgvPct: vgvIncorporador > 0 ? (custoObras / vgvIncorporador) * 100 : null,
     };
   }
 
@@ -304,7 +308,7 @@ export class ViabTelaResumo extends LitElement {
   // ⚠️ `margem_liquida` e `roi` NÃO usam o rótulo devolvido pela tabela
   // compartilhada. Os dois já têm rótulo próprio, registrado em
   // `rotulos-indicador.ts`, para a MESMA fórmula usada aqui ("Margem de
-  // caixa" = fluxoAcumulado/vgvTotal; "ROI sobre custo total" =
+  // caixa" = fluxoAcumulado/vgvVendavel; "ROI sobre custo total" =
   // resultado/custoTotal — os dois em `_kpisAvancado`, `_renderKpis` acima).
   // O rótulo compartilhado representa uma fórmula DIFERENTE no Preliminar
   // ("Margem sobre VGV" = resultado/vgv; "ROI" bare = resultado/investimentoTotal,

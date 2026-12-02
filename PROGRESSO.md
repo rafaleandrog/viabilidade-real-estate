@@ -21,6 +21,10 @@ Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha um
   (`frontend/receitas-permuta.ts`, mesma reserva do motor). **Pergunta aberta ao dono:** o VGV
   potencial, a Margem de caixa e Custo obras/VGV do Resumo e a "Área líquida de venda" do Painel
   continuam contando a permuta (decisões anteriores); não mudaram aqui.
+- **Decisões do dono no mesmo dia (1056, 1057).** O VGV potencial conta o projeto inteiro. A Margem de caixa e
+  o Custo obras / VGV do Resumo, a Margem dos Cenários e do Dossiê e a Área líquida de venda do Painel tiram
+  dele a permuta física (1056). O LTV ficou no VGV potencial, com pergunta ao dono. A aba Cenários lê o fluxo
+  de caixa real, depois do funding: KPIs, gráfico, marcos e cenários salvos (1057).
 - **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
   frases saiu com os testes dele.
 
