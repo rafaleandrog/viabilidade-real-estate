@@ -128,7 +128,7 @@ gravar com procedência:
 
 | Parte do retrato | A (módulo) | C (token) | E (Pages) |
 |---|---|---|---|
-| Séries por localidade e mês (IVV, FipeZap, perfil, PDAD) | sim, por chave natural declarada na fatia do módulo | sim | — |
+| Séries por localidade e mês (IVV, FipeZap, perfil, PDAD) | sim, pela chave natural que o `buscar` da fatia do módulo aceitar | sim | — |
 | Recorte espacial (lançamentos, âncoras, anúncios por `bbox`) | a medir: rota `POST` de consulta via `chamarSubrecurso`, não documentada para módulo de terceiro | sim | — |
 | Dados públicos por RA e célula | — | — | sim |
 
@@ -137,7 +137,7 @@ o módulo para outros apps também.**
 
 - B começa sem mudar o outro repo, desde que a tela deixe claro que é leitura ao vivo e nada vire
   número gravado nem entrada da IA.
-- C é a via que o SDK nomeia para o backend de um app ler outro (sem detalhar como o token é obtido), lê tudo o que a página mostra,
+- C é a via que o SDK nomeia para o backend de um app ler outro (a emissão do token, somente leitura e de `natureza: servico`, é a de `tokens-api.md`), lê tudo o que a página mostra,
   inclusive o recorte espacial, e funciona em rotina. O preço é um usuário de serviço sem acesso às
   áreas sigilosas (D3).
 - E é barato e independente: os dados públicos por RA entram no retrato com procedência.
@@ -169,7 +169,7 @@ e data de referência** visíveis:
 
 | Bloco | Conteúdo | Origem (implementado hoje → spec) |
 |---|---|---|
-| **Projeto × mercado** | os três indicadores de hoje, com o lado mercado passando a vir de dado medido: preço do projeto × FipeZap da localidade e × IVV regional (preço de venda/m²); velocidade do projeto × IVV regional por faixa de quartos | `/mercado/fipezap`, `/mercado/ivv-regional` |
+| **Projeto × mercado** | os três indicadores de hoje. Dois passam a ter o lado mercado medido: preço do projeto × FipeZap da localidade e × IVV regional (preço de venda/m²); velocidade do projeto × IVV regional por faixa de quartos. O **custo de obra** não tem fonte no app de inteligência (nem CUB nem outra série de custo de construção): segue como hoje, do retrato da IA com a trava de origem, rotulado como estimativa da IA, até haver fonte (D5) | `/mercado/fipezap`, `/mercado/ivv-regional`; custo de obra sem rota |
 | **Demanda** | população, domicílios e crescimento, empregos, renda, pirâmide etária e aluguel × próprio (PDAD) da localidade; posição dela no ranking da cidade | `/diagnostico/perfil`, `/diagnostico/ranking`, `ra_aggregates.json` → `/produto/demanda`, `/produto/capacidade` |
 | **Oferta e concorrência** | lançamentos próximos (nome, incorporadora, estágio de vendas, unidades, estoque, área, preço), anúncios ativos na localidade com mediana e P25–P75 do R$/m², contra o preço do projeto | `/lancamentos?bbox`, `/anuncios/kpis` (distância calculada aqui) → `/produto/benchmark`, `/oferta-futura/pipeline` |
 | **Infraestrutura e entorno** | âncoras (escola, saúde, mobilidade, parque, shopping, supermercado, universidade) por distância; centralidade viária | `/ancoras?bbox`, `ra_aggregates.json` → `/equipamentos`, `/comercio/potencial` |
@@ -244,8 +244,10 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
 - **D4.** A integração vale também para o **Preliminar**? Lá a aba chamada "Análise de Mercado" é o
   Apelo Comercial (análise do imóvel por IA sobre documentos anexados), não a comparação com o
   mercado que o Avançado tem.
-- **D5.** Rotas que só existem na spec do outro app (benchmark por raio, demanda/capacidade, sítio,
-  equipamentos) entram como pedido para lá, ou a página espera?
+- **D5.** Rotas e séries que só existem na spec do outro app (benchmark por raio,
+  demanda/capacidade, sítio, equipamentos, séries macro com o custo de construção, como o CUB-DF)
+  entram como pedido para lá, ou a página espera? Até a série de custo existir, o custo de obra de
+  mercado continua vindo da IA.
 - **D6.** O app de inteligência é só do DF hoje (`cidades` com uma entrada ativa). Estudo fora do DF
   mostra a página como hoje, sem os blocos?
 - **D7.** Com 22 lançamentos sem preço e 35 âncoras, a concorrência e a infraestrutura vão aparecer
