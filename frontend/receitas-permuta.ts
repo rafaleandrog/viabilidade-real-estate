@@ -35,13 +35,25 @@ const num = (v: unknown): number => {
   return Number.isFinite(x) ? x : 0;
 };
 
+/**
+ * Ordem do SERVIDOR (`porOrdem` sobre a varredura em `id asc`): `ordem`
+ * crescente, desempate pelo `id`. A tela acrescenta a alocação recém-criada no
+ * fim da lista local; ordenar aqui garante que a reserva da permuta física
+ * percorra Grupos e alocações na mesma ordem que o motor, mesmo com `ordem`
+ * repetida em dado antigo.
+ */
+function ordemDoServidor<T extends { ordem?: unknown; id?: unknown }>(linhas: T[]): T[] {
+  return [...(linhas ?? [])].sort((a, b) =>
+    ((Number(a.ordem) || 0) - (Number(b.ordem) || 0)) || ((Number(a.id) || 0) - (Number(b.id) || 0)));
+}
+
 /** As linhas de receita no formato do motor, a partir dos Grupos da tela e do catálogo. */
 export function linhasReceitaDosGrupos(fases: any[], tipologias: any[]): any[] {
   const catalogo = new Map<number, any>((tipologias ?? []).map((t) => [Number(t.id), t]));
-  return (fases ?? []).map((f) => ({
+  return ordemDoServidor(fases ?? []).map((f) => ({
     id: f.id,
     fase_label: f.nome || '',
-    tipologias: (f.alocacoes ?? []).map((a: any) => {
+    tipologias: ordemDoServidor(f.alocacoes ?? []).map((a: any) => {
       const t = catalogo.get(Number(a.tipologia_id));
       return {
         id: a.id,

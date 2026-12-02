@@ -1167,7 +1167,7 @@ rotasAvancado.post('/estudos/:id/avancado/fases', async (req: Request, res: Resp
       estudo_id: estudo.id,
       tipo,
       nome: String(req.body.nome || nomePadrao).trim() || nomePadrao,
-      ordem: existentes.length,
+      ordem: proximaOrdem(existentes),
     };
     if (req.body.inicio_mes !== undefined) dados.inicio_mes = Math.max(0, Number(req.body.inicio_mes) || 0);
     if (req.body.duracao_meses !== undefined) dados.duracao_meses = Math.max(1, Number(req.body.duracao_meses) || 1);
@@ -1279,6 +1279,23 @@ rotasAvancado.patch('/estudos/:id/avancado/fases/:fid/remover', removerFase);
 rotasAvancado.delete('/estudos/:id/avancado/fases/:fid', removerFase);
 
 // ── Alocações de venda (tipologia → fase) ──
+
+/**
+ * A `ordem` de uma linha NOVA: a maior `ordem` entre as existentes, mais um (0
+ * sem nenhuma). Antes era `existentes.length`, que REPETE uma ordem já usada
+ * depois de uma remoção (removidas as de ordem 0 e 1, a nova recebia 1 e ia
+ * para ANTES da de ordem 2). A aba Receitas põe a nova no fim; com a ordem
+ * repetida, a reserva da permuta física da tela e a do motor (que lê na ordem
+ * do servidor) caíam em alocações diferentes.
+ */
+export function proximaOrdem(existentes: { ordem?: unknown }[]): number {
+  let maior = -1;
+  for (const l of existentes) {
+    const o = Number(l?.ordem);
+    if (Number.isFinite(o) && o > maior) maior = o;
+  }
+  return maior + 1;
+}
 
 /** Ordena linhas por `ordem` crescente (desempate pelo `id asc` da varredura). */
 function porOrdem<T extends { ordem?: unknown }>(linhas: T[]): T[] {
@@ -1486,7 +1503,7 @@ rotasAvancado.post('/estudos/:id/avancado/fases/:fid/alocacoes', async (req: Req
       tipologia_id: tip.id,
       unidades,
       preco_m2: precoM2DaAlocacao(req.body.preco_m2, tip),
-      ordem: existentes.length,
+      ordem: proximaOrdem(existentes),
     });
     res.status(201).json(criada);
   } catch (e: any) {
