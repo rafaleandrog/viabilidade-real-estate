@@ -32,3 +32,14 @@ test('Dossiê: indicadores principais no fluxo real; ROI do projeto e Visão do 
   assert.match(f, /proformaAvancado\(livre,/);
   assert.match(f, /fluxoLivreMensal: livre\.fluxoMensal/);
 });
+
+// Achado P1 do App do Codex: falha na LEITURA das operações de funding não
+// pode virar "estudo sem funding" — a tela publicaria o Livre como resultado real.
+test('falha ao ler as operações de funding: Painel indisponível; Resumo, Fluxo de Caixa e Cenários avisam (fiação)', () => {
+  assert.match(fonte('./tela-dashboard.ts'), /if \(operacoes\?\.erro\) throw new Error\(/);
+  for (const arq of ['./tela-resumo.ts', './tela-fluxo-ver.ts', './tela-cenarios.ts']) {
+    const f = fonte(arq);
+    assert.match(f, /this\.fundingIlegivel = !!operacoes\?\.erro;/, arq);
+    assert.match(f, /\$\{this\.fundingIlegivel \? html`<urbi-banner class="aviso-funding" variante="alerta">\$\{AVISO_FUNDING_ILEGIVEL\}<\/urbi-banner>` : nothing\}/, arq);
+  }
+});

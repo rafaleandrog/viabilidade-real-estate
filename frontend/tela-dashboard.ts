@@ -454,7 +454,11 @@ export class ViabTelaDashboard extends LitElement {
         buscarParametrosAvancado(estudo.id),
         listarFundingOperacoes(estudo.id),
       ]);
-      const ops = operacoes?.erro ? [] : (operacoes.dados || []);
+      // Falha na leitura das operações NÃO é "estudo sem funding": o Painel
+      // publicaria o resultado sem funding como se fosse o real. Vira erro, e
+      // o estudo cai no estado `indisponivel` do catch abaixo.
+      if (operacoes?.erro) throw new Error('não foi possível ler as operações de funding');
+      const ops = operacoes?.dados || [];
       const linhasReceita = receitas?.erro ? [] : (receitas.dados || []);
       const linhasCusto = custos?.erro ? [] : (custos.dados || []);
       const cronograma = crono?.erro ? [] : (crono.dados || []);

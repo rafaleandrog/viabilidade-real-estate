@@ -4,6 +4,15 @@
 // Cenários, pela exportação e pelo Dossiê.
 
 import { semZeroNegativo } from './viab-format.js';
+
+/**
+ * Aviso de quando a LEITURA das operações de funding falhou. Sem ele, a falha
+ * viraria "estudo sem funding" e a tela publicaria o Fluxo de Caixa Livre como
+ * se fosse o resultado real. Achado P1 do App do Codex no PR 1053.
+ */
+export const AVISO_FUNDING_ILEGIVEL =
+  'Não foi possível ler as operações de Funding deste estudo. Os números abaixo estão sem o funding '
+  + '(Fluxo de Caixa Livre) e podem não ser o resultado real. Recarregue a página para tentar de novo.';
 import { mesRelativoCompleto, type PeriodoAgregado } from './fluxo-shared.js';
 import { tirFluxo, type FluxoCalc } from './fluxo-caixa-motor.js';
 import type { FundingNoFluxo } from './funding-motor.js';

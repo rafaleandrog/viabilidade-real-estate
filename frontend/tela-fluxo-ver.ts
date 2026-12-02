@@ -19,6 +19,7 @@ import {
   chavesColapso, alternarColapso, controlesFluxo, relatorioReconciliacao,
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
+import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { exportarFluxoCSV, exportarFluxoPDF } from './exportar.js';
 import { exportarDossiePDF } from './dossie.js';
 import { dossieAvancado } from './dossie-montar.js';
@@ -171,6 +172,8 @@ export class ViabFluxoVer extends LitElement {
   @state() private calc: FluxoCalc | null = null;
   @state() private colapso: Record<string, boolean> = {};
   @state() private faseFiltro = '';
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   /** View das colunas da tabela e dos gráficos (#127) — sempre uma das duas. */
   @state() private visao: 'mensal' | 'anual' = 'mensal';
   /**
@@ -366,6 +369,8 @@ export class ViabFluxoVer extends LitElement {
         listarFundingOperacoes(this.estudo.id),
         listarTipologiasCatalogo(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.dados = {
         receitas: receitas?.erro ? [] : (receitas.dados || []),
@@ -587,7 +592,9 @@ export class ViabFluxoVer extends LitElement {
    */
   private _kpis(c: FluxoCalc): TemplateResult {
     const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
-    return kpisFluxo(final, null, this.funding !== null);
+    return html`
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+      ${kpisFluxo(final, null, this.funding !== null)}`;
   }
 
   /**

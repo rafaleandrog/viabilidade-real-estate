@@ -5,7 +5,7 @@ import { fmtR$Kpi, fmtPct, fmtPctOuIndef } from './viab-format.js';
 import { impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
-import { fluxoCalcAposFunding } from './fluxo-real.js';
+import { fluxoCalcAposFunding, AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado } from './fluxo-graficos.js';
 import { GRUPOS_CUSTO, GRUPO_CUSTO_LABEL } from './fluxo-tabela.js';
 import { montarMedidor } from './medidor-faixas.js';
@@ -59,6 +59,8 @@ export class ViabTelaResumo extends LitElement {
   @state() private calc: FluxoCalc | null = null;
   /** O `calc` é o fluxo real, depois de um funding efetivo (há nota acima dos KPIs). */
   @state() private aposFunding = false;
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   @state() private benchmarks: any[] = [];
   // #184: visão da pizza de custos — '' = macro (uma fatia por grupo); um id de
   // grupo abre em uma fatia por linha daquele grupo.
@@ -133,6 +135,8 @@ export class ViabTelaResumo extends LitElement {
         listarBenchmarks(this.estudo.tipo_empreendimento),
         listarFundingOperacoes(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a tela avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
       const ops = operacoes?.erro ? [] : (operacoes.dados || []);
       const cronoDados: EventoCrono[] = crono?.erro ? [] : (crono.dados || []);
       const dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
@@ -247,6 +251,7 @@ export class ViabTelaResumo extends LitElement {
     const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
     const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
     return html`
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
       ${this.aposFunding ? html`<p class="kpis-nota">Indicadores e gráficos do <strong>Fluxo de Caixa após funding</strong> — o resultado do estudo depois das despesas financeiras e do funding.</p>` : nothing}
       <div class="kpis">
         <urbi-kpi rotulo="VPL" .valor=${fmtR$Kpi(c.vpl)} variante=${c.vpl >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>

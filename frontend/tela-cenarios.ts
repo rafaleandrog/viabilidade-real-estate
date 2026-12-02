@@ -15,6 +15,7 @@ import { marcos, comparacaoCenario, emMilhoes, dominioYEstatico, ESCALA_MILHOES 
 import {
   estiloFluxoTabela, fluxoCalcAposFunding, kpisFluxo, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
 } from './fluxo-tabela.js';
+import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
 import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
 import { faixaDoBenchmark, faixaDaVelocidade, cenariosPadrao, indicadoresCenario, ordemDaTentativa, gravarCenariosPadrao, FAIXA_PADRAO_PCT, type Faixa, type CenarioPadrao } from './cenarios-padrao.js';
 import {
@@ -60,6 +61,8 @@ export class ViabTelaCenarios extends LitElement {
    */
   @property({ type: Boolean }) editavel = false;
 
+  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  @state() private fundingIlegivel = false;
   @state() private carregando = true;
   @state() private precoPct = 0;
   @state() private custoPct = 0;
@@ -226,6 +229,8 @@ export class ViabTelaCenarios extends LitElement {
         listarCenarios(this.estudo.id),
         listarFundingOperacoes(this.estudo.id),
       ]);
+      // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
+      this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
       this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
@@ -498,6 +503,7 @@ export class ViabTelaCenarios extends LitElement {
 
       <section class="secao-fluxo">
         <h3>${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}</h3>
+        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
         ${kpisFluxo(cenarioReal, alterado ? baseReal : null, comFunding)}
         ${this._renderControlesFluxo()}
         ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}

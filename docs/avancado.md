@@ -33,7 +33,9 @@ Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estud
 conta o projeto inteiro, inclusive as unidades da permuta física; a **Margem de caixa** e o **Custo
 obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física. Os KPIs e os
 gráficos do Resumo leem o **fluxo de caixa real** — depois das despesas financeiras e do funding,
-a última linha da tabela do Fluxo de Caixa —, com uma nota acima dos KPIs quando há funding.
+a última linha da tabela do Fluxo de Caixa —, com uma nota acima dos KPIs quando há funding. Se as
+operações de funding não puderem ser lidas, o Resumo, a sub-aba Fluxo de Caixa e os Cenários mostram um
+aviso de que os números estão sem o funding, e o Painel mostra o estudo como indisponível.
 
 ### Empreendimento
 
