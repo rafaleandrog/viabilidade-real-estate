@@ -137,7 +137,7 @@ o módulo para outros apps também.**
 
 - B começa sem mudar o outro repo, desde que a tela deixe claro que é leitura ao vivo e nada vire
   número gravado nem entrada da IA.
-- C é a via que o SDK nomeia para o backend de um app ler outro (a emissão do token, somente leitura e de `natureza: servico`, é a de `tokens-api.md`), lê tudo o que a página mostra,
+- C é a via que o SDK nomeia para o backend de um app ler outro (a emissão do token, somente leitura, é a de `tokens-api.md`, para um usuário de `natureza: servico`), lê tudo o que a página mostra,
   inclusive o recorte espacial, e funciona em rotina. O preço é um usuário de serviço sem acesso às
   áreas sigilosas (D3).
 - E é barato e independente: os dados públicos por RA entram no retrato com procedência.
@@ -154,6 +154,12 @@ o módulo para outros apps também.**
   Referências **lógicas** (id inteiro), como `imovel_nucleo_id` — o app de inteligência não é módulo
   hoje, e `tabela_ref` só alcança tabela exposta por módulo.
 - Sugestão automática a partir do imóvel do núcleo (§ 4, passo 1), com confirmação do usuário.
+- **O recorte resolvido é gravado no estudo na confirmação** — centroide, localidade e `bbox` (ou a
+  geometria), lidos com a sessão de quem confirma —, não só o id. Motivo: área de estudo `propria` só
+  é lida por quem tem a role `estrategico` no app de inteligência, e o token de serviço da via C não
+  a tem; sem a cópia, o servidor não remontaria o recorte da opção mais precisa. A contrapartida
+  também é do dono: gravar o `bbox` de uma área sigilosa o expõe a todos os membros do estudo, que
+  podem não ter aquela role (D1).
 - A região monitorada (`regiao_mercado_id`) continua existindo; ela é da coleta de notícias, não do
   recorte de dados.
 - Mudança de `schema.json` com colunas novas toca uma divergência já registrada no `CLAUDE.md` como
@@ -169,7 +175,7 @@ e data de referência** visíveis:
 
 | Bloco | Conteúdo | Origem (implementado hoje → spec) |
 |---|---|---|
-| **Projeto × mercado** | os três indicadores de hoje. Dois passam a ter o lado mercado medido: preço do projeto × FipeZap da localidade e × IVV regional (preço de venda/m²); velocidade do projeto × IVV regional por faixa de quartos. O **custo de obra** não tem fonte no app de inteligência (nem CUB nem outra série de custo de construção): segue como hoje, do retrato da IA com a trava de origem, rotulado como estimativa da IA, até haver fonte (D5) | `/mercado/fipezap`, `/mercado/ivv-regional`; custo de obra sem rota |
+| **Projeto × mercado** | os três indicadores de hoje. Dois passam a ter o lado mercado medido: preço do projeto × FipeZap da localidade e × IVV regional (preço de venda/m²); velocidade do projeto × IVV regional por faixa de quartos. O **custo de obra** não tem fonte no app de inteligência (nem CUB nem outra série de custo de construção): segue vindo do retrato da IA, com a trava de origem que já existe, e passa a ser rotulado como estimativa da IA (hoje a tela mostra só a confiança e a origem), até haver fonte (D5) | `/mercado/fipezap`, `/mercado/ivv-regional`; custo de obra sem rota |
 | **Demanda** | população, domicílios e crescimento, empregos, renda, pirâmide etária e aluguel × próprio (PDAD) da localidade; posição dela no ranking da cidade | `/diagnostico/perfil`, `/diagnostico/ranking`, `ra_aggregates.json` → `/produto/demanda`, `/produto/capacidade` |
 | **Oferta e concorrência** | lançamentos próximos (nome, incorporadora, estágio de vendas, unidades, estoque, área, preço), anúncios ativos na localidade com mediana e P25–P75 do R$/m², contra o preço do projeto | `/lancamentos?bbox`, `/anuncios/kpis` (distância calculada aqui) → `/produto/benchmark`, `/oferta-futura/pipeline` |
 | **Infraestrutura e entorno** | âncoras (escola, saúde, mobilidade, parque, shopping, supermercado, universidade) por distância; centralidade viária | `/ancoras?bbox`, `ra_aggregates.json` → `/equipamentos`, `/comercio/potencial` |
@@ -191,11 +197,14 @@ retrato, não o dado de hoje. Um retrato novo pedido depois disso fica como "atu
 lado a lado, sem tomar o lugar do aprovado. É o item 6 do Estado da Arte: o estudo aprovado
 *"precisa ser o número que ela viu"*.
 
-Com a via B não há retrato gravado; com C e E, há; com A, haveria, se o dono a escolher (D2).
+Com a via B não há retrato gravado; com C e E, há; com A, haveria, se o dono a escolher (D2). Os
+números que ainda não têm via de leitura — custo de obra e macro — entram no retrato como hoje: do
+retrato da IA, com a origem que ela declarou e a trava do servidor, marcados como estimativa da IA.
 
 ### 6.4 A leitura subjetiva
 
-A IA deixa de responder "o que você sabe do mercado" e passa a **interpretar o retrato**: recebe os
+Onde há dado medido, a IA deixa de responder "o que você sabe do mercado" e passa a **interpretar o
+retrato** (custo de obra e macro seguem vindo dela até haver fonte): recebe os
 blocos como texto estruturado e devolve, para cada um dos seis fatores que o app já usa
 (localização, infraestrutura, vetor de crescimento, concorrência, demanda, segurança jurídica), uma
 nota, a justificativa e **qual indicador do retrato a sustenta**. Nota sem indicador citado, ou
@@ -227,14 +236,15 @@ dado medido em vez de documento anexado; e vale também para o Preliminar depois
 | 2 | este repo | Blocos ao vivo pela via B, sem gravar (§ 6.2), com o que já está implementado lá | Fase 0 |
 | 3 | este repo | Retratos gravados pelo servidor (via C e E), um por pedido, e o congelamento na aprovação (§ 6.3) | D2, D3 |
 | 4 | este repo | Leitura subjetiva da IA sobre o retrato, com a trava nova de nota com indicador (§ 6.4) | Fase 3 |
-| 5 | repo de inteligência | Rotas que faltam (raio, benchmark, demanda, sítio) e, se o dono quiser, o módulo de leitura (via A) | D2, D5 |
+| 5 | repo de inteligência | Rotas e séries que faltam (raio, benchmark, demanda, sítio, equipamentos, séries macro com o custo de construção) e, se o dono quiser, o módulo de leitura (via A) | D2, D5 |
 
 ## 8. Decisões do dono
 
 - **D1.** O recorte do estudo é a **área de estudo** do app de inteligência (o mesmo conceito, já com
   geometria e vínculo ao imóvel) ou só a **localidade** + ponto? Recomendação: área de estudo quando
   houver, localidade como mínimo. Junto: as colunas novas sobem a `versao` (regra do SDK) ou não
-  (regra deste repositório)?
+  (regra deste repositório)? E, para área `propria`, aceitar que o recorte gravado no estudo fique
+  visível a todos os membros dele, ou exigir que o estudo use a localidade nesse caso?
 - **D2.** Reorganizar o repo de inteligência para publicar um **módulo** de leitura (via A)? Ele é o
   desenho nativo e serve a outros apps; o servidor deste app leria por chave natural, e o recorte
   espacial dependeria de rotas de consulta via `chamarSubrecurso`, uso que o SDK não documenta para
