@@ -1,6 +1,6 @@
 ---
 name: escrever-estado-da-arte
-description: Escreve, revisa ou propõe mudança no documento de Estado da Arte de qualquer app ou módulo UrbiVerso — de qualquer ramo, não só imobiliário — pelo roteiro genérico do guia (estrutura obrigatória, as 40 dimensões que todo app considera, onde o documento mora, com que arquivos conversa, como se atualiza e o que sempre espera o dono). Use quando o pedido for montar o primeiro Estado da Arte de um app, conferir se um Estado da Arte está completo e bem escrito, redigir a proposta de um item novo ou de uma referência de mercado, ou explicar a outra sessão como esse documento funciona. Só redige e propõe, sempre por PR que o dono mergeia; não roda a rotina diária. Para a rotina (PREPARAR, TRIAGEM, EXECUCAO, MERGE) e o painel, use rumo-ao-estado-da-arte, que tem precedência sobre esta onde as duas divergirem.
+description: Escreve, revisa ou propõe mudança no documento de Estado da Arte de qualquer app ou módulo UrbiVerso — de qualquer ramo, não só imobiliário — pelo roteiro genérico do guia (estrutura obrigatória, as dimensões que todo app considera, onde o documento mora, com que arquivos conversa, como se atualiza e o que sempre espera o dono). Use quando o pedido for montar o primeiro Estado da Arte de um app, conferir se um Estado da Arte está completo e bem escrito, redigir a proposta de um item novo ou de uma referência de mercado, ou explicar a outra sessão como esse documento funciona. Só redige e propõe, sempre por PR que o dono mergeia; não roda a rotina diária. Para a rotina (PREPARAR, TRIAGEM, EXECUCAO, MERGE) e o painel, use rumo-ao-estado-da-arte, que tem precedência sobre esta onde as duas divergirem.
 ---
 
 # Escrever o Estado da Arte
@@ -18,7 +18,8 @@ Divergência entre as duas é para contar ao dono, não para escolher sozinho.
 
 - **O documento só muda por PR que o dono mergeia.** Esta skill nunca edita o Estado da Arte direto
   na branch principal, e nunca mergeia o PR dele, em nenhuma autonomia.
-- **Mora em `.claude/estado-da-arte/`**, nunca em `docs/` (guia § 3). Confira com o empacotador.
+- **Mora em `.claude/estado-da-arte/`** (`estado-da-arte.md`, ou `<appId>.md` num repositório com
+  vários apps), nunca em `docs/` (guia § 3). Confira com o empacotador.
 - **Não invente regra de negócio.** Leitura sua leva **(?)** e vira pergunta ao dono.
 - **Evolui, não substitui.** Nenhum item ou referência troca o que o app já faz.
 - **Pergunta vai na conversa**, completa e respondível ali; o documento só registra.
@@ -36,11 +37,12 @@ O app ainda não tem `.claude/estado-da-arte/estado-da-arte.md`.
 
 1. Se o repositório tiver a skill `rumo-ao-estado-da-arte`, **use a etapa PREPARAR dela**: ela cria
    também os arquivos da rotina e a issue-painel. Esta skill entra como o método de redação dentro
-   dela.
-2. Sem ela, siga o guia: § 1 e § 2 (o que é, que papel o app tem), § 3 e § 4 (onde mora, com que
+   dela: faça também a passagem pelas dimensões do guia § 7 (passo 3 abaixo), que o modelo da rotina
+   não traz.
+2. Sem ela, siga o guia (e crie só o que o § 8, passo 4, manda criar sem a rotina): § 1 e § 2 (o que é, que papel o app tem), § 3 e § 4 (onde mora, com que
    arquivos conversa), § 6 (a estrutura), § 7 (o roteiro das dimensões), § 8 (os passos da
    construção) e § 15 (o modelo em branco).
-3. Passe por **cada uma das 40 dimensões** do § 7 e anote o destino de cada uma: item, "Fora do
+3. Passe por **cada uma das dimensões** do § 7 e anote o destino de cada uma: item, "Fora do
    Estado da Arte" ou "não se aplica".
 4. Feche com a lista de conferência do § 14, abra o PR e faça as perguntas na conversa.
 

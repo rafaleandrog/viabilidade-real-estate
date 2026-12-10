@@ -83,7 +83,8 @@ que resolve" e deixe que ela oriente os itens.
 ## 3. Onde ele mora, e por que não em `docs/`
 
 ```
-<raiz do repositório>/
+<raiz do repositório>/     (app na raiz; com apps em `apps/<appId>/`, `ideias.md` e `docs/` ficam
+│                           na raiz de cada app, ao lado do `manifesto.json`, e `.claude/` na raiz do repo)
 ├── .claude/
 │   ├── estado-da-arte/
 │   │   ├── estado-da-arte.md      ← o documento (um por app; com vários apps: <appId>.md)
@@ -121,7 +122,7 @@ do GitHub. A tabela abaixo é o mapa.
 | `.claude/estado-da-arte/PAUSA` | Freio | Existindo, nenhuma etapa automática age | Só o dono |
 | `.claude/rules/rumo-ao-estado-da-arte.md` | Regra de toda sessão | Obriga toda sessão a ler o documento e ligar o pedido a um item | Instalação da skill |
 | `.claude/skills/rumo-ao-estado-da-arte/` | A rotina (PREPARAR, TRIAGEM, EXECUCAO, MERGE) e os modelos | É quem cria, lê e propõe mudanças no documento | PR de processo |
-| `ideias.md` (raiz) | Braindump | Ideia **não** é item. Ideias ligadas a um item ficam lá até o dono aprovar | Dono e IA; linhas saem quando viram issue |
+| `ideias.md` (raiz da app) | Braindump | Ideia **não** é item. Ideias ligadas a um item ficam lá até o dono aprovar | Dono e IA; linhas saem quando viram issue |
 | Issue **"Estado da Arte: painel"** | Painel do dia: fila, o que espera o dono, o que foi feito, situação dos itens | Mostra o andamento de cada item; recebe `Observação:` e aprendizados | A rotina (Relator) reescreve; qualquer sessão comenta |
 | Issues do app | Unidade de trabalho | Cada passo rumo a um item é uma issue, que cita o item | Dono, rotina, outras sessões |
 | Comentários `Continuação:` | Memória entre sessões | Dizem onde cada item parou | Toda sessão que trabalhou num item |
@@ -206,7 +207,8 @@ pergunta que ele responde. Diga também o papel do app (ferramenta, projeto, emp
 
 O que **nunca** pode deixar de ser verdade no app, cada um com o porquê. São poucos (cinco a dez) e
 servem de desempate quando dois itens puxam para lados opostos. Os princípios abaixo valem para
-praticamente todo app UrbiVerso e podem ser adotados de saída, adaptando a redação:
+a maioria dos apps UrbiVerso. São **candidatos**: adote os que valem para o app, adaptando a
+  redação, e descarte o que não se aplica (um app de atendimento não tem motor de cálculo):
 
 - **Evolui, não substitui.** Nenhum item ou referência troca, remove ou reescreve comportamento,
   tela, cálculo ou dado que já existe. Contradição com o que existe vira pergunta ao dono.
@@ -217,9 +219,10 @@ praticamente todo app UrbiVerso e podem ser adotados de saída, adaptando a reda
 - **O servidor é a fronteira.** Permissão, validação e ciclo de vida são garantidos no backend; a
   tela só oferece o que o servidor aceita.
 - **O código manda sobre o consultivo.** Documentos de negócio explicam; divergência vira issue.
-- **Contratos da plataforma** (os do `CLAUDE.md` do app e do SDK): backend self-contained, migração
-  só transforma dado existente, tokens de tema sem cor literal, só primitivos `urbi-*` e só as props
-  que eles declaram.
+- **Contratos da plataforma** (os do SDK fixado; o `CLAUDE.md` do app pode ser mais estrito):
+  backend self-contained, migração só transforma dado existente, cor sempre semântica por token de
+  tema (o SDK admite uma lista fechada de exceções nomeadas, em `ui.md`; o app pode recusá-las), só
+  primitivos `urbi-*` e só as props que eles declaram.
 - **A documentação servida descreve o que a tela faz**, e muda no mesmo PR que o comportamento.
 - **Precisão e formato** declarados (moeda, percentuais, datas, unidades), com as exceções de
   exibição listadas uma a uma.
@@ -295,8 +298,8 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
    a ponta (entrada → processamento → resultado → decisão).
 2. **Os tipos de objeto** que o app manipula (estudos, pedidos, contratos, tickets, obras…), com
    seus estados.
-3. **O motor de regras ou cálculo**, se houver: determinístico, testado por **cenários dourados**
-   (casos de referência com resultado conhecido), sem resíduo de arredondamento.
+3. **O motor de regras ou cálculo**, se houver: determinístico, testado por casos de referência com
+   resultado conhecido (*exemplo*: os "cenários dourados" do `viabilidade`).
 4. **Os indicadores de decisão** que o app publica e quem os lê, com a mesma definição em toda tela.
 5. **Variações do núcleo** (tipos diferentes de objeto, níveis de análise, modalidades), e se elas
    podem ou não se converter umas nas outras.
@@ -305,9 +308,12 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
 
 6. **Modelo de dados** em `schema.json`, coerente com o código e com os contratos de precisão.
 7. **Migrações**: só transformam dado existente; seed nunca vai em migração; cadeia completa
-   exercitada; `versao` do manifesto bumpa só com migração.
-8. **Integridade e saneamento**: nenhuma entrada suja vira dado plausível (validadores únicos,
-   fail-closed, um por campo, e não um por camada).
+   exercitada; `versao` do manifesto bumpando pela regra do SDK (`distribuicao.md` § Versionamento:
+   mudança de `schema.json`, migração nova, `shell_min` ou `sdk_min`), **a menos que o processo do
+   repositório fixe outra regra** — *exemplo*: o `viabilidade` bumpa só com migração, por decisão
+   própria registrada no `CLAUDE.md`. O Estado da Arte declara qual vale no app.
+8. **Integridade e saneamento**: nenhuma entrada suja vira dado plausível (*exemplo de defesa*: um validador
+   fail-closed por campo, usado por todas as camadas, e não um por camada).
 9. **Ciclo de vida do dado**: arquivamento, exclusão, retenção, exportação para o titular (LGPD).
 
 ### C. Pessoas, permissões e governança
@@ -331,8 +337,10 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
 ### E. Interface
 
 19. **Só primitivos `urbi-*` e só as props declaradas** no SDK fixado.
-20. **Tokens de tema**, sem cor literal, inclusive em documentos de impressão; tema claro e escuro.
-21. **Responsivo de verdade**: celular (390 e 360 px) sem conteúdo cortado, medido por ferramenta.
+20. **Tokens de tema**, cor sempre semântica (exceções só as do registro do SDK, se o app as aceitar);
+    tema claro e escuro; documentos de impressão incluídos na decisão.
+21. **Responsivo de verdade**: celular sem conteúdo cortado, medido e não suposto (*exemplo*: o
+    `viabilidade` mede em 390 e 360 px com uma ferramenta de smoke).
 22. **Acessibilidade**: nome acessível, papéis ARIA, foco e teclado.
 23. **Estados de tela**: carregando, vazio, erro, salvo e não salvo, sempre distinguíveis.
 
@@ -363,8 +371,10 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
 
 ### I. Distribuição e operação
 
-34. **Release** com tag que carrega o sha, nascendo não homologada.
-35. **Homologação** na instância de teste antes da produção, sempre feita pelo dono.
+34. **Release** pelo caminho do SDK (`distribuicao.md`): tag com o sha quando se quer upgrade de
+    build na mesma `versao`, release nascendo prerelease (não homologada).
+35. **Homologação** antes da produção, e quem a faz (*exemplo*: no `viabilidade`, sempre o dono,
+    numa instância de teste; o SDK descreve o fluxo, o processo do repositório diz quem).
 36. **QA na instância** (roteiros a partir do diff), com usuários de serviço separados.
 37. **Continuidade** (para apps de papel "empresa"): o que acontece se a integração cai, se a
     rotina não roda, se o dado chega atrasado.
@@ -377,8 +387,8 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
 40. **Indicadores de gestão** da operação, com fonte e frequência.
 
 > **Como usar esta lista.** Na PREPARAR, passe por cada dimensão e anote, para cada uma, se vira
-> item, se entra em "Fora", ou se não se aplica. Revise a lista na revisão semanal do Guardião
-> (§ 10.3): ela é o que impede o documento de crescer só nas áreas de que alguém lembrou de falar.
+> item, se entra em "Fora", ou se não se aplica. Ao revisar o documento (modo 2 da skill), passe
+> por ela de novo: é o que impede o documento de crescer só nas áreas de que alguém lembrou de falar.
 
 ---
 
@@ -394,13 +404,20 @@ Roda **uma vez, com o dono presente**, e entrega **um único PR**.
 3. **Redigir o Estado da Arte v1** a partir do modelo (§ 15): o que o app é hoje e para onde os
    sinais existentes apontam. Percorrer o roteiro genérico (§ 7). **Não inventar regra de
    negócio.** Toda interpretação vai marcada (?) e para "Perguntas ao dono".
-4. **Criar os arquivos da rotina**: `estado-da-arte.md`, `config.md`, `aprendizados.md` (que pode ser
-   semeado com decisões já registradas no `CLAUDE.md`, marcando que foram semeadas pela IA), e o
-   `ideias.md` na raiz, se não existir.
+4. **Criar os arquivos.** Sempre: `estado-da-arte.md` e, recomendado, `aprendizados.md` (o guia
+   sugere semeá-lo com decisões já registradas no `CLAUDE.md`, marcando que foram semeadas pela IA;
+   o modelo da rotina nasce vazio, e as duas formas valem). O `ideias.md` na raiz da app, se não
+   existir. **Só quando o repositório tem a skill `rumo-ao-estado-da-arte`**: o `config.md`, a
+   issue-painel (passo 6) e a regra `.claude/rules/rumo-ao-estado-da-arte.md` são da rotina e quem os
+   cria é a etapa PREPARAR dela. Sem a rotina, não os crie: sem ela não há quem leia `config.md` nem
+   escreva o painel. Diga ao dono que, sem a regra, nada obriga as sessões a lerem o documento, e
+   sugira uma linha no `CLAUDE.md` do repositório (mudança que é dele, por PR).
 5. **Conferir que nada vazou para o pacote**: rodar o empacotador e listar o conteúdo.
-6. **Criar a issue-painel** ("Estado da Arte: painel", rótulo `painel-estado-da-arte`).
+6. **Com a rotina instalada**, criar a issue-painel ("Estado da Arte: painel", rótulo
+   `painel-estado-da-arte`).
 7. **Abrir o PR** e, na conversa, dizer ao dono em mensagem curta: o que ele precisa ler, **as
-   perguntas em aberto, escritas por inteiro**, e que a rotina só começa depois do merge.
+   perguntas em aberto, escritas por inteiro**, e, havendo a rotina, que ela só começa depois do
+   merge.
 8. **Aplicar as respostas** no mesmo PR, registrando-as em "Respostas do dono", até ele mergear.
 
 > **Curto e certo vale mais que longo e suposto.** Um v1 com seis itens confirmados é melhor que um
@@ -434,7 +451,7 @@ Roda **uma vez, com o dono presente**, e entrega **um único PR**.
 ### 9.3 O painel
 
 Uma issue só, reescrita a cada triagem, com seções fixas: "Feito sem perguntar" (com o jeito de
-desfazer), "Esperando o seu sim" (com caixas), "Para você testar e fechar", "Prontos para o Merge",
+desfazer), "Esperando o seu sim" (com caixas), "Para você testar e fechar", "Prontos para o Merge" (só no modo de duas tarefas),
 "Aprovados, aguardando o seu merge", "Propostas para o Estado da Arte", "Planos grandes", "Adiado",
 "Fila pronta, em ordem", "Release", "Varredura de issues entregues", **"Rumo ao Estado da Arte"**
 (quantos itens feitos, parciais, faltando) e "Não lido e problemas". **Reescrever o painel nunca
@@ -444,7 +461,8 @@ tira item da fila**: só sai o que foi mergeado, recusado ou fechado.
 
 Todo trabalho rumo a um item é uma **issue** que cita o item. Na execução: spec com critérios
 numerados → plano com fatias testáveis → uma fatia por vez → validação (QA, consistência, UI se
-houver tela, segurança) → o product owner confere critério por critério → PR com `Closes #<n>` →
+houver tela, segurança) → o product owner confere critério por critério → PR que fecha a issue
+(no GitHub, `Closes #<n>` no corpo) →
 merge dentro da autonomia, ou pronto e parado para o dono.
 
 ---
@@ -463,7 +481,7 @@ rotina, nem uma sessão aberta à mão. Isso vale para todos os campos, inclusiv
 | O dono pede algo que muda o destino | PR com a mudança proposta, para ele mergear | Qualquer sessão (Guardião) |
 | Uma ideia da IA não cabe em nenhum item | Proposta de item novo, por PR; até lá, a ideia espera | Guardião, na triagem |
 | O dono traz uma referência (site, dado, imagem) | Seção de referência ou item novo, com a tabela "já existe / o que falta" | Guardião |
-| Um item chegou a `feito` | PR que atualiza a "Situação" | Guardião, na revisão semanal |
+| Um item chegou a `feito` | PR que atualiza a "Situação" (prática que este guia recomenda; a rotina só atualiza a situação no painel) | Quem notar, como proposta do Guardião |
 | O dono responde perguntas | Registro em "Respostas do dono" e aplicação no corpo, no mesmo PR | Quem fez a pergunta |
 | Uma decisão do dono exclui algo | Linha em "Fora do Estado da Arte", com o motivo | Guardião |
 
@@ -593,7 +611,9 @@ Antes de abrir o PR de uma versão nova, ou de aprovar uma proposta:
 
 ## 15. Modelo em branco
 
-Copie para `.claude/estado-da-arte/estado-da-arte.md` e preencha.
+**Se o repositório tem a skill `rumo-ao-estado-da-arte`, os modelos dela (`modelos/`) mandam** e
+este é só um complemento (ele acrescenta a referência de mercado, as ideias ligadas e as respostas
+do dono). Sem ela, copie para `.claude/estado-da-arte/estado-da-arte.md` e preencha.
 
 ```markdown
 # Estado da Arte — <nome do app> (`<appId>`)
