@@ -309,9 +309,11 @@ em "Fora do Estado da Arte" com o motivo, ou fica explícito que não se aplica.
 6. **Modelo de dados** em `schema.json`, coerente com o código e com os contratos de precisão.
 7. **Migrações**: só transformam dado existente; seed nunca vai em migração; cadeia completa
    exercitada; `versao` do manifesto bumpando pela regra do SDK (`distribuicao.md` § Versionamento:
-   mudança de `schema.json`, migração nova, `shell_min` ou `sdk_min`), **a menos que o processo do
-   repositório fixe outra regra** — *exemplo*: o `viabilidade` bumpa só com migração, por decisão
-   própria registrada no `CLAUDE.md`. O Estado da Arte declara qual vale no app.
+   mudança de `schema.json`, migração nova, `shell_min` ou `sdk_min`), que é a regra a seguir. Se o
+   repositório tiver um guard mais estreito, isso é divergência a levar ao dono, não regra
+   alternativa — *exemplo*: o `viabilidade` hoje só bumpa com migração (o `CLAUDE.md` dele lê assim a
+   regra da plataforma), e a divergência com o `distribuicao.md` está registrada como pendência do
+   autor.
 8. **Integridade e saneamento**: nenhuma entrada suja vira dado plausível (*exemplo de defesa*: um validador
    fail-closed por campo, usado por todas as camadas, e não um por camada).
 9. **Ciclo de vida do dado**: arquivamento, exclusão, retenção, exportação para o titular (LGPD).
@@ -408,8 +410,8 @@ Roda **uma vez, com o dono presente**, e entrega **um único PR**.
    sugere semeá-lo com decisões já registradas no `CLAUDE.md`, marcando que foram semeadas pela IA;
    o modelo da rotina nasce vazio, e as duas formas valem). O `ideias.md` na raiz da app, se não
    existir. **Só quando o repositório tem a skill `rumo-ao-estado-da-arte`**: o `config.md`, a
-   issue-painel (passo 6) e a regra `.claude/rules/rumo-ao-estado-da-arte.md` são da rotina e quem os
-   cria é a etapa PREPARAR dela. Sem a rotina, não os crie: sem ela não há quem leia `config.md` nem
+   issue-painel (passo 6) e a regra `.claude/rules/rumo-ao-estado-da-arte.md` são da rotina: a regra
+   vem com a instalação da skill (`INSTALAR.md`), o `config.md` e o painel com a etapa PREPARAR. Sem a rotina, não os crie: sem ela não há quem leia `config.md` nem
    escreva o painel. Diga ao dono que, sem a regra, nada obriga as sessões a lerem o documento, e
    sugira uma linha no `CLAUDE.md` do repositório (mudança que é dele, por PR).
 5. **Conferir que nada vazou para o pacote**: rodar o empacotador e listar o conteúdo.
@@ -426,6 +428,11 @@ Roda **uma vez, com o dono presente**, e entrega **um único PR**.
 ---
 
 ## 9. Como a informação circula: entradas, painel, issues, PRs
+
+> **Vale com a skill `rumo-ao-estado-da-arte` instalada.** Sem ela, não há painel, triagem nem
+> autonomia: a informação circula pelas issues, pelos PRs e pela conversa com o dono, e as
+> convenções `Continuação:` e `Recomendação:` continuam úteis. O mesmo vale para as partes de § 10 e
+> § 11 que citam o painel, a triagem ou o prompt da tarefa agendada.
 
 ### 9.1 Os canais de entrada
 
