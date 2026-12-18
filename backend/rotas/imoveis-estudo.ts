@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
-import { exigirEditor, acessoLeituraEstudo, acessoNegado } from '../permissoes-estudo.js';
+import { exigirEditor, acessoLeituraEstudo, acessoNegado, leituraBloqueadaPorStatus } from '../permissoes-estudo.js';
 import { idDeRota } from './coercao-numerica.js';
+import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
 
 export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 
@@ -12,6 +13,103 @@ export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 function erro(res: Response, http: number, codigo: string, mensagem: string) {
   res.status(http).json({ erro: true, codigo, mensagem });
 }
+
+// ── Uso dos imóveis pelos estudos (carimbo "em uso") ──
+// O carimbo é DERIVADO de `estudo_imoveis`: nada é gravado no módulo imobiliário.
+// Contam os estudos em Rascunho, Em análise e Aprovado; Reprovado e Arquivado não.
+// O mesmo imóvel pode ter mais de um estudo, inclusive mais de um aprovado.
+export const STATUS_QUE_USAM_IMOVEL = ['rascunho', 'em_analise', 'aprovado'] as const;
+
+export interface UsoImovel {
+  tipo_imovel: 'gleba' | 'lote';
+  imovel_nucleo_id: number;
+  /** Estudos em Rascunho ou Em análise. */
+  em_estudo: number;
+  aprovados: number;
+  /** Só os estudos que quem pergunta pode abrir; os demais entram apenas nas contagens. */
+  estudos: Array<{ id: number; nome: string; status: string }>;
+}
+
+/**
+ * Monta o uso por imóvel. `podeVer` decide se o nome e o id do estudo são publicados:
+ * quem não pode abrir o estudo recebe só a contagem. Ele recebe o status porque a leitura
+ * depende dele (o leitor não abre rascunho). A chave é tipo + id, porque
+ * glebas e lotes são tabelas distintas do módulo e os ids se repetem entre elas.
+ */
+export function montarUsoImoveis(
+  vinculos: ReadonlyArray<Record<string, any>>,
+  estudos: ReadonlyArray<Record<string, any>>,
+  podeVer: (estudoId: number, status: string) => boolean,
+): UsoImovel[] {
+  const porId = new Map<number, Record<string, any>>();
+  for (const e of estudos) {
+    if ((STATUS_QUE_USAM_IMOVEL as readonly string[]).includes(String(e.status))) porId.set(Number(e.id), e);
+  }
+  const usos = new Map<string, UsoImovel>();
+  const vistos = new Set<string>();
+  for (const v of vinculos) {
+    const estudo = porId.get(Number(v.estudo_id));
+    const imovelId = Number(v.imovel_nucleo_id);
+    if (!estudo || !Number.isInteger(imovelId)) continue;
+    // Vínculo antigo sem `tipo_imovel`: o tipo é o que o empreendimento exige.
+    const tipo: 'gleba' | 'lote' = v.tipo_imovel === 'gleba' || v.tipo_imovel === 'lote'
+      ? v.tipo_imovel
+      : estudo.tipo_empreendimento === 'loteamento' ? 'gleba' : 'lote';
+    const chave = `${tipo}:${imovelId}`;
+    const par = `${chave}:${estudo.id}`;
+    if (vistos.has(par)) continue;
+    vistos.add(par);
+    let uso = usos.get(chave);
+    if (!uso) {
+      uso = { tipo_imovel: tipo, imovel_nucleo_id: imovelId, em_estudo: 0, aprovados: 0, estudos: [] };
+      usos.set(chave, uso);
+    }
+    if (estudo.status === 'aprovado') uso.aprovados += 1; else uso.em_estudo += 1;
+    if (podeVer(Number(estudo.id), String(estudo.status))) {
+      uso.estudos.push({
+        id: Number(estudo.id),
+        nome: String(estudo.nome_exibicao || estudo.nome || estudo.id_legivel || `#${estudo.id}`),
+        status: String(estudo.status),
+      });
+    }
+  }
+  return [...usos.values()];
+}
+
+// GET /imoveis/uso — por imóvel do módulo, quantos estudos o usam e quais (os acessíveis).
+rotasImoveisEstudo.get('/imoveis/uso', async (req: Request, res: Response) => {
+  try {
+    const nivel = req.contexto?.nivelApp;
+    const userId = req.contexto?.usuario?.id;
+    if (!userId || !['leitura', 'escrita', 'admin'].includes(String(nivel))) {
+      erro(res, 403, 'SEM_PERMISSAO', 'Sem permissão para ler o uso dos imóveis'); return;
+    }
+    const [vinculos, estudos] = await Promise.all([
+      req.dados!.varrerTudo('estudo_imoveis', {}),
+      req.dados!.varrerTudo('estudos', { filtros: { status: [...STATUS_QUE_USAM_IMOVEL] } }),
+    ]);
+    let podeVer: (id: number, status: string) => boolean = () => true; // admin do app abre qualquer estudo
+    if (nivel !== 'admin') {
+      const mem = await req.dados!.varrerTudo('estudo_membros', { filtros: { usuario_id: userId } });
+      const meus = new Map<number, string>();
+      for (const m of mem as any[]) {
+        const efetiva = funcaoEfetivaDoMembro(String(m.funcao), nivel);
+        if (efetiva) meus.set(Number(m.estudo_id), efetiva);
+      }
+      // A mesma regra de `GET /estudos` e do detalhe: ser membro não basta, o leitor não abre
+      // rascunho (`leituraBloqueadaPorStatus`). Sem ela a coluna publicaria nome e link de um
+      // estudo que o detalhe nega com 403.
+      podeVer = (id, status) => {
+        const funcao = meus.get(id);
+        return !!funcao && !leituraBloqueadaPorStatus(status, { ehLeitor: funcao === 'leitor', ehAdminApp: false });
+      };
+    }
+    res.json({ dados: montarUsoImoveis(vinculos as any[], estudos as any[], podeVer) });
+  } catch (e: any) {
+    console.error('Erro em GET /imoveis/uso:', e);
+    erro(res, 500, 'ERRO_INTERNO', e.message);
+  }
+});
 
 // GET /estudos/:id/imoveis
 rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Response) => {

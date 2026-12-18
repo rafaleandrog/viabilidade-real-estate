@@ -4,8 +4,9 @@ import { estiloConteudo } from './estilos.js';
 import { fmtNum } from './viab-format.js';
 import {
   urbiVerso, listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo,
-  buscarImovelNucleo, vincularImovel, desvincularImovel, atualizarEstudo,
+  buscarImovelNucleo, vincularImovel, desvincularImovel, atualizarEstudo, listarUsoImoveis,
 } from './viabilidade-api.js';
+import { indexarUso, chaveUso, usoPorOutrosEstudos, resumoUso, type UsoImovel } from './terrenos-uso.js';
 
 // Seleção do terreno vindo do Núcleo (§4.1/§6.6).
 //   Loteamento   → 1 gleba (single-select)
@@ -51,6 +52,8 @@ export class ViabTerrenoNucleo extends LitElement {
   @state() private opcoes: OpcaoCandidato[] = [];
   @state() private vinculados: ImovelVinculado[] = [];
   @state() private salvando = false;
+  /** Uso dos imóveis por estudos (`GET /imoveis/uso`). Vazio se a leitura falhar: o aviso só some. */
+  @state() private _uso = new Map<string, UsoImovel>();
 
   // Paginação numérica — só usada pelo ramo Loteamento (gleba).
   @state() private _pagina = 1;
@@ -86,6 +89,7 @@ export class ViabTerrenoNucleo extends LitElement {
     .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .item .nome { font-size: var(--texto-corpo, 0.8125rem); }
     .item .area { color: var(--cor-texto-sec); font-variant-numeric: tabular-nums; }
+    .item .uso-outros { color: var(--cor-texto-sec); font-size: var(--texto-corpo, 0.8125rem); }
     .total { display: flex; justify-content: space-between; margin-top: 8px; font-weight: 600; }
     .add { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
     .add urbi-select { flex: 1; min-width: 180px; }
@@ -128,8 +132,24 @@ export class ViabTerrenoNucleo extends LitElement {
   // Medido: sem este contador, o seletor mostrava "L2-OK" duas vezes.
   private _cargaSeq = 0;
 
+  // Aviso "este imóvel já tem outro estudo". Não trava nada: o mesmo terreno aceita vários estudos.
+  private async _carregarUso() {
+    try {
+      const r: any = await listarUsoImoveis();
+      if (r?.erro || !Array.isArray(r?.dados)) return;
+      this._uso = indexarUso(r.dados);
+    } catch { /* sem o dado, o aviso não aparece */ }
+  }
+
+  private _avisoUso(imovelId: number): TemplateResult | typeof nothing {
+    const outros = usoPorOutrosEstudos(this._uso.get(chaveUso(this._subtipo, imovelId)), this.estudo);
+    if (!outros) return nothing;
+    return html`<span class="uso-outros" title="Outros estudos sobre este imóvel">Outros estudos: ${resumoUso(outros)}</span>`;
+  }
+
   private async _carregar(paginaGleba = this._pagina) {
     if (!this.estudo) return;
+    void this._carregarUso();
     const seq = ++this._cargaSeq;
     this.carregando = true;
     this.disponivel = true;
@@ -394,6 +414,7 @@ export class ViabTerrenoNucleo extends LitElement {
             ${this.vinculados.map((v) => html`
               <div class="item">
                 <span class="nome">${v.rotulo}</span>
+                ${this._avisoUso(v.imovelId)}
                 <span class="area">${fmtNum(v.area)} m²</span>
                 ${this.editavel
                   ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"

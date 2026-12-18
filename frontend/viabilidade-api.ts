@@ -144,6 +144,10 @@ export function vincularImovel(estudoId: number, imovelNucleoId: number, tipoImo
     method: 'POST', body: JSON.stringify({ imovel_nucleo_id: imovelNucleoId, tipo_imovel: tipoImovel }),
   });
 }
+/** Por imóvel do módulo, quantos estudos o usam (e quais, entre os que o usuário pode abrir). */
+export function listarUsoImoveis(): Promise<any> {
+  return urbiVerso.api('/imoveis/uso');
+}
 export function desvincularImovel(estudoId: number, vinculoId: number): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/imoveis/${vinculoId}/remover`, { method: 'PATCH' });
 }
