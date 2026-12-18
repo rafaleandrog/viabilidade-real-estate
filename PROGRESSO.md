@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-18 — Terrenos: carimbo de uso por estudos (fase 1 da issue 1099)
+
+Pedido do dono: saber quais terrenos do módulo imobiliário já têm estudo, e depois agrupar estudos
+aprovados em Empresas com fluxo de caixa consolidado. O desenho, as decisões (D1 a D9) e as quatro
+fases estão na issue 1099. Esta entrada é a fase 1. Sem `schema.json`, migração nem `versao`.
+
+- **Rota `GET /imoveis/uso`** (`backend/rotas/imoveis-estudo.ts`, `montarUsoImoveis`): por imóvel
+  (tipo + id), quantos estudos em Rascunho ou Em análise e quantos aprovados o citam. Reprovado e
+  arquivado não contam. Nome e id do estudo só saem para quem pode abri-lo (membro, ou admin do app);
+  os demais entram só na contagem. Nada é gravado no módulo.
+- **Aba Terrenos** (`frontend/tela-dashboard.ts`, `frontend/terrenos-uso.ts`): coluna Situação com a
+  contagem e o link dos estudos acessíveis, e filtro por situação. Se a leitura falhar, a coluna mostra
+  "—" e um aviso, nunca "Livre".
+- **Seletor de imóvel do estudo** (`frontend/tela-terreno-nucleo.ts`): cada imóvel vinculado avisa
+  quando tem outros estudos. Não trava: o dono decidiu que o mesmo terreno aceita vários estudos,
+  inclusive mais de um aprovado.
+- **Não feito nesta fase:** o aviso na lista de candidatos do seletor (só os já vinculados avisam);
+  Empresas, alocação e consolidado (fases 2 e 3).
+- **Pendência do dono:** conferir a coluna na Pinguim depois da próxima release.
+
 ## 2026-12-02 — Avançado: KPIs após funding, permuta física e Funding sem "Leitura da operação" (issues 1050, 1051, 1052)
 
 Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha uma branch só). Sem

@@ -151,6 +151,15 @@ test('Painel: importar por cima de registro existente não regrava o carimbo nem
     'o item leva o id, o valor que a planilha trouxe, a origem e o carimbo visto como precondição — sem carimbo para gravar e sem null' + relato(a));
 });
 
+test('Terrenos: o carimbo de uso vem de /imoveis/uso, vira coluna e filtra por situação (chave tipo + id)', { skip: pular ?? false }, async () => {
+  const { m, a } = await medida('painel-terrenos-uso');
+  assert.equal(m.temColuna, true, 'a coluna Situação existe' + relato(a));
+  assert.equal(m.selects, 2, 'o filtro de situação aparece ao lado do de tipo' + relato(a));
+  assert.deepEqual(m.aprovados, ['GLEBA-A'], 'aprovado prevalece sobre em estudo; o lote de mesmo id não entra' + relato(a));
+  assert.deepEqual(m.emEstudo, ['LOTE-NORMAL'], 'estudos sem acesso contam para a situação' + relato(a));
+  assert.deepEqual(m.livres, ['GLEBA-B', 'LOTE-COM-SETOR', 'LOTE-SEM-PARCELAMENTO'], 'o resto está livre' + relato(a));
+});
+
 test('Painel: nível leitura vê os parâmetros, mas não importa nem edita', { skip: pular ?? false }, async () => {
   const { m, a } = await medida('painel-terrenos-leitor');
   assert.equal(m.botaoImportar, false, 'sem botão de importar para quem não escreve' + relato(a));

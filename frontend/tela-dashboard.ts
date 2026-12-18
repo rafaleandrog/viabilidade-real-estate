@@ -15,7 +15,7 @@ import {
 } from './estudo-status.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
-  listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
+  listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros, listarUsoImoveis,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   buscarCronogramaAvancado, buscarParametrosAvancado, listarFundingOperacoes,
 } from './viabilidade-api.js';
@@ -25,6 +25,9 @@ import {
 import {
   indexarParametros, MAX_ITENS_IMPORTACAO, statusVinculo, registrosOrfaos, ROTULO_STATUS, paraNumero, areaMaxConstruida, type LoteNucleo, type StatusVinculo,
 } from './lote-parametros.js';
+import {
+  indexarUso, chaveUso, situacaoUso, resumoUso, estudosDoUso, estudosSemAcesso, type UsoImovel, type SituacaoUso,
+} from './terrenos-uso.js';
 import './tela-lote-parametros.js';
 import './tela-lote-parametros-importar.js';
 import './viabilidade-config-benchmarks.js';
@@ -204,6 +207,11 @@ export class ViabTelaDashboard extends LitElement {
   @state() private parametros = new Map<number, any>();
   /** Preenchido quando a leitura dos parâmetros falhou — a lista de terrenos segue valendo. */
   @state() private parametrosAviso = '';
+  /** Uso dos imóveis pelos estudos (`GET /imoveis/uso`), por `tipo:id`. */
+  @state() private usoImoveis = new Map<string, UsoImovel>();
+  /** Preenchido quando a leitura do uso falhou — a lista de terrenos segue valendo, sem o carimbo. */
+  @state() private usoAviso = '';
+  @state() private filtroSituacao: '' | SituacaoUso = '';
   /** Lotes ATIVOS do módulo, sem o filtro de regularização: a importação casa contra todos. */
   @state() private lotesTodos: LoteNucleo[] = [];
   /** Lote cujo modal "Parâmetros do lote" está aberto. */
@@ -265,6 +273,7 @@ export class ViabTelaDashboard extends LitElement {
     this.terrenosMotivo = '';
     this.terrenosAvisoLotes = '';
     this.parametrosAviso = '';
+    this.usoAviso = '';
     this.loteAberto = null;
     this.parametrosErro = '';
     try {
@@ -280,6 +289,17 @@ export class ViabTelaDashboard extends LitElement {
         .catch((e: any) => {
           this.parametrosAviso = `não foi possível carregar os parâmetros dos lotes (${e?.message || 'indisponível'}).`;
           return new Map<number, any>();
+        });
+      // Mesmo cuidado dos parâmetros: `urbiVerso.api` resolve a resposta de erro, e sem o `throw`
+      // a falha viraria "todo terreno está livre", que é dado falso.
+      const usoP = listarUsoImoveis()
+        .then((r: any) => {
+          if (r?.erro || !Array.isArray(r?.dados)) throw new Error(r?.mensagem || 'resposta inesperada');
+          return indexarUso(r.dados);
+        })
+        .catch((e: any) => {
+          this.usoAviso = `não foi possível carregar os estudos de cada terreno (${e?.message || 'indisponível'}).`;
+          return new Map<string, UsoImovel>();
         });
       const [glebas, lotes] = await Promise.all([
         coletarPaginas((p) => listarGlebasNucleo('', p, POR), POR),
@@ -304,8 +324,9 @@ export class ViabTelaDashboard extends LitElement {
       this.terrenos = [...g, ...l];
       this.lotesTodos = lotes.filter((o: any) => !o.removido_em) as LoteNucleo[];
       this.parametros = await parametrosP;
+      this.usoImoveis = await usoP;
       // Falha ao ler os parâmetros também deixa a aba "não carregada": voltar a ela tenta de novo.
-      this.terrenosCarregados = !falhaTransitoria && !this.parametrosAviso;
+      this.terrenosCarregados = !falhaTransitoria && !this.parametrosAviso && !this.usoAviso;
     } catch (e: any) {
       this.terrenosDisponivel = false;
       this.terrenosMotivo = e?.message || 'Indisponível';
@@ -962,6 +983,28 @@ export class ViabTelaDashboard extends LitElement {
         },
       },
       {
+        // Carimbo de uso: derivado dos estudos que citam o imóvel. Sem o dado, "—" e não "Livre".
+        id: 'situacao', label: 'Situação',
+        render: (l: any) => {
+          if (this.usoAviso) return html`<span>—</span>`;
+          const uso = this.usoImoveis.get(chaveUso(l._tipo, l.id));
+          const st = situacaoUso(uso);
+          const cor = st === 'aprovado' ? 'sucesso' : st === 'em_estudo' ? 'info' : 'padrao';
+          const abertos = estudosDoUso(uso);
+          const fechados = estudosSemAcesso(uso);
+          return html`
+            <urbi-badge class="uso-situacao" cor=${cor}>${resumoUso(uso)}</urbi-badge>
+            ${abertos.map((e) => html`
+              <div>
+                <a href="#" class="uso-estudo" title=${`Abrir o estudo (${e.rotuloStatus})`}
+                  @click=${(ev: Event) => { ev.preventDefault(); ev.stopPropagation(); urbiVerso.navegarSub(`/detalhe/${e.id}`); }}
+                >${e.nome}</a> · ${e.rotuloStatus}
+              </div>`)}
+            ${fechados > 0 ? html`<div>${fechados} estudo(s) sem acesso para você</div>` : nothing}
+          `;
+        },
+      },
+      {
         id: 'vinculo', label: 'Vínculo', alinhamento: 'centro',
         render: (l: any) => {
           if (l._tipo !== 'lote') return html`<span>—</span>`;
@@ -971,9 +1014,10 @@ export class ViabTelaDashboard extends LitElement {
         },
       },
     ];
-    const linhas = this.filtroTerreno
-      ? this.terrenos.filter((t) => t._tipo === this.filtroTerreno)
-      : this.terrenos;
+    const linhas = this.terrenos.filter((t) =>
+      (!this.filtroTerreno || t._tipo === this.filtroTerreno)
+      && (!this.filtroSituacao || this.usoAviso
+        || situacaoUso(this.usoImoveis.get(chaveUso(t._tipo, t.id))) === this.filtroSituacao));
     const podeEditar = ['escrita', 'admin'].includes(urbiVerso.contexto()?.nivel ?? '');
     const orfaos = registrosOrfaos([...this.parametros.values()], this.lotesTodos);
     return html`
@@ -992,11 +1036,25 @@ export class ViabTelaDashboard extends LitElement {
           ]}
           @urbi:select-change=${(e: CustomEvent) => { this.filtroTerreno = e.detail.valor; }}
         ></urbi-select>
+        ${this.usoAviso ? nothing : html`
+        <urbi-select
+          label="Situação"
+          .valor=${this.filtroSituacao}
+          .opcoes=${[
+            { valor: '', rotulo: 'Todas as situações' },
+            { valor: 'livre', rotulo: 'Livres' },
+            { valor: 'em_estudo', rotulo: 'Em estudo' },
+            { valor: 'aprovado', rotulo: 'Com estudo aprovado' },
+          ]}
+          @urbi:select-change=${(e: CustomEvent) => { this.filtroSituacao = e.detail.valor; }}
+        ></urbi-select>`}
         ${podeEditar && !this.parametrosAviso ? html`
           <urbi-botao variante="fantasma" @click=${() => { this.importarResumo = null; this.parametrosErro = ''; this.importarAberto = true; }}>
             Importar coeficientes (CSV)
           </urbi-botao>` : nothing}
       </div>
+      ${this.usoAviso ? html`
+        <urbi-banner variante="alerta">Situação dos terrenos indisponível: ${this.usoAviso}</urbi-banner>` : nothing}
       ${this.parametrosAviso ? html`
         <urbi-banner variante="alerta">Parâmetros dos lotes indisponíveis: ${this.parametrosAviso}</urbi-banner>` : nothing}
       ${orfaos.length ? html`
