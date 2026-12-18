@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { exigirEditor, acessoLeituraEstudo, acessoNegado } from '../permissoes-estudo.js';
+import { exigirEditor, acessoLeituraEstudo, acessoNegado, leituraBloqueadaPorStatus } from '../permissoes-estudo.js';
 import { idDeRota } from './coercao-numerica.js';
 import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
 
@@ -32,13 +32,14 @@ export interface UsoImovel {
 
 /**
  * Monta o uso por imóvel. `podeVer` decide se o nome e o id do estudo são publicados:
- * quem não tem acesso ao estudo recebe só a contagem. A chave é tipo + id, porque
+ * quem não pode abrir o estudo recebe só a contagem. Ele recebe o status porque a leitura
+ * depende dele (o leitor não abre rascunho). A chave é tipo + id, porque
  * glebas e lotes são tabelas distintas do módulo e os ids se repetem entre elas.
  */
 export function montarUsoImoveis(
   vinculos: ReadonlyArray<Record<string, any>>,
   estudos: ReadonlyArray<Record<string, any>>,
-  podeVer: (estudoId: number) => boolean,
+  podeVer: (estudoId: number, status: string) => boolean,
 ): UsoImovel[] {
   const porId = new Map<number, Record<string, any>>();
   for (const e of estudos) {
@@ -64,7 +65,7 @@ export function montarUsoImoveis(
       usos.set(chave, uso);
     }
     if (estudo.status === 'aprovado') uso.aprovados += 1; else uso.em_estudo += 1;
-    if (podeVer(Number(estudo.id))) {
+    if (podeVer(Number(estudo.id), String(estudo.status))) {
       uso.estudos.push({
         id: Number(estudo.id),
         nome: String(estudo.nome_exibicao || estudo.nome || estudo.id_legivel || `#${estudo.id}`),
@@ -87,14 +88,21 @@ rotasImoveisEstudo.get('/imoveis/uso', async (req: Request, res: Response) => {
       req.dados!.varrerTudo('estudo_imoveis', {}),
       req.dados!.varrerTudo('estudos', { filtros: { status: [...STATUS_QUE_USAM_IMOVEL] } }),
     ]);
-    let podeVer: (id: number) => boolean = () => true; // admin do app abre qualquer estudo
+    let podeVer: (id: number, status: string) => boolean = () => true; // admin do app abre qualquer estudo
     if (nivel !== 'admin') {
       const mem = await req.dados!.varrerTudo('estudo_membros', { filtros: { usuario_id: userId } });
-      const meus = new Set<number>();
+      const meus = new Map<number, string>();
       for (const m of mem as any[]) {
-        if (funcaoEfetivaDoMembro(String(m.funcao), nivel)) meus.add(Number(m.estudo_id));
+        const efetiva = funcaoEfetivaDoMembro(String(m.funcao), nivel);
+        if (efetiva) meus.set(Number(m.estudo_id), efetiva);
       }
-      podeVer = (id) => meus.has(id);
+      // A mesma regra de `GET /estudos` e do detalhe: ser membro não basta, o leitor não abre
+      // rascunho (`leituraBloqueadaPorStatus`). Sem ela a coluna publicaria nome e link de um
+      // estudo que o detalhe nega com 403.
+      podeVer = (id, status) => {
+        const funcao = meus.get(id);
+        return !!funcao && !leituraBloqueadaPorStatus(status, { ehLeitor: funcao === 'leitor', ehAdminApp: false });
+      };
     }
     res.json({ dados: montarUsoImoveis(vinculos as any[], estudos as any[], podeVer) });
   } catch (e: any) {

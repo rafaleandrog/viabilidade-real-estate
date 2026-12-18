@@ -2,7 +2,8 @@
 //
 // `GET /imoveis/uso` diz quais imóveis já têm estudo. O caso existe porque a função pura
 // (`terrenos-uso.ts`) estar testada não prova que o Painel pede o dado, o guarda e filtra por ele.
-// O id 7 aparece como gleba E como lote de propósito: a chave é tipo + id.
+// Os ids 3 e 7 aparecem com os dois tipos de propósito, e só um de cada existe na fixture (LOTE-NORMAL
+// é o lote 3, GLEBA-A é a gleba 7): indexar só por id trocaria a situação das duas linhas.
 
 import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoComFiltros, montarCaso } from './painel-terrenos-regularizacao.js';
@@ -11,7 +12,9 @@ export interface MedidaUso { temColuna: boolean; aprovados: string[]; emEstudo: 
 
 const USO = [
   { tipo_imovel: 'gleba', imovel_nucleo_id: 7, em_estudo: 1, aprovados: 1, estudos: [{ id: 50, nome: 'Estudo A', status: 'aprovado' }] },
+  { tipo_imovel: 'lote', imovel_nucleo_id: 7, em_estudo: 1, aprovados: 0, estudos: [] },
   { tipo_imovel: 'lote', imovel_nucleo_id: 3, em_estudo: 2, aprovados: 0, estudos: [] },
+  { tipo_imovel: 'gleba', imovel_nucleo_id: 3, em_estudo: 0, aprovados: 1, estudos: [] },
 ];
 
 async function assentar(el: any): Promise<void> {

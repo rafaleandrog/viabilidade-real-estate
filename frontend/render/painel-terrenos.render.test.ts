@@ -155,9 +155,18 @@ test('Terrenos: o carimbo de uso vem de /imoveis/uso, vira coluna e filtra por s
   const { m, a } = await medida('painel-terrenos-uso');
   assert.equal(m.temColuna, true, 'a coluna Situação existe' + relato(a));
   assert.equal(m.selects, 2, 'o filtro de situação aparece ao lado do de tipo' + relato(a));
-  assert.deepEqual(m.aprovados, ['GLEBA-A'], 'aprovado prevalece sobre em estudo; o lote de mesmo id não entra' + relato(a));
+  assert.deepEqual(m.aprovados, ['GLEBA-A'], 'aprovado prevalece sobre em estudo; o uso do lote 7 não pinta a gleba 7, nem o da gleba 3 o lote 3' + relato(a));
   assert.deepEqual(m.emEstudo, ['LOTE-NORMAL'], 'estudos sem acesso contam para a situação' + relato(a));
   assert.deepEqual(m.livres, ['GLEBA-B', 'LOTE-COM-SETOR', 'LOTE-SEM-PARCELAMENTO'], 'o resto está livre' + relato(a));
+});
+
+test('Terrenos: falha na leitura do uso não vira "Livre" — coluna vazia, sem filtro, com aviso, e a aba tenta de novo', { skip: pular ?? false }, async () => {
+  const { m, a } = await medida('painel-terrenos-uso-falha');
+  assert.equal(m.linhas, 5, 'a lista de terrenos segue valendo' + relato(a));
+  assert.equal(m.celula, '—', 'sem o dado a célula é "—", nunca "Livre"' + relato(a));
+  assert.equal(m.selects, 1, 'o filtro de situação some' + relato(a));
+  assert.match(m.aviso, /Situação dos terrenos indisponível.*falhou/, 'o motivo aparece na tela' + relato(a));
+  assert.equal(m.carregada, false, 'a aba não fica marcada como carregada' + relato(a));
 });
 
 test('Painel: nível leitura vê os parâmetros, mas não importa nem edita', { skip: pular ?? false }, async () => {

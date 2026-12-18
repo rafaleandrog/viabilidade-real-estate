@@ -19,7 +19,7 @@ class DadosFake {
   }
 }
 
-const NIVEIS: Record<number, string> = { 1: 'admin', 26: 'escrita', 30: 'leitura' };
+const NIVEIS: Record<number, string> = { 1: 'admin', 26: 'escrita', 30: 'leitura', 31: 'leitura' };
 
 async function get(dados: DadosFake, uid: number) {
   const app = express();
@@ -56,6 +56,10 @@ function cenario(): DadosFake {
   d.semear('estudo_imoveis', { estudo_id: 3, imovel_nucleo_id: 11, tipo_imovel: 'lote' });
   d.semear('estudo_membros', { estudo_id: 1, usuario_id: 26, funcao: 'editor' });
   d.semear('estudo_membros', { estudo_id: 2, usuario_id: 30, funcao: 'leitor' });
+  d.semear('estudo_membros', { estudo_id: 6, usuario_id: 30, funcao: 'leitor' });
+  // Linha `editor` de quem tem só leitura no app: a função efetiva é leitor.
+  d.semear('estudo_membros', { estudo_id: 2, usuario_id: 31, funcao: 'editor' });
+  d.semear('estudo_membros', { estudo_id: 2, usuario_id: 26, funcao: 'editor' });
   return d;
 }
 
@@ -76,15 +80,28 @@ test('quem não é admin recebe a contagem inteira, mas nome e id só dos estudo
   const { j } = await get(cenario(), 26);
   const lote = porChave(j).get('lote:10');
   assert.deepEqual([lote.aprovados, lote.em_estudo], [2, 1]);
-  assert.deepEqual(lote.estudos, [{ id: 1, nome: 'Aprovado A', status: 'aprovado' }]);
+  assert.deepEqual(lote.estudos, [
+    { id: 1, nome: 'Aprovado A', status: 'aprovado' },
+    { id: 2, nome: 'Rascunho B', status: 'rascunho' },
+  ], 'o editor abre o rascunho em que é membro');
   assert.deepEqual(porChave(j).get('gleba:10').estudos, []);
   assert.equal(JSON.stringify(j).includes('Aprovado F'), false, 'nome de estudo alheio não vaza');
 });
 
-test('nível leitura também lê; sem nível no app recebe 403', async () => {
+test('leitor não recebe nome nem id de rascunho em que é membro (o detalhe lhe nega 403); a contagem segue inteira', async () => {
+  for (const uid of [30, 31]) {
+    const leitor = await get(cenario(), uid);
+    assert.equal(leitor.status, 200);
+    const lote = porChave(leitor.j).get('lote:10');
+    assert.deepEqual([lote.aprovados, lote.em_estudo], [2, 1]);
+    assert.equal(lote.estudos.some((e: any) => e.id === 2), false, `usuário ${uid}: rascunho não aparece`);
+    assert.equal(JSON.stringify(leitor.j).includes('Rascunho B'), false, `usuário ${uid}: nome do rascunho não vaza`);
+  }
   const leitor = await get(cenario(), 30);
-  assert.equal(leitor.status, 200);
-  assert.deepEqual(porChave(leitor.j).get('lote:10').estudos.map((e: any) => e.id), [2]);
+  assert.deepEqual(porChave(leitor.j).get('lote:10').estudos.map((e: any) => e.id), [6], 'o aprovado em que é leitor aparece');
+});
+
+test('sem nível no app recebe 403', async () => {
   const fora = await get(cenario(), 99);
   assert.equal(fora.status, 403);
   assert.equal(fora.j.codigo, 'SEM_PERMISSAO');
