@@ -3530,6 +3530,608 @@
       "host": [],
       "risco_box_model": false,
       "risco_box_model_altura": false
+    },
+    "urbi-3-colunas": {
+      "classe": "Urbi3Colunas",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class Urbi3Colunas; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-3-colunas (tabela de props com o atributo kebab de cada uma), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout que a doc declara (§ Sobre os primitivos de layout); o :host próprio do primitivo não tem fonte no SDK. [rola-por-dentro] é auto-declarado pelo primitivo e não é atributo do consumidor, então não entra em atributos_convencao.",
+      "base": "UrbiPrimitivoDeLayout",
+      "linhagem": [
+        "UrbiPrimitivoDeLayout",
+        "Urbi3Colunas"
+      ],
+      "props": [
+        {
+          "propriedade": "larguraEsquerda",
+          "atributo": "largura-esquerda",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "larguraDireita",
+          "atributo": "largura-direita",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "labelEsquerda",
+          "atributo": "label-esquerda",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "labelCentro",
+          "atributo": "label-centro",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "labelDireita",
+          "atributo": "label-direita",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "gap",
+          "atributo": "gap",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "redimensionavel",
+          "atributo": "redimensionavel",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "larguraMinEsquerda",
+          "atributo": "largura-min-esquerda",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "larguraMaxEsquerda",
+          "atributo": "largura-max-esquerda",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "larguraMinDireita",
+          "atributo": "largura-min-direita",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "larguraMaxDireita",
+          "atributo": "largura-max-direita",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "painelAtivo",
+          "atributo": "painel-ativo",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "colapsavelEsquerda",
+          "atributo": "colapsavel-esquerda",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "colapsavelDireita",
+          "atributo": "colapsavel-direita",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "colapsadaEsquerda",
+          "atributo": "colapsada-esquerda",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        },
+        {
+          "propriedade": "colapsadaDireita",
+          "atributo": "colapsada-direita",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "Urbi3Colunas"
+        }
+      ],
+      "atributos_convencao": [
+        "expandir",
+        "papel-layout",
+        "sem-expandir"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex",
+          "valor": "1",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "overflow",
+          "valor": "hidden",
+          "de": "UrbiPrimitivoDeLayout"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-grid": {
+      "classe": "UrbiGrid",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiGrid; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-grid, não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout que a doc declara.",
+      "base": "UrbiPrimitivoDeLayout",
+      "linhagem": [
+        "UrbiPrimitivoDeLayout",
+        "UrbiGrid"
+      ],
+      "props": [
+        {
+          "propriedade": "min",
+          "atributo": "min",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiGrid"
+        },
+        {
+          "propriedade": "gap",
+          "atributo": "gap",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiGrid"
+        }
+      ],
+      "atributos_convencao": [
+        "expandir",
+        "papel-layout",
+        "sem-expandir"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex",
+          "valor": "1",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "overflow",
+          "valor": "hidden",
+          "de": "UrbiPrimitivoDeLayout"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-stack": {
+      "classe": "UrbiStack",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiStack; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-stack (\"Props: nenhuma\"; agrupador que vence flex/overflow no próprio CSS e não auto-declara [expandir]), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout sem flex e overflow, que a doc diz que o stack vence; os valores com que vence não têm fonte. Sem padding próprio (\"layout puro\"), então sem risco de box model. Sem sem-expandir nas convenções: a doc (docs/ui.md, regra 7) diz que [sem-expandir] opta fora nos que auto-declaram [expandir], e o stack não auto-declara — ali o atributo seria inerte.",
+      "base": "UrbiPrimitivoDeLayout",
+      "linhagem": [
+        "UrbiPrimitivoDeLayout",
+        "UrbiStack"
+      ],
+      "props": [],
+      "atributos_convencao": [
+        "expandir",
+        "papel-layout"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeLayout"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeLayout"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-linha": {
+      "classe": "UrbiLinha",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiLinha; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-linha, não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato de UrbiPrimitivoDeConteudo, o mesmo das entradas de conteúdo já espelhadas.",
+      "base": "UrbiPrimitivoDeConteudo",
+      "linhagem": [
+        "UrbiPrimitivoDeConteudo",
+        "UrbiLinha"
+      ],
+      "props": [
+        {
+          "propriedade": "alinhar",
+          "atributo": "alinhar",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiLinha"
+        },
+        {
+          "propriedade": "justificar",
+          "atributo": "justificar",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiLinha"
+        },
+        {
+          "propriedade": "quebrar",
+          "atributo": "quebrar",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiLinha"
+        },
+        {
+          "propriedade": "gap",
+          "atributo": "gap",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiLinha"
+        }
+      ],
+      "atributos_convencao": [
+        "expandir"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host([expandir])",
+          "prop": "flex",
+          "valor": "1",
+          "de": "UrbiPrimitivoDeConteudo"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-slider": {
+      "classe": "UrbiSlider",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiSlider; SDK 93.0.0) e de docs/ui-componentes-conteudo.md § urbi-slider (eventos urbi:slider-input e urbi:slider-change; entrou no SDK 71, abaixo do sdk_min 87 do app), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). A doc passa valor, min e max por binding de propriedade (.valor=${…}); o atributo de mesmo nome existe pelo default do Lit.",
+      "base": "UrbiPrimitivoDeConteudo",
+      "linhagem": [
+        "UrbiPrimitivoDeConteudo",
+        "UrbiSlider"
+      ],
+      "props": [
+        {
+          "propriedade": "label",
+          "atributo": "label",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "valor",
+          "atributo": "valor",
+          "so_propriedade": false,
+          "tipo": "Number",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "min",
+          "atributo": "min",
+          "so_propriedade": false,
+          "tipo": "Number",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "max",
+          "atributo": "max",
+          "so_propriedade": false,
+          "tipo": "Number",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "step",
+          "atributo": "step",
+          "so_propriedade": false,
+          "tipo": "Number",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "sufixo",
+          "atributo": "sufixo",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "desabilitado",
+          "atributo": "desabilitado",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiSlider"
+        },
+        {
+          "propriedade": "erro",
+          "atributo": "erro",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiSlider"
+        }
+      ],
+      "atributos_convencao": [
+        "expandir"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host([expandir])",
+          "prop": "flex",
+          "valor": "1",
+          "de": "UrbiPrimitivoDeConteudo"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-chips-atalho": {
+      "classe": "UrbiChipsAtalho",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiChipsAtalho; SDK 93.0.0) e de docs/ui-componentes-conteudo.md § urbi-chips-atalho (evento urbi:chip-atalho:click), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). opcoes é lista de objetos ({ id, rotulo }[]) e a doc só a passa por .opcoes=${…}; fica como só propriedade, como urbi-select.opcoes.",
+      "base": "UrbiPrimitivoDeConteudo",
+      "linhagem": [
+        "UrbiPrimitivoDeConteudo",
+        "UrbiChipsAtalho"
+      ],
+      "props": [
+        {
+          "propriedade": "opcoes",
+          "atributo": null,
+          "so_propriedade": true,
+          "tipo": "Array",
+          "reflete": false,
+          "de": "UrbiChipsAtalho"
+        },
+        {
+          "propriedade": "ativo",
+          "atributo": "ativo",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiChipsAtalho"
+        }
+      ],
+      "atributos_convencao": [
+        "expandir"
+      ],
+      "host": [
+        {
+          "seletor": ":host",
+          "prop": "display",
+          "valor": "flex",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "flex-direction",
+          "valor": "column",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host",
+          "prop": "min-height",
+          "valor": "0",
+          "de": "UrbiPrimitivoDeConteudo"
+        },
+        {
+          "seletor": ":host([expandir])",
+          "prop": "flex",
+          "valor": "1",
+          "de": "UrbiPrimitivoDeConteudo"
+        }
+      ],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-dropdown": {
+      "classe": "UrbiDropdown",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiDropdown; SDK 93.0.0) e de docs/ui-componentes-conteudo.md § urbi-dropdown (slots trigger e menu), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). Estende LitElement direto; o :host não tem fonte no SDK, então host fica vazio.",
+      "base": "LitElement",
+      "linhagem": [
+        "UrbiDropdown"
+      ],
+      "props": [
+        {
+          "propriedade": "aberto",
+          "atributo": "aberto",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiDropdown"
+        },
+        {
+          "propriedade": "flutuante",
+          "atributo": "flutuante",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiDropdown"
+        },
+        {
+          "propriedade": "bloco",
+          "atributo": "bloco",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiDropdown"
+        },
+        {
+          "propriedade": "desabilitado",
+          "atributo": "desabilitado",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiDropdown"
+        }
+      ],
+      "atributos_convencao": [],
+      "host": [],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
+    },
+    "urbi-dropdown-item": {
+      "classe": "UrbiDropdownItem",
+      "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiDropdownItem; SDK 93.0.0) e de docs/ui-componentes-conteudo.md § urbi-dropdown (\"urbi-dropdown-item: props icone, perigo\"; evento urbi:dropdown-select), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). Vem junto com urbi-dropdown, que não tem menu sem ele. Estende LitElement direto; host vazio, sem fonte.",
+      "base": "LitElement",
+      "linhagem": [
+        "UrbiDropdownItem"
+      ],
+      "props": [
+        {
+          "propriedade": "icone",
+          "atributo": "icone",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiDropdownItem"
+        },
+        {
+          "propriedade": "perigo",
+          "atributo": "perigo",
+          "so_propriedade": false,
+          "tipo": "Boolean",
+          "reflete": false,
+          "de": "UrbiDropdownItem"
+        }
+      ],
+      "atributos_convencao": [],
+      "host": [],
+      "risco_box_model": false,
+      "risco_box_model_altura": false
     }
   }
 }

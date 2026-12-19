@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Smoke de celular (scripts/celular/rodar.mjs). O CSS e o JS do shell vêm do
+<!-- Smoke visual, celular e desktop (scripts/celular/rodar.mjs). O CSS e o JS do shell vêm do
      bundle público da instância, baixado para .shell/; o app é o build local
      (frontend/index.js). window.urbiVerso é simulado e fala com o backend local. -->
+<!-- Tema e esquema como a página-base da instância os grava, antes do shell
+     subir: o tema da plataforma, com o esquema pedido em ?tema=escuro|claro. -->
+<script>
+  document.documentElement.dataset.theme = 'urbiverso';
+  document.documentElement.dataset.esquema = new URLSearchParams(location.search).get('tema') === 'claro' ? 'claro' : 'escuro';
+</script>
+<link rel="stylesheet" href="/.shell/pagina.css">
 <link rel="stylesheet" href="/.shell/shell.css">
 <style>html, body { margin: 0; height: 100%; }</style>
 </head>

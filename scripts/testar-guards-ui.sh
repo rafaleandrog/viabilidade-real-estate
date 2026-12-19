@@ -24,6 +24,15 @@
 #   · o resultado depende só do código dos guards, que é o que se quer medir.
 # Quem confronta os guards com o app de verdade é `scripts/validar-frontend.sh`.
 #
+# ⚠️ UMA seção lê o espelho REAL, de propósito: "guard-props-urbi × espelho real",
+# perto do fim. Ela não mede o código do guard (as outras medem), e sim as
+# ENTRADAS escritas à mão no `primitivos.json` para os primitivos novos da
+# Rodada 18: uma tag de cada com uma prop declarada passa, a mesma tag com uma
+# prop inventada reprova. Sem ela, uma entrada com o atributo errado só
+# apareceria quando a primeira tela usasse o primitivo. Esses casos mudam de
+# veredito se alguém tirar a entrada do espelho — que é exatamente o que eles
+# existem para acusar.
+#
 # O espelho sintético é minúsculo e nomeia os primitivos pelo PAPEL que exercem
 # no teste (`urbi-arriscado`, `urbi-seguro`, `urbi-so-largura`) — um teste que
 # dependesse de `urbi-kpi` continuar sendo o único em risco quebraria no dia em
@@ -192,18 +201,23 @@ COM_DISPENSA=0
 declare -a ORDEM=()
 N=0
 COM_DISPENSA=0
+ESPELHO_REAL=0
 
 secao() { ORDEM+=("S|$1"); }
 
 caso() {
   local guard="$1" esperado="$2" desc="$3" padrao="${4:-}"
   local com_dispensa="$COM_DISPENSA"; COM_DISPENSA=0
+  local espelho_real="$ESPELHO_REAL"
   N=$((N+1)); TOTAL=$((TOTAL+1))
   local dir="$TMP/c$N"
   mkdir -p "$dir/scripts/lib" "$dir/referencia/ui-urbiverso" "$dir/frontend"
   cp "$TMP/base/scripts/"*.mjs "$dir/scripts/"
   cp "$TMP/base/scripts/lib/"*.mjs "$dir/scripts/lib/"
   cp "$TMP/base/referencia/ui-urbiverso/"*.json "$dir/referencia/ui-urbiverso/"
+  # `ESPELHO_REAL=1` troca o espelho sintético pelo `primitivos.json` do
+  # repositório — só na seção que confere as entradas escritas à mão.
+  [ "$espelho_real" = "1" ] && cp "$RAIZ/referencia/ui-urbiverso/primitivos.json" "$dir/referencia/ui-urbiverso/"
   cat > "$dir/frontend/caso.ts"
   # `COM_DISPENSA=1` injeta uma entrada SINTÉTICA na cópia do guard deste caso.
   # `COM_DISPENSA=2` injeta a entrada mas NÃO escreve o arquivo que ela casaria —
@@ -1108,6 +1122,66 @@ caso guard-props-urbi 1 "</ sem nome não é modelado — recusa" \
   'nao modelo' <<'TS'
 const t = html`<div></ x></div>`;
 TS
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# guard-props-urbi × espelho REAL — as entradas escritas à mão na Rodada 18
+#
+# Ver o cabeçalho: esta seção lê `referencia/ui-urbiverso/primitivos.json` do
+# repositório. Cada primitivo novo entra duas vezes: com props que o SDK fixado
+# declara (passa) e com uma prop inventada (reprova, nomeando a tag).
+ESPELHO_REAL=1
+secao "guard-props-urbi × espelho real — primitivos da Rodada 18, prop real (NÃO acusa):"
+caso guard-props-urbi 0 "<urbi-3-colunas> com prop declarada" <<'TS'
+const t = html`<urbi-3-colunas colapsavel-direita largura-direita="340px" label-centro="Estudo"></urbi-3-colunas>`;
+TS
+caso guard-props-urbi 0 "<urbi-grid> com prop declarada" <<'TS'
+const t = html`<urbi-grid min="140px"></urbi-grid>`;
+TS
+caso guard-props-urbi 0 "<urbi-stack> com prop declarada" <<'TS'
+const t = html`<urbi-stack expandir></urbi-stack>`;
+TS
+caso guard-props-urbi 0 "<urbi-linha> com prop declarada" <<'TS'
+const t = html`<urbi-linha justificar="entre" quebrar></urbi-linha>`;
+TS
+caso guard-props-urbi 0 "<urbi-slider> com prop declarada" <<'TS'
+const t = html`<urbi-slider label="Preço" sufixo="%" .valor=${-8}></urbi-slider>`;
+TS
+caso guard-props-urbi 0 "<urbi-chips-atalho> com prop declarada" <<'TS'
+const t = html`<urbi-chips-atalho ativo="7d" .opcoes=${[]}></urbi-chips-atalho>`;
+TS
+caso guard-props-urbi 0 "<urbi-dropdown> com prop declarada" <<'TS'
+const t = html`<urbi-dropdown flutuante></urbi-dropdown>`;
+TS
+caso guard-props-urbi 0 "<urbi-dropdown-item> com prop declarada" <<'TS'
+const t = html`<urbi-dropdown-item icone="fa-solid fa-copy" perigo></urbi-dropdown-item>`;
+TS
+secao "guard-props-urbi × espelho real — mesma tag, prop inventada (ACUSA):"
+caso guard-props-urbi 1 "<urbi-3-colunas> com prop inventada" 'caso\.ts:1 +<urbi-3-colunas> inventada' <<'TS'
+const t = html`<urbi-3-colunas inventada="x"></urbi-3-colunas>`;
+TS
+caso guard-props-urbi 1 "<urbi-grid> com prop inventada" 'caso\.ts:1 +<urbi-grid> inventada' <<'TS'
+const t = html`<urbi-grid inventada="x"></urbi-grid>`;
+TS
+caso guard-props-urbi 1 "<urbi-stack> com prop inventada" 'caso\.ts:1 +<urbi-stack> inventada' <<'TS'
+const t = html`<urbi-stack inventada="x"></urbi-stack>`;
+TS
+caso guard-props-urbi 1 "<urbi-linha> com prop inventada" 'caso\.ts:1 +<urbi-linha> inventada' <<'TS'
+const t = html`<urbi-linha inventada="x"></urbi-linha>`;
+TS
+caso guard-props-urbi 1 "<urbi-slider> com prop inventada" 'caso\.ts:1 +<urbi-slider> inventada' <<'TS'
+const t = html`<urbi-slider inventada="x"></urbi-slider>`;
+TS
+caso guard-props-urbi 1 "<urbi-chips-atalho> com prop inventada" 'caso\.ts:1 +<urbi-chips-atalho> inventada' <<'TS'
+const t = html`<urbi-chips-atalho inventada="x"></urbi-chips-atalho>`;
+TS
+caso guard-props-urbi 1 "<urbi-dropdown> com prop inventada" 'caso\.ts:1 +<urbi-dropdown> inventada' <<'TS'
+const t = html`<urbi-dropdown inventada="x"></urbi-dropdown>`;
+TS
+caso guard-props-urbi 1 "<urbi-dropdown-item> com prop inventada" 'caso\.ts:1 +<urbi-dropdown-item> inventada' <<'TS'
+const t = html`<urbi-dropdown-item inventada="x"></urbi-dropdown-item>`;
+TS
+ESPELHO_REAL=0
 
 # ════════════════════════════════════════════════════════════════════════════
 # Executa a fila em paralelo e imprime na ordem de declaração.

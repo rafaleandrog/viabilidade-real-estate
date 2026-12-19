@@ -201,6 +201,16 @@ const PROPS_QUE_DIMENSIONAM = {
   'urbi-grafico-pizza': { altura: 'height' },
   'urbi-grafico-medidor': { altura: 'height' },
 };
+// LACUNAS DECLARADAS (Rodada 18, fase 1): os primitivos novos do espelho trazem
+// props de tamanho que este mapa NÃO reproduz, de propósito — todas agem no
+// markup interno, que o espelho não carrega, e não no `:host`:
+//   · `urbi-3-colunas` — `larguraEsquerda`, `larguraDireita` e os quatro
+//     `largura{Min,Max}{Esquerda,Direita}` dimensionam as COLUNAS de dentro;
+//   · `urbi-grid` — `min` e `gap` entram no `grid-template-columns` interno;
+//   · `urbi-linha` — `gap` é o espaço entre os filhos, dentro do shadow.
+// Ficam fora daqui e caem sozinhas na lista de NÃO REPRODUZIDAS
+// (`mapaDeReproducao`): o primeiro caso que usar uma delas tem de declará-la em
+// `aceitaNaoReproduzido`, em vez de a medida parecer feita com elas.
 
 /**
  * O que o stub REPRODUZ de cada primitivo — e, por diferença, o que ele não

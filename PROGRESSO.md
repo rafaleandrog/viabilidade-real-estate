@@ -4,6 +4,32 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-19 — Rodada 18, fase 1: espelho dos primitivos novos e conferência visual em desktop (issue 1082)
+
+Preparo para as fases de tela. Nenhuma tela de produto muda; sem `schema.json`, migração nem `versao`.
+
+- **Espelho.** Oito primitivos entram em `referencia/ui-urbiverso/primitivos.json`, escritos à mão a
+  partir do `dist/index.d.ts` e das docs do SDK fixado (`93.0.0`), com a nota no `LEIA.md` de lá:
+  `urbi-stack`, `urbi-linha`, `urbi-grid`, `urbi-3-colunas` e `urbi-slider` (os cinco que o
+  protótipo da fase 0 usa), e `urbi-chips-atalho`, `urbi-dropdown` e `urbi-dropdown-item` (da lista
+  da issue; o protótipo não os usa). O espelho fica com 38 primitivos e 240 props. A bateria
+  `scripts/testar-guards-ui.sh` ganhou uma seção que lê o espelho real: uma tag de cada primitivo novo
+  com prop declarada passa, com prop inventada reprova (tirar uma entrada deixa três casos vermelhos).
+  As props de tamanho deles viram lacunas declaradas do harness de render.
+- **Conferência visual.** `scripts/celular/rodar.mjs` mede o desktop e os dois esquemas:
+  `--larguras` (padrão `1360,900,390,360`) e `--tema escuro|claro` (padrão os dois). O esquema vai
+  em `data-esquema`, com `data-theme="urbiverso"`, como a página-base da instância faz; a página do
+  smoke passou a carregar também a folha da página-base. O veredito de corte vale em todas as
+  larguras, e `--fotos` grava a tela inteira.
+- **Linha de base.** `historico/rodada-18/base/`: 336 capturas (42 rotas, 4 larguras, 2 esquemas), a
+  saída da ferramenta e o `conferir-estudo` do estudo 82 da homologação. Achado: a 900 px, a página
+  Premissas › Custos dos Preliminares tem a terceira coluna de campos além da borda — 4 px no de
+  Incorporação, 49 px no de Loteamento (defeito
+  anterior à rodada, primeira vez que se mede 900 px); por isso o critério "sem nenhum CORTADO" da
+  issue fica pendente.
+
+---
+
 ## 2026-12-19 — Rodada 18, fase 0: protótipo das telas com os primitivos reais (issue 1081)
 
 Primeira fase da Rodada 18 (interface em padrão único). Nenhum código de produto: tudo em
