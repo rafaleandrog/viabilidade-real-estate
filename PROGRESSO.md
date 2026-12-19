@@ -33,6 +33,22 @@ número muda.
 - **Para o dono decidir** (levado na issue e no PR): se o corte por severidade vale só para
   Resultados, se Resultados também deveria acender com erro de outra etapa, e se os três itens do
   Apelo no checklist do data room contam em Empreendimento.
+## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
+
+A linha de base da Rodada 18 achou, a 900 px, a terceira coluna de campos de Premissas › Custos dos
+Preliminares além da borda (904 px no de Incorporação, 949 px no de Loteamento). Sem `schema.json`,
+migração nem `versao`; números intactos.
+
+- **Causa.** A grade de 3 colunas da faixa (`.grid.grid-3col`, `frontend/tela-premissas.ts`) usava
+  colunas `auto`, com mínimo na largura fixa dos campos (330 + 330 + 210 px no Loteamento), ligada pela
+  largura da janela (≥ 700 px). A 900 px o cartão é mais estreito que a soma.
+- **Conserto.** Colunas `minmax(0, auto)`: encolhem até caber, o campo acompanha pelo `max-width: 100%`
+  que já existia, e continua no máximo 3 por linha. Onde sobra espaço nada muda.
+- **Trava.** Caso de render `premissas-custos-tres-colunas` (Loteamento, 1280/900/760/700 px): nem a
+  faixa nem o conteúdo dos campos passa da borda da seção, e nenhuma linha tem mais de 3 campos. Voltar a coluna para `auto` deixa o
+  caso vermelho (54 px além a 900 px).
+- **Linha de base.** As 16 medidas das duas rotas regravadas: as quatro de 900 px saem sem corte, as
+  outras idênticas. Com isso a linha de base inteira sai sem nenhum CORTADO.
 
 ---
 
