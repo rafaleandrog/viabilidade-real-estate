@@ -4,6 +4,37 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-19 — Rodada 18, fase 2: o que falta em cada etapa (issue 1083)
+
+Módulo puro novo, sem tela: `frontend/etapas-estado.ts`. Nenhuma tela o importa ainda (a barra de
+etapas é a fase 4 e o cartão do Resumo, a fase 6). Sem `schema.json`, migração nem `versao`; nenhum
+número muda.
+
+- **O que faz.** `estadoDasEtapas(entrada)` devolve, para as oito etapas da decisão D1, `concluida`,
+  `pendente` (com a lista de pendências, cada uma com texto curto e a sub-aba do clique) ou
+  `a_fazer`. Não cria regra: junta os avisos que o app já calcula (as invariantes do fluxo,
+  `unidadesNaoAlocadasPorTipologia`, `checklistDataRoom`, `ramoLegadoDeRecebiveis`, os dois banners
+  da data de início e o da janela de obra do Cronograma) e o estado gravado nos grupos
+  (`absorcao.aplicado`, `fluxo_pagamento.aplicado`). Não chama o motor: recebe o `FluxoCalc` e as
+  divergências prontos. Dado não carregado (`undefined`) nunca vira `concluida`.
+- **Mapa de divergências.** `MAPA_DIVERGENCIAS` põe cada código de `fluxo-invariantes.ts` numa
+  etapa só, a do conserto: estoque, produto, contratação, absorção, safras, carteira e repasse em
+  Viabilidade; custo duplicado, imposto e permuta física de Custos em Custos; dívida, equity,
+  horizonte e caixa depois do funding em Funding; a reconciliação interna (receita, fluxo
+  alavancado, camadas) em Resultados. Um teste lê o fonte versionado (`git ls-files`) e reprova
+  código sem etapa e entrada que não é mais emitida.
+- **Severidade.** Em Resultados só `erro` deixa pendente; nas outras etapas o alerta que a tabela
+  da rodada lista (custo duplicado, imposto zerado, permuta incompleta, equity sem aporte, caixa
+  negativo) também deixa. A leitura está numa constante só (`SO_ERRO_DEIXA_PENDENTE`).
+- **Testes.** `frontend/etapas-estado.test.ts`: um estudo limpo, montado com o motor e conferido
+  pelas invariantes reais, sai com as oito etapas concluídas; cada pendência da tabela tem um caso
+  que a acende e outro que a apaga; dado não lido impede de concluir.
+- **Para o dono decidir** (levado na issue e no PR): se o corte por severidade vale só para
+  Resultados, se Resultados também deveria acender com erro de outra etapa, e se os três itens do
+  Apelo no checklist do data room contam em Empreendimento.
+
+---
+
 ## 2026-12-19 — Rodada 18, fase 1: espelho dos primitivos novos e conferência visual em desktop (issue 1082)
 
 Preparo para as fases de tela. Nenhuma tela de produto muda; sem `schema.json`, migração nem `versao`.

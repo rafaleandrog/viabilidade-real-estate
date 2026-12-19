@@ -1,0 +1,426 @@
+// O que falta em cada etapa do estudo Avançado (Rodada 18, fase 2).
+//
+// Módulo PURO: sem lit, sem DOM, sem fetch e sem motor. Recebe o que as telas
+// já carregam (o estudo, o cronograma, o catálogo, os custos, os grupos de
+// receita, as operações de funding, o `FluxoCalc` pronto, as divergências que
+// `fluxo-invariantes.ts` já calculou, o checklist do data room, a análise de
+// mercado e os cenários salvos) e devolve, por etapa, um de três estados:
+//
+//   concluida — nada pendente, e tudo o que a etapa precisa foi lido;
+//   pendente  — há pelo menos uma pendência (a lista vai junto);
+//   a_fazer   — a etapa ainda não começou, OU algum dado dela não foi lido.
+//
+// Ele NÃO cria regra de negócio: cada pendência é um aviso que o app já
+// calcula em outro lugar (as invariantes do fluxo, `unidadesNaoAlocadasPorTipologia`,
+// `checklistDataRoom`, `ramoLegadoDeRecebiveis`, os banners do Cronograma) ou
+// um estado que o próprio dado já guarda (`absorcao.aplicado`,
+// `fluxo_pagamento.aplicado`). A regra de cada etapa é a tabela "A regra do
+// que falta em cada etapa" da guarda-chuva da rodada.
+//
+// Duas invariantes do resultado, travadas por teste:
+//   - `estado === 'pendente'` se e somente se `pendencias.length > 0`;
+//   - dado não lido nunca vira `concluida`: zero pendência por falta de
+//     leitura seria dado falso. Por isso toda entrada é opcional e
+//     `undefined` quer dizer "não carregou" (diferente de `[]`, que é "carregou
+//     e está vazio").
+
+import type { FluxoCalc } from './fluxo-caixa-motor.js';
+import type { CategoriaDataRoom, EstadoChecklist } from './data-room.js';
+import { CATEGORIAS_DATA_ROOM } from './data-room.js';
+import { type Divergencia, unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
+import {
+  type EventoCrono, parseMesAno, problemaJanelaDuranteObra, ramoLegadoDeRecebiveis,
+} from './fluxo-shared.js';
+import { fmtNum } from './viab-format.js';
+
+// ── Etapas ────────────────────────────────────────────────────────────────
+
+/** As oito etapas da decisão D1, na ordem da barra. */
+export type EtapaId =
+  | 'resumo' | 'empreendimento' | 'custos' | 'viabilidade'
+  | 'funding' | 'resultados' | 'cenarios' | 'mercado';
+
+/**
+ * Ordem, rótulo e a página interna de cada etapa. `pagina` é o id que
+ * `tela-avancado.ts` usa: Custos e Resultados têm id interno `obra` e `fluxo`
+ * (preservados por rota e estado), e é por ele que a fiação da barra
+ * encontra a página.
+ */
+export const ETAPAS: readonly { id: EtapaId; rotulo: string; pagina: string }[] = [
+  { id: 'resumo',         rotulo: 'Resumo',             pagina: 'resumo' },
+  { id: 'empreendimento', rotulo: 'Empreendimento',     pagina: 'empreendimento' },
+  { id: 'custos',         rotulo: 'Custos',             pagina: 'obra' },
+  { id: 'viabilidade',    rotulo: 'Viabilidade',        pagina: 'viabilidade' },
+  { id: 'funding',        rotulo: 'Funding',            pagina: 'funding' },
+  { id: 'resultados',     rotulo: 'Resultados',         pagina: 'fluxo' },
+  { id: 'cenarios',       rotulo: 'Cenários',           pagina: 'cenarios' },
+  { id: 'mercado',        rotulo: 'Análise de mercado', pagina: 'mercado' },
+];
+
+export type EstadoEtapa = 'concluida' | 'pendente' | 'a_fazer';
+
+/**
+ * Uma coisa que falta. `codigo` identifica o tipo (o da divergência, quando
+ * vem de uma; senão um código deste módulo); `mensagem` é o texto para o
+ * usuário, curto e sem código técnico; `subAba` é a sub-aba da página da
+ * etapa para onde o clique leva (ids de `SUBABAS` em `tela-avancado.ts`).
+ */
+export interface Pendencia {
+  etapa: EtapaId;
+  codigo: string;
+  mensagem: string;
+  subAba?: string;
+}
+
+export interface SituacaoEtapa {
+  estado: EstadoEtapa;
+  pendencias: Pendencia[];
+}
+
+/** O checklist como `checklistDataRoom` devolve (só os campos lidos aqui). */
+export type ChecklistDataRoom = Record<CategoriaDataRoom, { rotulo: string; estado: EstadoChecklist }[]>;
+
+/**
+ * O que as telas já carregam. Tudo opcional: `undefined` = não carregou.
+ *
+ * - `estudo`: a linha de `estudos` (lê `data_inicio_projeto` e `taxa_desconto_aa`).
+ * - `cronograma`: os eventos do Cronograma.
+ * - `tipologias`: o catálogo do Empreendimento.
+ * - `custos`: as linhas de custo.
+ * - `gruposReceita`: os grupos (linhas) de Receitas, com `absorcao`,
+ *   `fluxo_pagamento` e as alocações em `tipologias`.
+ * - `operacoesFunding`: as operações de funding gravadas.
+ * - `fluxo`: o `FluxoCalc` que a tela já calculou (este módulo não roda o motor).
+ * - `divergencias`: a lista que a Reconciliação do Fluxo de Caixa mostra.
+ * - `checklistDataRoom`: a saída de `checklistDataRoom`.
+ * - `analiseMercado`: a resposta de `GET /estudos/:id/analise-mercado`
+ *   (`analise` é `null` quando nunca rodou; `regiao`, quando não há região).
+ * - `cenariosSalvos`: os cenários gravados do estudo.
+ */
+export interface EntradaEtapas {
+  estudo?: any;
+  cronograma?: EventoCrono[];
+  tipologias?: any[];
+  custos?: any[];
+  gruposReceita?: any[];
+  operacoesFunding?: any[];
+  fluxo?: FluxoCalc | null;
+  divergencias?: Divergencia[];
+  checklistDataRoom?: ChecklistDataRoom;
+  analiseMercado?: { analise: any; regiao: any } | null;
+  cenariosSalvos?: any[];
+}
+
+// ── Mapa de divergência → etapa ────────────────────────────────────────────
+
+/**
+ * Onde cada código de `fluxo-invariantes.ts` vira pendência, para onde o clique
+ * leva e o texto curto que o usuário lê. Exaustivo: um teste lê o fonte
+ * versionado de `fluxo-invariantes.ts` e falha se um código emitido lá não
+ * estiver aqui, ou se uma entrada daqui não for mais emitida lá.
+ *
+ * O critério é "a pendência mora onde se conserta": estoque, produto,
+ * contratação, absorção, safras, carteira e repasse são consertados nos grupos
+ * de Receitas (Viabilidade); custo duplicado, imposto e permuta física
+ * declarada em Custos são de Custos; dívida, equity, horizonte e caixa depois
+ * do funding são de Funding; a reconciliação interna do motor (receita, fluxo
+ * alavancado, camadas) é de Resultados. Cada código vai para uma etapa só.
+ */
+type Regra = { etapa: EtapaId; subAba?: string; texto: (d: Divergencia) => string };
+
+const mes = (d: Divergencia) => (d.mes == null ? '' : ` no mês ${d.mes + 1}`);
+const nomeOu = (d: Divergencia, padrao: string) => (d.linha ? String(d.linha) : padrao);
+const pagamento = (d: Divergencia) => `Fluxo de pagamento de ${nomeOu(d, 'um grupo')}`;
+
+export const MAPA_DIVERGENCIAS: Readonly<Record<string, Regra>> = {
+  // Viabilidade — grupos de Receitas.
+  ABSORCAO_NAO_FECHA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `A Absorção de vendas do grupo ${nomeOu(d, 'sem nome')} não fecha 100%` },
+  PRODUTO_EXCEDE_ESTOQUE: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: os grupos alocam mais unidades do que o catálogo tem` },
+  PERMUTA_FISICA_EXCEDE_ALOCADO: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: a permuta física passa das unidades alocadas nos grupos` },
+  PRODUTO_SUBALOCADO: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => textoNaoAlocadas(nomeOu(d, 'Uma tipologia'), d.diferenca) },
+  ESTOQUE_MENSAL_NEGATIVO: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: o estoque fica negativo${mes(d)}` },
+  // A versão em m² é a MESMA violação (a própria invariante diz): mesmo texto,
+  // e a deduplicação por texto conta uma pendência só.
+  ESTOQUE_M2_MENSAL_NEGATIVO: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: o estoque fica negativo${mes(d)}` },
+  ESTOQUE_FINAL_NAO_ZERA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: o estoque não zera ao fim das vendas` },
+  ESTOQUE_M2_FINAL_NAO_ZERA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: o estoque não zera ao fim das vendas` },
+  VENDA_BRUTA_NAO_RECONCILIA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: () => 'A venda contratada não bate com unidades, área, preço e absorção dos grupos' },
+  CONTRATACAO_NAO_RECONCILIA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: () => 'A venda líquida não bate com a venda bruta menos os descontos' },
+  SOMA_COMPONENTES_DIVERGE: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${pagamento(d)}: as parcelas não somam 100%` },
+  COMPONENTE_INVALIDO: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${pagamento(d)}: uma parcela está configurada de forma inválida` },
+  CARTEIRA_NAO_ZERA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${pagamento(d)}: a carteira não zera no último vencimento` },
+  CARTEIRA_RESSURGE: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${pagamento(d)}: a carteira volta a crescer depois de começar a amortizar` },
+  REPASSE_ANTES_DA_VENDA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `${pagamento(d)}: o repasse está marcado para antes da venda` },
+  CARTEIRA_NEGATIVA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `A carteira de clientes fica negativa${mes(d)}` },
+  CARTEIRA_FINAL_NAO_ZERA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: () => 'A carteira de clientes não zera no fim do fluxo' },
+  REPASSE_EM_MULTIPLOS_MESES: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: () => 'O repasse acontece em mais de um mês' },
+  REPASSE_SUPERA_RECEITA: { etapa: 'viabilidade', subAba: 'receitas',
+    texto: (d) => `O repasse passa da receita recebida${mes(d)}` },
+
+  // Custos.
+  CATEGORIA_CUSTO_DUPLICADA: { etapa: 'custos',
+    texto: (d) => `${nomeOu(d, 'Uma categoria')} aparece em mais de uma linha do mesmo grupo de custos` },
+  IMPOSTO_ZERO: { etapa: 'custos', subAba: 'financeiro',
+    texto: (d) => (d.linha === 'RET'
+      ? 'O RET está com alíquota zero'
+      : 'O estudo não tem alíquota de imposto') },
+  PERMUTA_FISICA_INCOMPLETA: { etapa: 'custos', subAba: 'terreno',
+    texto: (d) => (d.linha && d.linha !== 'Permuta física'
+      ? `${d.linha}: a permuta física está sem quantidade`
+      : 'Há uma permuta física sem tipologia') },
+  PERMUTA_FISICA_EXCEDE_ESTOQUE: { etapa: 'custos', subAba: 'terreno',
+    texto: (d) => `${nomeOu(d, 'Uma tipologia')}: a permuta física passa do estoque do catálogo` },
+
+  // Funding — a página não tem sub-abas.
+  HORIZONTE_TRUNCA_FUNDING: { etapa: 'funding',
+    texto: (d) => `${nomeOu(d, 'Uma operação')}: a operação termina depois do fim do fluxo` },
+  RETORNO_EQUITY_NEGATIVO: { etapa: 'funding',
+    texto: (d) => `${nomeOu(d, 'Um equity')}: o retorno fica negativo${mes(d)}` },
+  EQUITY_SEM_APORTE: { etapa: 'funding',
+    texto: (d) => `${nomeOu(d, 'Um equity')}: tem retorno, mas nenhum aporte` },
+  DIVIDA_NEGATIVA: { etapa: 'funding',
+    texto: (d) => `${nomeOu(d, 'Uma dívida')}: o saldo fica negativo${mes(d)}` },
+  DIVIDA_FINAL_NAO_ZERA: { etapa: 'funding',
+    texto: (d) => `${nomeOu(d, 'Uma dívida')}: o saldo não zera no fim do fluxo` },
+  RETORNO_EQUITY_EXCEDE_RECEITA: { etapa: 'funding',
+    texto: (d) => `O retorno do equity passa da receita${mes(d)}` },
+  CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING: { etapa: 'funding',
+    texto: (d) => `O caixa acumulado fica negativo${mes(d)}, depois do funding` },
+
+  // Resultados — reconciliação interna do motor.
+  RECEITA_BRUTA_NAO_CONSERVA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+    texto: () => 'A receita bruta não bate com a venda líquida mais os juros' },
+  RECEITA_TOTAL_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+    texto: () => 'A receita bruta total não bate com a soma dos meses' },
+  RECEITA_MENSAL_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+    texto: (d) => `A receita bruta não bate com principal mais juros${mes(d)}` },
+  FLUXO_FUNDING_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+    texto: (d) => `O fluxo com funding não bate com o fluxo livre e as operações${mes(d)}` },
+  CAMADAS_DIVERGEM_PERMUTA_FISICA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+    texto: (d) => `${nomeOu(d, 'Permuta física')}: o catálogo e as premissas divergem` },
+};
+
+/**
+ * Corte por severidade: em Resultados só `erro` deixa a etapa pendente (o
+ * `alerta` de reconciliação é aviso, não algo que falta). Nas outras etapas a
+ * tabela da rodada lista alertas como pendência (categoria duplicada, imposto
+ * zerado, permuta incompleta, equity sem aporte, caixa negativo depois do
+ * funding), então ali alerta também conta.
+ */
+export const SO_ERRO_DEIXA_PENDENTE: Readonly<Record<EtapaId, boolean>> = {
+  resumo: false, empreendimento: false, custos: false, viabilidade: false,
+  funding: false, resultados: true, cenarios: false, mercado: false,
+};
+
+// ── Textos das regras próprias ─────────────────────────────────────────────
+
+function textoNaoAlocadas(nome: string, quantidade: number): string {
+  const q = Number(quantidade) || 0;
+  return `${nome}: ${fmtNum(q)} ${q === 1 ? 'unidade ainda sem grupo' : 'unidades ainda sem grupo'} de vendas`;
+}
+
+const nomeGrupo = (g: any) => String(g?.nome || '').trim() || 'sem nome';
+
+// ── Cálculo ───────────────────────────────────────────────────────────────
+
+/** Pendências que as divergências dão a uma etapa, já com o corte de severidade. */
+function deDivergencias(etapa: EtapaId, divergencias: Divergencia[] | undefined): Pendencia[] {
+  if (!divergencias) return [];
+  const out: Pendencia[] = [];
+  for (const d of divergencias) {
+    const regra = MAPA_DIVERGENCIAS[d.codigo];
+    // Código sem regra não some calado: cai em Resultados, onde a Reconciliação o
+    // mostra inteiro. O teste de inventário impede que isso aconteça com um
+    // código de `fluxo-invariantes.ts`.
+    const destino: EtapaId = regra?.etapa ?? 'resultados';
+    if (destino !== etapa) continue;
+    if (SO_ERRO_DEIXA_PENDENTE[etapa] && d.severidade !== 'erro') continue;
+    out.push({
+      etapa,
+      codigo: d.codigo,
+      mensagem: regra ? regra.texto(d) : 'Há uma divergência na reconciliação do fluxo',
+      ...(regra ? (regra.subAba ? { subAba: regra.subAba } : {}) : { subAba: 'fluxo-caixa' }),
+    });
+  }
+  return out;
+}
+
+/**
+ * Monta a situação. `aFazer` (a etapa nem começou) vence tudo; depois, havendo
+ * pendência, `pendente`; sem pendência, `concluida` só se tudo o que a etapa
+ * lê foi carregado — senão `a_fazer`. Pendências repetidas (mesmo texto) contam
+ * uma vez: a mesma violação vista em unidades e em m², ou o mesmo saldo de
+ * unidades visto pela invariante e pela conta do catálogo.
+ */
+function situacao(aFazer: boolean, pendencias: Pendencia[], tudoLido: boolean): SituacaoEtapa {
+  if (aFazer) return { estado: 'a_fazer', pendencias: [] };
+  const vistos = new Set<string>();
+  const unicas = pendencias.filter((p) => {
+    const chave = p.mensagem;
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+  if (unicas.length > 0) return { estado: 'pendente', pendencias: unicas };
+  return { estado: tudoLido ? 'concluida' : 'a_fazer', pendencias: [] };
+}
+
+function empreendimento(e: EntradaEtapas): SituacaoEtapa {
+  const p: Pendencia[] = [];
+  const etapa: EtapaId = 'empreendimento';
+  // Data de início: os dois banners do Cronograma (ausente e inválida).
+  if (e.estudo) {
+    const data = e.estudo.data_inicio_projeto;
+    const texto = data == null ? '' : String(data).trim();
+    if (!texto) {
+      p.push({ etapa, codigo: 'DATA_INICIO_AUSENTE', subAba: 'cronograma',
+        mensagem: 'Falta a data de início do projeto' });
+    } else if (!parseMesAno(texto)) {
+      p.push({ etapa, codigo: 'DATA_INICIO_INVALIDA', subAba: 'cronograma',
+        mensagem: 'A data de início do projeto está num formato inválido' });
+    }
+  }
+  // Janela de obra: o mesmo banner do Cronograma.
+  if (e.cronograma && e.cronograma.length > 0 && problemaJanelaDuranteObra(e.cronograma)) {
+    p.push({ etapa, codigo: 'JANELA_OBRA_VAZIA', subAba: 'cronograma',
+      mensagem: 'O Lançamento termina no fim da Obra ou depois: não sobra janela "Durante a obra"' });
+  }
+  // Data room: cada item pendente do checklist. Item `indisponivel` (a fonte
+  // não carregou) não é pendência, mas também não deixa concluir.
+  let checklistLido = e.checklistDataRoom !== undefined;
+  if (e.checklistDataRoom) {
+    for (const { id } of CATEGORIAS_DATA_ROOM) {
+      for (const item of e.checklistDataRoom[id] ?? []) {
+        if (item.estado === 'indisponivel') checklistLido = false;
+        if (item.estado !== 'pendente') continue;
+        p.push({ etapa, codigo: 'DATA_ROOM_PENDENTE', subAba: 'data-room',
+          mensagem: `Falta anexar ao data room: ${item.rotulo}` });
+      }
+    }
+  }
+  const aFazer = Array.isArray(e.tipologias) && e.tipologias.length === 0;
+  const tudoLido = e.estudo != null && e.cronograma !== undefined
+    && e.tipologias !== undefined && checklistLido;
+  return situacao(aFazer, p, tudoLido);
+}
+
+/** Uma linha de custo tem valor quando o orçamento (canônico ou digitado) não é zero. */
+function custoComValor(c: any): boolean {
+  const bruto = c?.orcamento_valor_canonico ?? c?.orcamento_valor;
+  const v = Number(bruto);
+  return bruto != null && bruto !== '' && Number.isFinite(v) && v !== 0;
+}
+
+function custos(e: EntradaEtapas): SituacaoEtapa {
+  const p = deDivergencias('custos', e.divergencias);
+  const aFazer = Array.isArray(e.custos) && !e.custos.some(custoComValor);
+  return situacao(aFazer, p, e.custos !== undefined && e.divergencias !== undefined);
+}
+
+/** Taxa de desconto vazia: o mesmo critério de `taxaDescontoOuPadrao`, que cai no padrão. */
+function taxaDescontoVazia(v: unknown): boolean {
+  if (typeof v === 'string') return v.trim() === '' || !Number.isFinite(Number(v));
+  if (typeof v === 'number') return !Number.isFinite(v);
+  return true;
+}
+
+function viabilidade(e: EntradaEtapas): SituacaoEtapa {
+  const etapa: EtapaId = 'viabilidade';
+  const p: Pendencia[] = [];
+  for (const g of e.gruposReceita ?? []) {
+    const nome = nomeGrupo(g);
+    if (!g?.absorcao?.aplicado) {
+      p.push({ etapa, codigo: 'ABSORCAO_NAO_APLICADA', subAba: 'receitas',
+        mensagem: `Falta aplicar a Absorção de vendas do grupo ${nome}` });
+    }
+    // Plano no formato antigo: aplicar o Fluxo de pagamento migra E marca como
+    // aplicado, então uma pendência só por grupo, a do formato.
+    if (ramoLegadoDeRecebiveis(g?.fluxo_pagamento)) {
+      p.push({ etapa, codigo: 'PLANO_NAO_MIGRADO', subAba: 'receitas',
+        mensagem: `O Fluxo de pagamento do grupo ${nome} está no formato antigo: abra e aplique` });
+    } else if (!g?.fluxo_pagamento?.aplicado) {
+      p.push({ etapa, codigo: 'PAGAMENTO_NAO_APLICADO', subAba: 'receitas',
+        mensagem: `Falta aplicar o Fluxo de pagamento do grupo ${nome}` });
+    }
+  }
+  if (e.gruposReceita && e.tipologias) {
+    for (const u of unidadesNaoAlocadasPorTipologia(e.gruposReceita, e.tipologias)) {
+      p.push({ etapa, codigo: 'UNIDADES_NAO_ALOCADAS', subAba: 'receitas',
+        mensagem: textoNaoAlocadas(u.nome, u.naoAlocado) });
+    }
+  }
+  if (e.estudo && taxaDescontoVazia(e.estudo.taxa_desconto_aa)) {
+    p.push({ etapa, codigo: 'TAXA_DESCONTO_VAZIA', subAba: 'financeiro',
+      mensagem: 'Falta a taxa de desconto do estudo' });
+  }
+  p.push(...deDivergencias(etapa, e.divergencias));
+  const aFazer = Array.isArray(e.gruposReceita) && e.gruposReceita.length === 0;
+  const tudoLido = e.gruposReceita !== undefined && e.tipologias !== undefined
+    && e.estudo != null && e.divergencias !== undefined;
+  return situacao(aFazer, p, tudoLido);
+}
+
+function funding(e: EntradaEtapas): SituacaoEtapa {
+  // Funding é opcional: sem operação, a etapa está concluída.
+  if (Array.isArray(e.operacoesFunding) && e.operacoesFunding.length === 0) {
+    return { estado: 'concluida', pendencias: [] };
+  }
+  const p = deDivergencias('funding', e.divergencias);
+  return situacao(false, p, e.operacoesFunding !== undefined && e.divergencias !== undefined);
+}
+
+function resultados(e: EntradaEtapas): SituacaoEtapa {
+  const p = deDivergencias('resultados', e.divergencias);
+  return situacao(false, p, e.fluxo != null && e.divergencias !== undefined);
+}
+
+function cenarios(e: EntradaEtapas): SituacaoEtapa {
+  const aFazer = !Array.isArray(e.cenariosSalvos) || e.cenariosSalvos.length === 0;
+  return situacao(aFazer, [], true);
+}
+
+function mercado(e: EntradaEtapas): SituacaoEtapa {
+  const am = e.analiseMercado;
+  if (am === undefined) return { estado: 'a_fazer', pendencias: [] };
+  const nuncaRodou = am === null || am.analise == null;
+  const p: Pendencia[] = [];
+  if (!nuncaRodou && am?.regiao == null) {
+    p.push({ etapa: 'mercado', codigo: 'REGIAO_NAO_ESCOLHIDA',
+      mensagem: 'Falta escolher a região monitorada do estudo' });
+  }
+  return situacao(nuncaRodou, p, true);
+}
+
+/** O estado de cada uma das oito etapas, com o que falta em cada uma. */
+export function estadoDasEtapas(entrada: EntradaEtapas): Record<EtapaId, SituacaoEtapa> {
+  const e = entrada ?? {};
+  return {
+    // O Resumo é leitura: não tem o que faltar.
+    resumo: { estado: 'concluida', pendencias: [] },
+    empreendimento: empreendimento(e),
+    custos: custos(e),
+    viabilidade: viabilidade(e),
+    funding: funding(e),
+    resultados: resultados(e),
+    cenarios: cenarios(e),
+    mercado: mercado(e),
+  };
+}
