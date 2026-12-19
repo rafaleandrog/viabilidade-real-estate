@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CATEGORIAS_DATA_ROOM, CHECKLIST_DATA_ROOM } from './data-room.js';
 import {
   ETAPAS, MAPA_DIVERGENCIAS, SO_ERRO_DEIXA_PENDENTE, estadoDasEtapas,
   type ChecklistDataRoom, type EntradaEtapas, type EtapaId,
@@ -147,7 +148,7 @@ test('cada pedaço de dado não lido impede de concluir a etapa que o lê', () =
     ['estudo', ['empreendimento', 'viabilidade']],
     ['cronograma', ['empreendimento']],
     ['tipologias', ['empreendimento', 'viabilidade']],
-    ['checklistDataRoom', ['empreendimento']],
+    ['checklistDataRoom', ['empreendimento', 'mercado']],
     ['custos', ['custos']],
     ['divergencias', ['custos', 'viabilidade', 'resultados']],
     ['gruposReceita', ['viabilidade']],
@@ -294,19 +295,43 @@ test('Empreendimento: Lançamento que alcança o fim da Obra acende; janela coer
   assert.deepEqual(codigos(limpa({ cronograma: [] }), 'empreendimento'), []);
 });
 
-test('Empreendimento: item pendente do data room acende; presente apaga; indisponível não conclui', () => {
+test('data room (decisão do dono): itens do Empreendimento em Empreendimento, os do Apelo em Análise de mercado', () => {
   const pendente = checklistCompleto();
   pendente.projeto[1] = { rotulo: 'Render', estado: 'pendente' };
   pendente.comercial[0] = { rotulo: 'Anúncios', estado: 'pendente' };
-  const s = estado(limpa({ checklistDataRoom: pendente }), 'empreendimento');
-  assert.equal(s.estado, 'pendente');
-  assert.deepEqual(s.pendencias.map((p) => [p.codigo, p.subAba, p.mensagem]), [
+  const r = estadoDasEtapas(limpa({ checklistDataRoom: pendente }));
+  assert.deepEqual(r.empreendimento.pendencias.map((p) => [p.codigo, p.subAba, p.mensagem]), [
     ['DATA_ROOM_PENDENTE', 'data-room', 'Falta anexar ao data room: Render'],
-    ['DATA_ROOM_PENDENTE', 'data-room', 'Falta anexar ao data room: Anúncios'],
   ]);
-  const indisponivel = checklistCompleto();
-  indisponivel.comercial[2] = { rotulo: 'Mercado', estado: 'indisponivel' };
-  assert.deepEqual(estado(limpa({ checklistDataRoom: indisponivel }), 'empreendimento'), { estado: 'a_fazer', pendencias: [] });
+  assert.deepEqual(r.mercado.pendencias, [
+    { etapa: 'mercado', codigo: 'FONTE_APELO_PENDENTE', mensagem: 'Falta a fonte do apelo: Anúncios' },
+  ]);
+  // A origem vem de CHECKLIST_DATA_ROOM, não da categoria pelo nome.
+  for (const { id } of CATEGORIAS_DATA_ROOM) {
+    for (const item of CHECKLIST_DATA_ROOM[id]) {
+      assert.ok(['empreendimento', 'apelo'].includes(item.origem), `${id}/${item.tipo}`);
+    }
+  }
+});
+
+test('data room: item indisponível não conclui só a etapa da origem dele', () => {
+  const doApelo = checklistCompleto();
+  doApelo.comercial[2] = { rotulo: 'Mercado', estado: 'indisponivel' };
+  const r1 = estadoDasEtapas(limpa({ checklistDataRoom: doApelo }));
+  assert.equal(r1.empreendimento.estado, 'concluida');
+  assert.deepEqual(r1.mercado, { estado: 'a_fazer', pendencias: [] });
+  const doEmpreendimento = checklistCompleto();
+  doEmpreendimento.projeto[0] = { rotulo: 'Imagem principal', estado: 'indisponivel' };
+  const r2 = estadoDasEtapas(limpa({ checklistDataRoom: doEmpreendimento }));
+  assert.deepEqual(r2.empreendimento, { estado: 'a_fazer', pendencias: [] });
+  assert.equal(r2.mercado.estado, 'concluida');
+});
+
+test('Análise de mercado: fonte do apelo faltando não aparece enquanto a análise nunca rodou', () => {
+  const pendente = checklistCompleto();
+  pendente.comercial[1] = { rotulo: 'População', estado: 'pendente' };
+  assert.deepEqual(estado(limpa({ checklistDataRoom: pendente, analiseMercado: null }), 'mercado'),
+    { estado: 'a_fazer', pendencias: [] });
 });
 
 // ── Custos ────────────────────────────────────────────────────────────────

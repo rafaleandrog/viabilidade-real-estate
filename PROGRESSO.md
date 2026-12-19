@@ -30,10 +30,10 @@ número muda.
 - **Testes.** `frontend/etapas-estado.test.ts`: um estudo limpo, montado com o motor e conferido
   pelas invariantes reais, sai com as oito etapas concluídas; cada pendência da tabela tem um caso
   que a acende e outro que a apaga; dado não lido impede de concluir.
-- **Para o dono decidir** (levado na issue e no PR): se o corte por severidade vale só para
-  Resultados, se Resultados também deveria acender com erro de outra etapa, e se os três itens do
-  Apelo no checklist do data room contam em Empreendimento.
-## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
+- **Decisões do dono (2026-12-19).** O corte por severidade vale só para Resultados; cada código de
+  divergência acende uma etapa só, a do conserto; e, no checklist do data room, Imagem principal,
+  Render e Planta contam em Empreendimento, enquanto Anúncios, População e Mercado (as fontes do
+  apelo) contam em Análise de mercado.
 
 A linha de base da Rodada 18 achou, a 900 px, a terceira coluna de campos de Premissas › Custos dos
 Preliminares além da borda (904 px no de Incorporação, 949 px no de Loteamento). Sem `schema.json`,

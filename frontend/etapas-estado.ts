@@ -28,7 +28,7 @@
 
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 import type { CategoriaDataRoom, EstadoChecklist } from './data-room.js';
-import { CATEGORIAS_DATA_ROOM } from './data-room.js';
+import { CATEGORIAS_DATA_ROOM, CHECKLIST_DATA_ROOM, type OrigemDataRoom } from './data-room.js';
 import { type Divergencia, unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import {
   type EventoCrono, parseMesAno, problemaJanelaDuranteObra, ramoLegadoDeRecebiveis,
@@ -288,6 +288,32 @@ function situacao(aFazer: boolean, pendencias: Pendencia[], tudoLido: boolean): 
   return { estado: tudoLido ? 'concluida' : 'a_fazer', pendencias: [] };
 }
 
+/**
+ * Os itens do checklist do data room de uma origem. Decisão do dono
+ * (2026-12-19): os itens do Empreendimento (Imagem principal, Render, Planta)
+ * contam em Empreendimento; os do Apelo (Anúncios, População, Mercado), em
+ * Análise de mercado, onde ficam as fontes do apelo. A origem vem de
+ * `CHECKLIST_DATA_ROOM`, pela posição: `checklistDataRoom` devolve, por
+ * categoria, um item por entrada dele, na mesma ordem. Item `indisponivel` (a
+ * fonte não carregou) não é pendência, mas não deixa concluir (`lido: false`).
+ */
+function itensDoChecklist(
+  checklist: ChecklistDataRoom | undefined, origem: OrigemDataRoom,
+): { pendentes: { rotulo: string }[]; lido: boolean } {
+  if (!checklist) return { pendentes: [], lido: false };
+  const pendentes: { rotulo: string }[] = [];
+  let lido = true;
+  for (const { id } of CATEGORIAS_DATA_ROOM) {
+    const modelo = CHECKLIST_DATA_ROOM[id];
+    (checklist[id] ?? []).forEach((item, i) => {
+      if (modelo[i]?.origem !== origem) return;
+      if (item.estado === 'indisponivel') lido = false;
+      if (item.estado === 'pendente') pendentes.push(item);
+    });
+  }
+  return { pendentes, lido };
+}
+
 function empreendimento(e: EntradaEtapas): SituacaoEtapa {
   const p: Pendencia[] = [];
   const etapa: EtapaId = 'empreendimento';
@@ -309,19 +335,13 @@ function empreendimento(e: EntradaEtapas): SituacaoEtapa {
     p.push({ etapa, codigo: 'JANELA_OBRA_VAZIA', subAba: 'cronograma',
       mensagem: 'O Lançamento termina no fim da Obra ou depois: não sobra janela "Durante a obra"' });
   }
-  // Data room: cada item pendente do checklist. Item `indisponivel` (a fonte
-  // não carregou) não é pendência, mas também não deixa concluir.
-  let checklistLido = e.checklistDataRoom !== undefined;
-  if (e.checklistDataRoom) {
-    for (const { id } of CATEGORIAS_DATA_ROOM) {
-      for (const item of e.checklistDataRoom[id] ?? []) {
-        if (item.estado === 'indisponivel') checklistLido = false;
-        if (item.estado !== 'pendente') continue;
-        p.push({ etapa, codigo: 'DATA_ROOM_PENDENTE', subAba: 'data-room',
-          mensagem: `Falta anexar ao data room: ${item.rotulo}` });
-      }
-    }
+  // Data room: os itens do checklist que vêm do próprio Empreendimento.
+  const dr = itensDoChecklist(e.checklistDataRoom, 'empreendimento');
+  for (const item of dr.pendentes) {
+    p.push({ etapa, codigo: 'DATA_ROOM_PENDENTE', subAba: 'data-room',
+      mensagem: `Falta anexar ao data room: ${item.rotulo}` });
   }
+  const checklistLido = dr.lido;
   const aFazer = Array.isArray(e.tipologias) && e.tipologias.length === 0;
   const tudoLido = e.estudo != null && e.cronograma !== undefined
     && e.tipologias !== undefined && checklistLido;
@@ -412,7 +432,14 @@ function mercado(e: EntradaEtapas): SituacaoEtapa {
     p.push({ etapa: 'mercado', codigo: 'REGIAO_NAO_ESCOLHIDA',
       mensagem: 'Falta escolher a região monitorada do estudo' });
   }
-  return situacao(nuncaRodou, p, true);
+  // As fontes do apelo que faltam no data room (decisão do dono, ver
+  // `itensDoChecklist`).
+  const apelo = itensDoChecklist(e.checklistDataRoom, 'apelo');
+  for (const item of apelo.pendentes) {
+    p.push({ etapa: 'mercado', codigo: 'FONTE_APELO_PENDENTE',
+      mensagem: `Falta a fonte do apelo: ${item.rotulo}` });
+  }
+  return situacao(nuncaRodou, p, apelo.lido);
 }
 
 /** O estado de cada uma das oito etapas, com o que falta em cada uma. */
