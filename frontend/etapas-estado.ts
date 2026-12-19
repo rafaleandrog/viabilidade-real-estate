@@ -19,10 +19,12 @@
 //
 // Duas invariantes do resultado, travadas por teste:
 //   - `estado === 'pendente'` se e somente se `pendencias.length > 0`;
-//   - dado não lido nunca vira `concluida`: zero pendência por falta de
-//     leitura seria dado falso. Por isso toda entrada é opcional e
+//   - etapa que lê dado não vira `concluida` sem o ter lido: zero pendência
+//     por falta de leitura seria dado falso. Por isso toda entrada é opcional e
 //     `undefined` quer dizer "não carregou" (diferente de `[]`, que é "carregou
-//     e está vazio").
+//     e está vazio"). As duas exceções são de propósito: o Resumo é leitura e
+//     não tem o que faltar, e o Funding sem operação está concluído sem
+//     precisar das divergências (funding é opcional).
 
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 import type { CategoriaDataRoom, EstadoChecklist } from './data-room.js';
@@ -266,17 +268,20 @@ function deDivergencias(etapa: EtapaId, divergencias: Divergencia[] | undefined)
 /**
  * Monta a situação. `aFazer` (a etapa nem começou) vence tudo; depois, havendo
  * pendência, `pendente`; sem pendência, `concluida` só se tudo o que a etapa
- * lê foi carregado — senão `a_fazer`. Pendências repetidas (mesmo texto) contam
- * uma vez: a mesma violação vista em unidades e em m², ou o mesmo saldo de
- * unidades visto pela invariante e pela conta do catálogo.
+ * lê foi carregado — senão `a_fazer`. A mesma coisa vista por DUAS fontes
+ * conta uma vez: mesmo texto vindo de códigos diferentes (a violação em
+ * unidades e em m², ou o saldo de unidades visto pela invariante
+ * `PRODUTO_SUBALOCADO` e pela conta do catálogo). Mesmo texto com o MESMO
+ * código não é duplicata: são dois itens (dois grupos com o mesmo nome, dois
+ * componentes do mesmo plano) e os dois ficam.
  */
 function situacao(aFazer: boolean, pendencias: Pendencia[], tudoLido: boolean): SituacaoEtapa {
   if (aFazer) return { estado: 'a_fazer', pendencias: [] };
-  const vistos = new Set<string>();
+  const codigoDoTexto = new Map<string, string>();
   const unicas = pendencias.filter((p) => {
-    const chave = p.mensagem;
-    if (vistos.has(chave)) return false;
-    vistos.add(chave);
+    const anterior = codigoDoTexto.get(p.mensagem);
+    if (anterior !== undefined && anterior !== p.codigo) return false;
+    if (anterior === undefined) codigoDoTexto.set(p.mensagem, p.codigo);
     return true;
   });
   if (unicas.length > 0) return { estado: 'pendente', pendencias: unicas };
@@ -286,14 +291,15 @@ function situacao(aFazer: boolean, pendencias: Pendencia[], tudoLido: boolean): 
 function empreendimento(e: EntradaEtapas): SituacaoEtapa {
   const p: Pendencia[] = [];
   const etapa: EtapaId = 'empreendimento';
-  // Data de início: os dois banners do Cronograma (ausente e inválida).
+  // Data de início: os dois banners do Cronograma, com o mesmo predicado da
+  // tela — vazia (falsy) é ausente; qualquer outro valor que `parseMesAno` não
+  // lê é inválido (inclusive só espaços, que a tela mostra como inválida).
   if (e.estudo) {
     const data = e.estudo.data_inicio_projeto;
-    const texto = data == null ? '' : String(data).trim();
-    if (!texto) {
+    if (!data) {
       p.push({ etapa, codigo: 'DATA_INICIO_AUSENTE', subAba: 'cronograma',
         mensagem: 'Falta a data de início do projeto' });
-    } else if (!parseMesAno(texto)) {
+    } else if (!parseMesAno(String(data))) {
       p.push({ etapa, codigo: 'DATA_INICIO_INVALIDA', subAba: 'cronograma',
         mensagem: 'A data de início do projeto está num formato inválido' });
     }

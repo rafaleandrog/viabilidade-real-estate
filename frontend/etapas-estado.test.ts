@@ -4,8 +4,8 @@
 // o inventário dos códigos de `fluxo-invariantes.ts` contra o mapa; o estudo
 // limpo (montado e conferido pelas invariantes de verdade) devolvendo as oito
 // etapas sem pendência; e, para cada pendência da tabela da rodada, um caso
-// que a acende e outro que a apaga. Nenhuma tela importa o módulo ainda: isto
-// não prova fiação.
+// que a acende e outro que a apaga. São testes do módulo puro: não provam
+// fiação em tela.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -266,7 +266,7 @@ test('Empreendimento: a fazer sem tipologia, concluído com ela', () => {
 });
 
 test('Empreendimento: data de início ausente acende; preenchida apaga', () => {
-  for (const vazio of [null, undefined, '', '   ']) {
+  for (const vazio of [null, undefined, '']) {
     const e = limpa({ estudo: { ...ESTUDO, data_inicio_projeto: vazio } });
     assert.deepEqual(estado(e, 'empreendimento').pendencias, [{
       etapa: 'empreendimento', codigo: 'DATA_INICIO_AUSENTE', subAba: 'cronograma',
@@ -279,6 +279,9 @@ test('Empreendimento: data de início ausente acende; preenchida apaga', () => {
 test('Empreendimento: data de início inválida acende; válida apaga', () => {
   const e = limpa({ estudo: { ...ESTUDO, data_inicio_projeto: '2027-01' } });
   assert.deepEqual(codigos(e, 'empreendimento'), ['DATA_INICIO_INVALIDA']);
+  // Só espaços: a tela testa o valor sem aparar e mostra o banner de inválida.
+  assert.deepEqual(codigos(limpa({ estudo: { ...ESTUDO, data_inicio_projeto: '   ' } }), 'empreendimento'),
+    ['DATA_INICIO_INVALIDA']);
   assert.equal(estado(e, 'empreendimento').estado, 'pendente');
   assert.deepEqual(codigos(limpa({ estudo: { ...ESTUDO, data_inicio_projeto: 'Mar/2028' } }), 'empreendimento'), []);
 });
@@ -405,6 +408,16 @@ test('Viabilidade: unidades do catálogo sem alocar acendem; alocadas apagam —
   assert.deepEqual(codigos(limpa(), 'viabilidade'), []);
 });
 
+test('Viabilidade: dois grupos com o mesmo nome são duas pendências, não uma', () => {
+  const semAbsorcao = grupo({ absorcao: { modo: 'linear' } });
+  const s = estado(limpa({ gruposReceita: [semAbsorcao, { ...semAbsorcao, id: 2 }] }), 'viabilidade');
+  assert.deepEqual(s.pendencias.map((p) => p.codigo), ['ABSORCAO_NAO_APLICADA', 'ABSORCAO_NAO_APLICADA']);
+  // O mesmo vale para dois componentes do mesmo plano com o mesmo defeito.
+  const dois = [div('CARTEIRA_NAO_ZERA', 'erro', { linha: 'Torre A / Parcelas', safra: 3 }),
+    div('CARTEIRA_NAO_ZERA', 'erro', { linha: 'Torre A / Parcelas', safra: 9 })];
+  assert.equal(estado(limpa({ divergencias: dois }), 'viabilidade').pendencias.length, 2);
+});
+
 test('Viabilidade: taxa de desconto vazia acende; preenchida (inclusive 0) apaga', () => {
   for (const vazia of [null, undefined, '', '  ', 'abc']) {
     const e = limpa({ estudo: { ...ESTUDO, taxa_desconto_aa: vazia } });
@@ -476,6 +489,15 @@ test('Resultados: erro de reconciliação acende; sem ele apaga; sem fluxo, a fa
   }]);
   assert.equal(estado(limpa(), 'resultados').estado, 'concluida');
   assert.equal(estado(limpa({ fluxo: null }), 'resultados').estado, 'a_fazer');
+});
+
+test('Resultados: todo código de reconciliação leva o clique ao Fluxo de Caixa', () => {
+  const deResultados = Object.entries(MAPA_DIVERGENCIAS).filter(([, r]) => r.etapa === 'resultados').map(([c]) => c);
+  assert.equal(deResultados.length, 5);
+  for (const codigo of deResultados) {
+    const [p] = estado(limpa({ divergencias: [div(codigo, 'erro', { linha: 'Linha', mes: 0 })] }), 'resultados').pendencias;
+    assert.equal(p.subAba, 'fluxo-caixa', codigo);
+  }
 });
 
 test('Resultados: divergência de outra etapa não acende Resultados', () => {

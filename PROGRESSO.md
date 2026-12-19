@@ -16,7 +16,8 @@ número muda.
   `unidadesNaoAlocadasPorTipologia`, `checklistDataRoom`, `ramoLegadoDeRecebiveis`, os dois banners
   da data de início e o da janela de obra do Cronograma) e o estado gravado nos grupos
   (`absorcao.aplicado`, `fluxo_pagamento.aplicado`). Não chama o motor: recebe o `FluxoCalc` e as
-  divergências prontos. Dado não carregado (`undefined`) nunca vira `concluida`.
+  divergências prontos. Etapa que lê dado não vira `concluida` sem o ter lido (`undefined`); as
+  exceções são o Resumo, que é leitura, e o Funding sem operação.
 - **Mapa de divergências.** `MAPA_DIVERGENCIAS` põe cada código de `fluxo-invariantes.ts` numa
   etapa só, a do conserto: estoque, produto, contratação, absorção, safras, carteira e repasse em
   Viabilidade; custo duplicado, imposto e permuta física de Custos em Custos; dívida, equity,
