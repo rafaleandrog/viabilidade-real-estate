@@ -4,6 +4,30 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-19 — Rodada 18, fase 0: protótipo das telas com os primitivos reais (issue 1081)
+
+Primeira fase da Rodada 18 (interface em padrão único). Nenhum código de produto: tudo em
+`historico/rodada-18/`. Sem `schema.json`, migração nem `versao`.
+
+- **Proposta.** As 16 capturas do canvas do dono em `historico/rodada-18/proposta/` (13 telas, mais as
+  três do Funding da decisão D12) e o `LEIA.md` com o que cada tela mostra, bloco a bloco.
+- **Protótipo.** `historico/rodada-18/prototipo/telas.js` monta as 13 telas e a janela de operação do
+  Funding só com primitivos `urbi-*` e props do SDK fixado, sem `style=` nem folha própria. A única
+  peça do app é a torre `viab-grafico-stack-capital`, sem mudança. `capturar.mjs` baixa o shell
+  público da instância de homologação, serve os ícones dela e grava 102 capturas (1360, 900 e 390 px,
+  esquemas escuro e claro, e as alternativas das escolhas) em `prototipo/capturas/`. Em 390 px nada
+  ficou cortado.
+- **Fidelidade.** `historico/rodada-18/fidelidade.md`: cada elemento do mock-up com o primitivo, as
+  props e o veredito (igual, equivalente, não dá), as seis escolhas com recomendação e nove pedidos à
+  plataforma. Achados medidos que mudam o plano: o `urbi-card` recolhível alterna com clique em
+  qualquer ponto (um campo dentro dele recolhe o bloco) e não é operável por teclado nem anuncia o
+  estado; o `urbi-3-colunas` mostra a aba "Menu" vazia no celular; o ícone de `urbi-abas` não tem cor
+  de estado.
+- **Fica para o dono:** responder às escolhas na issue 1081 (`Fase 0 — decidido:`). Nenhuma fase de
+  produto começa antes disso.
+
+---
+
 ## 2026-12-02 — Avançado: KPIs após funding, permuta física e Funding sem "Leitura da operação" (issues 1050, 1051, 1052)
 
 Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha uma branch só). Sem
