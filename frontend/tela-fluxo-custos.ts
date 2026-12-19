@@ -15,6 +15,7 @@ import {
   listarCurvas, listarCustosAvancado, criarCustoAvancado, atualizarCustoAvancado, removerCustoAvancado,
   listarFasesAvancado, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
   OPCOES_REGIME_IMPOSTO, aliquotaDoRegime, avisoRegimeOculto, dadosEstudoDoImpostoSalvo, erroAliquotaImposto, erroFormImposto,
@@ -1119,7 +1120,7 @@ export class ViabFluxoCustos extends LitElement {
     if (erroFormImposto(this.impostoForm)) return;
     this.salvandoImposto = true;
     try {
-      const res = await atualizarParametrosAvancado(this.estudo.id, patchImpostoAvancado(this.impostoForm));
+      const res = avisarSeGravou(this, ['parametros'], await atualizarParametrosAvancado(this.estudo.id, patchImpostoAvancado(this.impostoForm)));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       // As colunas gravadas sobem para a tela do estudo, pelo mesmo canal da aba
       // Financeiro: sem isso ela guardava o `imposto_percentual` antigo e o
@@ -1162,11 +1163,11 @@ export class ViabFluxoCustos extends LitElement {
 
   private async _adicionar(g: Grupo) {
     try {
-      const res = await criarCustoAvancado(this.estudo.id, {
+      const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(this.estudo.id, {
         grupo: g.id,
         cronograma_evento: g.eventoPadrao,
         ordem: this.custos.filter((c) => c.grupo === g.id).length,
-      });
+      }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar custo', 'erro'); return; }
       this.custos = [...this.custos, res];
     } catch (e: any) {
@@ -1262,7 +1263,7 @@ export class ViabFluxoCustos extends LitElement {
   private async _salvar(c: any, dados: Record<string, any>) {
     if (!this.editavel) return;
     try {
-      const res = await atualizarCustoAvancado(this.estudo.id, c.id, dados);
+      const res = avisarSeGravou(this, ['custos'], await atualizarCustoAvancado(this.estudo.id, c.id, dados));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       // Resposta traz início/duração reancorados quando o evento muda.
       this.custos = this.custos.map((x) => (x.id === c.id ? { ...x, ...dados, ...res } : x));
@@ -1288,7 +1289,7 @@ export class ViabFluxoCustos extends LitElement {
     const c = this.removerAlvo;
     this.removerAlvo = null;
     try {
-      const res = await removerCustoAvancado(this.estudo.id, c.id);
+      const res = avisarSeGravou(this, ['custos'], await removerCustoAvancado(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       this.custos = this.custos.filter((x) => x.id !== c.id);
     } catch (e: any) {

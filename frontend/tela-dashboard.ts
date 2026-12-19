@@ -485,9 +485,9 @@ export class ViabTelaDashboard extends LitElement {
       // `resultadoFinal → fundingDoEstudo` — a montagem logo abaixo é LOCAL,
       // como em cada um dos outros (fonte única foi CONSIDERADA E RECUSADA
       // pelo autor, `referencia/fluxo-investidor-formulas.md` §9). Os outros
-      // cinco: frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
+      // seis: frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
       // frontend/tela-cenarios.ts · frontend/tela-resumo.ts ·
-      // scripts/conferir-estudo.ts. Decisão do dono: o Painel mostra o
+      // scripts/conferir-estudo.ts · frontend/indicadores-ao-vivo.ts. Decisão do dono: o Painel mostra o
       // resultado DEPOIS do funding. A Proforma continua desalavancada (#426);
       // o Painel soma a ela o efeito líquido do funding (entradas − saídas),
       // o mesmo que separa a última linha da tabela do Fluxo de Caixa Livre.

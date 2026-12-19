@@ -6,6 +6,7 @@ import {
   listarDocumentosEmpreendimento, uploadDocumentoEmpreendimento,
   anexarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
@@ -240,7 +241,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     const ctrl = new AbortController();
     this._salvarController = ctrl;
     try {
-      const res = await atualizarEstudo(this.estudo.id, dados, ctrl.signal);
+      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(this.estudo.id, dados, ctrl.signal));
       if (ctrl.signal.aborted) return false;
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return false; }
       if (!opts.silencioso) urbiVerso.notificar('Informações salvas.', 'sucesso');

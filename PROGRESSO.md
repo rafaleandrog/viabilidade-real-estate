@@ -4,6 +4,41 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-19 — Rodada 18, fase 3: estado compartilhado do estudo Avançado e indicadores do painel ao vivo (issue 1084)
+
+Fundação das fases 4 a 6. Nenhuma tela muda de aparência e nenhum número muda; sem `schema.json`,
+migração, rota nova nem `versao`.
+
+- **Contexto do estudo.** `frontend/estudo-avancado-contexto.ts`, um controlador Lit sem tela criado
+  por `viab-tela-avancado` (`contexto`): guarda as oito leituras que as telas compartilham, calcula os
+  indicadores uma vez por carga e avisa os inscritos; `recarregar(partes)` relê só o que mudou. A
+  carga é preguiçosa: sem inscrito nada é buscado, e nesta fase ninguém se inscreve — as telas seguem
+  com as próprias cargas. Leitura que falha fica guardada com o `erro`, sem zerar o resto.
+- **Indicadores ao vivo.** `frontend/indicadores-ao-vivo.ts`, puro: VGV, resultado, margem, TIR, VPL,
+  payback, exposição e o acumulado, pela montagem do Resumo depois do funding. É o sétimo consumidor
+  declarado dos Passos 23–25 (`referencia/fluxo-investidor-formulas.md` §9.2, o teste de inventário e
+  o comentário dos outros seis), não a fonte única que D-Q03 recusou. A paridade é medida: o caso de
+  render `indicadores-ao-vivo-resumo` monta o Resumo de verdade sobre a fixture
+  `frontend/fixtures/estudo-avancado-respostas.ts` (com funding efetivo e permuta física) e exige os
+  mesmos números de que os KPIs dele são desenhados; o irmão `-livre` faz o mesmo sem funding. Diferença
+  deliberada: leitura essencial ilegível (ou o funding) deixa o indicador `null` com o motivo, em vez
+  de montar sobre lista vazia.
+- **Canal de edição.** `frontend/estudo-alterado.ts`: `avisarSeGravou(this, [partes], await gravar(…))`
+  emite `viab:estudo-alterado` depois de uma gravação aceita. Embrulha as 31 gravações de Informações
+  (com o terreno do Núcleo), Cronograma, Tipologias, Custos, Receitas, Financeiro e Funding. Ficam de
+  fora, declaradas no teste, a semeadura das linhas obrigatórias de custo e as gravações de documento
+  e de vínculo de imóvel. `viab:premissas-change` continua.
+- **Travas.** `frontend/estudo-alterado.test.ts` confere, tela a tela, que toda gravação está
+  embrulhada e com as partes certas (desembrulhar uma deixa vermelho); `estudo-avancado-contexto.test.ts`
+  e `indicadores-ao-vivo.test.ts` cobrem o comportamento; o caso de render `contexto-estudo-alterado`
+  grava na tela Financeiro de verdade dentro de `viab-tela-avancado` e exige que o contexto releia o
+  estudo (e o `-recusa`, que nada aconteça). Mutações medidas: sem a escuta, sem a emissão do
+  Financeiro, funding desligado no módulo e margem sobre o VGV potencial — todas vermelhas.
+- **Números.** `scripts/conferir-estudo.ts 82` na homologação saiu idêntico a
+  `historico/rodada-18/base/conferencia.txt` antes e depois.
+
+---
+
 ## 2026-12-19 — Rodada 18, fase 1: espelho dos primitivos novos e conferência visual em desktop (issue 1082)
 
 Preparo para as fases de tela. Nenhuma tela de produto muda; sem `schema.json`, migração nem `versao`.

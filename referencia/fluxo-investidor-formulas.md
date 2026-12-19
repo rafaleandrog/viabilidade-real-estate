@@ -428,7 +428,7 @@ tempo).
 definição da planilha seria mudança de comportamento — decisão do autor, issue própria. Ninguém
 está autorizado a "corrigir" `resultadoFinal` para bater com `C19` a partir desta nota.
 
-### 9.2 Os seis consumidores (inventário executável)
+### 9.2 Os sete consumidores (inventário executável)
 
 | # | Consumidor | remonta `resultadoFinal` | chama `fundingDoEstudo` |
 |---|---|---|---|
@@ -438,13 +438,22 @@ está autorizado a "corrigir" `resultadoFinal` para bater com `C19` a partir des
 | 4 | `frontend/tela-resumo.ts` | `:182` | `:164` (o Resumo lê o fluxo depois do funding, decisão do dono) |
 | 5 | `scripts/conferir-estudo.ts` | `:152` | `:153` |
 | 6 | `frontend/tela-dashboard.ts` | `:493` | `:492` (o Painel mostra o resultado depois do funding, decisão do dono) |
+| 7 | `frontend/indicadores-ao-vivo.ts` | `:157` (e antes, em `:127`, o resultado do Livre que entra no funding) | `:126` (o painel "Resultado ao vivo" do Avançado, com a montagem do Resumo) |
 
-Cada um dos seis arquivos carrega um comentário (`grep -c "Passos 23"` → `1`) citando os outros
-cinco por `arquivo:linha` — é o formato em que a decisão se defende sozinha: quem for escrever a
+Cada um dos sete arquivos carrega um comentário (`grep -c "Passos 23"` → `1`) citando os outros
+seis por nome de arquivo — é o formato em que a decisão se defende sozinha: quem for escrever a
 próxima tela lê o aviso no arquivo que está copiando. O teste de inventário,
 `frontend/consumidores-passos-23-25.test.ts`, conta os arquivos que casam os dois padrões acima
-(fora de testes/fixtures/motor) e falha se o número deixar de ser exatamente 6 — é o que impede a
-sétima montagem de entrar em silêncio.
+(fora de testes/fixtures/motor) e falha se o número deixar de ser exatamente 7 — é o que impede a
+oitava montagem de entrar em silêncio.
+
+**O sétimo consumidor não é a fonte única.** `frontend/indicadores-ao-vivo.ts` (Rodada 18, fase 3)
+alimenta o painel "Resultado ao vivo" com os números que o Resumo mostra depois do funding. Ele é
+mais uma montagem, cópia da do Resumo, e não substitui nenhuma: cada consumidor anterior continua
+com a sua. A paridade com o Resumo é medida, não declarada — `frontend/render/indicadores-ao-vivo.render.test.ts`
+monta o Resumo de verdade e o módulo sobre a mesma fixture e exige os mesmos números. Onde ele
+difere do Resumo, de propósito, é na leitura que falhou: o indicador que dependeria dela sai `null`
+com o motivo, em vez de ser montado sobre uma lista vazia.
 
 **`frontend/tela-proforma.ts` NÃO é consumidor desta cadeia** — usa `calcularProforma` (o Preliminar
 puro), nunca `proformaAvancado` nem `fundingDoEstudo`.

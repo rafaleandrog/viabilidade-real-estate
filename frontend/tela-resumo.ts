@@ -224,10 +224,10 @@ export class ViabTelaResumo extends LitElement {
   // `resultadoFinal` da sequência descrita em
   // `referencia/inteligencia-evi-incorporacao.md:1584-1594`. Fonte
   // única foi CONSIDERADA E RECUSADA pelo autor — ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco:
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis:
   // frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365 ·
   // frontend/tela-cenarios.ts:240 · frontend/tela-dashboard.ts ·
-  // scripts/conferir-estudo.ts:153.
+  // scripts/conferir-estudo.ts:153 · frontend/indicadores-ao-vivo.ts.
   private _kpisAvancado(c: FluxoCalc) {
     // Decisão do dono: o VGV POTENCIAL (o card) conta o projeto inteiro, e as
     // métricas de resultado dividem pelo VGV do incorporador — o potencial
