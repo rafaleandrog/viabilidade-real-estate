@@ -31,7 +31,7 @@ const op = (nome, padrao) => q.get(nome) ?? padrao;
 document.documentElement.dataset.theme = 'urbiverso';
 document.documentElement.dataset.esquema = op('esquema', 'escuro') === 'claro' ? 'claro' : 'escuro';
 
-const PRIMITIVOS = ['urbi-shell-page', 'urbi-abas', 'urbi-3-colunas', 'urbi-hospedeiro', 'urbi-stack', 'urbi-linha',
+const PRIMITIVOS = ['urbi-tela-cheia', 'urbi-shell-page', 'urbi-abas', 'urbi-3-colunas', 'urbi-hospedeiro', 'urbi-stack', 'urbi-linha',
   'urbi-grid', 'urbi-card', 'urbi-kpi', 'urbi-tabela', 'urbi-lista', 'urbi-badge', 'urbi-banner', 'urbi-botao',
   'urbi-botao-voltar', 'urbi-input', 'urbi-select', 'urbi-checkbox', 'urbi-toggle', 'urbi-slider', 'urbi-prosa',
   'urbi-grafico-area', 'urbi-grafico-colunas', 'urbi-grafico-linha', 'urbi-grafico-pizza', 'urbi-grafico-medidor',
@@ -197,18 +197,25 @@ function telaEstudos() {
     return paginaPainel('estudos', 'Estudos', ['Novo estudo', 'fa-solid fa-plus'], html`${filtros}
       <urbi-tabela .colunas=${colunas} .linhas=${ESTUDOS} clicavel responsivo="multiline"></urbi-tabela>`);
   }
+  // Duas linhas por estudo: identidade e status em cima, os três números
+  // embaixo. Numa linha só, em 390 px o nome ficava espremido numa coluna de
+  // ~50 px (rodada 1 da revisão).
   const item = (l) => html`
-    <urbi-linha quebrar>
-      <urbi-icone classe=${l[7]}></urbi-icone>
-      <urbi-stack expandir>
-        ${nome(l[0])}
-        <urbi-prosa papel="dica">${l[1]}</urbi-prosa>
-      </urbi-stack>
-      <urbi-kpi rotulo="VGV" .valor=${l[2]} formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo="Margem" .valor=${l[3]} formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo="ROI" .valor=${l[4]} formato="texto"></urbi-kpi>
-      <urbi-badge cor=${l[6]}>${l[5]}</urbi-badge>
-    </urbi-linha>`;
+    <urbi-stack>
+      <urbi-linha>
+        <urbi-icone classe=${l[7]}></urbi-icone>
+        <urbi-stack expandir>
+          ${nome(l[0])}
+          <urbi-prosa papel="dica">${l[1]}</urbi-prosa>
+        </urbi-stack>
+        <urbi-badge cor=${l[6]}>${l[5]}</urbi-badge>
+      </urbi-linha>
+      <urbi-grid min="120px">
+        <urbi-kpi rotulo="VGV" .valor=${l[2]} formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo="Margem" .valor=${l[3]} formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo="ROI" .valor=${l[4]} formato="texto"></urbi-kpi>
+      </urbi-grid>
+    </urbi-stack>`;
   return paginaPainel('estudos', 'Estudos', ['Novo estudo', 'fa-solid fa-plus'], html`${filtros}
     <urbi-lista .itens=${ESTUDOS} .render_item=${item} clicavel separador></urbi-lista>`);
 }
@@ -472,6 +479,13 @@ function telaCustos() {
   return paginaEstudo('custos', centro, { painel: true });
 }
 
+// O que o fluxo de pagamento não distribui (sinal, obra, repasse) é o
+// restante, como no mock-up (o segmento de 12% da Torre A).
+const comRestante = (pares) => {
+  const soma = pares.reduce((t, [, v]) => t + v, 0);
+  return soma < 100 ? [...pares, ['Restante', 100 - soma]] : pares;
+};
+
 function telaViabilidade() {
   const grafico = op('absorcao', 'kpi') === 'grafico';
   const grupo = (titulo, resumo, tipologias, total, absorcao, pagamento) => {
@@ -481,8 +495,8 @@ function telaViabilidade() {
       { id: 'pu', label: 'Preço unitário', alinhamento: 'direita', valor: (l) => l[4] }, { id: 'v', label: 'VGV', alinhamento: 'direita', valor: (l) => l[5] }];
     const leitura = (titulo2, pares) => grafico
       ? html`<urbi-grafico-colunas titulo=${titulo2} empilhado .categorias=${['Distribuição']} altura="160px" legenda="sempre"
-          formato="porcentagem" .series=${pares.filter(([, v]) => v > 0).map(([rotulo, v]) => ({ rotulo, valores: [v] }))}></urbi-grafico-colunas>`
-      : html`${secao(titulo2)}${kpis(pares.map(([r, v]) => [r, `${v}%`]))}`;
+          formato="porcentagem" .series=${comRestante(pares).filter(([, v]) => v > 0).map(([rotulo, v]) => ({ rotulo, valores: [v] }))}></urbi-grafico-colunas>`
+      : html`${secao(titulo2)}${kpis(comRestante(pares).map(([r, v]) => [r, `${v}%`]))}`;
     return html`
       <urbi-card titulo=${titulo} data-aberto>
         ${dica(resumo)}
@@ -534,12 +548,14 @@ const OPERACOES = [
 
 function linhaOperacao(o, { aberta = false, comoCartao = false } = {}) {
   const resumo = html`
-    <urbi-linha quebrar>
-      <urbi-stack expandir>${nome(o.nome)}${dica(`${o.tipo} · início em ${o.inicio}`)}</urbi-stack>
-      <urbi-kpi rotulo="Valor" .valor=${o.valor} formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo="Taxa / retorno" .valor=${o.taxa} formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo=${o.extraR} .valor=${o.extraV} formato="texto"></urbi-kpi>
-    </urbi-linha>`;
+    <urbi-stack>
+      ${nome(o.nome)}${dica(`${o.tipo} · início em ${o.inicio}`)}
+      <urbi-grid min="140px">
+        <urbi-kpi rotulo="Valor" .valor=${o.valor} formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo="Taxa / retorno" .valor=${o.taxa} formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo=${o.extraR} .valor=${o.extraV} formato="texto"></urbi-kpi>
+      </urbi-grid>
+    </urbi-stack>`;
   const detalhe = html`
     <urbi-grid min="300px">
       <urbi-stack>${secao('Parâmetros')}${o.params.map(([r, v]) => termo(r, v))}</urbi-stack>
@@ -562,14 +578,18 @@ function linhaOperacao(o, { aberta = false, comoCartao = false } = {}) {
 function telaFunding({ janela = false } = {}) {
   const comoCartao = op('linhas', 'lista') === 'cartao';
   const financiamento = html`
-    <urbi-linha quebrar>
-      <urbi-stack expandir>${nome('Financiamento à produção')}${dica('Janela e principal vêm do Cronograma e da base financiável')}</urbi-stack>
-      <urbi-kpi rotulo="Principal" valor="R$ 20,1 mi" formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo="Taxa" valor="0,95% a.m." formato="texto"></urbi-kpi>
-      <urbi-kpi rotulo="Liberação" valor="Obra" formato="texto"></urbi-kpi>
-      <urbi-toggle checked ariaLabel="Financiamento à produção ligado"></urbi-toggle>
-      <urbi-prosa inline>Ligado</urbi-prosa>
-    </urbi-linha>`;
+    <urbi-stack>
+      <urbi-linha justificar="entre">
+        ${nome('Financiamento à produção')}
+        <urbi-linha><urbi-toggle checked ariaLabel="Financiamento à produção ligado"></urbi-toggle><urbi-prosa inline>Ligado</urbi-prosa></urbi-linha>
+      </urbi-linha>
+      ${dica('Janela e principal vêm do Cronograma e da base financiável')}
+      <urbi-grid min="140px">
+        <urbi-kpi rotulo="Principal" valor="R$ 20,1 mi" formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo="Taxa" valor="0,95% a.m." formato="texto"></urbi-kpi>
+        <urbi-kpi rotulo="Liberação" valor="Obra" formato="texto"></urbi-kpi>
+      </urbi-grid>
+    </urbi-stack>`;
   const camadas = [
     { id: 'rec', tipo: 'antecipacao_recebiveis', nome: 'Antecipação da carteira', valor: 6_400_000, pct: 13.8, nivel: 'recebíveis', cor: 'var(--cor-categoria-3)' },
     { id: 'div', tipo: 'divida', nome: 'Capital de giro — Banco A', valor: 12_000_000, pct: 25.8, nivel: 'dívida', cor: 'var(--cor-categoria-1)' },
@@ -766,7 +786,11 @@ try {
   // Blocos que a captura mostra abertos (no mock-up eles aparecem com
   // "Recolher"): o mesmo estado que a seta do próprio urbi-card liga.
   await new Promise((r) => requestAnimationFrame(r));
-  for (const card of document.querySelectorAll('urbi-card[data-aberto]')) card._expandido = true;
+  const abertos = [...document.querySelectorAll('urbi-card[data-aberto]')];
+  for (const card of abertos) card._expandido = true;
+  await Promise.all(abertos.map((c) => c.updateComplete));
+  const fechados = abertos.filter((c) => !c.shadowRoot?.querySelector('slot[name="detalhe"]'));
+  if (fechados.length) throw new Error(`${fechados.length} bloco(s) urbi-card não abriram: o estado interno _expandido mudou no shell`);
   window.__pronto = true;
 } catch (e) {
   window.__erro = String(e?.message ?? e);

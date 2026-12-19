@@ -67,6 +67,9 @@ export const CAPTURAS = [
   ['mercado', '', ''],
 ];
 
+// Alternativas cuja forma de celular também muda: saem também em 390 px.
+const ALT_CELULAR = new Set(['alt-tabela', 'alt-painel-recolhido', 'alt-painel-cartao', 'alt-linha-aberta-cartao']);
+
 // ── 1. shell ────────────────────────────────────────────────────────────────
 async function baixarShell() {
   mkdirSync(SHELL, { recursive: true });
@@ -99,14 +102,21 @@ function empacotar() {
 function subirServidor() {
   const app = express();
   const icones = new Map();
+  // Só resposta 200 entra no cache; falha de rede vira 502, que a página
+  // registra como problema (ver `falhasDeRede`), em vez de derrubar o servidor.
   app.get('/api/shell/icones/*', async (req, res) => {
-    const caminho = req.path;
-    if (!icones.has(caminho)) {
-      const r = await fetch(new URL(caminho, instancia));
-      icones.set(caminho, { status: r.status, corpo: await r.text() });
+    const caminho = req.originalUrl;
+    try {
+      if (!icones.has(caminho)) {
+        const r = await fetch(new URL(caminho, instancia));
+        const corpo = await r.text();
+        if (!r.ok) return res.status(r.status).type('application/json').send(corpo);
+        icones.set(caminho, corpo);
+      }
+      res.type('application/json').send(icones.get(caminho));
+    } catch (e) {
+      res.status(502).json({ erro: `ícone ${caminho}: ${e.message}` });
     }
-    const { status, corpo } = icones.get(caminho);
-    res.status(status).type('application/json').send(corpo);
   });
   app.use('/api', (_q, r) => r.status(404).json({ erro: 'protótipo: sem API' }));
   app.use(express.static(AQUI));
@@ -120,7 +130,15 @@ async function carregarChromium() {
   return (await import(join(global, 'playwright', 'index.mjs'))).chromium;
 }
 
-/** Roda no navegador: o que passa da borda e não é alcançável por rolagem. */
+/**
+ * Roda no navegador. Duas formas de conteúdo cortado:
+ *   - passa da borda da tela e nenhum ancestral rola de lado para alcançá-lo
+ *     (a medida de `scripts/celular/rodar.mjs`);
+ *   - texto cortado DENTRO de uma caixa que cabe na tela: o texto passa da
+ *     caixa mais próxima que recorta ou rola, e ela o esconde, ou ele é mais
+ *     largo que a caixa inteira (coluna espremida) — a primeira medida não
+ *     enxerga nenhum dos dois.
+ */
 function sonda(largura) {
   const cortados = [];
   const visitar = (raiz, caminho) => {
@@ -138,6 +156,32 @@ function sonda(largura) {
           if (cs.visibility === 'hidden') { rola = true; break; }
         }
         if (!rola) cortados.push(`${caminho} > ${el.tagName.toLowerCase()} (${r.left < -1 ? Math.round(r.left) + 'px à esquerda' : Math.round(r.right) + 'px'})`);
+      }
+      if (r.width > 0 && el.offsetParent !== null) {
+        // O retângulo do PRÓPRIO texto contra o ancestral mais próximo que
+        // recorta. A subida passa pelo slot (o conteúdo de render_item e de
+        // slot é desenhado dentro do primitivo, não dentro do pai do DOM).
+        for (const n of el.childNodes) {
+          if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+          const faixa = document.createRange(); faixa.selectNodeContents(n);
+          const t = faixa.getBoundingClientRect();
+          if (!t.width) continue;
+          let a = el;
+          while ((a = a.assignedSlot || a.parentElement || a.getRootNode?.().host || null) && a !== document.documentElement) {
+            const cs = getComputedStyle(a);
+            if (cs.overflowX === 'visible') continue;
+            const ar = a.getBoundingClientRect();
+            // Cortado quando a caixa esconde o que passa dela, ou quando o
+            // próprio texto é mais largo que a caixa INTEIRA: aí a rolagem
+            // interna existe, mas numa coluna espremida, palavra a palavra —
+            // foi assim que o nome do estudo saiu em 390 px na rodada 1.
+            const esconde = (cs.overflowX === 'hidden' || cs.overflowX === 'clip') && (t.right > ar.right + 1 || t.left < ar.left - 1);
+            if (cs.visibility !== 'hidden' && (esconde || t.width > ar.width + 1)) {
+              cortados.push(`${caminho} > ${el.tagName.toLowerCase()} (texto cortado: "${n.textContent.trim().slice(0, 30)}")`);
+            }
+            break;
+          }
+        }
       }
       if (el.shadowRoot) visitar(el.shadowRoot, `${caminho} > ${el.tagName.toLowerCase()}`);
     }
@@ -174,6 +218,7 @@ const larguras = (opcao('--larguras') ?? '1360,900,390').split(',').map(Number);
 const esquemas = (opcao('--esquemas') ?? 'escuro,claro').split(',');
 const soTelas = opcao('--telas')?.split(',');
 let falhas = 0;
+let medidasCelular = 0;
 try {
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
@@ -184,12 +229,20 @@ try {
     const pag = await ctx.newPage();
     const problemas = [];
     pag.on('pageerror', (e) => problemas.push(`exceção: ${e.message}`));
-    pag.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|shell:/.test(m.text())) problemas.push(`console: ${m.text()}`); });
+    // Erro de execução e falha de recurso do protótipo invalidam a medida: a
+    // tela mediria um estado quebrado e sairia com ✓ (mesma regra de
+    // scripts/celular/rodar.mjs). A falha de recurso é lida pela resposta, não
+    // pelo console: o "Failed to load resource" do console não diz qual foi.
+    // A única falha tolerada é a das fontes do Google, que o proxy deste
+    // ambiente recusa — está declarada em fidelidade.md.
+    pag.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problemas.push(`console: ${m.text()}`); });
+    pag.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(`http://localhost:${PORTA}/`)) problemas.push(`HTTP ${r.status()} em ${new URL(r.url()).pathname}`); });
+    pag.on('requestfailed', (q) => { if (!/fonts\.(googleapis|gstatic)\.com/.test(q.url())) problemas.push(`falhou ${q.url()}`); });
     for (const [tela, sufixo, consulta] of CAPTURAS) {
       if (soTelas && !soTelas.includes(tela)) continue;
       // Alternativa só na largura de desktop, salvo a do painel ao vivo, cuja
       // forma de celular também muda.
-      if (sufixo && largura !== 1360 && !(sufixo.startsWith('alt-painel') && celular)) continue;
+      if (sufixo && largura !== 1360 && !(ALT_CELULAR.has(sufixo) && celular)) continue;
       for (const esquema of esquemas) {
         problemas.length = 0;
         await pag.setViewportSize({ width: largura, height: celular ? 844 : 900 });
@@ -207,7 +260,10 @@ try {
         const altura = modal ? (celular ? 844 : 900) : Math.max(await alturaDoConteudo(pag), celular ? 844 : 900);
         const nome = `${tela}${sufixo ? '-' + sufixo : ''}-${largura}-${esquema}.png`;
         await pag.screenshot({ path: join(FOTOS, nome), clip: { x: 0, y: 0, width: largura, height: Math.min(altura, 6000) } });
-        const marca = problemas.length ? ` ⚠ ${problemas.join('; ').slice(0, 300)}` : '';
+        if (problemas.length) throw new Error(`${nome}: ${problemas.join('; ').slice(0, 500)}`);
+        if (altura > 6000) throw new Error(`${nome}: a tela tem ${altura}px e a foto para em 6000px — aumente o teto`);
+        const marca = '';
+        if (celular) medidasCelular += 1;
         if (cortados.length && celular) {
           falhas += cortados.length;
           console.log(`✗ ${nome}${marca}`);
@@ -223,5 +279,9 @@ try {
 } finally {
   servidor.close();
 }
-console.log(falhas ? `\n${falhas} elemento(s) cortado(s) sem rolagem em celular.` : '\nNenhum conteúdo cortado sem rolagem em celular.');
+if (!medidasCelular) {
+  console.error('\nNenhuma tela foi medida em largura de celular (≤480 px): nada a afirmar sobre corte.');
+  process.exit(1);
+}
+console.log(falhas ? `\n${falhas} elemento(s) cortado(s) em celular.` : `\nNenhum conteúdo cortado em celular (${medidasCelular} medida(s)).`);
 process.exit(falhas ? 1 : 0);

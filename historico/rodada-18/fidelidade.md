@@ -9,7 +9,9 @@ protótipo (`prototipo/`) montado com o shell real da instância de homologaçã
 - **não dá** — o contrato não oferece; vai o texto do pedido à plataforma.
 
 As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-<largura>-<esquema>.png`
-(larguras 1360, 900 e 390; esquemas escuro e claro). Lado a lado com o mock-up:
+(larguras 1360, 900 e 390; esquemas escuro e claro). São 106: cada tela nas seis combinações, as
+alternativas em 1360 px, e as que mudam de forma no celular (lista de Estudos em tabela, painel
+ao vivo recolhido e em cartão, Funding em cartões) também em 390 px. Lado a lado com o mock-up:
 
 | Tela | Mock-up | Protótipo (1360, escuro) |
 |---|---|---|
@@ -35,8 +37,19 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
   `html`/`body` e os temas gravados no banco), e serve os ícones pelo endpoint público
   `/api/shell/icones`. O protótipo (`prototipo/telas.js`) só aninha primitivos e só usa props que
   `node_modules/@urbiverso/sdk/dist/index.d.ts` declara. Nenhum `style=` e nenhuma folha de estilo
-  própria: `grep -rnE 'style=|<style|static styles|css\`' historico/rodada-18/prototipo --include=*.js --include=*.html --include=*.mjs`
-  só acha comentários.
+  própria: `grep -rnE 'style=|<style|static styles|css\`' historico/rodada-18/prototipo --include=*.js --include=*.html --include=*.mjs --exclude-dir=.shell`
+  só acha comentários (sem o `--exclude-dir`, depois de rodar a ferramenta, ele também varre o
+  bundle baixado do shell, que tem estilo próprio e não é do protótipo).
+- **Duas exceções de protótipo, só para as capturas:** o atributo `data-aberto`, próprio do
+  protótipo, marca os blocos que a foto mostra abertos, e `telas.js` liga neles o estado interno
+  `_expandido` do `urbi-card` (ver "Blocos abertos nas capturas", abaixo). Nenhuma das duas é
+  caminho para o produto.
+- **Qual referência vale.** Prop e atributo: só o que o SDK fixado declara
+  (`dist/index.d.ts` e `docs/`, 93.0.0). Comportamento (o que o primitivo faz com aquela prop): o
+  bundle do shell da instância, que é o que roda. Quando os dois divergem, a linha diz. O caso
+  medido: o `urbi-card` da instância já aceita `icone`, `selecionavel` e `selecionado`, que o
+  d.ts 93.0.0 não declara (só `titulo` e `clicavel`); o protótipo não os usa, e usá-los no produto
+  pede subir o pin do SDK.
 - **Uma peça que não é primitivo:** `viab-grafico-stack-capital`, a torre que o app já usa hoje
   no Funding, importada do código do app sem mudança.
 - **Blocos abertos nas capturas.** O `urbi-card` não tem prop para nascer aberto (P9); para as
@@ -53,8 +66,14 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 - **Fora do medido:** a barra do topo da instância (marca, busca, sino e avatar) não aparece — o
   protótipo começa no `urbi-shell-page`, como o app; teclado virtual; os dados são de exemplo, os
   números do mock-up.
-- **Celular sem corte:** em 390 px nenhum elemento fica além da borda sem rolagem, em nenhuma tela
-  nem esquema (a sonda é a mesma de `scripts/celular/rodar.mjs`).
+- **Celular sem corte:** em 390 px nenhuma tela, alternativa ou esquema tem conteúdo cortado, por
+  duas medidas: nada passa da borda da tela sem rolagem (a sonda de
+  `scripts/celular/rodar.mjs`), e nenhum texto é mais largo que a caixa que o contém nem escapa de
+  uma caixa que o esconde (a medida que faltava: na primeira versão do protótipo a lista de Estudos
+  espremia o nome do estudo numa coluna de ~50 px, que rolava por dentro e por isso passava na
+  primeira). A ferramenta reprova também quando a página tem exceção, erro de console ou recurso
+  que não carregou (salvo as fontes do Google, acima), e quando nenhuma tela foi medida em largura
+  de celular.
 
 ## Elementos comuns do estudo Avançado
 
@@ -67,7 +86,7 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 | Faixa com imagem/skyline atrás do título | — | **não dá.** A imagem principal vai para um cartão no Resumo (`viab-imagem-principal`, que já existe). Pedido P2 |
 | "⋯" (mais ações) | `urbi-botao variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel=…` | **igual** |
 | Painel "Resultado ao vivo" recolhível | `urbi-3-colunas colapsavel-direita largura-direita="320px" label-direita="Resultado ao vivo"`, conteúdo num `urbi-hospedeiro slot="direita"` | **equivalente.** No lugar do botão "Recolher" há a alça do primitivo (chevron no topo da borda); recolhido vira um trilho vertical com "Resultado ao vivo" escrito de pé (`alt-painel-recolhido`). Alternativa: `urbi-card` com `slot="detalhe"` (escolha 2) |
-| Painel ao vivo no celular | o mesmo `urbi-3-colunas`: em ≤900 px vira abas | **equivalente, com um defeito medido:** as abas são três, **"Menu · Página · Resultado ao vivo"**, e "Menu" abre uma coluna vazia, porque o primitivo não deixa omitir a coluna da esquerda (`largura-esquerda="0px"` some no desktop, mas a aba fica). Pedido P3 |
+| Painel ao vivo no celular | o mesmo `urbi-3-colunas`: em ≤900 px vira abas | **equivalente, com um defeito medido:** as abas são três, **"Menu · Página · Resultado ao vivo"**, e "Menu" abre uma coluna vazia, porque o primitivo não deixa omitir a coluna da esquerda (`largura-esquerda="0px"` some no desktop, mas a aba fica). O mesmo vale em Terrenos ("Menu · Terrenos · Detalhe"), Benchmark e Curvas ("Curvas · Curva · Painel", com a coluna da direita vazia). Pedido P3 |
 | Conteúdo do painel (margem, mini-gráfico, VGV, TIR, VPL, payback, exposição) | `urbi-prosa papel="dica"`, `urbi-grafico-area altura="90px" legenda="nunca"`, linhas `urbi-linha justificar="entre"` com `urbi-prosa` | **equivalente.** O mini-gráfico traz eixos (o primitivo não tem modo "sparkline"); pedido P4 |
 | Aviso de pendências e "Ver resultados" | `urbi-banner variante="alerta"`, `urbi-botao variante="primario" bloco` | **igual** |
 | Sub-abas em pílulas | `urbi-abas` aninhado (o mesmo de hoje) | **equivalente** (sublinhado, não pílula) |
@@ -82,24 +101,29 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 | Abas gerais (Estudos…Regiões) | `urbi-abas` no corpo do `urbi-shell-page` | **equivalente** (sublinhado no lugar de pílulas, à esquerda e não ao centro) |
 | Ação principal (Novo estudo etc.) | `urbi-botao slot="actions" variante="primario" pequeno icone="fa-solid fa-plus"` | **igual** |
 | Busca e filtros Tipo/Status | `urbi-linha quebrar` com `urbi-input expandir icone="fa-solid fa-magnifying-glass"` e `urbi-botao variante="secundario"` | **igual** |
-| Lista de estudos em linhas | escolha 1: `urbi-lista` com `render_item` (ícone, nome, apoio, três `urbi-kpi`, `urbi-badge`), `clicavel separador`; ou `urbi-tabela` com `render` nas colunas Estudo e Status, `clicavel responsivo="multiline"` | **equivalente.** Na lista, os três números viram cartões `urbi-kpi` (altos); na tabela ficam alinhados em colunas. A seta "→" do fim da linha não existe em nenhum dos dois: a linha inteira é clicável |
+| Estudos: resumo "6 estudos · R$ 599,9 mi de VGV" | `urbi-prosa papel="dica" inline` na linha dos filtros | **igual** (em 390 px desce para baixo dos filtros) |
+| Lista de estudos em linhas | escolha 1: `urbi-lista` com `render_item` (em cima ícone, nome, apoio e `urbi-badge`; embaixo três `urbi-kpi` num `urbi-grid min="120px"`), `clicavel separador`; ou `urbi-tabela` com `render` nas colunas Estudo e Status, `clicavel responsivo="multiline"` | **equivalente.** Na lista, os três números viram cartões `urbi-kpi` (altos); na tabela ficam alinhados em colunas. A seta "→" do fim da linha não existe em nenhum dos dois: a linha inteira é clicável |
 | Terrenos: tabela com selos e "Criar estudo" | `urbi-card` + `urbi-tabela` com `render` (`urbi-badge`, `urbi-botao pequeno`) | **igual** |
-| Terrenos: painel de detalhe | `urbi-3-colunas` com `slot="direita"` | **equivalente** (no celular, aba "Detalhe") |
+| Terrenos: painel de detalhe | `urbi-3-colunas` com `slot="direita"` | **equivalente** (no celular, aba "Detalhe"; e a aba "Menu" vazia, P3) |
+| Terrenos: "Criar estudo Preliminar" e "Criar estudo Avançado" | `urbi-botao variante="primario" bloco` e `variante="secundario" bloco`, com o `urbi-banner variante="info"` acima | **igual** |
+| Terrenos: "Abrir no Núcleo" | `urbi-botao slot="actions" variante="secundario" pequeno` | **igual** na tela; o destino depende da plataforma dar o endereço (D15, P6) |
 | Terrenos: croqui do lote | — (no protótipo, `urbi-estado-vazio` no lugar) | **não dá** sem uma imagem servida pelo Núcleo; ver D15. Pedido P6 |
 | Benchmark: Incorporação/Loteamento | `urbi-abas formato-desktop="botoes"` | **equivalente** |
 | Benchmark: barra colorida com marcador | `urbi-grafico-medidor` (`faixas` com `var(--cor-erro|alerta|sucesso)`, `valor`, `formato="porcentagem"`) num `urbi-card` por indicador, em `urbi-grid min="260px"` | **não dá como barra reta;** o arco é o primitivo para "um valor dentro de faixas". Cada indicador vira um cartão com o medidor e os campos Valor/Regra embaixo. Pedido P7 |
 | Benchmark: Valor e Regra | `urbi-input`, `urbi-select` em `urbi-linha quebrar` | **igual** |
-| Benchmark: Sensibilidade à direita | `urbi-3-colunas` `slot="direita"`, `urbi-input` aos pares | **equivalente** |
+| Benchmark: Sensibilidade à direita | `urbi-3-colunas` `slot="direita"`, `urbi-input` aos pares | **equivalente** (no celular, aba "Menu" vazia, P3) |
 | Curvas: lista com mini-gráfico | `urbi-lista` com `itemAtivo` e `render_item` (nome e duração) em `urbi-3-colunas slot="esquerda"` | **equivalente, sem o mini-gráfico.** Um `urbi-grafico-linha` por item cabe, mas sai com eixos; ficou só nome e duração. Pedido P4 |
-| Curvas: gráfico e tabela | `urbi-grafico-area formato="porcentagem"`, `urbi-tabela` | **igual** |
+| Curvas: Nome da curva e Meses | dois `urbi-input` numa `urbi-linha` | **igual** |
+| Curvas: gráfico e tabela | `urbi-grafico-area formato="porcentagem"`, `urbi-tabela` | **igual** (no celular, aba "Painel" vazia, P3) |
 | Regiões: quatro números | `urbi-kpi` em `urbi-grid min="140px"` | **igual** |
-| Regiões: cartão por região | `urbi-card expandir` em `urbi-grid min="260px"`, `urbi-badge`, `urbi-grafico-linha altura="80px"` | **equivalente** (o gráfico traz eixos) |
+| Regiões: cartão por região | `urbi-card expandir` em `urbi-grid min="260px"`, `urbi-grafico-linha altura="80px"` | **equivalente** (o gráfico traz eixos, P4) |
+| Regiões: selo Ativa/Pausada e "Última coleta" | `urbi-badge cor="sucesso|padrao"`; linha de termo com `urbi-prosa` | **igual** (o selo fica na linha dos termos, não ao lado do nome: o título do `urbi-card` não aceita selo) |
 
 ## Estudo, página a página
 
 | Página · elemento | Primitivo e props | Veredito |
 |---|---|---|
-| Resumo · quatro selos e quatro cartões de leitura com ícone | `urbi-kpi` em dois `urbi-grid min="140px"` | **equivalente.** Sem o ícone redondo dos cartões e sem o selo "flutuando" sobre o cartão; a nota ("20% do custo", "18 meses · jun/29") vai no rótulo (P5) |
+| Resumo · quatro selos e quatro cartões de leitura com ícone | `urbi-kpi` em dois `urbi-grid min="140px"` | **equivalente** para os números; **não dá** para o ícone redondo dos cartões e para o selo "flutuando" sobre o cartão, que o `urbi-kpi` não tem (P5). A nota ("20% do custo", "18 meses · jun/29") vai no rótulo (P5) |
 | Resumo · imagem principal | `urbi-card` com `viab-imagem-principal` (no protótipo, um `urbi-estado-vazio` no lugar) | **equivalente** (sai do cabeçalho, P2) |
 | Resumo · fluxo acumulado e mensal | `urbi-grafico-area`, `urbi-grafico-colunas` em `urbi-card` | **equivalente.** As colunas negativas não ficam vermelhas: a cor é por série, não por sinal. Pedido P8 |
 | Resumo · "O que falta em cada etapa" | `urbi-card` + `urbi-lista separador clicavel` com `urbi-badge cor="sucesso|alerta|padrao"` e `urbi-prosa` | **igual** (a pílula "2 pendências" vai no título do cartão) |
@@ -107,8 +131,8 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 | Resumo · indicadores vs. benchmark | `urbi-grafico-medidor` por indicador em `urbi-grid min="140px"` | **não dá como barra;** medidor, como no Benchmark (P7) |
 | Empreendimento · data e Pré-lançamento | `urbi-input`, `urbi-checkbox` | **igual** |
 | Empreendimento · Gantt | o Gantt de hoje (`tela-fluxo-cronograma.ts`), sem mudança; no protótipo, um `urbi-estado-vazio` marca o lugar | **igual** (componente do app) |
-| Empreendimento · linhas das fases | `urbi-linha quebrar` com `urbi-select` (Início) e `urbi-input` (Duração) | **equivalente** (sem o quadradinho de cor da fase) |
-| Custos · tabela de orçamento | `urbi-tabela` com `render` de `urbi-input`/`urbi-select` por linha, `responsivo="multiline"`; "Adicionar custo" | **equivalente.** A barrinha de posição da janela na obra não tem primitivo: fica o texto "Obra · 18 m · Curva S 24m" |
+| Empreendimento · linhas das fases | `urbi-grid min="200px"` com o nome, `urbi-select` (Início) e `urbi-input` (Duração) | **equivalente:** sem o quadradinho de cor da fase; o nome identifica a fase, e a cor dela continua no Gantt |
+| Custos · tabela de orçamento | `urbi-tabela` com `render` de `urbi-input`/`urbi-select` por linha, `responsivo="multiline"`; "Adicionar custo" | **equivalente** para a tabela. **Não dá** para a barrinha de posição da janela na obra: fica o texto "Obra · 18 m · Curva S 24m". Pedido P10 |
 | Custos · consolidado e avanço da obra | `urbi-card` com linhas de termo; `urbi-grafico-area` | **igual** |
 | Viabilidade · aviso, "Novo grupo" | `urbi-banner variante="alerta"`, `urbi-botao` | **igual** |
 | Viabilidade · cartão por grupo, recolhível | `urbi-card` (tabela no corpo, absorção e pagamento no `detalhe`) | **equivalente** |
@@ -116,15 +140,17 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 | Viabilidade · campos da absorção e do pagamento | `urbi-input` em `urbi-grid min="120px"` | **igual** |
 | Funding · quatro números | `urbi-kpi` (nota no rótulo, P5) | **equivalente** |
 | Funding · operações em linhas, detalhe na linha | escolha 6: `urbi-lista` com `indicador` (a cor do tipo vira o ponto à esquerda), `itemAtivo` e `render_item` que mostra o detalhe da linha aberta; ou um `urbi-card` com `detalhe` por operação | **equivalente.** O ponto de cor da `urbi-lista` fica no meio vertical do item, então na linha aberta ele desce para o meio do detalhe. A lista não tem "abrir a linha": quem abre é o app, re-renderizando o item; o `urbi-card` abre pela seta e anuncia o estado sozinho |
-| Funding · ações Subir, Descer, Excluir, Editar | `urbi-botao pequeno` (Excluir em `variante="perigo"`) | **igual** |
+| Funding · ações Subir, Descer, Excluir, Editar | `urbi-botao pequeno` (Excluir em `variante="perigo"`) | **igual** na tela; dentro de um item `clicavel` da `urbi-lista`, ver o risco da escolha 6 |
 | Funding · prévia de entradas e pagamentos | `urbi-grafico-colunas` com duas séries | **igual** |
 | Funding · Financiamento à produção, liga/desliga | `urbi-toggle checked ariaLabel=…` + `urbi-prosa` "Ligado" | **equivalente** (toggle no lugar da caixa) |
 | Funding · estrutura de capital | `viab-grafico-stack-capital` (sem mudança) + `urbi-tabela` da sequência, empilhados | **igual** (a torre é a de hoje, com nível e %) |
+| Funding · janela: Voltar, Cancelar, Continuar | `urbi-botao` `secundario`, `fantasma` e `primario` numa `urbi-linha justificar="entre"` | **igual** |
 | Funding · janela de operação | `urbi-modal maxWidth="980px" .closeOnBackdrop=false`; etapas em `urbi-abas formato-desktop="botoes"` com ícones; campos em `urbi-linha quebrar`; "Resumo ao vivo" em `urbi-card`; `urbi-banner variante="info"` | **equivalente.** Hoje a janela usa `urbi-nav` para as etapas; as duas servem. O "⋯" do canto é o fechar do modal |
 | Resultados · aviso e cinco números | `urbi-banner variante="info"`, `urbi-kpi` | **equivalente** (nota no rótulo, P5) |
 | Resultados · Proforma, CSV e PDF | `urbi-card` + `urbi-tabela` + dois `urbi-botao pequeno` | **equivalente.** O vermelho dos valores negativos não sai de `urbi-tabela`; a Proforma de hoje usa `celulaProforma` (parênteses), que continua |
 | Resultados · gráficos recolhíveis e Reconciliação | `urbi-card` com o gráfico no `detalhe` (abertos), Reconciliação fechada | **equivalente** |
 | Cenários · parâmetros com sliders | `urbi-slider label sufixo="%" .min .max .valor` | **igual** (o valor fica ao lado da faixa, à direita) |
+| Cenários · "Salvar cenário", Otimista, Pessimista | `urbi-botao variante="primario"` e dois `variante="secundario"` | **igual** |
 | Cenários · seis números com variação | `urbi-kpi variante="erro"` com a variação no rótulo | **equivalente:** a cor vai no valor inteiro, não só no "−8,0%" (P5) |
 | Cenários · real × simulado | `urbi-grafico-linha` com duas séries | **equivalente** (a simulada não sai tracejada; P8) |
 | Cenários · cenários salvos | `urbi-tabela` | **igual** |
@@ -132,11 +158,13 @@ As capturas estão em `prototipo/capturas/`, com o nome `<tela>[-alt-<escolha>]-
 | Mercado · projeto × mercado em barras | `urbi-grafico-medidor formato="moeda"` (faixa baixa → alta, agulha no preço do projeto) + linhas de termo | **não dá como barras;** medidor (P7). Os extremos em moeda ficam largos para o arco |
 | Mercado · sinais de risco | `urbi-banner variante="alerta"` e `variante="sucesso"` | **igual** |
 | Mercado · apelo: nota em anel e fatores em barras | `urbi-grafico-medidor` (0–100) e um `urbi-kpi` por fator (`variante="alerta"` abaixo de 70) | **equivalente:** arco no lugar do anel, números no lugar das barras |
-| Mercado · fontes do apelo, coletado, indicadores macro | `urbi-tabela` com `urbi-badge`, `urbi-kpi`, `urbi-botao` | **igual** |
+| Mercado · fontes do apelo, coletado, indicadores macro | `urbi-tabela` com `urbi-badge`, `urbi-kpi` | **igual** |
+| Mercado · "Recalcular", "Adicionar fonte", "Coletar agora" | `urbi-botao variante="secundario" pequeno`, numa `urbi-linha justificar="fim"` dentro do cartão (o título do `urbi-card` não aceita ação ao lado) | **equivalente** (o botão fica sob o título, não à direita dele) |
 
 ## As cinco escolhas (e uma sexta, do Funding)
 
-Cada uma tem as duas alternativas capturadas em 1360 px, nos dois esquemas.
+Cada uma tem as duas alternativas capturadas em 1360 px, nos dois esquemas; as que mudam de
+forma no celular também em 390 px.
 
 1. **Lista de Estudos** — `estudos-1360-*.png` (`urbi-lista`) × `estudos-alt-tabela-1360-*.png`
    (`urbi-tabela`). A lista mostra VGV, Margem e ROI como cartões `urbi-kpi`, que ocupam altura; a
@@ -176,7 +204,13 @@ Cada uma tem as duas alternativas capturadas em 1360 px, nos dois esquemas.
    com um clique em qualquer ponto dele, mas **não** é operável por teclado nem anuncia o estado
    (P9), e a #1098 pede as duas coisas. A `urbi-lista clicavel` dá `role="button"`, `tabindex` e
    Enter/Espaço, e `itemAtivo` marca `aria-current` na linha aberta; falta só "expandido"
-   (P9). **Recomendação: `urbi-lista`**, com o app abrindo a linha no `urbi:lista-click`.
+   (P9). **Risco da lista, a medir na fase 9b:** com `clicavel` o item inteiro é um botão, e a linha
+   aberta e a do Financiamento carregam botões e o `urbi-toggle` dentro dele. O doc garante que o
+   teclado do item ignora filhos focáveis; não diz que o clique num botão interno deixa de disparar
+   `urbi:lista-click` (o app teria de parar a propagação), e botão dentro de botão é ruído para o
+   leitor de tela. **Recomendação: `urbi-lista`**, com o app abrindo a linha no `urbi:lista-click`
+   e esse risco tratado na 9b; se não fechar, a saída é a lista sem `clicavel` com um botão
+   "Mostrar/Recolher" por linha.
 
 ## Pedidos à plataforma (texto pronto)
 
@@ -191,6 +225,9 @@ Para o dono levar; nenhum bloqueia as fases, que usam o veredito "equivalente" e
   cabeçalho (título e seta), operável por teclado, com `aria-expanded`; e uma prop `aberto` para o
   app definir o estado inicial (hoje ele nasce sempre fechado). O mesmo `aria-expanded` vale para a
   `urbi-lista` que abre o item no lugar.
+- **P10 · faixa de período numa linha.** Um primitivo pequeno que desenhe a posição de uma janela
+  (início e duração) dentro do horizonte do projeto, numa barra fina, para linhas de custo e de
+  operação ("Obra · 18 m"). Hoje o app tem o Gantt próprio, que não cabe numa linha de tabela.
 - **P2 · `urbi-shell-page`: imagem atrás do título.** Uma prop `imagem` (URL) que ponha a imagem
   como fundo do topo, com o véu do tema garantindo o contraste do título. Uso: a imagem principal
   do estudo no cabeçalho.
@@ -200,9 +237,10 @@ Para o dono levar; nenhum bloqueia as fases, que usam o veredito "equivalente" e
 - **P4 · gráficos: modo sem eixos ("sparkline").** Uma prop `compacto` em `urbi-grafico-linha` e
   `urbi-grafico-area` que tire eixos, grade e moldura, para mini-gráficos em linhas de lista e
   painéis laterais.
-- **P5 · `urbi-kpi`: linha de apoio.** Uma prop `nota` (texto pequeno abaixo do valor: "após
-  funding", "de VGV potencial", "−8,0% vs. real", com `variante` própria opcional), para não
-  carregar a nota no `rotulo`.
+- **P5 · `urbi-kpi`: linha de apoio e ícone.** Uma prop `nota` (texto pequeno abaixo do valor:
+  "após funding", "de VGV potencial", "−8,0% vs. real", com `variante` própria opcional), para não
+  carregar a nota no `rotulo`; e uma prop `icone`, para os cartões de leitura do Resumo (Terreno,
+  Obra, Vendas, Funding).
 - **P6 · Núcleo: imagem do lote.** Um endereço de imagem (croqui ou mapa) do imóvel, para o painel
   de detalhe de Terrenos; e o endereço de "Abrir no Núcleo" (D15).
 - **P7 · medidor em barra.** Uma variante `forma="barra"` em `urbi-grafico-medidor` (barra

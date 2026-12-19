@@ -12,13 +12,16 @@ Primeira fase da Rodada 18 (interface em padrão único). Nenhum código de prod
 - **Proposta.** As 16 capturas do canvas do dono em `historico/rodada-18/proposta/` (13 telas, mais as
   três do Funding da decisão D12) e o `LEIA.md` com o que cada tela mostra, bloco a bloco.
 - **Protótipo.** `historico/rodada-18/prototipo/telas.js` monta as 13 telas e a janela de operação do
-  Funding só com primitivos `urbi-*` e props do SDK fixado, sem `style=` nem folha própria. A única
-  peça do app é a torre `viab-grafico-stack-capital`, sem mudança. `capturar.mjs` baixa o shell
-  público da instância de homologação, serve os ícones dela e grava 102 capturas (1360, 900 e 390 px,
-  esquemas escuro e claro, e as alternativas das escolhas) em `prototipo/capturas/`. Em 390 px nada
-  ficou cortado.
+  Funding só com primitivos `urbi-*` e props do SDK fixado, sem `style=` nem folha própria (as
+  únicas exceções, só para as capturas, são o atributo `data-aberto` e o estado interno `_expandido`
+  do `urbi-card`, declarados em `fidelidade.md`). A única peça do app é a torre
+  `viab-grafico-stack-capital`, sem mudança. `capturar.mjs` baixa o shell público da instância de
+  homologação, serve os ícones dela e grava 106 capturas (1360, 900 e 390 px, esquemas escuro e
+  claro, e as alternativas das escolhas) em `prototipo/capturas/`. Em 390 px nada ficou cortado,
+  medido pela borda da tela e pelo texto dentro da caixa (a segunda medida veio da revisão: a
+  primeira versão espremia o nome do estudo numa coluna de ~50 px e passava na primeira).
 - **Fidelidade.** `historico/rodada-18/fidelidade.md`: cada elemento do mock-up com o primitivo, as
-  props e o veredito (igual, equivalente, não dá), as seis escolhas com recomendação e nove pedidos à
+  props e o veredito (igual, equivalente, não dá), as seis escolhas com recomendação e dez pedidos à
   plataforma. Achados medidos que mudam o plano: o `urbi-card` recolhível alterna com clique em
   qualquer ponto (um campo dentro dele recolhe o bloco) e não é operável por teclado nem anuncia o
   estado; o `urbi-3-colunas` mostra a aba "Menu" vazia no celular; o ícone de `urbi-abas` não tem cor
