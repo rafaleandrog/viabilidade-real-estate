@@ -9,8 +9,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EstudoAvancadoContexto, LEITURAS_DA_PARTE, type Leitores, type Leitura, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
-import { avisarSeGravou, PARTES_ESTUDO } from './estudo-alterado.js';
+import { EstudoAvancadoContexto, RECARGA, type Leitores, type Leitura, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import { MOTIVO_FUNDING_ILEGIVEL } from './indicadores-ao-vivo.js';
 
 class HospedeiroFalso extends EventTarget {
@@ -77,18 +77,79 @@ test('a primeira inscrição faz a carga inteira, uma vez, e entrega o estado co
   assert.equal(recebidos[0].indicadores.resultado, 0);
 });
 
-test('gravação de uma parte recarrega só as leituras dela e refaz o cálculo uma vez', async () => {
+test('uma gravação relê TUDO do estudo (o servidor muda mais do que a parte avisada) e refaz o cálculo uma vez', async () => {
   const { host, ctx, chamadas } = await montar();
   const recebidos: EstadoEstudoAvancado[] = [];
   ctx.inscrever((e) => recebidos.push(e));
   await esperar(); await esperar();
   chamadas.length = 0;
-  avisarSeGravou(host, ['tipologias'], { id: 3 });
-  await ctx.recarregar([]); // espera a fila
-  await esperar();
-  assert.deepEqual([...chamadas].sort(), ['receitas', 'tipologias'], 'tipologia vence as receitas (o servidor as monta com o catálogo)');
+  // Gravar o cronograma reancora as linhas de custo no servidor: os custos
+  // têm de ser relidos também (achado do App do Codex na revisão).
+  avisarSeGravou(host, ['cronograma'], { id: 3 });
+  await esperar(); await esperar();
+  assert.deepEqual([...chamadas].sort(), [...RECARGA].sort());
+  assert.ok(chamadas.includes('custos'));
+  assert.ok(!chamadas.includes('curvas'), 'curva é cadastro global, nenhuma tela do estudo a grava');
   assert.equal(recebidos.length, 2);
   assert.equal(recebidos[1].versao, 2);
+});
+
+test('gravação durante a PRIMEIRA carga não se perde: outra carga vem depois dela', async () => {
+  let liberar!: () => void;
+  const segura = new Promise<void>((r) => { liberar = r; });
+  let custos = 1;
+  const { host, ctx } = await montar({
+    custos: () => segura.then(() => ({ dados: [{ id: custos }] })),
+  });
+  const recebidos: EstadoEstudoAvancado[] = [];
+  ctx.inscrever((e) => recebidos.push(e));
+  await esperar();
+  // A primeira carga leu (ou vai ler) os custos de antes; a gravação chega no meio.
+  avisarSeGravou(host, ['custos'], { id: 1 });
+  custos = 2;
+  liberar();
+  for (let i = 0; i < 6; i++) await esperar();
+  assert.equal(recebidos.length, 2, 'a gravação no meio da primeira carga gerou uma segunda carga');
+  assert.deepEqual(recebidos[1].dados.custos, { dados: [{ id: 2 }] });
+  // Sem um terceiro caminho escondido: nada mais pendente.
+  assert.equal(recebidos[recebidos.length - 1].versao, 2);
+});
+
+test('uma rajada de gravações com uma carga ainda na fila vira uma carga só', async () => {
+  const { host, ctx, chamadas } = await montar();
+  const recebidos: EstadoEstudoAvancado[] = [];
+  ctx.inscrever((e) => recebidos.push(e));
+  await esperar(); await esperar();
+  chamadas.length = 0;
+  for (let i = 0; i < 4; i++) avisarSeGravou(host, ['funding'], { id: i });
+  await esperar(); await esperar(); await esperar();
+  assert.equal(chamadas.filter((c) => c === 'operacoesFunding').length, 1);
+  assert.equal(recebidos.length, 2);
+});
+
+test('carga que falha fora dos leitores deixa o estado vencido: a próxima inscrição relê', async () => {
+  let quebrar = false;
+  const { host, ctx, chamadas } = await montar({
+    // Uma resposta que faz o cálculo lançar (receitas não iteráveis).
+    receitas: () => (quebrar ? { dados: 42 } : { dados: [] }),
+  });
+  const erros = console.error;
+  console.error = () => {};
+  try {
+    const cancelar = ctx.inscrever(() => {});
+    await esperar(); await esperar();
+    quebrar = true;
+    avisarSeGravou(host, ['receitas'], {});
+    await esperar(); await esperar(); await esperar();
+    quebrar = false;
+    cancelar();
+    chamadas.length = 0;
+    ctx.inscrever(() => {});
+    await esperar(); await esperar();
+    assert.deepEqual([...chamadas].sort(), [...RECARGA].sort(), 'a falha deixou o estado vencido e a inscrição releu');
+  } finally {
+    console.error = erros;
+  }
 });
 
 test('gravação recusada não chega ao contexto', async () => {
@@ -111,7 +172,7 @@ test('a parte `estudo` relê a linha do estudo no servidor (o que foi gravado, n
   assert.equal(ultimo!.dados.estudo.nome, 'do servidor');
 });
 
-test('gravação sem inscrito só marca a parte como vencida; a inscrição seguinte a busca', async () => {
+test('gravação sem inscrito só marca o estado como vencido; a inscrição seguinte relê', async () => {
   const { host, ctx, chamadas } = await montar();
   const cancelar = ctx.inscrever(() => {});
   await esperar(); await esperar();
@@ -122,7 +183,7 @@ test('gravação sem inscrito só marca a parte como vencida; a inscrição segu
   assert.deepEqual(chamadas, [], 'sem inscrito, nada é buscado');
   ctx.inscrever(() => {});
   await esperar(); await esperar();
-  assert.deepEqual(chamadas, ['operacoesFunding']);
+  assert.deepEqual([...chamadas].sort(), [...RECARGA].sort());
 });
 
 test('hospedeiro desconectado não escuta mais o evento', async () => {
@@ -179,6 +240,12 @@ test('trocar de estudo descarta o estado e recarrega inteiro; resposta do estudo
   assert.equal(chamadas.filter((c) => c === 'receitas').length, 2);
 });
 
-test('toda parte do evento tem leituras no contexto', () => {
-  for (const p of PARTES_ESTUDO) assert.ok(LEITURAS_DA_PARTE[p].length > 0, p);
+test('evento sem parte conhecida não recarrega nada', async () => {
+  const { host, ctx, chamadas } = await montar();
+  ctx.inscrever(() => {});
+  await esperar(); await esperar();
+  chamadas.length = 0;
+  host.dispatchEvent(new CustomEvent('viab:estudo-alterado', { detail: { partes: ['qualquer'] } }));
+  await esperar();
+  assert.deepEqual(chamadas, []);
 });

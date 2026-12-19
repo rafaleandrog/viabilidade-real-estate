@@ -3,8 +3,9 @@
 //
 // Toda tela do Avançado que grava algo que o cálculo do estudo lê avisa,
 // DEPOIS de o servidor confirmar, quais partes mudaram. Quem escuta é o
-// contexto do estudo (`estudo-avancado-contexto.ts`), que recarrega só essas
-// partes e refaz o cálculo uma vez. "Ao vivo" quer dizer "depois de cada
+// contexto do estudo (`estudo-avancado-contexto.ts`), que relê o estudo e
+// refaz o cálculo uma vez (inteiro: o servidor muda mais do que a parte
+// avisada — ver o topo daquele arquivo). "Ao vivo" quer dizer "depois de cada
 // gravação": rascunho não salvo não sai daqui, e gravação recusada (`erro` na
 // resposta) também não.
 //
@@ -12,10 +13,12 @@
 // Premissas a cada tecla para a tela do estudo, e não diz o que foi gravado.
 //
 // A emissão é `avisarSeGravou(this, partes, await gravar(...))`, embrulhando a
-// própria chamada de gravação. Assim ela fica colada à escrita — não há como
-// gravar sem passar por ela, nem emitir sem ter gravado —, e a trava
-// `frontend/estudo-alterado.test.ts` confere, tela por tela, que toda chamada
-// de gravação está embrulhada.
+// própria chamada de gravação: ela não emite sem a resposta da gravação. Que
+// nenhuma gravação fique de fora não é garantia do tipo — é a trava
+// `frontend/estudo-alterado.test.ts`, que confere, tela por tela, que toda
+// chamada de gravação está embrulhada e com `await`, e varre o frontend
+// versionado atrás de arquivo que grave pela API fora do canal sem motivo
+// declarado.
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Nome do evento. Borbulha e atravessa shadow roots (`composed`). */

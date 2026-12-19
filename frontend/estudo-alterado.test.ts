@@ -12,6 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import {
   avisarSeGravou, EVENTO_ESTUDO_ALTERADO, PARTES_ESTUDO, type DetalheEstudoAlterado,
 } from './estudo-alterado.js';
@@ -113,25 +114,57 @@ const SEM_AVISO: { arquivo: string; trecho: string; motivo: string }[] = [
 
 const fonte = (arq: string) => readFileSync(new URL(`./${arq}`, import.meta.url), 'utf8');
 
-/** Funções de gravação que a tela importa da API (o que não é `listar*`/`buscar*`). */
-function gravacoesImportadas(src: string): string[] {
+/**
+ * Arquivos do frontend que gravam pela API e NÃO estão em TELAS, cada um com o
+ * motivo. A varredura abaixo exige que todo arquivo que importa uma função de
+ * gravação esteja numa das duas listas: uma tela nova que grava dado do
+ * estudo Avançado não passa calada por fora do canal.
+ */
+const FORA_DO_CANAL: Record<string, string> = {
+  'tela-estudo.ts': 'a tela do estudo é o PAI de viab-tela-avancado: renomear, status, membros e derivar não entram no cálculo, e um evento dali nem alcançaria o contexto',
+  'tela-premissas.ts': 'Premissas e produtos do Preliminar; a tela não é montada no Avançado',
+  'tela-dashboard.ts': 'Painel de estudos, fora do estudo aberto',
+  'tela-cenarios.ts': 'cenários salvos não entram no contexto nem nos indicadores',
+  'tela-analise-mercado.ts': 'região e análise de mercado não entram no cálculo do estudo',
+  'tela-apelo.ts': 'Apelo Comercial (IA e documentos), fora do cálculo',
+  'viab-imagem-principal.ts': 'imagem principal: documento do empreendimento, que o contexto não carrega',
+  'viabilidade-config-benchmarks.ts': 'cadastro global do Painel, editado fora do estudo',
+  'viabilidade-config-curvas.ts': 'cadastro global do Painel, editado fora do estudo',
+  'viabilidade-config-mercado.ts': 'cadastro global do Painel, editado fora do estudo',
+};
+
+/** Funções de gravação que a API do app exporta (tudo o que não é `listar*`/`buscar*`). */
+const GRAVACOES_DA_API: string[] = [...fonte('viabilidade-api.ts').matchAll(/export (?:async )?function (\w+)/g)]
+  .map((m) => m[1]).filter((n) => !/^(listar|buscar)/.test(n));
+
+/** Funções de gravação que o arquivo importa da API, e as que importa com outro nome. */
+function gravacoesImportadas(src: string): { nomes: string[]; comAlias: string[] } {
   const nomes: string[] = [];
+  const comAlias: string[] = [];
   for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/viabilidade-api\.js'/g)) {
     for (const bruto of m[1].split(',')) {
-      const nome = bruto.trim().split(/\s+as\s+/)[0];
-      if (nome && !/^(listar|buscar|urbiVerso|type\s)/.test(nome)) nomes.push(nome);
+      const [nome, alias] = bruto.trim().split(/\s+as\s+/);
+      if (!nome || !GRAVACOES_DA_API.includes(nome)) continue;
+      nomes.push(nome);
+      if (alias) comAlias.push(nome);
     }
   }
-  return nomes;
+  return { nomes, comAlias };
 }
 
 for (const { arquivo, tela, partes, exatas } of TELAS) {
   test(`fiação: ${tela} (${arquivo}) avisa viab:estudo-alterado em toda gravação`, () => {
     const src = fonte(arquivo);
     assert.match(src, /import \{ avisarSeGravou \} from '\.\/estudo-alterado\.js';/, `${arquivo} não importa avisarSeGravou`);
-    const importadas = gravacoesImportadas(src);
+    const { nomes: importadas, comAlias } = gravacoesImportadas(src);
+    assert.deepEqual(comAlias, [], `${arquivo}: gravação importada com outro nome escapa desta trava; importe pelo nome`);
     let embrulhadas = 0;
     for (const fn of importadas) {
+      // Toda chamada da gravação é `await fn(`: uma chamada solta (sem await,
+      // `void fn(`, `.then`) não passaria pelo embrulho nem por este teste.
+      const chamadas = [...src.matchAll(new RegExp(`\\b${fn}\\(`, 'g'))].length;
+      const comAwait = [...src.matchAll(new RegExp(`await ${fn}\\(`, 'g'))].length;
+      assert.equal(chamadas, comAwait, `${arquivo}: \`${fn}\` é chamada sem \`await\` — a emissão depende da resposta`);
       for (const m of src.matchAll(new RegExp(`await ${fn}\\(`, 'g'))) {
         const antes = src.slice(Math.max(0, m.index! - 120), m.index!);
         const resto = src.slice(m.index!);
@@ -149,6 +182,21 @@ for (const { arquivo, tela, partes, exatas } of TELAS) {
     assert.equal(embrulhadas, exatas, `${arquivo}: ${embrulhadas} gravações embrulhadas, esperado ${exatas}`);
   });
 }
+
+test('varredura: todo arquivo do frontend que grava pela API está no canal ou declarado fora dele', () => {
+  const declarados = new Set([...TELAS.map((t) => t.arquivo), ...Object.keys(FORA_DO_CANAL)]);
+  const arquivos = execFileSync('git', ['ls-files', 'frontend/*.ts'], { encoding: 'utf8' }).split('\n')
+    .filter((f) => f && !f.endsWith('.test.ts') && !f.includes('/render/') && !f.includes('/fixtures/'))
+    .map((f) => f.replace(/^frontend\//, ''))
+    .filter((f) => f !== 'viabilidade-api.ts');
+  const gravam = arquivos.filter((f) => gravacoesImportadas(fonte(f)).nomes.length > 0);
+  const soltos = gravam.filter((f) => !declarados.has(f));
+  assert.deepEqual(soltos, [],
+    'arquivo que grava pela API fora de TELAS e de FORA_DO_CANAL. Se ele grava dado que o cálculo do ' +
+    'estudo Avançado lê, embrulhe as gravações com avisarSeGravou e ponha-o em TELAS; senão, declare o motivo em FORA_DO_CANAL.');
+  const mortos = Object.keys(FORA_DO_CANAL).filter((f) => !gravam.includes(f));
+  assert.deepEqual(mortos, [], 'entrada de FORA_DO_CANAL que não grava mais: tire-a');
+});
 
 test('fiação: cada gravação declarada sem aviso ainda existe (a lista não envelhece calada)', () => {
   for (const s of SEM_AVISO) {

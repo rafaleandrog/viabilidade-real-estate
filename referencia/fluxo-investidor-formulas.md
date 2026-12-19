@@ -432,12 +432,12 @@ está autorizado a "corrigir" `resultadoFinal` para bater com `C19` a partir des
 
 | # | Consumidor | remonta `resultadoFinal` | chama `fundingDoEstudo` |
 |---|---|---|---|
-| 1 | `frontend/tela-fluxo-ver.ts` | `:175` | `:179` |
-| 2 | `frontend/tela-funding.ts` | `:215` | `:216` |
-| 3 | `frontend/tela-cenarios.ts` | `:239` (e de novo em `:273`, como `resultadoDesalavancado`) | `:240` |
-| 4 | `frontend/tela-resumo.ts` | `:182` | `:164` (o Resumo lê o fluxo depois do funding, decisão do dono) |
-| 5 | `scripts/conferir-estudo.ts` | `:152` | `:153` |
-| 6 | `frontend/tela-dashboard.ts` | `:493` | `:492` (o Painel mostra o resultado depois do funding, decisão do dono) |
+| 1 | `frontend/tela-fluxo-ver.ts` | `:431` | `:435` |
+| 2 | `frontend/tela-funding.ts` | `:365` | `:366` |
+| 3 | `frontend/tela-cenarios.ts` | `:310` | `:311` |
+| 4 | `frontend/tela-resumo.ts` | `:237` (e o resultado do Livre que entra no funding, em `:169`) | `:168` (o Resumo lê o fluxo depois do funding, decisão do dono) |
+| 5 | `scripts/conferir-estudo.ts` | `:171` | `:172` |
+| 6 | `frontend/tela-dashboard.ts` | `:497` | `:496` (o Painel mostra o resultado depois do funding, decisão do dono) |
 | 7 | `frontend/indicadores-ao-vivo.ts` | `:157` (e antes, em `:127`, o resultado do Livre que entra no funding) | `:126` (o painel "Resultado ao vivo" do Avançado, com a montagem do Resumo) |
 
 Cada um dos sete arquivos carrega um comentário (`grep -c "Passos 23"` → `1`) citando os outros

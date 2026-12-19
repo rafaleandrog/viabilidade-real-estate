@@ -11,9 +11,12 @@ migração, rota nova nem `versao`.
 
 - **Contexto do estudo.** `frontend/estudo-avancado-contexto.ts`, um controlador Lit sem tela criado
   por `viab-tela-avancado` (`contexto`): guarda as oito leituras que as telas compartilham, calcula os
-  indicadores uma vez por carga e avisa os inscritos; `recarregar(partes)` relê só o que mudou. A
-  carga é preguiçosa: sem inscrito nada é buscado, e nesta fase ninguém se inscreve — as telas seguem
-  com as próprias cargas. Leitura que falha fica guardada com o `erro`, sem zerar o resto.
+  indicadores uma vez por carga e avisa os inscritos. Toda gravação relê tudo do estudo (só as curvas,
+  globais, ficam): o servidor muda mais do que a parte avisada — o cronograma reancora custos, remover
+  um grupo solta custos e operações —, e um mapa de dependências não convergiria. Gravação no meio
+  de uma carga enfileira outra; uma rajada vira uma carga só; carga que falha deixa o estado vencido.
+  A carga é preguiçosa: sem inscrito nada é buscado, e nesta fase ninguém se inscreve — as telas
+  seguem com as próprias cargas. Leitura que falha fica guardada com o `erro`, sem zerar o resto.
 - **Indicadores ao vivo.** `frontend/indicadores-ao-vivo.ts`, puro: VGV, resultado, margem, TIR, VPL,
   payback, exposição e o acumulado, pela montagem do Resumo depois do funding. É o sétimo consumidor
   declarado dos Passos 23–25 (`referencia/fluxo-investidor-formulas.md` §9.2, o teste de inventário e
@@ -29,7 +32,8 @@ migração, rota nova nem `versao`.
   fora, declaradas no teste, a semeadura das linhas obrigatórias de custo e as gravações de documento
   e de vínculo de imóvel. `viab:premissas-change` continua.
 - **Travas.** `frontend/estudo-alterado.test.ts` confere, tela a tela, que toda gravação está
-  embrulhada e com as partes certas (desembrulhar uma deixa vermelho); `estudo-avancado-contexto.test.ts`
+  embrulhada, com `await` e com as partes certas (desembrulhar uma deixa vermelho), e varre o
+  frontend versionado: arquivo que grava pela API fica no canal ou declarado fora dele, com motivo; `estudo-avancado-contexto.test.ts`
   e `indicadores-ao-vivo.test.ts` cobrem o comportamento; o caso de render `contexto-estudo-alterado`
   grava na tela Financeiro de verdade dentro de `viab-tela-avancado` e exige que o contexto releia o
   estudo (e o `-recusa`, que nada aconteça). Mutações medidas: sem a escuta, sem a emissão do

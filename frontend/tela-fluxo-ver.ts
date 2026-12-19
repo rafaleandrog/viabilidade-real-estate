@@ -475,9 +475,9 @@ export class ViabFluxoVer extends LitElement {
     // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
     // foi CONSIDERADA E RECUSADA pelo autor; ver
     // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
-    // consumidores: frontend/tela-funding.ts:365 · frontend/tela-cenarios.ts:240
+    // consumidores: frontend/tela-funding.ts:366 · frontend/tela-cenarios.ts:311
     // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
-    // · scripts/conferir-estudo.ts:153 · frontend/indicadores-ao-vivo.ts.
+    // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
     //
     // Sem operações de Funding, `fundingDoEstudo` devolve `null` e a tabela
     // não ganha nenhuma linha nova (blast radius zero em estudo sem captação).

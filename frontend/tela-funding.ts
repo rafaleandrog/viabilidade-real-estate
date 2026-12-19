@@ -343,9 +343,9 @@ export class ViabFunding extends LitElement {
   // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
   // foi CONSIDERADA E RECUSADA pelo autor; ver
   // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
-  // consumidores: frontend/tela-fluxo-ver.ts:179 · frontend/tela-cenarios.ts:240
+  // consumidores: frontend/tela-fluxo-ver.ts:435 · frontend/tela-cenarios.ts:311
   // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
-  // · scripts/conferir-estudo.ts:153 · frontend/indicadores-ao-vivo.ts.
+  // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
   /** Prévia sobre o DRAFT: o que está sendo digitado já aparece nos indicadores.
    * Operação ancorada com rascunho entra com o mês derivado do Cronograma, o
    * mesmo que o servidor vai gravar no PATCH (`operacaoComRascunho`); operação

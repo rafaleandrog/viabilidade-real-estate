@@ -10,13 +10,24 @@
 //
 // Quem o cria é `viab-tela-avancado`. Ele escuta `viab:estudo-alterado`
 // (`estudo-alterado.ts`) no próprio hospedeiro — as telas filhas emitem o
-// evento depois de gravar, e ele atravessa as shadow roots até lá — e
-// recarrega só as partes que mudaram.
+// evento depois de gravar, e ele atravessa as shadow roots até lá — e refaz a
+// carga do estudo.
+//
+// ⚠️ Toda gravação relê TODAS as leituras do estudo, não só a parte que a tela
+// avisou. O evento diz o que a tela gravou, mas o servidor muda mais do que
+// isso: gravar o cronograma reancora as linhas de custo presas a eventos;
+// remover um grupo de receita solta as linhas de custo e as operações de
+// funding ancoradas nele; remover uma tipologia derruba as alocações. Um mapa
+// "parte → leituras" teria de acompanhar cada efeito cruzado das rotas, e
+// enumerar não converge — a primeira versão deste arquivo tinha o mapa e
+// esqueceu os custos do cronograma (achado do App do Codex). Reler tudo é o
+// caminho que não depende de saber o que o servidor faz. Só as curvas, que são
+// cadastro global do Painel e nenhuma tela do estudo grava, não são relidas.
 //
 // A carga é PREGUIÇOSA: nada é buscado enquanto ninguém se inscreve. Sem
-// inscrito, uma gravação só marca as partes como vencidas, e a primeira
-// inscrição faz a carga inteira. Assim, criar o contexto não acrescenta
-// nenhuma leitura ao que o app já faz.
+// inscrito, uma gravação só marca o estado como vencido, e a inscrição
+// seguinte relê. Assim, criar o contexto não acrescenta nenhuma leitura ao que
+// o app já faz.
 //
 // Falha de uma leitura não zera o estado: a leitura fica guardada com o
 // `erro` que a API devolveu, e os indicadores que dependem dela saem `null`
@@ -38,7 +49,7 @@ import {
 } from './indicadores-ao-vivo.js';
 
 /** Uma leitura do estudo, por nome do campo em `DadosEstudoAvancado`. */
-export type Leitura = Exclude<keyof DadosEstudoAvancado, 'estudo'> | 'estudo';
+export type Leitura = keyof DadosEstudoAvancado;
 
 /** Quem busca cada leitura. Injetável para teste; o padrão é a API do app. */
 export type Leitores = Record<Leitura, (estudo: Record<string, any>) => Promise<any>>;
@@ -55,25 +66,18 @@ export const LEITORES_API: Leitores = {
   tipologias: (e) => listarTipologiasCatalogo(e.id),
 };
 
-/** As leituras da carga inteira. O estudo vem do hospedeiro, não da API. */
-const CARGA_INTEIRA: Exclude<Leitura, 'estudo'>[] = [
+/** A primeira carga. A linha do estudo vem do hospedeiro, não da API. */
+export const CARGA_INICIAL: Leitura[] = [
   'receitas', 'custos', 'curvas', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias',
 ];
 
 /**
- * O que recarregar quando uma parte muda. As linhas de receita trazem a área
- * da tipologia (o servidor as monta com o catálogo), então mexer numa
- * tipologia também vence as receitas.
+ * A recarga depois de uma gravação: tudo o que é do estudo, inclusive a linha
+ * dele (o que foi gravado, não o rascunho da tela). Fora só as curvas.
  */
-export const LEITURAS_DA_PARTE: Record<ParteEstudo, Leitura[]> = {
-  estudo: ['estudo'],
-  cronograma: ['cronograma'],
-  parametros: ['parametros'],
-  tipologias: ['tipologias', 'receitas'],
-  receitas: ['receitas'],
-  custos: ['custos'],
-  funding: ['operacoesFunding'],
-};
+export const RECARGA: Leitura[] = [
+  'estudo', 'receitas', 'custos', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias',
+];
 
 export interface EstadoEstudoAvancado {
   /** Id do estudo a que o estado se refere. */
@@ -93,10 +97,15 @@ export class EstudoAvancadoContexto implements ReactiveController {
   private _estudo: Record<string, any> | null = null;
   private _estado: EstadoEstudoAvancado | null = null;
   private _inscritos = new Set<Inscrito>();
-  /** Leituras vencidas que ainda não foram buscadas (sem inscrito, ou durante uma carga). */
-  private _vencidas = new Set<Leitura>();
+  /**
+   * Houve gravação (ou falha de carga) que o estado ainda não reflete. Fica
+   * marcado sem inscrito; a inscrição seguinte relê.
+   */
+  private _vencido = false;
   /** Fila: uma carga por vez, para uma resposta velha nunca sobrescrever uma nova. */
   private _fila: Promise<void> = Promise.resolve();
+  /** Já há uma carga na fila que ainda não começou: uma rajada de gravações vira uma carga só. */
+  private _agendada = false;
   private _versao = 0;
 
   constructor(private readonly host: Hospedeiro, private readonly leitores: Leitores = LEITORES_API) {
@@ -131,69 +140,74 @@ export class EstudoAvancadoContexto implements ReactiveController {
     this._estudo = estudo ?? null;
     if (novoId === atualId) return;
     this._estado = null;
-    this._vencidas.clear();
-    if (novoId != null && this._inscritos.size > 0) void this._enfileirar(null);
+    this._vencido = false;
+    if (novoId != null && this._inscritos.size > 0) void this._enfileirar();
   }
 
   /**
    * Inscreve quem quer o estado. Recebe o estado atual na hora, se houver, e
-   * a cada carga aplicada. A primeira inscrição dispara a carga. Devolve a
-   * função que cancela a inscrição.
+   * a cada carga aplicada. A primeira inscrição dispara a carga; uma inscrição
+   * sobre estado vencido dispara a recarga. Devolve a função que cancela a
+   * inscrição.
    */
   inscrever(fn: Inscrito): () => void {
     this._inscritos.add(fn);
     if (this._estado) fn(this._estado);
-    else if (this._inscritos.size === 1 && this._estudo?.id != null) void this._enfileirar(null);
-    if (this._estado && this._vencidas.size > 0) void this._enfileirar([...this._vencidas]);
+    if (this._estudo?.id != null && (!this._estado || this._vencido)) void this._enfileirar();
     return () => { this._inscritos.delete(fn); };
   }
 
   /**
-   * Recarrega as leituras das partes que mudaram e refaz o cálculo uma vez.
-   * Sem inscrito (ou antes da primeira carga), só marca as leituras como
-   * vencidas. Devolve quando a carga termina.
+   * Uma gravação aconteceu: relê o estudo e refaz o cálculo uma vez. `partes`
+   * diz o que a tela gravou; ao menos uma parte conhecida é exigida, mas a
+   * releitura é sempre inteira (ver o topo do arquivo). Sem inscrito, só marca
+   * o estado como vencido. Devolve quando a carga termina.
    */
   recarregar(partes: readonly ParteEstudo[]): Promise<void> {
-    const leituras = new Set<Leitura>();
-    for (const p of partes) {
-      if (!PARTES_ESTUDO.includes(p)) continue;
-      for (const l of LEITURAS_DA_PARTE[p]) leituras.add(l);
-    }
-    if (leituras.size === 0) return this._fila;
-    if (!this._estado || this._inscritos.size === 0) {
-      for (const l of leituras) this._vencidas.add(l);
+    if (!partes.some((p) => PARTES_ESTUDO.includes(p))) return this._fila;
+    if (this._inscritos.size === 0 || this._estudo?.id == null) {
+      this._vencido = true;
       return this._fila;
     }
-    return this._enfileirar([...leituras]);
+    return this._enfileirar();
   }
 
-  /** `null` = carga inteira. */
-  private _enfileirar(leituras: Leitura[] | null): Promise<void> {
-    this._fila = this._fila.then(() => this._carregar(leituras)).catch((e) => {
-      // Uma carga que falhou não trava a fila nem apaga o estado anterior.
+  /**
+   * Põe uma carga na fila, a menos que já haja uma que ainda não começou — ela
+   * vai ler o estado do servidor depois desta gravação também. Uma gravação
+   * que chega com uma carga EM ANDAMENTO enfileira outra: a que está correndo
+   * pode ter lido antes da gravação.
+   */
+  private _enfileirar(): Promise<void> {
+    if (this._agendada) return this._fila;
+    this._agendada = true;
+    this._fila = this._fila.then(() => {
+      this._agendada = false;
+      return this._carregar();
+    }).catch((e) => {
+      // Uma carga que falhou não trava a fila nem apaga o estado anterior; o
+      // estado fica vencido, e a próxima gravação ou inscrição relê.
+      this._vencido = true;
       console.error('Erro ao carregar o contexto do estudo:', e);
     });
     return this._fila;
   }
 
-  private async _carregar(pedidas: Leitura[] | null): Promise<void> {
+  private async _carregar(): Promise<void> {
     const estudo = this._estudo;
     if (!estudo?.id) return;
     const id = estudo.id;
     const atual = this._estado;
     const base = atual && atual.estudoId === id ? atual.dados : null;
-    // Sem base, a carga é inteira mesmo que tenham pedido só uma parte.
-    const leituras = new Set<Leitura>(base && pedidas ? pedidas : CARGA_INTEIRA);
-    for (const l of this._vencidas) leituras.add(l);
-    this._vencidas.clear();
-    const lista = [...leituras];
+    // Sem estado deste estudo, é a primeira carga, com a linha do hospedeiro.
+    const lista = base ? RECARGA : CARGA_INICIAL;
+    this._vencido = false;
     const respostas = await Promise.all(lista.map((l) => this.leitores[l](estudo).catch((e: any) => ({
       erro: true, mensagem: e?.message || 'Falha de leitura',
     }))));
     // O estudo mudou enquanto a carga corria: a resposta é de outro estudo.
     if (this._estudo?.id !== id) return;
     const dados: DadosEstudoAvancado = base ? { ...base } : { estudo } as DadosEstudoAvancado;
-    dados.estudo = base?.estudo ?? estudo;
     lista.forEach((l, i) => {
       const r = respostas[i];
       // A linha do estudo que falhou não substitui a que já se tinha.

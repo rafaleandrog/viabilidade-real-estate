@@ -20,14 +20,14 @@
  *    `somente_leitura` é falsa e imutável) — a postura é disciplina, não trava.
  *
  * #474 (Passos 23–25, D-Q03 2026-08-22): a montagem `resultadoFinal →
- * fundingDoEstudo` logo abaixo (`:141-142`) é LOCAL — o app não tem uma
+ * fundingDoEstudo` logo abaixo (`:171-172`) é LOCAL — o app não tem uma
  * função única para essa sequência
  * (`referencia/inteligencia-evi-incorporacao.md:1584-1594`). Cada
  * consumidor remonta à mão e pode divergir (R-A36); fonte única foi
  * CONSIDERADA E RECUSADA pelo autor — ver
  * `referencia/fluxo-investidor-formulas.md` §9. Os outros seis:
- * frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365 ·
- * frontend/tela-cenarios.ts:240 · frontend/tela-resumo.ts ·
+ * frontend/tela-fluxo-ver.ts:435 · frontend/tela-funding.ts:366 ·
+ * frontend/tela-cenarios.ts:311 · frontend/tela-resumo.ts ·
  * frontend/tela-dashboard.ts · frontend/indicadores-ao-vivo.ts.
  */
 
