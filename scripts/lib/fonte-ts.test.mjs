@@ -12,7 +12,7 @@ import { analisar, mascarar, superficies, contadorDeLinha, lerTags, limparCss } 
 /** Atalho: le as tags de um trecho, exigindo que ele seja analisavel. */
 function tagsDe(txt, prefixo) {
   const s = limpo(txt);
-  return lerTags(s.marcacao, prefixo, s.posicoesDeTag);
+  return lerTags(s.marcacao, prefixo, s.posicoesDeTag, s.donoDeMarcacao);
 }
 
 /** Atalho: as superficies de um trecho, exigindo que ele seja analisavel. */
@@ -339,6 +339,27 @@ test('lerTags casa tag em qualquer caixa e normaliza para minusculas', () => {
 test('lerTags EXIGE as posicoes — sem elas, lanca em vez de aceitar tudo', () => {
   const txt = 'const e = html`<urbi-a b="1"></urbi-a>`;';
   assert.throws(() => lerTags(limpo(txt).marcacao, 'urbi-'), /posicoesDeTag/);
+});
+
+test('lerTags EXIGE o dono de cada caractere — sem ele, lanca', () => {
+  const txt = 'const e = html`<urbi-a b="1"></urbi-a>`;';
+  const s = limpo(txt);
+  assert.throws(() => lerTags(s.marcacao, 'urbi-', s.posicoesDeTag), /donoDeMarcacao/);
+});
+
+test('template aninhado num binding: as tags de dentro nao viram atributos da de fora', () => {
+  const txt = 'const e = html`<urbi-lista .render_item=${(c) => html`<urbi-linha justificar="entre">${c}</urbi-linha>`} clicavel></urbi-lista>`;';
+  const tags = tagsDe(txt, 'urbi-');
+  const lista = tags.find((t) => t.tag === 'urbi-lista');
+  assert.deepEqual(lista.atributos.map((a) => a.nome), ['.render_item', 'clicavel']);
+  assert.ok(lista.fim > lista.offset, 'o fim da tag de abertura tem de ser conhecido');
+  const linha = tags.find((t) => t.tag === 'urbi-linha');
+  assert.deepEqual(linha.atributos.map((a) => [a.nome, a.valor]), [['justificar', 'entre']]);
+});
+
+test('template aninhado num binding: cada tag aparece uma vez so', () => {
+  const txt = 'const e = html`<urbi-a .x=${() => html`<urbi-b></urbi-b>`}></urbi-a>`;';
+  assert.deepEqual(tagsDe(txt, 'urbi-').map((t) => t.tag), ['urbi-a', 'urbi-b']);
 });
 
 test('tag dentro de valor citado nao e tag', () => {

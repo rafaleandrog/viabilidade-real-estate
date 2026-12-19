@@ -27,7 +27,13 @@
 //     mesmo assim e legitimo — nos primitivos que declaram a regra, ou que
 //     herdam de um primitivo que a poe sozinho no `connectedCallback`. O guard
 //     decide isso pelo espelho (`host[]` com seletor `:host([expandir])`), nao
-//     por lista escrita a mao.
+//     por lista escrita a mao. E e legitimo tambem no FILHO DIRETO de um
+//     container que o consome por `::slotted` (primitivo de layout, hospedeiro,
+//     `urbi-linha`) — ver `CONSOME_EXPANDIR_DO_FILHO`.
+//
+//  4. **Template aninhado num binding nao e atributo.** Em `.render_item=${(c) =>
+//     html`<urbi-linha justificar="x">…`}`, o texto de dentro nao pertence a tag
+//     de fora; `lerTags` o pula pelo dono de cada caractere (`superficies`).
 //
 // O QUE ELE NAO VERIFICA
 //
@@ -94,6 +100,63 @@ for (const [tag, p] of Object.entries(primitivos)) {
   indice.set(tag, { atributos, propriedades, convencao, linhagem: p.linhagem ?? [] });
 }
 
+// ── `expandir` posto no FILHO, para o pai consumir ──────────────────────────
+// A doc do SDK fixado diz que o fill e do CONTAINER: "Filho slotado tem altura
+// natural por default; preencher e opt-in via `[expandir]` — a mesma regra em
+// todo container (slot-wrapper, `urbi-stack`, `urbi-hospedeiro`, body do
+// `urbi-shell-page`)" (`docs/ui.md`, regra 7), e "Filho com `[expandir]` cresce
+// na linha" (`docs/ui-componentes-layout.md` § `urbi-linha`). Entao
+// `<urbi-linha><urbi-input expandir>` e legitimo mesmo com o `urbi-input` nao
+// honrando a convencao ele mesmo: quem le o atributo e o pai, por `::slotted`.
+//
+// Quem consome: os primitivos de layout (linhagem com `UrbiPrimitivoDeLayout`,
+// que trazem o slot-wrapper), o hospedeiro (`UrbiPrimitivoHospedeiro`) e a
+// `urbi-linha`, citada a parte porque e primitivo de CONTEUDO. A linhagem vem do
+// espelho; so a `urbi-linha` e nome escrito aqui, com a doc citada acima.
+//
+// O pai e o DIRETO, na marcacao: um `<div>` no meio desfaz o slot, e o atributo
+// volta a nao fazer nada. Template montado fora do pai (uma constante usada
+// depois, um `render_item`) nao tem pai conhecido aqui, e segue acusado — o
+// guard prefere o falso positivo declarado ao atributo inerte calado.
+const CONSOME_EXPANDIR_DO_FILHO = (tag) => {
+  const d = indice.get(tag);
+  if (!d) return false;
+  return tag === 'urbi-linha'
+    || d.linhagem.includes('UrbiPrimitivoDeLayout')
+    || d.linhagem.includes('UrbiPrimitivoHospedeiro');
+};
+
+/** Elementos sem conteudo: nao abrem nivel. */
+const VAZIOS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/**
+ * O pai DIRETO de cada tag de abertura, por pilha sobre a marcacao em ordem de
+ * offset. O template aninhado num `${…}` de conteudo aparece no lugar do
+ * `${…}`, que e onde o Lit o monta. O aninhado num `${…}` de ATRIBUTO (antes do
+ * `>` da tag aberta) nao e filho dela: fica sem pai (`null`).
+ */
+function paisDiretos(marcacao, posicoes, dono) {
+  const eventos = lerTags(marcacao, '[a-z]', posicoes, dono).map((t) => ({ ...t, abre: true }));
+  for (const p of posicoes) {
+    const m = /^<\/([A-Za-z][A-Za-z0-9-]*)/.exec(marcacao.slice(p, p + 80));
+    if (m) eventos.push({ offset: p, tag: m[1].toLowerCase(), abre: false });
+  }
+  eventos.sort((a, b) => a.offset - b.offset);
+  const pai = new Map();
+  const pilha = [];
+  for (const e of eventos) {
+    if (!e.abre) {
+      const k = pilha.map((x) => x.tag).lastIndexOf(e.tag);
+      if (k !== -1) pilha.length = k;
+      continue;
+    }
+    const topo = pilha[pilha.length - 1];
+    pai.set(e.offset, topo && e.offset > topo.fim ? topo.tag : null);
+    if (!VAZIOS.has(e.tag) && e.fim !== -1) pilha.push(e);
+  }
+  return pai;
+}
+
 // ── de onde vem a superficie ────────────────────────────────────────────────
 // `scripts/lib/fonte-ts.mjs`. Este guard NAO conta chave, NAO procura crase e
 // NAO sabe o que e um comentario — o lexer ja decidiu tudo isso, e a superficie
@@ -128,12 +191,13 @@ let eventos = 0;
 for (const arq of arquivosTs(join(RAIZ, 'frontend'))) {
   const rel = relative(RAIZ, arq).replaceAll('\\', '/');
   const txt = readFileSync(arq, 'utf8');
-  const { marcacao, linhaDe, problemas, posicoesDeTag } = superficies(txt, rel);
+  const { marcacao, linhaDe, problemas, posicoesDeTag, donoDeMarcacao } = superficies(txt, rel);
   // Modo de falha invertido: superficie incompleta NAO e analisada. Um guard que
   // seguisse com ela devolveria "limpo" sobre o que nao conseguiu ler.
   if (problemas.length) { inseguros.push({ rel, problemas }); continue; }
 
-  for (const t of lerTags(marcacao, 'urbi-', posicoesDeTag)) {
+  const pais = paisDiretos(marcacao, posicoesDeTag, donoDeMarcacao);
+  for (const t of lerTags(marcacao, 'urbi-', posicoesDeTag, donoDeMarcacao)) {
     const tag = t.tag;
     tags++;
     const linhaTag = linhaDe(t.offset);
@@ -160,6 +224,7 @@ for (const arq of arquivosTs(join(RAIZ, 'frontend'))) {
       const base = (prefixo === '?' ? nome.slice(1) : nome).toLowerCase();
       if (ehGlobal(base)) continue;
       if (decl.convencao.has(base)) continue;
+      if (base === 'expandir' && CONSOME_EXPANDIR_DO_FILHO(pais.get(t.offset))) continue;
       const pr = decl.atributos.get(base);
       if (pr) continue;
 
