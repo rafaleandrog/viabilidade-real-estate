@@ -1,5 +1,5 @@
 # Saída de: node scripts/celular/rodar.mjs https://homolog.urbiverso.com.br --fotos historico/rodada-18/base/capturas
-# main 4fe6fdf6 com a ferramenta desta fase; shell da instância de homologação, 2026-12-19.
+# main 4fe6fdf6 com a ferramenta desta fase; as 16 medidas de /detalhe/{1,6}/premissas/custos regravadas depois do conserto do corte de 900 px (as quatro de 900 px estavam CORTADO); shell da instância de homologação, 2026-12-19.
 
 shell: /assets/index-D7HARjjq.js
 ✓ 1360px escuro /
@@ -50,15 +50,7 @@ shell: /assets/index-D7HARjjq.js
 ✓ 900px escuro /curvas
 ✓ 900px escuro /regioes
 ✓ 900px escuro /detalhe/1/premissas/terreno
-✗ 900px escuro /detalhe/1/premissas/custos
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+✓ 900px escuro /detalhe/1/premissas/custos
 ✓ 900px escuro /detalhe/1/premissas/permutas
 ✓ 900px escuro /detalhe/1/premissas/produtos
 ✓ 900px escuro /detalhe/1/proforma/proforma
@@ -66,15 +58,7 @@ shell: /assets/index-D7HARjjq.js
 ✓ 900px escuro /detalhe/1/graficos
 ✓ 900px escuro /detalhe/1/apelo
 ✓ 900px escuro /detalhe/6/premissas/terreno
-✗ 900px escuro /detalhe/6/premissas/custos
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p2 (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (949px)
+✓ 900px escuro /detalhe/6/premissas/custos
 ✓ 900px escuro /detalhe/6/premissas/permutas
 ✓ 900px escuro /detalhe/6/premissas/produtos
 ✓ 900px escuro /detalhe/6/proforma/proforma
@@ -234,15 +218,7 @@ shell: /assets/index-D7HARjjq.js
 ✓ 900px claro /curvas
 ✓ 900px claro /regioes
 ✓ 900px claro /detalhe/1/premissas/terreno
-✗ 900px claro /detalhe/1/premissas/custos
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+✓ 900px claro /detalhe/1/premissas/custos
 ✓ 900px claro /detalhe/1/premissas/permutas
 ✓ 900px claro /detalhe/1/premissas/produtos
 ✓ 900px claro /detalhe/1/proforma/proforma
@@ -250,15 +226,7 @@ shell: /assets/index-D7HARjjq.js
 ✓ 900px claro /detalhe/1/graficos
 ✓ 900px claro /detalhe/1/apelo
 ✓ 900px claro /detalhe/6/premissas/terreno
-✗ 900px claro /detalhe/6/premissas/custos
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
-    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p2 (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (949px)
-    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (949px)
+✓ 900px claro /detalhe/6/premissas/custos
 ✓ 900px claro /detalhe/6/premissas/permutas
 ✓ 900px claro /detalhe/6/premissas/produtos
 ✓ 900px claro /detalhe/6/proforma/proforma
@@ -371,4 +339,4 @@ shell: /assets/index-D7HARjjq.js
 ✓ 360px claro /detalhe/10/mercado
 ✓ 360px claro /detalhe/10/apelo
 
-44 elemento(s) cortado(s) sem rolagem.
+Nenhum conteúdo cortado sem rolagem.
