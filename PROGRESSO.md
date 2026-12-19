@@ -15,8 +15,8 @@ migração nem `versao`; números intactos.
   largura da janela (≥ 700 px). A 900 px o cartão é mais estreito que a soma.
 - **Conserto.** Colunas `minmax(0, auto)`: encolhem até caber, o campo acompanha pelo `max-width: 100%`
   que já existia, e continua no máximo 3 por linha. Onde sobra espaço nada muda.
-- **Trava.** Caso de render `premissas-custos-tres-colunas` (Loteamento, 1280/900/760 px): a faixa não
-  passa da borda da seção e nenhuma linha tem mais de 3 campos. Voltar a coluna para `auto` deixa o
+- **Trava.** Caso de render `premissas-custos-tres-colunas` (Loteamento, 1280/900/760/700 px): nem a
+  faixa nem o conteúdo dos campos passa da borda da seção, e nenhuma linha tem mais de 3 campos. Voltar a coluna para `auto` deixa o
   caso vermelho (54 px além a 900 px).
 - **Linha de base.** As 16 medidas das duas rotas regravadas: as quatro de 900 px saem sem corte, as
   outras idênticas. Com isso a linha de base inteira sai sem nenhum CORTADO.

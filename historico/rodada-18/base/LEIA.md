@@ -45,7 +45,7 @@ outros temas da instância.
   usava colunas `auto`, cujo mínimo é a largura fixa dos campos, e era ligada pela largura da janela
   (≥ 700 px), não do cartão. O conserto deixa as colunas encolherem (`minmax(0, auto)`), mantendo 3
   campos por linha; um caso de render (`frontend/render/premissas-custos-tres-colunas.render.test.ts`)
-  trava em 1280, 900 e 760 px. As 16 medidas das duas rotas foram regravadas depois do conserto: as
+  trava em 1280, 900, 760 e 700 px. As 16 medidas das duas rotas foram regravadas depois do conserto: as
   quatro de 900 px mudaram e saíram sem corte; as das outras larguras saíram idênticas.
 - Hoje as 336 medidas saem sem nenhum conteúdo cortado.
 

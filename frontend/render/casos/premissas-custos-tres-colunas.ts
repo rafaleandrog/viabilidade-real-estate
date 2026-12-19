@@ -61,10 +61,14 @@ export const caso = {
     let excesso = 0;
     const porTopo = new Map<number, number>();
     for (const f of filhos) {
-      const r = f.getBoundingClientRect();
-      excesso = Math.max(excesso, Math.round(r.right - limite));
-      const topo = Math.round(r.top);
+      const topo = Math.round(f.getBoundingClientRect().top);
       porTopo.set(topo, (porTopo.get(topo) ?? 0) + 1);
+    }
+    // O campo e tudo dentro dele: os selos de unidade (.cu-badges) não quebram
+    // linha e podem pintar além da caixa do campo mesmo com ela dentro da seção.
+    for (const el of [...filhos, ...grade.querySelectorAll('*')] as HTMLElement[]) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) excesso = Math.max(excesso, Math.round(r.right - limite));
     }
     return { excesso, maisPorLinha: Math.max(...porTopo.values()), campos: filhos.length };
   },
