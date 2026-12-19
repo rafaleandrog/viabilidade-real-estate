@@ -1,4 +1,7 @@
-// Smoke de celular do app inteiro — ferramenta MANUAL, fora do CI (#1037).
+// Smoke visual do app inteiro, no celular E no desktop, nos esquemas escuro e
+// claro — ferramenta MANUAL, fora do CI. Nasceu como smoke de celular (#1037);
+// desde a Rodada 18 (fase 1) mede também as larguras de desktop e os dois
+// esquemas do tema, e o nome da pasta ficou.
 //
 // Por que existe: o harness de render (`scripts/render-check.mjs`) monta um
 // componente por vez com STUBS dos primitivos `urbi-*`. O defeito mais grave da
@@ -14,9 +17,10 @@
 //      `req.dados` em memória, e serve o frontend (`frontend/index.js`);
 //   3. cria pela API um Preliminar de Incorporação, um de Loteamento e um
 //      Avançado derivado, com três operações de Funding e uma permuta física;
-//   4. abre cada rota num Chromium com viewport de celular e marca todo
-//      elemento que passa da borda: "rola" (há um ancestral com rolagem lateral)
-//      ou "CORTADO" (inalcançável). Sai com código 1 se houver CORTADO.
+//   4. abre cada rota num Chromium, em cada largura e em cada esquema, e marca
+//      todo elemento que passa da borda: "rola" (há um ancestral com rolagem
+//      lateral) ou "CORTADO" (inalcançável). O veredito vale em TODAS as
+//      larguras, desktop inclusive. Sai com código 1 se houver CORTADO.
 //
 // Por que fica fora do CI: a fonte dos primitivos é o bundle servido por uma
 // instância, com nome de arquivo com hash e sem versão fixada — não é uma
@@ -24,11 +28,23 @@
 //
 // Uso:
 //   pnpm build
-//   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 390,360] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
+//   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
+//     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
+//
+// `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
+// (toque, viewport móvel, 844px de altura); acima, de desktop (900px de altura).
+// `--tema`: padrão os dois esquemas. Aplica no `<html>` o que a página-base da
+// instância aplica: `data-theme="urbiverso"` (o tema da plataforma) e
+// `data-esquema="escuro"|"claro"`. É `data-esquema`, e não `data-theme`, que
+// troca o esquema de cor na instância (medido na fase 0 da Rodada 18).
+// `--fotos <pasta>`: grava `<largura>-<esquema><rota>.png` com a tela INTEIRA —
+// o app rola por dentro dos primitivos, então a foto da janela mostraria só o
+// topo; a janela é esticada até o fundo do conteúdo antes da foto (teto 8000px).
 //
 // Limitações declaradas: dados sintéticos (inclusive o módulo imobiliário, simulado
 // em `pagina.html` com glebas e lotes de exemplo); sem o chrome da instância (barra e
-// menu do shell), só o `urbi-shell-page`; sem teclado virtual; tema claro.
+// menu do shell), só o `urbi-shell-page`; sem teclado virtual; só o tema da
+// plataforma (os outros temas da instância não são aplicados).
 // Fontes externas (Font Awesome, Google Fonts) podem não carregar — os ícones
 // somem, a geometria não muda de forma relevante.
 
@@ -47,11 +63,14 @@ const PORTA = Number(process.env.PORTA_SMOKE || 5174);
 const args = process.argv.slice(2);
 const instancia = args.find((a) => /^https?:\/\//.test(a));
 const opcao = (nome) => { const i = args.indexOf(nome); return i === -1 ? null : args[i + 1]; };
-const larguras = (opcao('--larguras') ?? '390,360').split(',').map(Number);
+const larguras = (opcao('--larguras') ?? '1360,900,390,360').split(',').map(Number);
+const temas = (opcao('--tema') ?? 'escuro,claro').split(',');
 if (!instancia) {
-  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 390,360] [--rotas /,/detalhe/1/...]');
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>]');
   process.exit(2);
 }
+if (larguras.some((l) => !Number.isInteger(l) || l < 200)) { console.error(`--larguras inválido: ${opcao('--larguras')}`); process.exit(2); }
+if (!temas.length || temas.some((t) => t !== 'escuro' && t !== 'claro')) { console.error(`--tema aceita escuro, claro ou escuro,claro (veio: ${opcao('--tema')})`); process.exit(2); }
 for (const arq of ['backend/rotas.js', 'frontend/index.js']) {
   if (!existsSync(join(RAIZ, arq))) { console.error(`falta ${arq} — rode \`pnpm build\` antes.`); process.exit(2); }
 }
@@ -68,6 +87,11 @@ async function baixarShell() {
     if (!r.ok) throw new Error(`${orig}: HTTP ${r.status}`);
     writeFileSync(join(SHELL, destino), Buffer.from(await r.arrayBuffer()));
   }
+  // A página-base da instância: o reset de html/body e os temas gravados no
+  // banco vêm em <style> dentro do index.html, não no CSS do bundle (o mesmo
+  // passo de `historico/rodada-18/prototipo/capturar.mjs`).
+  const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+  writeFileSync(join(SHELL, 'pagina.css'), estilos);
   // O bundle principal carrega pedaços por import dinâmico relativo
   // (`./tela-....js`); eles não são necessários para registrar os primitivos.
   console.log(`shell: ${js}`);
@@ -205,6 +229,29 @@ async function esperarConteudo(pag, rota) {
   await pag.waitForTimeout(500);
 }
 
+/**
+ * Roda no navegador: o fundo do conteúdo, para a foto da tela inteira. O fundo
+ * é o do conteúdo de verdade — texto, imagem, gráfico, campo —, procurado em
+ * todas as shadow roots; caixas de layout esticam até a janela e diriam sempre
+ * "a janela inteira".
+ */
+function fundoDoConteudo() {
+  const FOLHAS = new Set(['IMG', 'SVG', 'CANVAS', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON']);
+  let fundo = 0;
+  const visitar = (raiz) => {
+    for (const el of raiz.querySelectorAll('*')) {
+      const temTexto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (temTexto || FOLHAS.has(el.tagName.toUpperCase())) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) fundo = Math.max(fundo, r.bottom);
+      }
+      if (el.shadowRoot) visitar(el.shadowRoot);
+    }
+  };
+  visitar(document);
+  return Math.ceil(fundo + 24);
+}
+
 /** Roda no navegador: o que passa da borda, e se é alcançável por rolagem. */
 function sonda(largura) {
   const cortados = [];
@@ -240,8 +287,12 @@ try {
   const rotas = (opcao('--rotas')?.split(',')) ?? rotasPadrao(ids);
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
-  for (const largura of larguras) {
-    const pag = await (await nav.newContext({ viewport: { width: largura, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+  const fotos = opcao('--fotos');
+  for (const tema of temas) for (const largura of larguras) {
+    const celular = largura <= 480;
+    const altura = celular ? 844 : 900;
+    const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 1 });
+    const pag = await ctx.newPage();
     // Erro de execução na página e falha do backend do app invalidam a medida:
     // a rota mediria um estado de erro ou vazio e sairia com ✓.
     const problemas = [];
@@ -252,7 +303,7 @@ try {
     for (const rota of rotas) {
       problemas.length = 0;
       await pag.goto('about:blank');
-      await pag.goto(`http://localhost:${PORTA}/#${rota}`);
+      await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);
       await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
       const erro = await pag.evaluate(() => window.__erro);
       if (erro) throw new Error(erro);
@@ -276,22 +327,33 @@ try {
         });
         if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
       }
-      if (problemas.length) throw new Error(`${rota} (${largura}px): ${problemas.join('; ')}`);
+      if (problemas.length) throw new Error(`${rota} (${largura}px, ${tema}): ${problemas.join('; ')}`);
       const cortados = await pag.evaluate(sonda, largura);
-      // --fotos <pasta>: salva a captura de cada rota, para conferir a olho.
-      const fotos = opcao('--fotos');
+      // --fotos <pasta>: salva a captura de cada rota, para conferir a olho. A
+      // medida acima é feita na janela de verdade; só a foto usa a janela alta.
+      let aviso = '';
       if (fotos) {
         mkdirSync(fotos, { recursive: true });
-        await pag.screenshot({ path: join(fotos, `${largura}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true });
+        const TETO = 8000;
+        await pag.setViewportSize({ width: largura, height: TETO });
+        await pag.waitForTimeout(300);
+        const fundo = Math.max(await pag.evaluate(fundoDoConteudo), altura);
+        if (fundo > TETO) aviso = ` (foto para em ${TETO}px; a tela tem ${fundo}px)`;
+        await pag.screenshot({
+          path: join(fotos, `${largura}-${tema}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`),
+          clip: { x: 0, y: 0, width: largura, height: Math.min(fundo, TETO) },
+        });
+        await pag.setViewportSize({ width: largura, height: altura });
       }
       if (cortados.length) {
         falhas += cortados.length;
-        console.log(`✗ ${largura}px ${rota}`);
+        console.log(`✗ ${largura}px ${tema} ${rota}${aviso}`);
         for (const c of cortados.slice(0, 8)) console.log(`    CORTADO ${c.split(' > ').slice(-4).join(' > ')}`);
       } else {
-        console.log(`✓ ${largura}px ${rota}`);
+        console.log(`✓ ${largura}px ${tema} ${rota}${aviso}`);
       }
     }
+    await ctx.close();
   }
   await nav.close();
 } finally {

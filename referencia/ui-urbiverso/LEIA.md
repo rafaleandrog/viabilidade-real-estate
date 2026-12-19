@@ -32,6 +32,29 @@
 > reflect), `ariaLabel` entra só como propriedade (a app a passa por `.ariaLabel`), e o `:host` fica
 > vazio, porque o estilo do primitivo não tem fonte no SDK. Com ela, o espelho fica com 30 primitivos
 > e 202 props (contagem do `guard-props-urbi.mjs` e do JSON). Mesma regra das notas acima.
+>
+> **Quarta leva fora do carimbo (Rodada 18, fase 1):** oito primitivos inteiros, para as telas da
+> Rodada 18 — `urbi-stack`, `urbi-linha`, `urbi-grid`, `urbi-3-colunas`, `urbi-slider`,
+> `urbi-chips-atalho`, `urbi-dropdown` e `urbi-dropdown-item` (este vem junto com o `urbi-dropdown`,
+> que não tem menu sem ele). Cada um escrito à mão a partir do `declare class` do `dist/index.d.ts` e
+> da seção do primitivo em `docs/ui-componentes-layout.md` ou `docs/ui-componentes-conteudo.md` do
+> SDK fixado (`93.0.0`), com o mesmo procedimento do `urbi-toggle`: o atributo é o que a doc escreve
+> no HTML (`colapsavel-direita`, `largura-esquerda`…) e, onde ela não escreve, o default do Lit (o
+> nome em minúsculas); `reflete` fica `false`, sem fonte; prop que é lista de objetos e que a doc só
+> passa por binding (`urbi-chips-atalho.opcoes`) fica só como propriedade. O `:host` é o contrato de
+> base que a doc declara — `UrbiPrimitivoDeLayout` para `stack`, `grid` e `3-colunas` (o `stack`
+> sem `flex` e `overflow`, que a doc diz que ele vence), `UrbiPrimitivoDeConteudo` para `linha`,
+> `slider` e `chips-atalho` — e fica vazio nos dois que estendem `LitElement` direto; o `:host`
+> próprio de cada primitivo não tem fonte no SDK. Nenhum deles fica em risco de box model. Cada
+> entrada traz em `origem_manual` a fonte exata. Com eles, o espelho fica com **38 primitivos e 240
+> props** (contagem do JSON). Mesma regra das notas acima: o sincronizador regrava tudo, e quem o
+> rodar remove esta nota.
+>
+> As oito entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
+> espelho de verdade: uma tag de cada com prop declarada passa, com prop inventada reprova. As props
+> de tamanho delas (`largura*` do `urbi-3-colunas`, `min`/`gap` do `urbi-grid`, `gap` do
+> `urbi-linha`) agem no markup interno e são lacunas declaradas do harness de render (comentário
+> abaixo de `PROPS_QUE_DIMENSIONAM`, em `scripts/render-check.mjs`).
 
 ## Por que este diretório existe
 

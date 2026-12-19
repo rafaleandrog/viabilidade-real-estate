@@ -1,0 +1,68 @@
+# Rodada 18 — números de referência (fase 1), antes de qualquer fase de tela
+# Gerado em 2026-12-19T05:41Z com o motor da main 4fe6fdf6, só leitura (só GET):
+#   URBI_BASE=https://homolog.urbiverso.com.br URBI_TOKEN=<token> node --import tsx/esm scripts/conferir-estudo.ts 82
+# Estudo 82 da instância de homologação, o mesmo que a Rodada 16 usou. Comparar linha a linha antes da fase 4 e depois da 16.
+
+HOST https://homolog.urbiverso.com.br
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ESTUDO 82 — Estudo Macedo — Multifamiliar (Calliandra II)  [avancado]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PROFORMA (motor do Preliminar)
+  VGV .................. R$ 0,00
+  Receita líquida ...... R$ 0,00
+  Custo direto ......... R$ 123.045.522,22
+  Custo indireto ....... R$ 0,00
+  Investimento total ... R$ 123.045.522,22
+  Resultado ............ -R$ 123.045.522,22
+  Margem líquida ....... 0.00%
+  ROI .................. -100.00%
+FLUXO (motor do Avançado)
+  prazo ................ 60 meses  (início fev/2027, taxa 12% a.a.)
+  VGV potencial ........ R$ 208.405.680,00
+  VGV vendável ......... R$ 208.405.680,00
+  VGV permuta física ... R$ 0,00
+  Venda bruta contrat. . R$ 208.405.680,00
+  Desconto comercial ... R$ 0,00
+  Venda líq. contrat. .. R$ 208.405.680,00
+  Receita bruta (caixa)  R$ 208.405.680,00
+  Receita líquida ...... R$ 183.189.383,70
+  Custo total .......... R$ 140.759.980,61
+  Resultado (acum.) .... R$ 42.429.403,09
+  VPL .................. R$ 16.055.117,14
+  TIR .................. 25.05% a.a.
+  Payback .............. mar/2030 (mês 38)
+  Exposição máxima ..... -R$ 97.080.068,04
+  Juros de clientes .... R$ 0,00
+  Carteira máxima ...... R$ 102.118.783,20 (mês 36)
+  Repasse Σ ............ R$ 102.118.783,20
+  [proformaAvancado] resultado R$ 42.429.403,09 · margem 20.36% · ROI 30.14%
+FUNDING
+  divida "1º Dívida": entradas R$ 0,00 · saídas R$ 0,00 · custo R$ 0,00
+  antecipacao_recebiveis "1º Antecipação": entradas R$ 44.324.518,43 · saídas R$ 48.019.766,62 · custo R$ 3.695.248,19
+  fluxo alavancado final R$ 38.734.154,90 · VPL líq. funding -R$ 845.200,67
+  mín. do alavancado ... -R$ 82.652.415,57
+ESTRUTURA DE CAPITAL (senioridade)
+  sem funding .......... TIR 25.05% a.a. · exposição R$ 97.080.068,04
+  + divida "1º Dívida": TIR 25.05% a.a. → 25.05% a.a. · exposição R$ 97.080.068,04 → R$ 97.080.068,04
+  + antecipacao_recebiveis "1º Antecipação": TIR 25.05% a.a. → 25.90% a.a. · exposição R$ 97.080.068,04 → R$ 82.652.415,57
+  camadas do stack (da base ao topo):
+    divida "1º Dívida": R$ 0,00 · 0.00%
+    antecipacao_recebiveis "1º Antecipação": R$ 44.324.518,43 · 34.91%
+    incorporador "Incorporador": R$ 82.652.415,57 · 65.09%
+  usos R$ 140.759.980,61 · dívida R$ 0,00 · equity de terceiros R$ 0,00 · incorporador no pico R$ 82.652.415,57
+  KPIs por operação:
+    divida "1º Dívida": LTV — · custo efetivo n/d · TIR alav. 25.05% a.a. → 25.05% a.a. · exposição R$ 97.080.068,04 → R$ 97.080.068,04
+    antecipacao_recebiveis "1º Antecipação": deságio 7.70% · custo efetivo 18.00% a.a. · TIR alav. 25.05% a.a. → 25.90% a.a. · exposição R$ 97.080.068,04 → R$ 82.652.415,57
+CONTAS
+  ok   VGV Σ tipologias do catálogo → vgvTotal do motor: esperado 208405680.00 · obtido 208405680.00 · Δ 0.00
+  ok   VGV Σ alocações nas linhas → vgvTotal do motor: esperado 208405680.00 · obtido 208405680.00 · Δ 0.00
+  ok   unidades "Apartamento multifamiliar (unidade média)" (alocado 248) vs estoque: esperado 248.00 · obtido 248.00 · Δ 0.00
+  ok   unidades "Lojas / não residencial (térreo)" (alocado 1) vs estoque: esperado 1.00 · obtido 1.00 · Δ 0.00
+  ok   absorção efetiva "1º Grupo" (modo=distribuido): esperado 100.00 · obtido 100.00 · Δ -0.00
+  ok   pós-chaves "1º Grupo": pct GRAVADO vs DERIVADO (100−pre−lanc−obra): esperado 30.00 · obtido 30.00 · Δ 0.00
+  ok   Σ participacaoPct "1º Grupo": esperado 100.00 · obtido 100.00 · Δ 0.00
+  ok   Σ linhasCusto[].mensal vs Σ custoMensal: esperado 140759980.61 · obtido 140759980.61 · Δ -0.00
+  ok   max |receitaMensal − custoMensal − fluxoMensal|: esperado 0.00 · obtido 0.00 · Δ 0.00
+INVARIANTES DO APP — 1 divergência(s)
+  [alerta] CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING · mês 1: Mês 1: o caixa acumulado fica negativo depois do funding — as operações pagam sem checar o caixa do projeto.  [esperado 0 · encontrado -409785.76 · Δ -409785.76]

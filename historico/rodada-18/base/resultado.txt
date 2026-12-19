@@ -1,0 +1,374 @@
+# Saída de: node scripts/celular/rodar.mjs https://homolog.urbiverso.com.br --fotos historico/rodada-18/base/capturas
+# main 4fe6fdf6 com a ferramenta desta fase; shell da instância de homologação, 2026-12-19.
+
+shell: /assets/index-D7HARjjq.js
+✓ 1360px escuro /
+✓ 1360px escuro /terrenos
+✓ 1360px escuro /benchmarks
+✓ 1360px escuro /curvas
+✓ 1360px escuro /regioes
+✓ 1360px escuro /detalhe/1/premissas/terreno
+✓ 1360px escuro /detalhe/1/premissas/custos
+✓ 1360px escuro /detalhe/1/premissas/permutas
+✓ 1360px escuro /detalhe/1/premissas/produtos
+✓ 1360px escuro /detalhe/1/proforma/proforma
+✓ 1360px escuro /detalhe/1/proforma/cenarios
+✓ 1360px escuro /detalhe/1/graficos
+✓ 1360px escuro /detalhe/1/apelo
+✓ 1360px escuro /detalhe/6/premissas/terreno
+✓ 1360px escuro /detalhe/6/premissas/custos
+✓ 1360px escuro /detalhe/6/premissas/permutas
+✓ 1360px escuro /detalhe/6/premissas/produtos
+✓ 1360px escuro /detalhe/6/proforma/proforma
+✓ 1360px escuro /detalhe/6/proforma/cenarios
+✓ 1360px escuro /detalhe/6/graficos
+✓ 1360px escuro /detalhe/6/apelo
+✓ 1360px escuro /detalhe/10/resumo
+✓ 1360px escuro /detalhe/10/empreendimento/informacoes
+✓ 1360px escuro /detalhe/10/empreendimento/cronograma
+✓ 1360px escuro /detalhe/10/empreendimento/tipologias
+✓ 1360px escuro /detalhe/10/empreendimento/data-room
+✓ 1360px escuro /detalhe/10/obra/terreno
+✓ 1360px escuro /detalhe/10/obra/obra
+✓ 1360px escuro /detalhe/10/obra/diretos
+✓ 1360px escuro /detalhe/10/obra/indireto
+✓ 1360px escuro /detalhe/10/obra/financeiro
+✓ 1360px escuro /detalhe/10/viabilidade/receitas
+✓ 1360px escuro /detalhe/10/viabilidade/financeiro
+✓ 1360px escuro /detalhe/10/funding/operacoes
+✓ 1360px escuro /detalhe/10/funding/financiamento_producao
+✓ 1360px escuro /detalhe/10/funding/estrutura
+✓ 1360px escuro /detalhe/10/fluxo/fluxo-caixa
+✓ 1360px escuro /detalhe/10/fluxo/proforma
+✓ 1360px escuro /detalhe/10/fluxo/analise-financeira
+✓ 1360px escuro /detalhe/10/cenarios
+✓ 1360px escuro /detalhe/10/mercado
+✓ 1360px escuro /detalhe/10/apelo
+✓ 900px escuro /
+✓ 900px escuro /terrenos
+✓ 900px escuro /benchmarks
+✓ 900px escuro /curvas
+✓ 900px escuro /regioes
+✓ 900px escuro /detalhe/1/premissas/terreno
+✗ 900px escuro /detalhe/1/premissas/custos
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+✓ 900px escuro /detalhe/1/premissas/permutas
+✓ 900px escuro /detalhe/1/premissas/produtos
+✓ 900px escuro /detalhe/1/proforma/proforma
+✓ 900px escuro /detalhe/1/proforma/cenarios
+✓ 900px escuro /detalhe/1/graficos
+✓ 900px escuro /detalhe/1/apelo
+✓ 900px escuro /detalhe/6/premissas/terreno
+✗ 900px escuro /detalhe/6/premissas/custos
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p2 (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (949px)
+✓ 900px escuro /detalhe/6/premissas/permutas
+✓ 900px escuro /detalhe/6/premissas/produtos
+✓ 900px escuro /detalhe/6/proforma/proforma
+✓ 900px escuro /detalhe/6/proforma/cenarios
+✓ 900px escuro /detalhe/6/graficos
+✓ 900px escuro /detalhe/6/apelo
+✓ 900px escuro /detalhe/10/resumo
+✓ 900px escuro /detalhe/10/empreendimento/informacoes
+✓ 900px escuro /detalhe/10/empreendimento/cronograma
+✓ 900px escuro /detalhe/10/empreendimento/tipologias
+✓ 900px escuro /detalhe/10/empreendimento/data-room
+✓ 900px escuro /detalhe/10/obra/terreno
+✓ 900px escuro /detalhe/10/obra/obra
+✓ 900px escuro /detalhe/10/obra/diretos
+✓ 900px escuro /detalhe/10/obra/indireto
+✓ 900px escuro /detalhe/10/obra/financeiro
+✓ 900px escuro /detalhe/10/viabilidade/receitas
+✓ 900px escuro /detalhe/10/viabilidade/financeiro
+✓ 900px escuro /detalhe/10/funding/operacoes
+✓ 900px escuro /detalhe/10/funding/financiamento_producao
+✓ 900px escuro /detalhe/10/funding/estrutura
+✓ 900px escuro /detalhe/10/fluxo/fluxo-caixa
+✓ 900px escuro /detalhe/10/fluxo/proforma
+✓ 900px escuro /detalhe/10/fluxo/analise-financeira
+✓ 900px escuro /detalhe/10/cenarios
+✓ 900px escuro /detalhe/10/mercado
+✓ 900px escuro /detalhe/10/apelo
+✓ 390px escuro /
+✓ 390px escuro /terrenos
+✓ 390px escuro /benchmarks
+✓ 390px escuro /curvas
+✓ 390px escuro /regioes
+✓ 390px escuro /detalhe/1/premissas/terreno
+✓ 390px escuro /detalhe/1/premissas/custos
+✓ 390px escuro /detalhe/1/premissas/permutas
+✓ 390px escuro /detalhe/1/premissas/produtos
+✓ 390px escuro /detalhe/1/proforma/proforma
+✓ 390px escuro /detalhe/1/proforma/cenarios
+✓ 390px escuro /detalhe/1/graficos
+✓ 390px escuro /detalhe/1/apelo
+✓ 390px escuro /detalhe/6/premissas/terreno
+✓ 390px escuro /detalhe/6/premissas/custos
+✓ 390px escuro /detalhe/6/premissas/permutas
+✓ 390px escuro /detalhe/6/premissas/produtos
+✓ 390px escuro /detalhe/6/proforma/proforma
+✓ 390px escuro /detalhe/6/proforma/cenarios
+✓ 390px escuro /detalhe/6/graficos
+✓ 390px escuro /detalhe/6/apelo
+✓ 390px escuro /detalhe/10/resumo
+✓ 390px escuro /detalhe/10/empreendimento/informacoes
+✓ 390px escuro /detalhe/10/empreendimento/cronograma
+✓ 390px escuro /detalhe/10/empreendimento/tipologias
+✓ 390px escuro /detalhe/10/empreendimento/data-room
+✓ 390px escuro /detalhe/10/obra/terreno
+✓ 390px escuro /detalhe/10/obra/obra
+✓ 390px escuro /detalhe/10/obra/diretos
+✓ 390px escuro /detalhe/10/obra/indireto
+✓ 390px escuro /detalhe/10/obra/financeiro
+✓ 390px escuro /detalhe/10/viabilidade/receitas
+✓ 390px escuro /detalhe/10/viabilidade/financeiro
+✓ 390px escuro /detalhe/10/funding/operacoes
+✓ 390px escuro /detalhe/10/funding/financiamento_producao
+✓ 390px escuro /detalhe/10/funding/estrutura
+✓ 390px escuro /detalhe/10/fluxo/fluxo-caixa
+✓ 390px escuro /detalhe/10/fluxo/proforma
+✓ 390px escuro /detalhe/10/fluxo/analise-financeira
+✓ 390px escuro /detalhe/10/cenarios
+✓ 390px escuro /detalhe/10/mercado
+✓ 390px escuro /detalhe/10/apelo
+✓ 360px escuro /
+✓ 360px escuro /terrenos
+✓ 360px escuro /benchmarks
+✓ 360px escuro /curvas
+✓ 360px escuro /regioes
+✓ 360px escuro /detalhe/1/premissas/terreno
+✓ 360px escuro /detalhe/1/premissas/custos
+✓ 360px escuro /detalhe/1/premissas/permutas
+✓ 360px escuro /detalhe/1/premissas/produtos
+✓ 360px escuro /detalhe/1/proforma/proforma
+✓ 360px escuro /detalhe/1/proforma/cenarios
+✓ 360px escuro /detalhe/1/graficos
+✓ 360px escuro /detalhe/1/apelo
+✓ 360px escuro /detalhe/6/premissas/terreno
+✓ 360px escuro /detalhe/6/premissas/custos
+✓ 360px escuro /detalhe/6/premissas/permutas
+✓ 360px escuro /detalhe/6/premissas/produtos
+✓ 360px escuro /detalhe/6/proforma/proforma
+✓ 360px escuro /detalhe/6/proforma/cenarios
+✓ 360px escuro /detalhe/6/graficos
+✓ 360px escuro /detalhe/6/apelo
+✓ 360px escuro /detalhe/10/resumo
+✓ 360px escuro /detalhe/10/empreendimento/informacoes
+✓ 360px escuro /detalhe/10/empreendimento/cronograma
+✓ 360px escuro /detalhe/10/empreendimento/tipologias
+✓ 360px escuro /detalhe/10/empreendimento/data-room
+✓ 360px escuro /detalhe/10/obra/terreno
+✓ 360px escuro /detalhe/10/obra/obra
+✓ 360px escuro /detalhe/10/obra/diretos
+✓ 360px escuro /detalhe/10/obra/indireto
+✓ 360px escuro /detalhe/10/obra/financeiro
+✓ 360px escuro /detalhe/10/viabilidade/receitas
+✓ 360px escuro /detalhe/10/viabilidade/financeiro
+✓ 360px escuro /detalhe/10/funding/operacoes
+✓ 360px escuro /detalhe/10/funding/financiamento_producao
+✓ 360px escuro /detalhe/10/funding/estrutura
+✓ 360px escuro /detalhe/10/fluxo/fluxo-caixa
+✓ 360px escuro /detalhe/10/fluxo/proforma
+✓ 360px escuro /detalhe/10/fluxo/analise-financeira
+✓ 360px escuro /detalhe/10/cenarios
+✓ 360px escuro /detalhe/10/mercado
+✓ 360px escuro /detalhe/10/apelo
+✓ 1360px claro /
+✓ 1360px claro /terrenos
+✓ 1360px claro /benchmarks
+✓ 1360px claro /curvas
+✓ 1360px claro /regioes
+✓ 1360px claro /detalhe/1/premissas/terreno
+✓ 1360px claro /detalhe/1/premissas/custos
+✓ 1360px claro /detalhe/1/premissas/permutas
+✓ 1360px claro /detalhe/1/premissas/produtos
+✓ 1360px claro /detalhe/1/proforma/proforma
+✓ 1360px claro /detalhe/1/proforma/cenarios
+✓ 1360px claro /detalhe/1/graficos
+✓ 1360px claro /detalhe/1/apelo
+✓ 1360px claro /detalhe/6/premissas/terreno
+✓ 1360px claro /detalhe/6/premissas/custos
+✓ 1360px claro /detalhe/6/premissas/permutas
+✓ 1360px claro /detalhe/6/premissas/produtos
+✓ 1360px claro /detalhe/6/proforma/proforma
+✓ 1360px claro /detalhe/6/proforma/cenarios
+✓ 1360px claro /detalhe/6/graficos
+✓ 1360px claro /detalhe/6/apelo
+✓ 1360px claro /detalhe/10/resumo
+✓ 1360px claro /detalhe/10/empreendimento/informacoes
+✓ 1360px claro /detalhe/10/empreendimento/cronograma
+✓ 1360px claro /detalhe/10/empreendimento/tipologias
+✓ 1360px claro /detalhe/10/empreendimento/data-room
+✓ 1360px claro /detalhe/10/obra/terreno
+✓ 1360px claro /detalhe/10/obra/obra
+✓ 1360px claro /detalhe/10/obra/diretos
+✓ 1360px claro /detalhe/10/obra/indireto
+✓ 1360px claro /detalhe/10/obra/financeiro
+✓ 1360px claro /detalhe/10/viabilidade/receitas
+✓ 1360px claro /detalhe/10/viabilidade/financeiro
+✓ 1360px claro /detalhe/10/funding/operacoes
+✓ 1360px claro /detalhe/10/funding/financiamento_producao
+✓ 1360px claro /detalhe/10/funding/estrutura
+✓ 1360px claro /detalhe/10/fluxo/fluxo-caixa
+✓ 1360px claro /detalhe/10/fluxo/proforma
+✓ 1360px claro /detalhe/10/fluxo/analise-financeira
+✓ 1360px claro /detalhe/10/cenarios
+✓ 1360px claro /detalhe/10/mercado
+✓ 1360px claro /detalhe/10/apelo
+✓ 900px claro /
+✓ 900px claro /terrenos
+✓ 900px claro /benchmarks
+✓ 900px claro /curvas
+✓ 900px claro /regioes
+✓ 900px claro /detalhe/1/premissas/terreno
+✗ 900px claro /detalhe/1/premissas/custos
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+✓ 900px claro /detalhe/1/premissas/permutas
+✓ 900px claro /detalhe/1/premissas/produtos
+✓ 900px claro /detalhe/1/proforma/proforma
+✓ 900px claro /detalhe/1/proforma/cenarios
+✓ 900px claro /detalhe/1/graficos
+✓ 900px claro /detalhe/1/apelo
+✓ 900px claro /detalhe/6/premissas/terreno
+✗ 900px claro /detalhe/6/premissas/custos
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p1 (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (904px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (904px)
+    CORTADO viab-tela-estudo > viab-tela-preliminar > viab-tela-premissas > viab-num.p2 (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.campo (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > label (949px)
+    CORTADO viab-tela-preliminar > viab-tela-premissas > viab-num > div.input-wrap (949px)
+✓ 900px claro /detalhe/6/premissas/permutas
+✓ 900px claro /detalhe/6/premissas/produtos
+✓ 900px claro /detalhe/6/proforma/proforma
+✓ 900px claro /detalhe/6/proforma/cenarios
+✓ 900px claro /detalhe/6/graficos
+✓ 900px claro /detalhe/6/apelo
+✓ 900px claro /detalhe/10/resumo
+✓ 900px claro /detalhe/10/empreendimento/informacoes
+✓ 900px claro /detalhe/10/empreendimento/cronograma
+✓ 900px claro /detalhe/10/empreendimento/tipologias
+✓ 900px claro /detalhe/10/empreendimento/data-room
+✓ 900px claro /detalhe/10/obra/terreno
+✓ 900px claro /detalhe/10/obra/obra
+✓ 900px claro /detalhe/10/obra/diretos
+✓ 900px claro /detalhe/10/obra/indireto
+✓ 900px claro /detalhe/10/obra/financeiro
+✓ 900px claro /detalhe/10/viabilidade/receitas
+✓ 900px claro /detalhe/10/viabilidade/financeiro
+✓ 900px claro /detalhe/10/funding/operacoes
+✓ 900px claro /detalhe/10/funding/financiamento_producao
+✓ 900px claro /detalhe/10/funding/estrutura
+✓ 900px claro /detalhe/10/fluxo/fluxo-caixa
+✓ 900px claro /detalhe/10/fluxo/proforma
+✓ 900px claro /detalhe/10/fluxo/analise-financeira
+✓ 900px claro /detalhe/10/cenarios
+✓ 900px claro /detalhe/10/mercado
+✓ 900px claro /detalhe/10/apelo
+✓ 390px claro /
+✓ 390px claro /terrenos
+✓ 390px claro /benchmarks
+✓ 390px claro /curvas
+✓ 390px claro /regioes
+✓ 390px claro /detalhe/1/premissas/terreno
+✓ 390px claro /detalhe/1/premissas/custos
+✓ 390px claro /detalhe/1/premissas/permutas
+✓ 390px claro /detalhe/1/premissas/produtos
+✓ 390px claro /detalhe/1/proforma/proforma
+✓ 390px claro /detalhe/1/proforma/cenarios
+✓ 390px claro /detalhe/1/graficos
+✓ 390px claro /detalhe/1/apelo
+✓ 390px claro /detalhe/6/premissas/terreno
+✓ 390px claro /detalhe/6/premissas/custos
+✓ 390px claro /detalhe/6/premissas/permutas
+✓ 390px claro /detalhe/6/premissas/produtos
+✓ 390px claro /detalhe/6/proforma/proforma
+✓ 390px claro /detalhe/6/proforma/cenarios
+✓ 390px claro /detalhe/6/graficos
+✓ 390px claro /detalhe/6/apelo
+✓ 390px claro /detalhe/10/resumo
+✓ 390px claro /detalhe/10/empreendimento/informacoes
+✓ 390px claro /detalhe/10/empreendimento/cronograma
+✓ 390px claro /detalhe/10/empreendimento/tipologias
+✓ 390px claro /detalhe/10/empreendimento/data-room
+✓ 390px claro /detalhe/10/obra/terreno
+✓ 390px claro /detalhe/10/obra/obra
+✓ 390px claro /detalhe/10/obra/diretos
+✓ 390px claro /detalhe/10/obra/indireto
+✓ 390px claro /detalhe/10/obra/financeiro
+✓ 390px claro /detalhe/10/viabilidade/receitas
+✓ 390px claro /detalhe/10/viabilidade/financeiro
+✓ 390px claro /detalhe/10/funding/operacoes
+✓ 390px claro /detalhe/10/funding/financiamento_producao
+✓ 390px claro /detalhe/10/funding/estrutura
+✓ 390px claro /detalhe/10/fluxo/fluxo-caixa
+✓ 390px claro /detalhe/10/fluxo/proforma
+✓ 390px claro /detalhe/10/fluxo/analise-financeira
+✓ 390px claro /detalhe/10/cenarios
+✓ 390px claro /detalhe/10/mercado
+✓ 390px claro /detalhe/10/apelo
+✓ 360px claro /
+✓ 360px claro /terrenos
+✓ 360px claro /benchmarks
+✓ 360px claro /curvas
+✓ 360px claro /regioes
+✓ 360px claro /detalhe/1/premissas/terreno
+✓ 360px claro /detalhe/1/premissas/custos
+✓ 360px claro /detalhe/1/premissas/permutas
+✓ 360px claro /detalhe/1/premissas/produtos
+✓ 360px claro /detalhe/1/proforma/proforma
+✓ 360px claro /detalhe/1/proforma/cenarios
+✓ 360px claro /detalhe/1/graficos
+✓ 360px claro /detalhe/1/apelo
+✓ 360px claro /detalhe/6/premissas/terreno
+✓ 360px claro /detalhe/6/premissas/custos
+✓ 360px claro /detalhe/6/premissas/permutas
+✓ 360px claro /detalhe/6/premissas/produtos
+✓ 360px claro /detalhe/6/proforma/proforma
+✓ 360px claro /detalhe/6/proforma/cenarios
+✓ 360px claro /detalhe/6/graficos
+✓ 360px claro /detalhe/6/apelo
+✓ 360px claro /detalhe/10/resumo
+✓ 360px claro /detalhe/10/empreendimento/informacoes
+✓ 360px claro /detalhe/10/empreendimento/cronograma
+✓ 360px claro /detalhe/10/empreendimento/tipologias
+✓ 360px claro /detalhe/10/empreendimento/data-room
+✓ 360px claro /detalhe/10/obra/terreno
+✓ 360px claro /detalhe/10/obra/obra
+✓ 360px claro /detalhe/10/obra/diretos
+✓ 360px claro /detalhe/10/obra/indireto
+✓ 360px claro /detalhe/10/obra/financeiro
+✓ 360px claro /detalhe/10/viabilidade/receitas
+✓ 360px claro /detalhe/10/viabilidade/financeiro
+✓ 360px claro /detalhe/10/funding/operacoes
+✓ 360px claro /detalhe/10/funding/financiamento_producao
+✓ 360px claro /detalhe/10/funding/estrutura
+✓ 360px claro /detalhe/10/fluxo/fluxo-caixa
+✓ 360px claro /detalhe/10/fluxo/proforma
+✓ 360px claro /detalhe/10/fluxo/analise-financeira
+✓ 360px claro /detalhe/10/cenarios
+✓ 360px claro /detalhe/10/mercado
+✓ 360px claro /detalhe/10/apelo
+
+44 elemento(s) cortado(s) sem rolagem.
