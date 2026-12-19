@@ -23,7 +23,8 @@ Preparo para as fases de tela. Nenhuma tela de produto muda; sem `schema.json`, 
   larguras, e `--fotos` grava a tela inteira.
 - **Linha de base.** `historico/rodada-18/base/`: 336 capturas (42 rotas, 4 larguras, 2 esquemas), a
   saída da ferramenta e o `conferir-estudo` do estudo 82 da homologação. Achado: a 900 px, a página
-  Premissas › Custos dos Preliminares tem a terceira coluna de campos 4 px além da borda (defeito
+  Premissas › Custos dos Preliminares tem a terceira coluna de campos além da borda — 4 px no de
+  Incorporação, 49 px no de Loteamento (defeito
   anterior à rodada, primeira vez que se mede 900 px); por isso o critério "sem nenhum CORTADO" da
   issue fica pendente.
 

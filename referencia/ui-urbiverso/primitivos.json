@@ -3780,7 +3780,7 @@
     "urbi-stack": {
       "classe": "UrbiStack",
       "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
-      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiStack; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-stack (\"Props: nenhuma\"; agrupador que vence flex/overflow no próprio CSS e não auto-declara [expandir]), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout sem flex e overflow, que a doc diz que o stack vence; os valores com que vence não têm fonte. Sem padding próprio (\"layout puro\"), então sem risco de box model.",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiStack; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-stack (\"Props: nenhuma\"; agrupador que vence flex/overflow no próprio CSS e não auto-declara [expandir]), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout sem flex e overflow, que a doc diz que o stack vence; os valores com que vence não têm fonte. Sem padding próprio (\"layout puro\"), então sem risco de box model. Sem sem-expandir nas convenções: a doc (docs/ui.md, regra 7) diz que [sem-expandir] opta fora nos que auto-declaram [expandir], e o stack não auto-declara — ali o atributo seria inerte.",
       "base": "UrbiPrimitivoDeLayout",
       "linhagem": [
         "UrbiPrimitivoDeLayout",
@@ -3789,8 +3789,7 @@
       "props": [],
       "atributos_convencao": [
         "expandir",
-        "papel-layout",
-        "sem-expandir"
+        "papel-layout"
       ],
       "host": [
         {

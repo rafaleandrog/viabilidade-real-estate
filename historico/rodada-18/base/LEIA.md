@@ -36,10 +36,11 @@ outros temas da instância.
 ## O que a linha de base mostrou
 
 - **Um corte real, anterior à rodada:** em **900 px**, nos dois esquemas, a página Premissas › Custos
-  dos dois Preliminares (`/detalhe/1/premissas/custos` e `/detalhe/6/premissas/custos`) tem a
-  terceira coluna de campos (Custo do terreno, Incorporação e registro, Gestão e outros custos
-  indiretos) passando 4 px da borda da tela, sem rolagem. Em 1360, 390 e 360 px a mesma página está
-  inteira. É a primeira vez que a ferramenta mede 900 px; o defeito não vem desta fase.
+  dos dois Preliminares tem a terceira coluna de campos passando da borda da tela, sem rolagem: no
+  de Incorporação (`/detalhe/1/premissas/custos`; Custo do terreno, Incorporação e registro, Gestão e
+  outros custos indiretos) até 904 px, 4 px além; no de Loteamento (`/detalhe/6/premissas/custos`;
+  Custo do terreno e Stand de vendas) até 949 px, 49 px além. Em 1360, 390 e 360 px a mesma página
+  está inteira. É a primeira vez que a ferramenta mede 900 px; o defeito não vem desta fase.
 - O resto das 332 medidas saiu sem nenhum conteúdo cortado.
 
 ## Números de referência

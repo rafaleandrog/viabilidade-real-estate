@@ -103,7 +103,9 @@ Consequências, as duas obrigatórias em qualquer achado que se apoie nele:
 
 ### `primitivos.json`
 
-Um registro por primitivo que o **frontend deste app realmente usa** — não os 89 do monorepo.
+Um registro por primitivo que o **frontend deste app realmente usa** — não os 89 do monorepo. A
+exceção declarada são os oito da Rodada 18 (nota no topo), que entram antes da primeira tela que os
+usa, para o guard não reprová-la.
 Espelhar tudo seria ruído, e espelho que ninguém lê não protege ninguém.
 
 | Campo | O que é |
