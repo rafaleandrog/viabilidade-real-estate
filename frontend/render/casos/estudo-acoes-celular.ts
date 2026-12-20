@@ -34,7 +34,10 @@ export const caso = {
     });
   },
   /** Roda no navegador: o que o `urbi-shell-page` do estudo recebe no slot `actions`. */
-  async medir(raiz: HTMLElement): Promise<{ noSlot: string[]; foraDaPagina: string[]; rotulos: string[] }> {
+  async medir(raiz: HTMLElement): Promise<{
+    noSlot: string[]; foraDaPagina: string[]; rotulos: string[];
+    status: { tag: string; texto: string; diretoNaPagina: boolean }[]; subtitulo: string;
+  }> {
     const tela = raiz.querySelector('viab-tela-estudo') as any;
     const pagina = tela.shadowRoot.querySelector('urbi-shell-page') as HTMLElement;
     const noSlot = [...tela.shadowRoot.querySelectorAll('[slot="actions"]')] as HTMLElement[];
@@ -42,6 +45,12 @@ export const caso = {
       noSlot: noSlot.map((e) => e.tagName.toLowerCase()),
       foraDaPagina: noSlot.filter((e) => e.parentElement !== pagina).map((e) => e.tagName.toLowerCase()),
       rotulos: noSlot.map((e) => (e.textContent ?? '').trim()),
+      // Rodada 18, fase 4: o status vai ao lado do título (slot `header-extra`),
+      // e nível, tipo e função, no subtítulo.
+      status: ([...tela.shadowRoot.querySelectorAll('[slot="header-extra"]')] as HTMLElement[]).map((e) => ({
+        tag: e.tagName.toLowerCase(), texto: (e.textContent ?? '').trim(), diretoNaPagina: e.parentElement === pagina,
+      })),
+      subtitulo: (pagina as any).subtitulo ?? '',
     };
   },
 };

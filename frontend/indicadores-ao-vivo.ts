@@ -26,7 +26,7 @@
 
 import { impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
+import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
 import { fluxoCalcAposFunding } from './fluxo-real.js';
 
 /**
@@ -90,6 +90,15 @@ export function motivoLeituraFalhou(nome: string): string {
 export interface FluxoAoVivo {
   calc: FluxoCalc;
   aposFunding: boolean;
+  /**
+   * O fluxo livre (antes do funding), o funding sobre ele e a receita líquida
+   * que o funding usou: o que a lista da Reconciliação lê
+   * (`divergencias-estudo.ts`). Rodada 18, fase 4: a barra de etapas usa os
+   * três, sem montar o funding de novo.
+   */
+  livre: FluxoCalc;
+  fundingCalc: FundingCalc | null;
+  receitaLiquida: number[];
 }
 
 /**
@@ -132,6 +141,9 @@ export function fluxoAoVivo(dados: DadosEstudoAvancado, operacoes: any[]): Fluxo
   return {
     calc: fluxoCalcAposFunding(livre, funding?.noFluxo ?? null, dataInicio),
     aposFunding: funding !== null,
+    livre,
+    fundingCalc: funding,
+    receitaLiquida,
   };
 }
 

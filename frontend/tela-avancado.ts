@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { urbiVerso } from './viabilidade-api.js';
@@ -15,14 +15,21 @@ import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
-import { EstudoAvancadoContexto } from './estudo-avancado-contexto.js';
+import { EstudoAvancadoContexto, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
+import {
+  abasDasEtapas, carregarExtrasEtapas, situacoesDasEtapas, vizinhasDaPagina, PAGINAS_COM_RODAPE,
+  type ExtrasEtapas,
+} from './etapas-barra.js';
+import type { EtapaId, SituacaoEtapa } from './etapas-estado.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tela do estudo AVANÇADO — reestruturação de navegação (Etapa 3 · #39/#40).
 //
 // Nova arquitetura de navegação (item 7):
-//  · Nível 1 (PÁGINAS): urbi-nav lateral (lista à esquerda), sincronizado com
-//    a URL (/detalhe/:id/:aba). Emite viab:aba-topo → tela-estudo navega.
+//  · Nível 1 (PÁGINAS): a barra de etapas (urbi-abas), em toda largura,
+//    sincronizada com a URL (/detalhe/:id/:aba). Emite viab:aba-topo →
+//    tela-estudo navega. Rodada 18, fase 4: a lista lateral (urbi-nav) saiu
+//    do desktop (D13) e cada etapa mostra o sinal do que falta nela (D1).
 //  · Nível 2 (ABAS): urbi-abas no topo da página (nome + ícone por aba),
 //    estado interno (não vai para a URL) — só nas páginas com mais de uma seção.
 //
@@ -177,13 +184,26 @@ export class ViabTelaAvancado extends LitElement {
    * Rodada 18, fase 3: o estado compartilhado do estudo (uma carga, um
    * cálculo por edição) e os indicadores do painel ao vivo. Ele escuta
    * `viab:estudo-alterado`, que as telas filhas emitem depois de gravar, e só
-   * busca alguma coisa quando alguém se inscreve — nesta fase, ninguém: as
-   * telas continuam com as próprias cargas. Ver `estudo-avancado-contexto.ts`.
+   * busca alguma coisa quando alguém se inscreve. Desde a fase 4 a barra de
+   * etapas se inscreve (`connectedCallback`); as páginas seguem com as
+   * próprias cargas. Ver `estudo-avancado-contexto.ts`.
    */
   readonly contexto = new EstudoAvancadoContexto(this);
 
   willUpdate(changed: Map<string, unknown>) {
-    if (changed.has('estudo')) this.contexto.definirEstudo(this.estudo);
+    if (changed.has('estudo')) {
+      this.contexto.definirEstudo(this.estudo);
+      if (this.estudo?.id !== this._extrasDoEstudo) {
+        this._extras = null;
+        if (this.isConnected) void this._recarregarExtras();
+      }
+    }
+    // Saiu de uma página que grava fora do canal: relê as leituras extras.
+    const anterior = changed.get('aba') as string | undefined;
+    if (changed.has('aba') && anterior && anterior !== this._aba
+        && ViabTelaAvancado._PAGINAS_DE_EXTRAS.includes(anterior) && this.isConnected) {
+      void this._recarregarExtras();
+    }
   }
 
   // Aba ativa por página (default: 1ª aba de cada uma).
@@ -207,44 +227,66 @@ export class ViabTelaAvancado extends LitElement {
     }
   }
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    .layout {
-      display: flex;
-      gap: 20px;
-      align-items: flex-start;
-    }
-    .nav-col {
-      flex: 0 0 210px;
-      max-width: 210px;
-      border: 1px solid var(--cor-borda);
-      border-radius: 8px;
-      background: var(--cor-superficie-sutil);
-      position: sticky;
-      top: 0;
-    }
-    .conteudo {
-      flex: 1 1 0%;
-      min-width: 0;
-    }
-    /* Empilha em telas estreitas: a lista de páginas vira barra superior.
-       #1027: em coluna, o align-items do eixo cruzado é a LARGURA. Herdado o
-       flex-start do desktop, o .conteudo media a largura do seu conteúdo — até
-       4.708px no Fluxo de Caixa — e o excedente saía cortado, sem rolagem,
-       porque até o wrapper rolável das tabelas crescia junto. stretch devolve
-       ao .conteudo a largura da tela. */
-    /* #1035 (decisão do dono, opção 2): no celular a lista lateral de páginas
-       virava uma lista vertical de nove itens (~300px) no topo de toda página.
-       Em ≤900px ela sai, e as mesmas páginas viram a barra de abas do
-       urbi-abas — o formato de botões roláveis que as sub-abas já usam. O
-       urbi-abas de páginas não tem conteúdo nos slots: é só a barra; a página
-       ativa continua abaixo dela. No desktop nada muda. */
-    .paginas-celular { display: none; }
-    @media (max-width: 900px) {
-      .layout { flex-direction: column; align-items: stretch; }
-      .nav-col { display: none; }
-      .paginas-celular { display: flex; }
-    }
-  `];
+  // Rodada 18, fase 4: sem CSS de tela. A lista lateral e a troca por largura
+  // (`.layout`, `.nav-col`, `.paginas-celular`) saíram: a barra de etapas é a
+  // mesma em toda largura, e o `urbi-abas` já muda de forma no celular.
+  static styles = [estiloPrimitivo, estiloConteudo];
+
+  /** O estado do contexto que a barra lê; `null` antes da primeira carga. */
+  @state() private _estadoContexto: EstadoEstudoAvancado | null = null;
+  /** As leituras de fora do contexto (data room, mercado, cenários). */
+  @state() private _extras: ExtrasEtapas | null = null;
+  private _cancelarInscricao: (() => void) | null = null;
+  private _extrasDoEstudo: number | null = null;
+  private _seqExtras = 0;
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Inscrever-se dispara a carga do contexto (ela é preguiçosa): a barra é o
+    // primeiro inscrito. A partir daqui, toda gravação que as páginas avisam
+    // (`viab:estudo-alterado`) refaz o estado e a barra se atualiza sozinha.
+    this._cancelarInscricao = this.contexto.inscrever((e) => { this._estadoContexto = e; });
+    if (this._extrasDoEstudo != null) this._recarregarExtras();
+  }
+
+  disconnectedCallback() {
+    this._cancelarInscricao?.();
+    this._cancelarInscricao = null;
+    super.disconnectedCallback();
+  }
+
+  /**
+   * Relê o data room, a análise de mercado e os cenários. Essas gravações não
+   * passam pelo canal de alteração do estudo (não entram no cálculo), então a
+   * releitura é na troca do estudo e ao SAIR da página onde elas acontecem.
+   */
+  private async _recarregarExtras() {
+    const id = this.estudo?.id;
+    if (id == null) return;
+    this._extrasDoEstudo = id;
+    const seq = ++this._seqExtras;
+    const extras = await carregarExtrasEtapas(id);
+    // Resposta velha (outro estudo, ou uma releitura mais nova já saiu) não vale.
+    if (seq !== this._seqExtras || this.estudo?.id !== id) return;
+    this._extras = extras;
+  }
+
+  /** Páginas cujas gravações a barra só vê relendo as leituras extras. */
+  private static readonly _PAGINAS_DE_EXTRAS: readonly string[] = ['empreendimento', 'cenarios', 'mercado'];
+
+  private _situacoesMemo: { chave: unknown[]; valor: Record<EtapaId, SituacaoEtapa> | null } | null = null;
+
+  /** A situação de cada etapa, recalculada só quando o contexto ou as extras mudam. */
+  private get _situacoes(): Record<EtapaId, SituacaoEtapa> | null {
+    const ctx = this._estadoContexto;
+    const dados = ctx && ctx.estudoId === this.estudo?.id ? ctx.dados : null;
+    const chave = [dados, this._extras];
+    const m = this._situacoesMemo;
+    if (m && m.chave.every((v, i) => v === chave[i])) return m.valor;
+    const valor = situacoesDasEtapas(dados, this._extras);
+    this._situacoesMemo = { chave, valor };
+    return valor;
+  }
 
   /**
    * Escrita pela régua do servidor (`acessoEscritaEstudo`): editor em status
@@ -267,30 +309,52 @@ export class ViabTelaAvancado extends LitElement {
     return this.podeEditar && this.status !== 'aprovado' && this.status !== 'reprovado' && this.status !== 'arquivado';
   }
 
+  /** Vai para outra página: a URL leva o slug público (#250). */
+  private _irPara(id: string) {
+    this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
+  }
+
   render(): TemplateResult {
+    // Rodada 18, fase 4: uma barra só, em toda largura (D13), com o sinal do
+    // que falta em cada etapa (D1). A página ativa vai no slot dela; as outras
+    // não são montadas, como antes.
     return html`
-      <div class="layout">
-        <div class="nav-col">
-          <urbi-nav
-            .secoes=${[{ itens: PAGINAS }]}
-            .ativo=${this.aba}
-            @urbi:nav-selecionar=${(e: CustomEvent) => {
-              const id = (e.detail?.id || 'resumo') as AbaTopo;
-              // #250: a URL usa o slug público ('custos' p/ a página de Custos).
-              this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
-            }}
-          ></urbi-nav>
-        </div>
-        <urbi-abas class="paginas-celular"
-          .abas=${PAGINAS.map((p) => ({ id: p.id, label: p.label }))}
-          .ativa=${this.aba}
-          @urbi:aba-selecionar=${(e: CustomEvent) => {
-            const id = (e.detail?.id || 'resumo') as AbaTopo;
-            this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
-          }}
-        ></urbi-abas>
-        <div class="conteudo">${this._renderPagina()}</div>
-      </div>
+      <urbi-abas class="etapas"
+        .abas=${abasDasEtapas(PAGINAS, this._situacoes)}
+        .ativa=${this.aba}
+        @urbi:aba-selecionar=${(e: CustomEvent) => {
+          // O evento das sub-abas (urbi-abas aninhado) também borbulha até aqui;
+          // só o da própria barra troca de página.
+          if (e.target !== e.currentTarget) return;
+          this._irPara((e.detail?.id || 'resumo') as AbaTopo);
+        }}
+      >
+        <urbi-stack slot=${this.aba}>
+          ${this._renderPagina()}
+          ${this._renderRodape()}
+        </urbi-stack>
+      </urbi-abas>
+    `;
+  }
+
+  /**
+   * Rodapé de passo das páginas de preenchimento: a etapa anterior e a
+   * seguinte. Só navega; não grava nada que a página já não grave.
+   */
+  private _renderRodape(): TemplateResult | typeof nothing {
+    if (!PAGINAS_COM_RODAPE.includes(this.aba)) return nothing;
+    const { anterior, seguinte } = vizinhasDaPagina(PAGINAS, this.aba);
+    return html`
+      <urbi-linha class="rodape-passo" justificar="entre">
+        ${anterior
+          ? html`<urbi-botao variante="secundario" icone="fa-solid fa-chevron-left"
+              @click=${() => this._irPara(anterior.id)}>${anterior.label}</urbi-botao>`
+          : nothing}
+        ${seguinte
+          ? html`<urbi-botao variante="primario"
+              @click=${() => this._irPara(seguinte.id)}>Seguir para ${seguinte.label}</urbi-botao>`
+          : nothing}
+      </urbi-linha>
     `;
   }
 
