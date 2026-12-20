@@ -45,6 +45,18 @@ migração, rota nova nem `versao`.
 
 ---
 
+## 2026-12-20 — Protótipo da Rodada 18: nome acessível do `urbi-toggle`
+
+O protótipo da fase 0 (`historico/rodada-18/prototipo/telas.js`) passava `ariaLabel="…"` como
+atributo ao `urbi-toggle`, que só o aceita como propriedade (`ariaLabel` sem atributo no espelho e no
+`dist/index.d.ts` do SDK 93.0.0): o interruptor do Financiamento à produção ficava sem nome
+acessível. Passa a `.ariaLabel=${…}`, a forma que o produto já usa em `frontend/tela-funding.ts`, e a
+linha do `fidelidade.md` acompanha. Com isso o `guard-props-urbi.mjs` sai limpo no protótipo inteiro
+(277 tags, 536 atributos). A tela do Funding renderiza igual com o shell da homologação; as capturas
+não mudam. Só `historico/`; nenhuma tela do app muda.
+
+---
+
 ## 2026-12-19 — Guard de props: template aninhado em binding e `expandir` no filho (Rodada 18)
 
 O protótipo da fase 0 passado pelo `guard-props-urbi.mjs` revelou dois falsos positivos que iam
