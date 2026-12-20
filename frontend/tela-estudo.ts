@@ -1,14 +1,15 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { customElement, property, state } from 'lit/decorators.js';
-import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS, COR_NIVEL } from './viab-shared.js';
+import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo } from './estudo-status.js';
+import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, acoesDoEstudo } from './estudo-status.js';
+import { ViabFluxoVer } from './tela-fluxo-ver.js';
 import './tela-preliminar.js';
 import './tela-avancado.js';
 import {
   urbiVerso, buscarEstudo, transicaoStatus, atualizarEstudo,
-  listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado,
+  listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado, duplicarEstudo,
 } from './viabilidade-api.js';
 import {
   guardarRelatorio, consumirRelatorio, ordenarAlertasPrimeiro, resumirRelatorio, podeCriarAvancado, podeConfirmarCriacao,
@@ -60,6 +61,7 @@ export class ViabTelaEstudo extends LitElement {
   @state() private editarNome = '';
   @state() private editarErro = '';
   @state() private salvandoNome = false;
+  @state() private duplicando = false;
   // Criar um estudo Avançado a partir deste Preliminar: modal de confirmação e, no estudo NOVO, o
   // relatório da derivação (guardado por `guardarRelatorio` e consumido uma vez em `_carregar`).
   @state() private derivarAberto = false;
@@ -68,7 +70,6 @@ export class ViabTelaEstudo extends LitElement {
   @state() private relatorioDerivacao: ItemRelatorioDerivacao[] | null = null;
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
-    .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
     .membros-lista { display: flex; flex-direction: column; gap: 8px; }
     .membro { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .membro-acoes { display: flex; gap: 8px; align-items: center; }
@@ -173,27 +174,28 @@ export class ViabTelaEstudo extends LitElement {
     // `p.funcao` puro aqui esconderia o botão de um admin não-membro num
     // estudo travado, mesmo o PATCH permitindo.
     const funcaoEfetiva = p.podeAprovar ? 'aprovador' : (p.funcao === 'editor' ? 'editor' : 'leitor');
+    // Rodada 18, fase 4: o status vai ao lado do título (slot `header-extra`),
+    // com o lápis de renomear; nível, tipo e a função de quem abriu viram o
+    // subtítulo. Antes os quatro ficavam numa linha própria, sob o título.
+    const subtitulo = [
+      NIVEL_LABEL[this.estudo.nivel_analise] || 'Preliminar',
+      TIPO_LABEL[this.estudo.tipo_empreendimento] || this.estudo.tipo_empreendimento,
+      p.funcao ? `sua função: ${p.funcao}` : '',
+    ].filter(Boolean).join(' · ');
     return html`
       <urbi-shell-page dashboard .titulo=${this.estudo.nome_exibicao || this.estudo.nome}
+        .subtitulo=${subtitulo}
         @viab:terreno-alterado=${() => this._carregar()}
         @viab:premissas-change=${(e: CustomEvent) => { this.estudo = { ...this.estudo, ...e.detail.dados }; }}
         @viab:premissas-salvas=${(e: CustomEvent) => { this._estudoSalvo = { ...this._estudoSalvo, ...e.detail.dados }; }}>
         <urbi-botao-voltar slot="voltar" rotulo="Voltar aos estudos"
           @urbi:voltar=${() => urbiVerso.navegarSub('/')}></urbi-botao-voltar>
-        ${this._renderAcoesStatus(p, st)}
-
-        <div class="meta">
-          <urbi-badge cor=${COR_STATUS[st] ?? 'padrao'}>${STATUS_LABEL[st] || st}</urbi-badge>
-          <urbi-badge cor=${COR_NIVEL[this.estudo.nivel_analise] ?? COR_NIVEL.preliminar}>
-            ${NIVEL_LABEL[this.estudo.nivel_analise] || 'Preliminar'}
-          </urbi-badge>
-          <span class="sec">${TIPO_LABEL[this.estudo.tipo_empreendimento] || this.estudo.tipo_empreendimento}</span>
-          ${p.funcao ? html`<span class="sec">· sua função: ${p.funcao}</span>` : nothing}
-          ${podeEditarEstudo(st, funcaoEfetiva) ? html`
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" .ariaLabel=${'Renomear estudo'}
-              @click=${this._abrirEditarNome}
-              title="Renomear estudo"></urbi-botao>` : nothing}
-        </div>
+        <urbi-badge slot="header-extra" cor=${COR_STATUS[st] ?? 'padrao'}>${STATUS_LABEL[st] || st}</urbi-badge>
+        ${podeEditarEstudo(st, funcaoEfetiva) ? html`
+          <urbi-botao slot="header-extra" variante="fantasma" pequeno icone="fa-solid fa-pen" .ariaLabel=${'Renomear estudo'}
+            @click=${this._abrirEditarNome}
+            title="Renomear estudo"></urbi-botao>` : nothing}
+        ${this._renderAcoesStatus(p, st, funcaoEfetiva)}
 
         ${this._renderRelatorioDerivacao()}
 
@@ -235,7 +237,7 @@ export class ViabTelaEstudo extends LitElement {
   // `div` intermediária (com `display:flex` inline) crescia até caber todos numa linha
   // só e o topo do primitivo cortava o excesso — no celular, "Membros" e "Criar
   // estudo Avançado" ficavam fora da tela, inalcançáveis.
-  private _renderAcoesStatus(p: any, st: string): TemplateResult {
+  private _renderAcoesStatus(p: any, st: string, funcaoEfetiva: string): TemplateResult {
     return html`
       ${p.podeEditar && st === 'rascunho'
         ? html`<urbi-botao slot="actions" pequeno variante="primario" @click=${() => this._status('em_analise')}>Submeter para análise</urbi-botao>`
@@ -253,10 +255,44 @@ export class ViabTelaEstudo extends LitElement {
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-diagram-project"
             @click=${this._abrirDerivar}>Criar estudo Avançado a partir deste</urbi-botao>`
         : nothing}
+      ${this.estudo.nivel_analise === 'avancado'
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-download"
+            @click=${this._exportar}>Exportar</urbi-botao>`
+        : nothing}
+      ${acoesDoEstudo(st, funcaoEfetiva).duplicar
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-copy"
+            ?desabilitado=${this.duplicando} @click=${this._duplicar}>Duplicar</urbi-botao>`
+        : nothing}
       <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-users"
         @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
     `;
   }
+
+  /**
+   * Rodada 18, fase 4 (D16): "Exportar" abre o mesmo Dossiê do projeto que
+   * Resultados oferece, montado pela mesma tela (`ViabFluxoVer.exportarDossie`).
+   * Só no Avançado: o Dossiê do Preliminar vive na Proforma dele, e o
+   * cabeçalho do Preliminar o recebe com a fase do Preliminar.
+   */
+  private _exportar = () => {
+    void ViabFluxoVer.exportarDossie(this.estudo);
+  };
+
+  /** "Duplicar": a mesma ação do Painel — duplica no servidor e abre a cópia. */
+  private _duplicar = async () => {
+    if (this.duplicando) return;
+    this.duplicando = true;
+    try {
+      const res = await duplicarEstudo(this.estudo.id);
+      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao duplicar', 'erro'); return; }
+      urbiVerso.notificar('Estudo duplicado.', 'sucesso');
+      if (res?.id) urbiVerso.navegarSub(`/detalhe/${res.id}`);
+    } catch (e: any) {
+      urbiVerso.notificar(e?.message || 'Erro ao duplicar', 'erro');
+    } finally {
+      this.duplicando = false;
+    }
+  };
 
   /** Modal de confirmação de "Criar estudo Avançado a partir deste" (só Preliminar, só editor). */
   private _renderDerivarAvancado(): TemplateResult {

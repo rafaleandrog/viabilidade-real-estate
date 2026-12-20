@@ -27,11 +27,11 @@ export const caso = {
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-banner.variante',
+    'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
-    'urbi-nav.ativo',
-    'urbi-nav.secoes',
+    'urbi-linha.justificar',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {

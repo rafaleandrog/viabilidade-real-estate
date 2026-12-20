@@ -22,9 +22,49 @@ aqui: o que existe é o que se descreve abaixo.
 
 ## Para usuários
 
-As páginas ficam na lista lateral, nesta ordem; no celular, a lista vira uma barra de abas no topo,
-que rola na horizontal. Cada uma abre em
+### Cabeçalho
+
+O cabeçalho do estudo traz o nome e, ao lado dele, o **status** (Rascunho, Em análise, Aprovado,
+Reprovado ou Arquivado), com o lápis de **Renomear** para quem pode editar. Logo abaixo do nome
+ficam o nível, o tipo de empreendimento e a sua função no estudo. À direita, as ações: os botões do
+ciclo de vida (Submeter para análise, Aprovar, Reprovar, Devolver ao rascunho, Reabrir), conforme o
+status e a sua função; **Exportar**, que abre o mesmo **Dossiê do projeto** que a página Resultados
+oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a cópia e a abre; e
+**Membros**.
+
+### Barra de etapas
+
+As páginas do estudo ficam numa **barra de etapas**, no topo de todas elas, nesta ordem: Resumo,
+Empreendimento, Custos, Viabilidade, Funding, Resultados, Cenários e Análise de mercado. A etapa
+aberta fica marcada; no celular, a barra rola na horizontal. Cada página abre em
 `/viabilidade/detalhe/<id>/<pagina>/<subaba>`, e a sub-aba faz parte da URL.
+
+Cada etapa mostra o que falta nela:
+
+- **✓ (concluída)** — nada pendente, e tudo o que a etapa precisa foi lido. O Resumo é leitura e
+  aparece sempre assim; o Funding, sem nenhuma operação, também (funding é opcional).
+- **! com um ponto de aviso e a contagem no nome** (por exemplo, "Viabilidade · 2 pendências") —
+  há coisa a resolver ali. São os mesmos avisos que o app já mostra em cada tela: data de início
+  ausente ou inválida, falta de janela "Durante a obra" e itens do checklist do data room, em
+  Empreendimento; categoria de custo repetida, imposto zerado e permuta física incompleta, em
+  Custos; grupo sem a Absorção de vendas ou sem o Fluxo de pagamento aplicados, plano no formato
+  antigo, unidades do catálogo sem grupo e taxa de desconto vazia, em Viabilidade; as divergências
+  do funding (dívida que não zera, equity sem aporte, horizonte curto, caixa negativo depois do
+  funding), em Funding; as divergências de erro da Reconciliação, em Resultados; região não
+  escolhida, em Análise de mercado.
+- **Sem sinal (a fazer)** — a etapa ainda não começou (sem tipologia, sem custo com valor, sem
+  grupo, sem cenário salvo, análise de mercado nunca rodada) ou algum dado dela não pôde ser lido.
+
+O sinal acompanha o que é gravado: aplicar a Absorção de um grupo e salvar apaga aquela pendência
+na hora, sem recarregar a página. O que se grava fora do cálculo — documentos do data room,
+cenários salvos e a análise de mercado — é relido ao sair da página onde aconteceu.
+
+Nas páginas de preenchimento (Empreendimento, Custos, Viabilidade e Funding), um **rodapé de passo**
+leva à etapa anterior e à seguinte ("Seguir para Custos", por exemplo). Ele só navega: não grava nada
+que a página já não grave.
+
+Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados, e
+um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
 
 ### Resumo
 

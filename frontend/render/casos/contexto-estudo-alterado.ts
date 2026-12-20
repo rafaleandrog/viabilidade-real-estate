@@ -27,7 +27,7 @@ export function casoCadeia(nome: string, recusa: boolean) {
     // o stub não reproduz nela não pesa no que este caso afere.
     aceitaNaoReproduzido: [
       'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-banner.variante', 'urbi-botao.icone',
-      'urbi-botao.variante', 'urbi-card.titulo', 'urbi-nav.ativo', 'urbi-nav.secoes',
+      'urbi-botao.variante', 'urbi-card.titulo', 'urbi-linha.justificar',
     ],
     async montar(raiz: HTMLElement): Promise<void> {
       const dados = respostasEstudoAvancado(true);

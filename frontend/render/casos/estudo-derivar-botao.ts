@@ -38,6 +38,7 @@ export const ACEITA_NAO_REPRODUZIDO = [
   'urbi-card.titulo',
   'urbi-nav.ativo',
   'urbi-nav.secoes',
+  'urbi-shell-page.subtitulo',
   'urbi-shell-page.titulo',
 ];
 

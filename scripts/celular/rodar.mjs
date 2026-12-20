@@ -327,6 +327,17 @@ try {
         });
         if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
       }
+      // Rodada 18, fase 4: toda página do Avançado tem a barra de etapas, e a
+      // lista lateral de páginas não volta — conferido com os primitivos reais.
+      const navAvancado = await pag.evaluate(() => {
+        const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-AVANCADO') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+        const av = achar(document);
+        if (!av) return null;
+        const barra = av.shadowRoot.querySelector('urbi-abas.etapas');
+        return { barra: !!barra && barra.getBoundingClientRect().height > 0, lateral: av.shadowRoot.querySelectorAll('urbi-nav').length };
+      });
+      if (navAvancado && !navAvancado.barra) problemas.push('a barra de etapas não aparece');
+      if (navAvancado && navAvancado.lateral) problemas.push('a lista lateral de páginas voltou');
       if (problemas.length) throw new Error(`${rota} (${largura}px, ${tema}): ${problemas.join('; ')}`);
       const cortados = await pag.evaluate(sonda, largura);
       // --fotos <pasta>: salva a captura de cada rota, para conferir a olho. A

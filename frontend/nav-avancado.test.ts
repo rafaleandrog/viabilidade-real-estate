@@ -1,12 +1,17 @@
-// #589 — a lista lateral do estudo Avançado: **Custos antes de Viabilidade**,
-// e nada mais mudando junto.
+// A barra de etapas do estudo Avançado — a navegação de páginas (nível 1).
+//
+// História: #589 pôs Custos antes de Viabilidade; #718 promoveu Funding a
+// página logo abaixo de Viabilidade; a #1049 tirou o Apelo Comercial; a
+// Rodada 18, fase 4, trocou a lista lateral (`urbi-nav`, desktop) e a barra do
+// celular por UMA barra de etapas (`urbi-abas`) em toda largura, com o sinal
+// do que falta em cada etapa (decisões D1 e D13 da guarda-chuva da rodada).
 //
 // ⚠️ ONDE ESTE ARQUIVO ANCORA, E POR QUÊ. A constante `PAGINAS` é privada do
 // módulo, e testá-la seria testar a DECLARAÇÃO. O que este arquivo mede é a
 // CHAMADA: roda o `render()` real de `ViabTelaAvancado` e lê o valor que o
-// binding `.secoes` de `<urbi-nav>` recebe de fato. Quem trocar `PAGINAS` por
-// um literal escrito à mão no template continua sendo aferido, porque a
-// asserção é sobre o que o primitivo recebe — não sobre de onde veio.
+// binding `.abas` da barra recebe de fato. Quem trocar `PAGINAS` por um literal
+// escrito à mão no template continua sendo aferido, porque a asserção é sobre o
+// que o primitivo recebe — não sobre de onde veio.
 //
 // Isso funciona sem DOM porque `render()` só CONSTRÓI `TemplateResult`s: as
 // tags `viab-*`/`urbi-*` viram texto estático e valores de binding, e nada é
@@ -14,30 +19,34 @@
 // `document` (mesma constatação de `carregamento-corrida.test.ts:15-17`); o que
 // exigiria DOM é `renderRoot`/`update()`, que este arquivo nunca aciona.
 //
-// A camada de render em Chromium NÃO alcança este caso: o stub de
-// `scripts/render-check.mjs` não reproduz `.secoes` (é binding de
-// PROPRIEDADE — o Lit nem escreve atributo), então `<urbi-nav>` sobe sem item
-// nenhum e a ordem da lista simplesmente não existe no DOM medido. Por isso a
-// aferição é aqui.
+// O stub de `scripts/render-check.mjs` não reproduz `.abas` (é binding de
+// PROPRIEDADE), então a ordem e os rótulos da barra são aferidos aqui; a
+// presença da barra em cada página e a ausência da lista lateral, no Chromium
+// (`frontend/render/paginas-celular.render.test.ts`).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { ViabTelaAvancado } = await import('./tela-avancado.js');
+const { ETAPAS } = await import('./etapas-estado.js');
 
 type ResultadoLit = { strings: readonly string[]; values: readonly unknown[] };
+type Aba = { id: string; label: string; icone?: string; dot?: string };
 
 // Localiza o valor de UM binding pelo texto estático que o precede. `strings`
 // e `values` de um `TemplateResult` são intercalados: o valor `i` fica entre
-// `strings[i]` e `strings[i + 1]`. Procurar pelo sufixo (`.secoes=`) prende a
-// asserção ao ponto do template, não a um índice posicional que qualquer edição
-// vizinha deslocaria em silêncio.
-function bindingPorSufixo(tr: unknown, sufixo: string): unknown {
+// `strings[i]` e `strings[i + 1]`. Procurar pelo sufixo prende a asserção ao
+// ponto do template, não a um índice posicional que qualquer edição vizinha
+// deslocaria em silêncio.
+function indicePorSufixo(tr: unknown, sufixo: string): number {
   const { strings, values } = tr as ResultadoLit;
   assert.ok(Array.isArray(strings) && Array.isArray(values), 'render() não devolveu um TemplateResult');
   const i = strings.findIndex((s) => s.trimEnd().endsWith(sufixo));
   assert.notEqual(i, -1, `nenhum binding \`${sufixo}\` no render() de viab-tela-avancado`);
-  return values[i];
+  return i;
+}
+function bindingPorSufixo(tr: unknown, sufixo: string): unknown {
+  return (tr as ResultadoLit).values[indicePorSufixo(tr, sufixo)];
 }
 
 function telaAvancado(): any {
@@ -46,119 +55,137 @@ function telaAvancado(): any {
   return new (ViabTelaAvancado as any)();
 }
 
+/** As abas que a barra de etapas recebe. */
+const barra = (el: any): Aba[] => bindingPorSufixo(el.render(), '.abas=') as Aba[];
+
+/** O conteúdo do slot da página ativa: a página e o rodapé de passo. */
+function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit; rodape: unknown } {
+  const tr = el.render();
+  const i = indicePorSufixo(tr, '<urbi-stack slot=');
+  const v = (tr as ResultadoLit).values;
+  return { slot: v[i], pagina: v[i + 1] as ResultadoLit, rodape: v[i + 2] };
+}
+
 // ─────────────────────────────────────────────────────────────────────────
-// Critério 1 — a ordem da lista lateral
+// As etapas, na ordem de D1
 // ─────────────────────────────────────────────────────────────────────────
 
-test('#589: a lista lateral do Avançado mostra Custos ANTES de Viabilidade', () => {
-  const secoes = bindingPorSufixo(telaAvancado().render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
-  assert.equal(secoes.length, 1, 'urbi-nav do Avançado tem uma seção só');
-  const rotulos = secoes[0].itens.map((p) => p.label);
-
+test('D1: a barra mostra as oito etapas, nesta ordem, com Custos antes de Viabilidade (#589)', () => {
+  const rotulos = barra(telaAvancado()).map((p) => p.label);
   assert.deepEqual(rotulos, [
-    'Resumo',
-    'Empreendimento',
-    'Custos',
-    'Viabilidade',
-    'Funding',
-    'Resultados',
-    'Cenários',
-    'Análise de mercado',
-    'Apelo Comercial',
+    'Resumo', 'Empreendimento', 'Custos', 'Viabilidade', 'Funding', 'Resultados', 'Cenários', 'Análise de mercado',
   ]);
-
-  // Redundante com o `deepEqual` acima de propósito: é esta a frase do pedido,
-  // e quem ler a falha vê o requisito, não só um array diferente.
+  // Redundante com o `deepEqual` de propósito: é esta a frase do pedido da #589.
   assert.ok(rotulos.indexOf('Custos') < rotulos.indexOf('Viabilidade'), 'Custos tem de vir antes de Viabilidade');
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-// #718 — Funding promovida de sub-aba (dentro de Viabilidade) a página de
-// nível 1, logo abaixo de Viabilidade.
-// ─────────────────────────────────────────────────────────────────────────
+test('D1: a barra é a lista de etapas do módulo do que falta (`ETAPAS`), página por página', () => {
+  // A barra e o módulo das pendências falam das MESMAS páginas: uma etapa sem
+  // página (ou uma página sem etapa) ficaria sem sinal, calada.
+  assert.deepEqual(barra(telaAvancado()).map((a) => a.id), ETAPAS.map((e) => e.pagina));
+  assert.deepEqual(barra(telaAvancado()).map((a) => a.label), ETAPAS.map((e) => e.rotulo));
+});
 
 test('#718: Funding é página de nível 1, logo abaixo de Viabilidade', () => {
-  const secoes = bindingPorSufixo(telaAvancado().render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
-  const itens = secoes[0].itens;
-  assert.equal(itens.length, 9, 'a lista lateral do Avançado agora tem 9 páginas');
+  const itens = barra(telaAvancado());
+  assert.equal(itens.length, 8, 'a barra do Avançado tem 8 etapas (a #1049 tirou o Apelo Comercial)');
   const idxViabilidade = itens.findIndex((p) => p.label === 'Viabilidade');
   const idxFunding = itens.findIndex((p) => p.label === 'Funding');
-  assert.notEqual(idxFunding, -1, '"Funding" precisa existir na lista lateral');
-  assert.equal(idxFunding, idxViabilidade + 1, 'Funding vem IMEDIATAMENTE abaixo de Viabilidade');
+  assert.notEqual(idxFunding, -1, '"Funding" precisa existir na barra');
+  assert.equal(idxFunding, idxViabilidade + 1, 'Funding vem IMEDIATAMENTE depois de Viabilidade');
   assert.equal(itens.find((p) => p.label === 'Funding')?.id, 'funding');
 });
 
 test('#718: Funding (nível 1) renderiza viab-funding direto, sem urbi-abas de 2º nível', () => {
   const el = telaAvancado();
   el.aba = 'funding';
-  // A CHAMADA, como o resto do arquivo: o conteúdo da página é o valor que cai
-  // em `<div class="conteudo">${...}</div>` no render() real da tela.
-  const conteudo = bindingPorSufixo(el.render(), 'class="conteudo">') as ResultadoLit;
-  const marcado = conteudo.strings.some((s) => s.includes('<viab-funding'));
-  assert.ok(marcado, 'a página funding tem que montar <viab-funding>');
-  // Nenhum `urbi-abas` de nível 2 nesta página: viab-funding tem navegação
-  // própria (#586), e envolvê-la duplicaria chassi de navegação.
-  assert.ok(!conteudo.strings.some((s) => s.includes('<urbi-abas')),
+  const { slot, pagina } = slotDaPagina(el);
+  assert.equal(slot, 'funding', 'a página vai no slot da etapa ativa');
+  assert.ok(pagina.strings.some((s) => s.includes('<viab-funding')), 'a página funding tem que montar <viab-funding>');
+  // viab-funding tem navegação própria (#586): envolvê-la duplicaria chassi.
+  assert.ok(!pagina.strings.some((s) => s.includes('<urbi-abas')),
     'a página Funding não usa urbi-abas de nível 2 — a navegação interna é do próprio componente');
 });
 
-test('#718: a página Viabilidade perdeu a aba Funding — só Receitas e Financeiro', () => {
+test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {
   const el = telaAvancado();
   el.aba = 'viabilidade';
-  const conteudo = bindingPorSufixo(el.render(), 'class="conteudo">') as ResultadoLit;
-  const abas = bindingPorSufixo(conteudo, '.abas=') as { id: string; label: string }[];
+  const abas = bindingPorSufixo(slotDaPagina(el).pagina, '.abas=') as { id: string; label: string }[];
   assert.deepEqual(abas.map((a) => a.label), ['Receitas', 'Financeiro']);
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Critério 2 — nada mais muda: ids internos, slugs públicos e aliases
+// Ids internos, slugs públicos e aliases não mudam
 // ─────────────────────────────────────────────────────────────────────────
 
 test('#589: o id interno da página de Custos continua `obra` (#40)', () => {
-  const secoes = bindingPorSufixo(telaAvancado().render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
-  const ids = secoes[0].itens.map((p) => p.id);
-  assert.deepEqual(ids, ['resumo', 'empreendimento', 'obra', 'viabilidade', 'funding', 'fluxo', 'cenarios', 'mercado', 'apelo']);
-  assert.equal(secoes[0].itens.find((p) => p.label === 'Custos')?.id, 'obra');
-  assert.equal(secoes[0].itens.find((p) => p.label === 'Resultados')?.id, 'fluxo');
+  const ids = barra(telaAvancado()).map((p) => p.id);
+  assert.deepEqual(ids, ['resumo', 'empreendimento', 'obra', 'viabilidade', 'funding', 'fluxo', 'cenarios', 'mercado']);
 });
 
 test('#589: deep link continua abrindo a página certa — slug público e alias antigo', () => {
   const el = telaAvancado();
-
-  // #250 — slug público de Custos, e o alias antigo que deep links e favoritos
-  // guardaram antes dele.
+  // #250 — slug público de Custos, e o alias antigo.
   el.aba = 'custos';
   assert.equal(el.aba, 'obra', '/detalhe/:id/custos abre a página de Custos');
   el.aba = 'obra';
   assert.equal(el.aba, 'obra', '/detalhe/:id/obra (alias antigo) ainda abre a página de Custos');
-
   // #350 — o mesmo par para Resultados.
   el.aba = 'resultados';
   assert.equal(el.aba, 'fluxo', '/detalhe/:id/resultados abre Resultados');
   el.aba = 'fluxo';
   assert.equal(el.aba, 'fluxo', '/detalhe/:id/fluxo (alias antigo) ainda abre Resultados');
-
   // Página sem tradução: slug = id.
   el.aba = 'viabilidade';
   assert.equal(el.aba, 'viabilidade');
 });
 
-test('#589: selecionar Custos no menu leva o SLUG público para a URL, não o id', () => {
+test('#1049: o Avançado não tem a página Apelo Comercial, e o link antigo `…/apelo` abre o Resumo', () => {
+  const el = telaAvancado();
+  assert.ok(!barra(el).some((p) => p.id === 'apelo' || p.label === 'Apelo Comercial'),
+    'a página Apelo Comercial voltou à barra do Avançado');
+  el.aba = 'viabilidade';
+  el.aba = 'apelo';
+  assert.equal(el.aba, 'resumo', '/detalhe/:id/apelo cai no fallback da aba padrão');
+  // O setter já normaliza 'apelo' para 'resumo'; para provar que o `case 'apelo'` saiu do
+  // render, força o estado interno e pede a página: sem o case, cai no default (Resumo).
+  el._aba = 'apelo';
+  const pagina = el._renderPagina();
+  assert.ok(!(pagina.strings ?? []).join('').includes('viab-tela-apelo'),
+    'o render do Avançado voltou a montar o viab-tela-apelo');
+});
+
+/** O handler da barra, chamado como o `urbi-abas` o chama: alvo = a própria barra. */
+function selecionarNaBarra(el: any, id: string, deDentro = false) {
+  const aoSelecionar = bindingPorSufixo(el.render(), '@urbi:aba-selecionar=') as (e: any) => void;
+  const barraEl = {};
+  aoSelecionar({ detail: { id }, target: deDentro ? {} : barraEl, currentTarget: barraEl });
+}
+
+test('#589: selecionar Custos na barra leva o SLUG público para a URL, não o id', () => {
   const el = telaAvancado();
   const emitidos: any[] = [];
   el.dispatchEvent = (e: any) => { emitidos.push(e); return true; };
-
-  const aoSelecionar = bindingPorSufixo(el.render(), '@urbi:nav-selecionar=') as (e: CustomEvent) => void;
-  aoSelecionar(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'obra' } }));
-  aoSelecionar(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'fluxo' } }));
-  aoSelecionar(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'viabilidade' } }));
-
+  selecionarNaBarra(el, 'obra');
+  selecionarNaBarra(el, 'fluxo');
+  selecionarNaBarra(el, 'viabilidade');
   assert.deepEqual(emitidos.map((e) => e.type), ['viab:aba-topo', 'viab:aba-topo', 'viab:aba-topo']);
   assert.deepEqual(emitidos.map((e) => e.detail.id), ['custos', 'resultados', 'viabilidade']);
 });
 
+test('fase 4: a escolha de uma SUB-aba, que borbulha até a barra, não troca de página', () => {
+  // As sub-abas (outro urbi-abas, dentro do slot da barra) emitem o mesmo
+  // `urbi:aba-selecionar`, e ele borbulha até a barra. Tratado como escolha de
+  // etapa, "Financeiro" levaria a uma página inexistente — o Resumo.
+  const el = telaAvancado();
+  const emitidos: any[] = [];
+  el.dispatchEvent = (e: any) => { emitidos.push(e); return true; };
+  selecionarNaBarra(el, 'financeiro', true);
+  assert.deepEqual(emitidos, []);
+});
+
 // ─────────────────────────────────────────────────────────────────────────
-// Critério 3 — a aba default continua `resumo`, inclusive para slug desconhecido
+// A aba default continua `resumo`, inclusive para slug desconhecido
 // ─────────────────────────────────────────────────────────────────────────
 
 // ⚠️ O LIMITE DESTE TESTE CONTINUA VALENDO, e agora ele tem par. Este bloco já
@@ -208,25 +235,89 @@ test('#589: a aba default continua `resumo`, inclusive para slug desconhecido', 
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Critério 5 — paridade Loteamento × Incorporação
+// Paridade Loteamento × Incorporação
 // ─────────────────────────────────────────────────────────────────────────
 
-test('#589: a lista lateral é a MESMA para Loteamento e Incorporação', () => {
+test('#589: a barra é a MESMA para Loteamento e Incorporação', () => {
   const listaDe = (padrao: string) => {
     const el = telaAvancado();
-    // `tipo_empreendimento` é o campo CANÔNICO do estudo (frontend/tela-estudo.ts,
-    // `this.estudo.tipo_empreendimento`); `padrao`/`tipo` não existem no modelo e
-    // ficam aqui só como ruído inerte. Sem o canônico as duas chamadas
-    // entregariam `undefined` e exercitariam o MESMO caminho — o deepEqual
-    // passaria por construção, inclusive depois de alguém introduzir a
-    // ramificação que este teste diz barrar.
+    // `tipo_empreendimento` é o campo CANÔNICO do estudo; sem ele as duas
+    // chamadas exercitariam o MESMO caminho e o deepEqual passaria por construção.
     el.estudo = { id: 1, tipo_empreendimento: padrao, padrao, tipo: padrao };
-    const secoes = bindingPorSufixo(el.render(), '.secoes=') as { itens: { id: string; label: string }[] }[];
-    return secoes[0].itens.map((p) => `${p.id}:${p.label}`);
+    return barra(el).map((p) => `${p.id}:${p.label}`);
   };
-  // O menu do Avançado não ramifica por padrão de estudo — a paridade é
-  // estrutural, e este teste é o que impede alguém de introduzir a ramificação
-  // sem que nada fique vermelho.
   assert.deepEqual(listaDe('loteamento'), listaDe('incorporacao'));
   assert.equal(listaDe('loteamento')[2], 'obra:Custos');
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// O sinal de cada etapa chega à barra (fiação)
+// ─────────────────────────────────────────────────────────────────────────
+
+test('fase 4: a barra recebe o estado do contexto — grupo sem Absorção acende Viabilidade', () => {
+  const el = telaAvancado();
+  el.estudo = { id: 7, nivel_analise: 'avancado', data_inicio_projeto: '2027-01', taxa_desconto_aa: 12 };
+  const grupo = (absorcao: boolean) => ({
+    id: 1, nome: 'Torre A', tipologias: [],
+    absorcao: absorcao ? { aplicado: true } : null,
+    fluxo_pagamento: { aplicado: true, componentes: [] },
+  });
+  const dados = (absorcao: boolean) => ({
+    estudo: el.estudo,
+    receitas: { dados: [grupo(absorcao)] },
+    // Leituras que falharam: o fluxo não é montado, e Viabilidade lê só os grupos.
+    custos: { erro: true }, curvas: { erro: true }, cronograma: { erro: true }, parametros: { erro: true },
+    benchmarks: { dados: [] }, operacoesFunding: { dados: [] }, tipologias: { dados: [] },
+  });
+  el._estadoContexto = { estudoId: 7, dados: dados(false), indicadores: {}, versao: 1 };
+  const viab = barra(el).find((a) => a.id === 'viabilidade')!;
+  assert.match(viab.label, /^Viabilidade · \d+ pendências?$/, viab.label);
+  assert.equal(viab.dot, 'aviso');
+  assert.equal(viab.icone, 'fa-solid fa-circle-exclamation');
+  // Aplicada a Absorção (uma recarga do contexto depois de salvar), o sinal da
+  // Absorção some sem recarregar a página.
+  el._estadoContexto = { estudoId: 7, dados: dados(true), indicadores: {}, versao: 2 };
+  const depois = barra(el).find((a) => a.id === 'viabilidade')!;
+  assert.ok(!/Absor/.test(JSON.stringify(depois)), JSON.stringify(depois));
+  assert.notEqual(depois.label, viab.label, 'a contagem de Viabilidade não mudou depois de aplicar a Absorção');
+  // Estado de OUTRO estudo não acende nada neste.
+  el._estadoContexto = { estudoId: 8, dados: dados(false), indicadores: {}, versao: 3 };
+  assert.equal(barra(el).find((a) => a.id === 'viabilidade')!.label, 'Viabilidade');
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Rodapé de passo
+// ─────────────────────────────────────────────────────────────────────────
+
+test('fase 4: as quatro páginas de preenchimento têm o rodapé "anterior / seguir para"', () => {
+  const casos: [string, string, string, string][] = [
+    ['empreendimento', 'Resumo', 'Custos', 'custos'],
+    ['obra', 'Empreendimento', 'Viabilidade', 'viabilidade'],
+    ['viabilidade', 'Custos', 'Funding', 'funding'],
+    ['funding', 'Viabilidade', 'Resultados', 'resultados'],
+  ];
+  for (const [pagina, anterior, seguinte, slugSeguinte] of casos) {
+    const el = telaAvancado();
+    el.aba = pagina;
+    const rodape = slotDaPagina(el).rodape as ResultadoLit;
+    const texto = JSON.stringify(rodape, (_k, v) => (typeof v === 'function' ? undefined : v));
+    assert.ok(texto.includes(anterior), `${pagina}: o rodapé não leva a ${anterior}`);
+    assert.ok(texto.includes(`Seguir para `) && texto.includes(seguinte), `${pagina}: o rodapé não segue para ${seguinte}`);
+    // O clique em "Seguir para" leva o slug público para a URL.
+    const emitidos: any[] = [];
+    el.dispatchEvent = (e: any) => { emitidos.push(e); return true; };
+    const seguir = (rodape.values as any[]).filter((v) => v && (v as ResultadoLit).values)
+      .map((v) => (v as ResultadoLit).values.find((x) => typeof x === 'function')) as ((e?: unknown) => void)[];
+    seguir[seguir.length - 1]();
+    assert.equal(emitidos[0]?.detail?.id, slugSeguinte, `${pagina}: "Seguir para" emitiu ${emitidos[0]?.detail?.id}`);
+  }
+});
+
+test('fase 4: Resumo, Resultados, Cenários e Análise de mercado não têm rodapé de passo', () => {
+  for (const pagina of ['resumo', 'fluxo', 'cenarios', 'mercado']) {
+    const el = telaAvancado();
+    el.aba = pagina;
+    const { rodape } = slotDaPagina(el);
+    assert.ok(!(rodape as ResultadoLit)?.strings, `${pagina} ganhou rodapé de passo`);
+  }
 });
