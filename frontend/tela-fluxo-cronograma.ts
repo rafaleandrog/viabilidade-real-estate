@@ -152,7 +152,7 @@ export class ViabFluxoCronograma extends LitElement {
     .tabela-wrap { overflow-x: auto; }
     .tabela-wrap table.crono { min-width: 520px; }
 
-    .gantt-wrap { margin-top: 16px; overflow-x: auto; }
+    .gantt-wrap { margin: 16px 0; overflow-x: auto; }
     .gantt-wrap svg { display: block; min-width: 560px; width: 100%; height: auto; }
   `];
 
@@ -236,6 +236,11 @@ export class ViabFluxoCronograma extends LitElement {
             Alterações não salvas — clique em "Salvar cronograma" antes de sair desta página.
           </urbi-banner>` : nothing}
 
+        <!-- Rodada 18, fase 7: o Gantt vem logo depois da data de início, do
+             Pré-lançamento e dos avisos, e antes das fases; ele acompanha o
+             rascunho (a mesma conta da coluna Período). -->
+        ${this._renderGantt(dataInicio)}
+
         ${!dis ? html`
           <div class="acoes-cronograma">
             <urbi-botao variante="primario" ?carregando=${this.salvandoCronograma}
@@ -272,8 +277,6 @@ export class ViabFluxoCronograma extends LitElement {
               Adicionar fase
             </urbi-botao>
           </div>` : nothing}
-
-        ${this._renderGantt(dataInicio)}
       </urbi-card>
     `;
   }
@@ -544,16 +547,16 @@ export class ViabFluxoCronograma extends LitElement {
     const todasLinhas: Array<{ label: string; inicio: number; duracao: number; cor: string; tracejado: boolean; marcador?: 'estrela' | 'chave' }> = [
       ...this.crono.map((ev) => ({
         label: EVENTO_LABEL[ev.evento] || ev.evento,
-        inicio: Number(ev.inicio_mes),
-        duracao: Number(ev.duracao_meses),
+        inicio: this.draftCrono[ev.evento]?.inicio_mes ?? Number(ev.inicio_mes),
+        duracao: this.draftCrono[ev.evento]?.duracao_meses ?? Number(ev.duracao_meses),
         cor: EVENTO_COR[ev.evento] || 'var(--cor-texto-sec)',
         tracejado: false,
         marcador: ev.evento === 'lancamento' ? 'estrela' as const : ev.evento === 'obra' ? 'chave' as const : undefined,
       })),
       ...this.fases.map((f, i) => ({
-        label: f.nome || `Fase ${i + 1}`,
-        inicio: Number(f.inicio_mes ?? 0),
-        duracao: Number(f.duracao_meses ?? 12),
+        label: this.draftFases[f.id]?.nome ?? (f.nome || `Fase ${i + 1}`),
+        inicio: this.draftFases[f.id]?.inicio_mes ?? Number(f.inicio_mes ?? 0),
+        duracao: this.draftFases[f.id]?.duracao_meses ?? Number(f.duracao_meses ?? 12),
         cor: corFaseExtra(i),
         tracejado: true,
         marcador: undefined,

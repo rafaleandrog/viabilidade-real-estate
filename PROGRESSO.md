@@ -25,6 +25,25 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. As j
   `_expandido` do `urbi-card` (o primitivo não tem prop para nascer aberto), ou todos recolhidos? Tirar
   o VGV duplicado do rodapé do grupo? Conferir na instância: o grupo aberto e o "clicar fora" de um
   `urbi-select` com o `stopPropagation` do corpo do cartão.
+## 2026-12-20 — Rodada 18, fase 7: Empreendimento com primitivos de layout e o Gantt no topo do Cronograma (issue 1088)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tipologias e Data room intactos.
+
+- **Informações:** os quatro cartões numa `urbi-grid min="440px"` (duas colunas no desktop, uma no
+  celular); "Salvar informações" numa `urbi-linha` depois da grade. Mesmos campos e mesma regra de
+  salvar (debounce de matrícula e descrição, botão para o resto).
+- **Cronograma:** data de início e Pré-lançamento → avisos → **Gantt** → Salvar/Cancelar → fases. O
+  Gantt passou a ler o rascunho (eventos fixos e fases customizadas), a mesma conta da coluna Período;
+  as fases travadas só se recalculam ao salvar, então a prévia pode mostrá-las na posição antiga.
+- **Testes:** `frontend/render/empreendimento.render.test.ts` (ordem do cartão, redesenho do Gantt com
+  rascunho de evento e de fase, grade). Dois casos existentes ganharam uma linha declarando
+  `urbi-grid.min` ao guard de props; nenhuma asserção mudou. Smoke do Empreendimento em 1360/900/390/360
+  px, dois temas, sem corte.
+- **Revisão:** duas rodadas, zero bloqueantes (Kimi na 1, nativo na 2, só sobre o delta). Ficam
+  registrados: sem `expandir` nos cartões da grade; sem teste do ramo não editável nem do Loteamento
+  em Informações.
+- **Perguntas ao dono (no corpo do PR 1113):** manter o Gantt acompanhando o rascunho; trocar as
+  tabelas de Tipologias e de fases por `urbi-tabela`; lugar do botão "Salvar informações".
 
 ---
 
