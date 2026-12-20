@@ -67,6 +67,9 @@ export const LEITORES_API: Leitores = {
   tipologias: (e) => listarTipologiasCatalogo(e.id),
 };
 
+/** A resposta guardada é de uma leitura que falhou (ou não existe). */
+const leituraFalhou = (r: any): boolean => !r || !!r.erro;
+
 /**
  * A primeira carga: tudo, inclusive a linha do estudo no servidor. O objeto
  * que o hospedeiro recebeu não basta — a tela de Informações grava campos
@@ -207,8 +210,13 @@ export class EstudoAvancadoContexto implements ReactiveController {
     const id = estudo.id;
     const atual = this._estado;
     const base = atual && atual.estudoId === id ? atual.dados : null;
-    // Sem estado deste estudo, é a primeira carga.
-    const lista = base ? RECARGA : CARGA_INICIAL;
+    // Sem estado deste estudo, é a primeira carga. Na recarga, toda leitura
+    // que está guardada com erro é refeita também, inclusive a que a recarga
+    // normalmente pula (as curvas): uma falha passageira não fica para sempre
+    // (achado do App do Codex).
+    const lista = base
+      ? [...RECARGA, ...CARGA_INICIAL.filter((l) => !RECARGA.includes(l) && leituraFalhou(base[l]))]
+      : CARGA_INICIAL;
     this._vencido = false;
     const respostas = await Promise.all(lista.map((l) => this.leitores[l](estudo).catch((e: any) => ({
       erro: true, mensagem: e?.message || 'Falha de leitura',

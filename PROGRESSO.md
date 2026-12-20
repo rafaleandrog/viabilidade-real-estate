@@ -14,7 +14,9 @@ migração, rota nova nem `versao`.
   indicadores uma vez por carga e avisa os inscritos. Toda gravação relê tudo do estudo (só as curvas,
   globais, ficam): o servidor muda mais do que a parte avisada — o cronograma reancora custos, remover
   um grupo solta custos e operações —, e um mapa de dependências não convergiria. Gravação no meio
-  de uma carga enfileira outra; uma rajada vira uma carga só; carga que falha deixa o estado vencido.
+  de uma carga enfileira outra; uma rajada vira uma carga só; carga que falha deixa o estado vencido;
+  leitura guardada com erro é refeita na recarga seguinte, e a primeira carga lê a linha do estudo no
+  servidor.
   A carga é preguiçosa: sem inscrito nada é buscado, e nesta fase ninguém se inscreve — as telas
   seguem com as próprias cargas. Leitura que falha fica guardada com o `erro`, sem zerar o resto.
 - **Indicadores ao vivo.** `frontend/indicadores-ao-vivo.ts`, puro: VGV, resultado, margem, TIR, VPL,

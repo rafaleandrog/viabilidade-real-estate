@@ -263,6 +263,29 @@ test('trocar de estudo descarta o estado e recarrega inteiro; resposta do estudo
   assert.equal(chamadas.filter((c) => c === 'receitas').length, 2);
 });
 
+test('leitura que falhou é refeita na recarga, mesmo a que a recarga normalmente pula (curvas)', async () => {
+  let falhar = true;
+  const { host, ctx, chamadas } = await montar({
+    curvas: () => (falhar ? { erro: 'FALHA' } : { dados: [] }),
+  });
+  let ultimo = null as EstadoEstudoAvancado | null;
+  ctx.inscrever((e) => { ultimo = e; });
+  await esperar(); await esperar();
+  assert.equal(ultimo!.indicadores.resultado, null, 'curvas ilegíveis: sem indicador');
+  falhar = false;
+  chamadas.length = 0;
+  avisarSeGravou(host, ['custos'], {});
+  await esperar(); await esperar();
+  assert.ok(chamadas.includes('curvas'), 'as curvas que falharam foram relidas');
+  assert.equal(ultimo!.indicadores.resultado, 0);
+  assert.deepEqual(ultimo!.indicadores.motivos, []);
+  // E, de volta ao normal, a recarga seguinte pula as curvas de novo.
+  chamadas.length = 0;
+  avisarSeGravou(host, ['custos'], {});
+  await esperar(); await esperar();
+  assert.ok(!chamadas.includes('curvas'));
+});
+
 test('evento sem parte conhecida não recarrega nada', async () => {
   const { host, ctx, chamadas } = await montar();
   ctx.inscrever(() => {});
