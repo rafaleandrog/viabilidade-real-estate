@@ -130,7 +130,11 @@ primitivo no `connectedCallback`. As duas origens contam, e a segunda não é de
 `sem-expandir`, **sem ter regra `:host([expandir])`** — o `flex: 1` dele é incondicional. Um espelho
 que só olhasse o CSS faria o guard reprovar `<urbi-abas expandir>`, que a auditoria classificou como
 inofensivo. O oposto também importa: usar `expandir` num primitivo que **não** honra a convenção é
-falha 100% silenciosa, e é o que o campo permite acusar.
+falha 100% silenciosa, e é o que o campo permite acusar — **salvo** quando o primitivo é filho direto
+de um container que consome o `[expandir]` do filho (`docs/ui.md` § Atributo `[expandir]` e
+§ `urbi-linha` do SDK): primitivo de layout em qualquer slot, o body do `urbi-shell-page`, `urbi-stack`
+e `urbi-hospedeiro` quando eles próprios têm `[expandir]`, e `urbi-linha` sempre. Aí quem lê o
+atributo é o pai, e o `guard-props-urbi.mjs` aceita; o pai sai da linhagem do espelho.
 
 ⚠️ **`atributo` não é o nome da propriedade.** Vários primitivos declaram `attribute:` e renomeiam —
 `caixaAlta` vira `caixa-alta`. Escrever `caixaAlta=` no HTML **não dá erro**: o atributo

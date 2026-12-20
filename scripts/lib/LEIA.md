@@ -143,7 +143,7 @@ realmente começa e o conteúdo de cada `<style>`:
 | Quem precisa achar tag ou `<style>` | Como faz |
 |---|---|
 | `varrerHtml` | é a autoridade: atravessa tag, valor citado, comentário e texto cru |
-| `lerTags` | recebe `posicoesDeTag` e **exige** o parâmetro — sem default "aceita tudo" |
+| `lerTags` | recebe `posicoesDeTag` e `donoDeMarcacao` e **exige** os dois — sem default "aceita tudo". O dono é o template a que cada caractere pertence: texto de um template aninhado num `${…}` da tag (num binding, ou dentro de um valor citado) conta como branco, em vez de virar atributo dela. Devolve também `fim`, o `>` da tag de abertura |
 | superfície de CSS (`<style>`) | vem de `varrerHtml.estilos`, não mais de um regex global |
 | guards | nunca varrem marcação por conta própria; só chamam `lerTags` |
 
