@@ -83,18 +83,19 @@ export const caso = {
     'urbi-grafico-pizza.formato',
     'urbi-grafico-pizza.series',
     'urbi-kpi.variante',
-    'urbi-select.opcoes',
+    // Rodada 18, fase 6: selos e cartões em `urbi-grid` — não restringe o que
+    // se mede aqui.
+    'urbi-grid.min',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const incorporacao = document.createElement('viab-tela-resumo');
-    // `estudo` fica NULO de propósito — como em `casos/kpis-resumo.ts` — para
-    // não disparar carregamento por API; o estado já calculado entra direto.
+    // Sem `contexto` — como em `casos/kpis-resumo.ts` — o Resumo não carrega
+    // nada; o estado já calculado entra direto.
     forcarEstado(incorporacao, {
       carregando: false,
       calc: calc(CRONO_INCORPORACAO),
       benchmarks: [],
       dados: { crono: CRONO_INCORPORACAO, dataInicio: DATA_INICIO },
-      carregado: true,
     });
     raiz.appendChild(incorporacao);
 
@@ -104,7 +105,6 @@ export const caso = {
       calc: calc(CRONO_LOTEAMENTO),
       benchmarks: [],
       dados: { crono: CRONO_LOTEAMENTO, dataInicio: DATA_INICIO },
-      carregado: true,
     });
     raiz.appendChild(loteamento);
 

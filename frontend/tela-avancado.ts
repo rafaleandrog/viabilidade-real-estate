@@ -389,7 +389,11 @@ export class ViabTelaAvancado extends LitElement {
       default:
         // Resumo consolidado do Avançado: KPIs-chave + gráficos que leem os
         // resultados calculados pelas outras páginas. Frontend puro.
-        return html`<viab-tela-resumo .estudo=${this.estudo}></viab-tela-resumo>`;
+        // Rodada 18, fase 6: o Resumo lê o contexto do estudo (não busca mais
+        // nada sozinho) e recebe as MESMAS situações que a barra desenha — o
+        // total do cartão "O que falta" é o da barra por construção.
+        return html`<viab-tela-resumo .estudo=${this.estudo} .contexto=${this.contexto}
+          .situacoes=${this._situacoes} .extras=${this._extras}></viab-tela-resumo>`;
     }
   }
 

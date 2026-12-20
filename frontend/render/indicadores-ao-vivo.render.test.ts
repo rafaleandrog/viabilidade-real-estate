@@ -29,8 +29,10 @@ function conferir(x: any, aposFunding: boolean) {
   // Igualdade EXATA dos números, campo a campo (deepEqual compara com Object.is).
   assert.deepEqual(x.aoVivo, x.resumo);
   // Os números comparados são os que o Resumo desenhou nestes cards.
+  // Rodada 18, fase 6: o selo do Resultado leva a margem no rótulo
+  // ("Resultado · margem de caixa 20,8%").
   for (const r of ['VPL', 'TIR', 'Exposição máxima', 'VGV potencial', 'Resultado', 'Margem de caixa']) {
-    assert.ok(x.rotulos.includes(r), `o Resumo não desenhou o KPI "${r}"`);
+    assert.ok(x.rotulos.some((y: string) => y === r || y.startsWith(`${r} · `)), `o Resumo não desenhou o KPI "${r}"`);
   }
 }
 
