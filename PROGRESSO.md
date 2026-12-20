@@ -4,6 +4,27 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-20 — Rodada 18, fase 9: Viabilidade › Receitas com a leitura da absorção e do pagamento por grupo (issue 1090)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. As janelas de edição não mudaram.
+
+- **Leitura por grupo.** Cada grupo vira um `urbi-card` recolhível (o primeiro abre) com nome, unidades,
+  VGV e pílulas do que falta; dentro, lado a lado (empilhadas no celular), a **Absorção de vendas**
+  (início, duração, faixas, Pós-chaves derivado, correção de estoque) e o **Fluxo de pagamento**
+  (Entrada, Parcelamento, Ao longo da obra, Saldo de chaves). "Editar" (ou "Ver", sem edição) abre a
+  janela de antes. Funções puras em `frontend/receitas-leitura.ts`.
+- **Leitura e motor concordam.** Pré-lançamento gravado sem a fase no Cronograma: a leitura mostra o
+  Pós-chaves do motor e avisa o percentual sem fase. Modo linear diz "vendas distribuídas por igual".
+- **Testes.** Funções puras (`receitas-leitura.test.ts`); render da leitura em 1280/900/390/360
+  (`receitas-leitura-grupos`); e `receitas-aplicar-alterado`: aplicar a absorção dentro do Avançado
+  atualiza a leitura do grupo, a barra de etapas e o painel ao vivo (apagar o aviso de gravação ou a
+  troca da linha deixa o caso vermelho, medido).
+- **Revisão.** Duas rodadas nativas (Kimi e CLI do Codex ausentes; App do Codex dispensado pelo dono);
+  o bloqueante da rodada 1 (Pós-chaves divergente entre leitura e janela) foi consertado.
+- **Perguntas ao dono (não bloquearam o merge):** o primeiro grupo abrir pelo estado interno
+  `_expandido` do `urbi-card` (o primitivo não tem prop para nascer aberto), ou todos recolhidos? Tirar
+  o VGV duplicado do rodapé do grupo? Conferir na instância: o grupo aberto e o "clicar fora" de um
+  `urbi-select` com o `stopPropagation` do corpo do cartão.
 ## 2026-12-20 — Rodada 18, fase 7: Empreendimento com primitivos de layout e o Gantt no topo do Cronograma (issue 1088)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tipologias e Data room intactos.

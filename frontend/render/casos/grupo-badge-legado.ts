@@ -55,6 +55,13 @@ export const caso = {
   // a uma. Não é isenção: é o registro do que a medida deste caso NÃO cobre.
   aceitaNaoReproduzido: [
     'urbi-badge.cor',
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-linha.alinhar',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-botao.ariaLabel',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
