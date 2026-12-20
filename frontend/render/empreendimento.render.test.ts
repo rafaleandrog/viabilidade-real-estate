@@ -45,7 +45,7 @@ test('Empreendimento › Cronograma: o Gantt fica entre a data de início e as f
   assert.deepEqual(larguraComOverflowDeDocumento(a), [], 'o documento rolou na horizontal' + relato(a));
   for (const l of [1360, 390]) {
     const m = a.extra?.[String(l)] as
-      | { ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string }
+      | { ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; ganttDepoisFase: string }
       | undefined;
     assert.ok(m, `o caso não devolveu a medida extra em ${l}px` + relato(a));
     assert.deepEqual(m!.ordem, ['params', 'gantt', 'acoes', 'fases', 'adicionar'],
@@ -54,5 +54,7 @@ test('Empreendimento › Cronograma: o Gantt fica entre a data de início e as f
     assert.ok(m!.ganttAntes.length > 0, 'o Gantt foi desenhado' + relato(a));
     assert.notEqual(m!.ganttAntes, m!.ganttDepois,
       `o Gantt não redesenhou ao mudar uma duração no rascunho, em ${l}px` + relato(a));
+    assert.notEqual(m!.ganttDepois, m!.ganttDepoisFase,
+      `o Gantt não redesenhou ao mudar a duração de uma fase customizada no rascunho, em ${l}px` + relato(a));
   }
 });

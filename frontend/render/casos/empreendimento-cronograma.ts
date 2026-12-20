@@ -50,7 +50,7 @@ export const caso = {
   },
   /** Roda no navegador: lê a ordem do cartão e o redesenho do Gantt. */
   async medir(raiz: HTMLElement): Promise<{
-    ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; rascunhoSalvo: boolean;
+    ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; ganttDepoisFase: string;
   }> {
     const av = raiz.querySelector('viab-tela-avancado') as any;
     const c = av?.shadowRoot?.querySelector('viab-fluxo-cronograma') as any;
@@ -69,12 +69,16 @@ export const caso = {
     c._rascunharEvento('obra', { duracao_meses: 48 });
     await c.updateComplete;
     const depois = gantt();
+    // E a duração de uma fase CUSTOMIZADA, que vem de `draftFases` e não de `draftCrono`.
+    c._rascunharFase({ id: 1 }, { duracao_meses: 60 });
+    await c.updateComplete;
+    const depoisFase = gantt();
     return {
       ordem,
       ganttAntesDaTabela: ordem.indexOf('gantt') >= 0 && ordem.indexOf('gantt') < ordem.indexOf('fases'),
       ganttAntes: antes,
       ganttDepois: depois,
-      rascunhoSalvo: Object.keys(c.draftCrono ?? {}).length === 0,
+      ganttDepoisFase: depoisFase,
     };
   },
 };

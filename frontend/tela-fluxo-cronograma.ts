@@ -236,8 +236,8 @@ export class ViabFluxoCronograma extends LitElement {
             Alterações não salvas — clique em "Salvar cronograma" antes de sair desta página.
           </urbi-banner>` : nothing}
 
-        <!-- Rodada 18, fase 7: o Gantt abre o cartão, logo depois da data de
-             início e do Pré-lançamento, e antes das fases; ele acompanha o
+        <!-- Rodada 18, fase 7: o Gantt vem logo depois da data de início, do
+             Pré-lançamento e dos avisos, e antes das fases; ele acompanha o
              rascunho (a mesma conta da coluna Período). -->
         ${this._renderGantt(dataInicio)}
 
