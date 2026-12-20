@@ -12,7 +12,7 @@ const pular = await motivoParaPular();
 const CASOS = [
   // `ativa`: a página com que cada caso monta (Empreendimento no Avançado, pelo
   // caso data-room; Premissas no Preliminar, a página inicial).
-  { caso: 'paginas-celular-avancado', paginas: 9, ativa: 'empreendimento', emitido: 'custos' },
+  { caso: 'paginas-celular-avancado', paginas: 8, ativa: 'empreendimento', emitido: 'custos' },
   { caso: 'paginas-celular-preliminar', paginas: 4, ativa: 'premissas', emitido: 'graficos' },
 ];
 
