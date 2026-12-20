@@ -225,7 +225,9 @@ export const MAPA_DIVERGENCIAS: Readonly<Record<string, Regra>> = {
  * `alerta` de reconciliação é aviso, não algo que falta). Nas outras etapas a
  * tabela da rodada lista alertas como pendência (categoria duplicada, imposto
  * zerado, permuta incompleta, equity sem aporte, caixa negativo depois do
- * funding), então ali alerta também conta.
+ * funding), então ali alerta também conta. Decisão do dono, 2026-12-19. O corte
+ * vale para os códigos que `MAPA_DIVERGENCIAS` conhece; código desconhecido cai
+ * em Resultados em qualquer severidade (ver `deDivergencias`).
  */
 export const SO_ERRO_DEIXA_PENDENTE: Readonly<Record<EtapaId, boolean>> = {
   resumo: false, empreendimento: false, custos: false, viabilidade: false,
