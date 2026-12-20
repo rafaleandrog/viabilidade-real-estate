@@ -56,6 +56,52 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
 
 ---
 
+## 2026-12-20 — Rodada 18, fase 5: painel "Resultado ao vivo" recolhível (issue 1086)
+
+Segunda fase de tela da rodada. Nenhum número muda; sem `schema.json`, migração, rota nova nem
+`versao`.
+
+- **Componente.** `frontend/painel-ao-vivo.ts` (`viab-painel-ao-vivo`) se inscreve no contexto do
+  estudo (fase 3) e desenha, só leitura: Resultado (`urbi-kpi`) e margem de caixa; a curva do
+  acumulado (`urbi-grafico-area`, 150 px, sem legenda); VGV potencial, TIR, VPL, Payback e Exposição
+  máxima; as pendências do estudo inteiro num `urbi-banner variante="alerta"` (some sem pendência);
+  e "Ver resultados", que emite `viab:painel-ver-resultados`. As funções puras ficam em
+  `frontend/painel-ao-vivo-dados.ts`: os textos com `fmtR$Kpi` (cartão de KPI, 1ª exceção de
+  exibição; o inventário de `kpi-casas-decimais.test.ts` conta 4 chamadas ali), "—" para indicador
+  `null` e o motivo da leitura que falhou, o resumo das pendências e o estado recolhido em
+  `localStorage` (`viab:painel-ao-vivo`, com falha do armazenamento tratada).
+- **Na casca.** `tela-avancado.ts` (`_renderCorpo`) põe Empreendimento, Custos, Viabilidade e Funding
+  (D2) num `urbi-3-colunas colapsavel-direita`: a página no `centro`, o painel num `urbi-hospedeiro`
+  na `direita` (320 px). As outras quatro (D3) seguem só com a página. O estado recolhido sai do
+  `localStorage` e é regravado no `urbi:3-colunas-colapso` da coluna da direita; as pendências do
+  painel são as que a barra de etapas já calculou (`_situacoes`), achatadas por
+  `pendenciasDoEstudo`; "Ver resultados" vai para a etapa Resultados pela mesma navegação da barra.
+- **Desvio declarado da issue:** a curva é o `urbi-grafico-area` que a Fase 0 aprovou, não
+  `graficoFluxoAcumulado` (ele precisa do `FluxoCalc` inteiro, que o contexto não expõe, e encolhê-lo
+  pediria CSS novo). Em 90 px de altura os rótulos do eixo do primitivo real se sobrepunham; 150 px
+  ficou legível.
+- **Medido com os primitivos reais** (`scripts/celular/rodar.mjs`, instância de homologação): no
+  celular o primitivo vira abas "Menu · <página> · Resultado ao vivo" e "Menu" é vazia (o defeito que
+  a Fase 0 registrou como pedido P3; o dono escolheu as colunas sabendo dele). Recolhido, o
+  conteúdo da coluna fica `visibility: hidden` — fora da ordem de tabulação — e a sonda do smoke
+  passou a ignorar nó invisível (antes o acusava como CORTADO). O smoke ganhou a conferência de que o
+  painel aparece só nas quatro páginas, de que recolhido não deixa controle alcançável pelo Tab e de
+  que aberto o botão é alcançável, e as opções `--painel recolhido|aba` para as capturas.
+- **Testes.** Novos: `painel-ao-vivo-dados.test.ts` (Node), `render/painel-ao-vivo.render.test.ts`
+  (o componente sozinho, quatro variantes) e `render/painel-ao-vivo-casca.render.test.ts` (as oito
+  páginas, recolher valendo nas quatro e depois de recarregar, gravar um preço em Viabilidade mudando
+  o Resultado sem trocar de página e igual ao que o Resumo mostra, pendências da barra, o botão).
+  Apagar a montagem, a gravação do estado, a ligação do botão ou a passagem das pendências deixa
+  vermelho. Alterados (merge do dono): `kpi-casas-decimais.test.ts` (a linha do arquivo novo),
+  `nav-avancado.test.ts` (o auxiliar que acha a página no template passou a aceitar as duas formas do
+  corpo, e um teste novo exige o painel só nas quatro páginas) e as
+  listas de props não reproduzidas de `avancado-conteudo-celular`, `contexto-estudo-alterado`,
+  `data-room` e `etapas-absorcao`, que montam páginas que agora têm o painel.
+- Capturas em `historico/rodada-18/fase-5/`. Guias: `docs/avancado.md` (seção Resultado ao vivo),
+  `docs/README.md` e `docs/funding.md`.
+
+---
+
 ## 2026-12-20 — Rodada 18, fase 4: casca do estudo — barra de etapas em todas as páginas e cabeçalho (issue 1085)
 
 Primeira fase de tela da rodada. Nenhum número muda; sem `schema.json`, migração, rota nova nem

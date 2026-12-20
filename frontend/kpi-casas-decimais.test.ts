@@ -65,6 +65,11 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'Lucro, VPL, Juros pagos, Saldo final), os 7 do resumo de Financiamento à produção e '
       + 'os 5 do Resultado da antecipação (#851: face, valor presente, recebido líquido, deságio, tarifas)',
   },
+  {
+    arquivo: 'painel-ao-vivo-dados.ts', chamadas: 4,
+    quais: 'o painel "Resultado ao vivo" do Avançado (Rodada 18, fase 5): o cartão do Resultado e os termos '
+      + 'VGV potencial, VPL e Exposição máxima (TIR, margem e payback não são monetários)',
+  },
 ];
 
 /**

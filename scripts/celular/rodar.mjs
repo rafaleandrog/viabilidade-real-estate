@@ -30,6 +30,7 @@
 //   pnpm build
 //   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
 //     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
+//     [--painel recolhido|aba]
 //
 // `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
 // (toque, viewport móvel, 844px de altura); acima, de desktop (900px de altura).
@@ -65,8 +66,13 @@ const instancia = args.find((a) => /^https?:\/\//.test(a));
 const opcao = (nome) => { const i = args.indexOf(nome); return i === -1 ? null : args[i + 1]; };
 const larguras = (opcao('--larguras') ?? '1360,900,390,360').split(',').map(Number);
 const temas = (opcao('--tema') ?? 'escuro,claro').split(',');
+// Rodada 18, fase 5: `--painel recolhido` abre as páginas com o painel
+// "Resultado ao vivo" recolhido (o estado lembrado em `viab:painel-ao-vivo`);
+// `--painel aba` mostra, no celular, a aba "Resultado ao vivo" do primitivo.
+const modoPainel = opcao('--painel');
+if (modoPainel && modoPainel !== 'recolhido' && modoPainel !== 'aba') { console.error(`--painel aceita recolhido ou aba (veio: ${modoPainel})`); process.exit(2); }
 if (!instancia) {
-  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>]');
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--painel recolhido|aba]');
   process.exit(2);
 }
 if (larguras.some((l) => !Number.isInteger(l) || l < 200)) { console.error(`--larguras inválido: ${opcao('--larguras')}`); process.exit(2); }
@@ -261,7 +267,9 @@ function sonda(largura) {
       // As duas bordas: um elemento alinhado à direita, posicionado ou
       // transformado pode sair pela esquerda com o lado direito dentro da tela.
       const fora = r.right > largura + 1 || r.left < -1;
-      if (r.width > 0 && fora && el.offsetParent !== null) {
+      // Nó com `visibility: hidden` não é visto nem cortado: é como o
+      // `urbi-3-colunas` real esconde a coluna recolhida (Rodada 18, fase 5).
+      if (r.width > 0 && fora && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden') {
         let a = el; let rola = false;
         while (a) {
           a = a.parentElement || a.getRootNode?.().host || null;
@@ -293,6 +301,11 @@ try {
     const altura = celular ? 844 : 900;
     const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 1 });
     const pag = await ctx.newPage();
+    if (modoPainel === 'recolhido') {
+      await pag.addInitScript(() => { try { localStorage.setItem('viab:painel-ao-vivo', 'recolhido'); } catch { /* */ } });
+    } else {
+      await pag.addInitScript(() => { try { localStorage.removeItem('viab:painel-ao-vivo'); } catch { /* */ } });
+    }
     // Erro de execução na página e falha do backend do app invalidam a medida:
     // a rota mediria um estado de erro ou vazio e sairia com ✓.
     const problemas = [];
@@ -338,6 +351,44 @@ try {
       });
       if (navAvancado && !navAvancado.barra) problemas.push('a barra de etapas não aparece');
       if (navAvancado && navAvancado.lateral) problemas.push('a lista lateral de páginas voltou');
+      // Rodada 18, fase 5: o painel "Resultado ao vivo" está em Empreendimento,
+      // Custos, Viabilidade e Funding (D2) e em nenhuma outra página (D3).
+      // Recolhido, nada dele entra na ordem de tabulação.
+      const painel = await pag.evaluate(async ({ modo, celular }) => {
+        const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-AVANCADO') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+        const av = achar(document);
+        if (!av) return null;
+        const p = av.shadowRoot.querySelector('viab-painel-ao-vivo');
+        const col = av.shadowRoot.querySelector('urbi-3-colunas');
+        if (!p) return { aba: av.aba, tem: false };
+        if (modo === 'aba' && celular && col) {
+          col.painelAtivo = 'direita';
+          await col.updateComplete;
+          await new Promise((r) => setTimeout(r, 300));
+        }
+        // Focáveis do painel que o Tab alcança: visíveis e sem ancestral inerte.
+        const focaveis = [];
+        const anda = (no) => { for (const el of no.querySelectorAll('*')) { focaveis.push(el); if (el.shadowRoot) anda(el.shadowRoot); } };
+        anda(p.shadowRoot);
+        const pai = (n) => n.parentElement ?? n.assignedSlot ?? n.parentNode?.host ?? null;
+        const inerte = (n) => { for (let x = n; x; x = pai(x)) { if (x.inert) return true; } return false; };
+        const alcancaveis = focaveis.filter((el) => el.tabIndex >= 0 && el.matches('button, a[href], input, select, textarea, [tabindex]')
+          && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !inerte(el));
+        return { aba: av.aba, tem: true, recolhido: !!col?.colapsadaDireita, focaveis: alcancaveis.length, largura: p.getBoundingClientRect().width };
+      }, { modo: modoPainel, celular });
+      if (painel) {
+        // Até 900 px o `urbi-3-colunas` troca as colunas por abas: a do painel
+        // não está à vista, e não há colapso a conferir.
+        const colunas = largura > 900;
+        const deve = ['empreendimento', 'obra', 'viabilidade', 'funding'].includes(painel.aba);
+        if (deve && !painel.tem) problemas.push('o painel "Resultado ao vivo" não aparece');
+        if (!deve && painel.tem) problemas.push(`o painel "Resultado ao vivo" apareceu em ${painel.aba}`);
+        if (painel.tem && modoPainel === 'recolhido' && colunas) {
+          if (!painel.recolhido) problemas.push('o painel não abriu recolhido');
+          if (painel.focaveis > 0) problemas.push(`recolhido, o painel deixa ${painel.focaveis} controle(s) na ordem de tabulação`);
+        }
+        if (painel.tem && !modoPainel && colunas && painel.focaveis === 0) problemas.push('aberto, o botão "Ver resultados" não é alcançável');
+      }
       if (problemas.length) throw new Error(`${rota} (${largura}px, ${tema}): ${problemas.join('; ')}`);
       const cortados = await pag.evaluate(sonda, largura);
       // --fotos <pasta>: salva a captura de cada rota, para conferir a olho. A
@@ -351,7 +402,7 @@ try {
         const fundo = Math.max(await pag.evaluate(fundoDoConteudo), altura);
         if (fundo > TETO) aviso = ` (foto para em ${TETO}px; a tela tem ${fundo}px)`;
         await pag.screenshot({
-          path: join(fotos, `${largura}-${tema}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`),
+          path: join(fotos, `${largura}-${tema}${modoPainel ? `-painel-${modoPainel}` : ''}${rota.replace(/[^a-z0-9]+/gi, '_')}.png`),
           clip: { x: 0, y: 0, width: largura, height: Math.min(fundo, TETO) },
         });
         await pag.setViewportSize({ width: largura, height: altura });

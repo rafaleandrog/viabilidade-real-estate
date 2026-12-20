@@ -58,12 +58,24 @@ function telaAvancado(): any {
 /** As abas que a barra de etapas recebe. */
 const barra = (el: any): Aba[] => bindingPorSufixo(el.render(), '.abas=') as Aba[];
 
-/** O conteúdo do slot da página ativa: a página e o rodapé de passo. */
-function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit; rodape: unknown } {
+/**
+ * O conteúdo do slot da página ativa: a página e o rodapé de passo. Desde a
+ * fase 5, as quatro páginas de preenchimento vão na coluna do centro de um
+ * `urbi-3-colunas` (o painel "Resultado ao vivo" fica na da direita); as
+ * outras, direto num `urbi-stack`. `painel` diz qual das duas formas veio.
+ */
+function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit; rodape: unknown; painel: boolean } {
   const tr = el.render();
-  const i = indicePorSufixo(tr, '<urbi-stack slot=');
-  const v = (tr as ResultadoLit).values;
-  return { slot: v[i], pagina: v[i + 1] as ResultadoLit, rodape: v[i + 2] };
+  const corpos = ((tr as ResultadoLit).values as ResultadoLit[]).filter((v) =>
+    /<urbi-(stack|3-colunas) slot=$/.test(v?.strings?.[0]?.trimEnd() ?? ''));
+  assert.equal(corpos.length, 1, 'a barra de etapas não recebeu exatamente um corpo de página');
+  const corpo = corpos[0];
+  const painel = corpo.strings[0].trimEnd().endsWith('<urbi-3-colunas slot=');
+  const slot = corpo.values[0];
+  const conteudo = (painel
+    ? corpo.values[indicePorSufixo(corpo, '<urbi-stack slot="centro">')]
+    : corpo.values[1]) as ResultadoLit;
+  return { slot, pagina: conteudo.values[0] as ResultadoLit, rodape: conteudo.values[1], painel };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -288,6 +300,15 @@ test('fase 4: a barra recebe o estado do contexto — grupo sem Absorção acend
 // ─────────────────────────────────────────────────────────────────────────
 // Rodapé de passo
 // ─────────────────────────────────────────────────────────────────────────
+
+test('fase 5: o painel "Resultado ao vivo" envolve só as quatro páginas de preenchimento (D2, D3)', () => {
+  const comPainel = ETAPAS.map((e) => e.pagina).filter((pagina) => {
+    const el = telaAvancado();
+    el.aba = pagina;
+    return slotDaPagina(el).painel;
+  });
+  assert.deepEqual(comPainel, ['empreendimento', 'obra', 'viabilidade', 'funding']);
+});
 
 test('fase 4: as quatro páginas de preenchimento têm o rodapé "anterior / seguir para"', () => {
   const casos: [string, string, string, string][] = [
