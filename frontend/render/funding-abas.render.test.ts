@@ -12,8 +12,8 @@ const pular = await motivoParaPular();
 
 const LARGURAS = [1280, 900, 600];
 
-test('Funding: três abas, e a aba Operações mostra um cartão por operação listável, com leitura e "antes → depois"', { skip: pular ?? false }, async () => {
-  // O `exigir` do caso já reprova os cartões, a leitura e o "antes" ausentes
+test('Funding: três abas, e a aba Operações mostra um cartão por operação listável, com o "antes → depois"', { skip: pular ?? false }, async () => {
+  // O `exigir` do caso já reprova os cartões e o "antes" ausentes
   // ANTES de medir pixel. As asserções abaixo cobrem o resto.
   const a = await verificarRender({ caso: 'funding-abas', larguras: LARGURAS });
 
@@ -43,7 +43,7 @@ test('Funding: três abas, e a aba Operações mostra um cartão por operação 
     assert.deepEqual(x.ids, ['1', '3'], `cartões fora da ordem de senioridade, ou com o FàP: ${x.ids}`);
     assert.deepEqual(x.kpisPorCartao, [4, 4], 'a grade de quatro KPIs não veio inteira');
     assert.deepEqual(x.termosPorCartao, [4, 4], 'os quatro termos não vieram');
-    assert.deepEqual(x.tituloLeitura, ['Leitura da operação', 'Leitura da operação']);
+    assert.deepEqual(x.leituras, [0, 0], 'a "Leitura da operação" voltou aos cartões');
     for (const [tema, t] of Object.entries(x.temas) as [string, any][]) {
       assert.ok(t.grade && t.grade.scroll <= t.grade.client, `a grade transbordou em ${l}px, tema ${tema}: ${JSON.stringify(t.grade)}`);
       for (const c of t.cartoes) {

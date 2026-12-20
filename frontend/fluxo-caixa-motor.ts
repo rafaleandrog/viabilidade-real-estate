@@ -133,6 +133,46 @@ export function reservarPermutasFisicas(linhasReceita: any[], linhasCusto: any[]
 }
 
 /**
+ * A reserva de permuta física que já está escrita nas linhas
+ * (`unidades_permutadas`, de `linhasReceitaComPermutaReservada`), no formato de
+ * `reservarPermutasFisicas`. Só para `FluxoConfig.permutaJaReservada`.
+ */
+function reservaJaFeita(linhasReceita: any[], linhasCusto: any[]): ReservaPermutaFisica {
+  const usaFonteNova = (linhasCusto ?? []).some(ePermutaFisica);
+  const porTipologia = new Map<string, number>();
+  let vgv = 0;
+  if (!usaFonteNova) return { porTipologia, vgv, usaFonteNova };
+  (linhasReceita ?? []).forEach((l: any, li: number) => {
+    (l.tipologias ?? []).forEach((t: any, ti: number) => {
+      const usada = Math.min(Math.max(0, n(t.unidades_permutadas)), n(t.quantidade));
+      if (usada <= 0) return;
+      porTipologia.set(chaveTipologiaLinha(l, li, t, ti), usada);
+      vgv += vgvTipologia({ ...t, quantidade: usada });
+    });
+  });
+  return { porTipologia, vgv, usaFonteNova };
+}
+
+/**
+ * Filtro por Grupo (`fase_label`) das linhas de receita, com a permuta física
+ * reservada sobre o estudo INTEIRO antes de filtrar. Cada Grupo que fica no
+ * filtro leva só as unidades permutadas que a reserva do estudo pôs nele, e a
+ * soma dos Grupos filtrados um a um fecha com o estudo inteiro. Passe o
+ * resultado com `permutaJaReservada: true`. Sem filtro, devolve as linhas
+ * como estão (o motor reserva sozinho).
+ */
+export function receitasDoFiltroComPermuta(
+  linhasReceita: any[], linhasCusto: any[], faseFiltro: string,
+): { linhasReceita: any[]; permutaJaReservada: boolean } {
+  if (!faseFiltro) return { linhasReceita, permutaJaReservada: false };
+  const reservadas = linhasReceitaComPermutaReservada(linhasReceita, linhasCusto);
+  return {
+    linhasReceita: reservadas.filter((l: any) => (l.fase_label || '') === faseFiltro),
+    permutaJaReservada: true,
+  };
+}
+
+/**
  * #444: mesma transformação que `calcularFluxo` aplica às linhas de Receita
  * antes de calcular (reserva de permuta física escrita em
  * `unidades_permutadas`), exposta para quem valida fora do motor —
@@ -232,6 +272,15 @@ export interface FluxoConfig {
   cronograma: EventoCrono[];
   linhasReceita: any[];            // { id, nome, fase_label, tipologias[], absorcao, fluxo_pagamento }
   linhasCusto: any[];              // { id, grupo, categoria, subcategoria, orcamento_*, curva_id, inicio_mes, duracao_meses }
+  /**
+   * As linhas de receita JÁ trazem a reserva da permuta física em
+   * `unidades_permutadas`, feita sobre o estudo INTEIRO
+   * (`receitasDoFiltroComPermuta`). Usado pelo filtro por Grupo: sem isto, o
+   * motor reservaria de novo a quantidade permutada inteira dentro só dos
+   * Grupos que sobraram no filtro, e descontaria a permuta duas vezes no
+   * conjunto. Ausente: o motor reserva a partir das linhas de Custos.
+   */
+  permutaJaReservada?: boolean;
   curvas?: any[];                  // avancado_curvas (lookup de curva_id → valores)
   areaTerreno: number;             // m² (Premissas)
   // #834: imposto sobre a receita, RET ou padrão (`impostoDoEstudoAvancado`); nome por compatibilidade.
@@ -2808,7 +2857,9 @@ export function calcularFluxo(config: FluxoConfig): FluxoCalc {
   // que preenchesse o campo.
   const prazo = Math.max(prazoDerivado, Math.round(n(config.prazoMeses) || 0), 1);
 
-  const reservasPermuta = reservarPermutasFisicas(linhasReceitaOriginal, linhasCusto);
+  const reservasPermuta = config.permutaJaReservada
+    ? reservaJaFeita(linhasReceitaOriginal, linhasCusto)
+    : reservarPermutasFisicas(linhasReceitaOriginal, linhasCusto);
   const usaFonteNovaPermuta = reservasPermuta.usaFonteNova;
 
   // #268 (correção pós-CI): as séries mensais de caixa (`vendaBrutaContratadaMensal`,

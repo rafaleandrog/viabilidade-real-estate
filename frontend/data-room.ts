@@ -124,10 +124,11 @@ export const CHECKLIST_DATA_ROOM: Record<
     { tipo: 'render', rotulo: 'Render', origem: 'empreendimento' },
     { tipo: 'planta', rotulo: 'Planta', origem: 'empreendimento' },
   ],
-  // #1049: vazio. As fontes comerciais vinham do Apelo Comercial, que não tem mais página no
-  // Avançado: cobrar Anúncios/População/Mercado como "pendente" pediria algo que não há onde
-  // anexar. As fontes que o estudo já tem continuam listadas na categoria.
-  comercial: [],
+  comercial: [
+    { tipo: 'anuncios', rotulo: 'Anúncios', origem: 'apelo' },
+    { tipo: 'populacao', rotulo: 'População', origem: 'apelo' },
+    { tipo: 'mercado', rotulo: 'Mercado', origem: 'apelo' },
+  ],
   financeiro: [],
   outros: [],
 };
@@ -151,6 +152,30 @@ export function checklistDataRoom(
         : indisponiveis[c.origem] ? 'indisponivel' : 'pendente';
       return { rotulo: c.rotulo, presente, estado };
     });
+  }
+  return saida;
+}
+
+/**
+ * Origens cujos itens o PAINEL do data room do Avançado não cobra: a página do Apelo Comercial
+ * saiu do Avançado, e cobrar Anúncios, População e Mercado como pendentes pediria algo que não
+ * há onde anexar. Os documentos dessas origens continuam LISTADOS na categoria. O modelo
+ * (`CHECKLIST_DATA_ROOM`) e `checklistDataRoom` não mudam: o estado das etapas os lê, e conta
+ * esses itens como pendência da etapa Análise de mercado, onde as fontes do apelo voltarão a ser
+ * anexadas.
+ */
+export const ORIGENS_FORA_DO_PAINEL: readonly OrigemDataRoom[] = ['apelo'];
+
+/** O checklist que o painel exibe: o de `checklistDataRoom`, sem os itens de `ORIGENS_FORA_DO_PAINEL`. */
+export function checklistDoPainel(
+  grupos: Record<CategoriaDataRoom, ItemDataRoom[]>,
+  indisponiveis: FontesIndisponiveis = {},
+): Record<CategoriaDataRoom, { rotulo: string; presente: boolean; estado: EstadoChecklist }[]> {
+  const completo = checklistDataRoom(grupos, indisponiveis);
+  const saida = vazio<{ rotulo: string; presente: boolean; estado: EstadoChecklist }>();
+  for (const { id } of CATEGORIAS_DATA_ROOM) {
+    // `checklistDataRoom` devolve um item por entrada do modelo, na mesma ordem.
+    saida[id] = completo[id].filter((_, i) => !ORIGENS_FORA_DO_PAINEL.includes(CHECKLIST_DATA_ROOM[id][i].origem));
   }
   return saida;
 }

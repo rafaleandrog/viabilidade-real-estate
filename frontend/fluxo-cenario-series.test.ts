@@ -277,7 +277,8 @@ test('#595 fiação: a aba Cenários monta o card por comparacaoCenario', () => 
   // na função pura, mas que a fiação sozinha deixaria passar calada.
   assert.match(
     TELA,
-    /comparacaoCenario\(\s*base,\s*cenario,[\s\S]{0,120}?periodos,?\s*\)/,
+    // Os cálculos mensais do fluxo REAL (depois do funding) — decisão do dono.
+    /comparacaoCenario\(\s*baseReal,\s*cenarioReal,[\s\S]{0,120}?periodos,?\s*\)/,
     'a tela deixou de passar os cálculos mensais + periodos a comparacaoCenario — '
     + 'na view Anual o alinhamento tem que acontecer ANTES da amostragem de período.',
   );
@@ -380,7 +381,7 @@ test('#747 fiação: o card publica min-y/max-y estáticos e as séries em R$ mi
   assert.ok(bloco.includes('formato="numero"'), 'o gráfico voltou a formato="moeda": tick de nove dígitos sai clipado pela esquerda');
   assert.ok(!bloco.includes('formato="moeda"'));
   // O domínio sai da função pura, sobre o envelope da base + cantos das faixas.
-  assert.ok(TELA.includes('dominioYEstatico(this._envelopeCenarios(base))'), 'o domínio deixou de vir de dominioYEstatico sobre o envelope');
+  assert.ok(TELA.includes('dominioYEstatico(this._envelopeCenarios(baseReal))'), 'o domínio deixou de vir de dominioYEstatico sobre o envelope');
   for (const canto of [
     'precoVendaPct: this.faixaPreco.min, custoObraPct: this.faixaCusto.min',
     'precoVendaPct: this.faixaPreco.min, custoObraPct: this.faixaCusto.max',

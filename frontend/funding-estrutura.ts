@@ -49,7 +49,6 @@ import {
   eDivida, indicadoresAntecipacao, indicadoresOperacao,
   type FundingCalc, type ModoRetorno, type OperacaoFunding, type SerieOperacao, type TipoOperacao,
 } from './funding-motor.js';
-import { fmtPct } from './viab-format.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Indicadores de uma estrutura
@@ -415,110 +414,11 @@ export function rotuloPreferenciaEquity(modo: ModoRetorno | string | null | unde
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Leitura da operação (texto por regras)
+// Meses com valor
 // ─────────────────────────────────────────────────────────────────────────
 
-/** Diferença de exposição (R$) abaixo da qual a operação "não altera a exposição". */
-export const LIMIAR_EXPOSICAO_INALTERADA = 0.5;
-/** Diferença (pontos percentuais) abaixo da qual custo e TIR "praticamente se igualam". */
-export const LIMIAR_CUSTO_EMPATE_PP = 0.05;
 /** Valor mensal (R$) abaixo do qual um mês não conta como recebimento ou pagamento. */
 export const LIMIAR_MES_COM_VALOR = 0.005;
-/** Teto de frases da leitura. */
-export const MAX_FRASES_LEITURA = 3;
-
-export interface EntradaLeitura {
-  serie: SerieOperacao;
-  kpis: KpisOperacao;
-  passo: PassoEstrutura | null;
-}
-
-const pctAa = (v: number): string => `${fmtPct(v)} a.a.`;
-
-function primeiroMes(xs: number[]): number | null {
-  const i = xs.findIndex((v) => Math.abs(v) >= LIMIAR_MES_COM_VALOR);
-  return i < 0 ? null : i;
-}
-function ultimoMes(xs: number[]): number | null {
-  for (let i = xs.length - 1; i >= 0; i--) if (Math.abs(xs[i]) >= LIMIAR_MES_COM_VALOR) return i;
-  return null;
-}
-
-function fraseExposicao(passo: PassoEstrutura | null, fmtValor: (v: number) => string): string | null {
-  if (!passo) return null;
-  const antes = Math.abs(passo.antes.exposicaoMaxima);
-  const depois = Math.abs(passo.depois.exposicaoMaxima);
-  if (Math.abs(depois - antes) < LIMIAR_EXPOSICAO_INALTERADA) {
-    return `Não altera a exposição máxima do incorporador, que fica em ${fmtValor(depois)}.`;
-  }
-  return depois < antes
-    ? `Reduz a exposição máxima do incorporador de ${fmtValor(antes)} para ${fmtValor(depois)}.`
-    : `Aumenta a exposição máxima do incorporador de ${fmtValor(antes)} para ${fmtValor(depois)}.`;
-}
-
-/** O mês sai pelo formatador da tela (`fmtMes` recebe o índice 0-based do motor), para a leitura dizer o mesmo mês que o resto da tela. */
-function fraseQuando(serie: SerieOperacao, fmtMes: (mes: number) => string): string | null {
-  const entra = primeiroMes(serie.entradas);
-  const sai = ultimoMes(serie.saidas);
-  const tipo = serie.operacao.tipo;
-  const [recebe, paga] = tipo === 'equity'
-    ? ['O investidor aporta a partir de', 'recebe o retorno até']
-    : tipo === 'antecipacao_recebiveis'
-      ? ['O projeto recebe o valor antecipado a partir de', 'repassa as parcelas cedidas até']
-      : ['O projeto recebe a partir de', 'paga até'];
-  if (entra !== null && sai !== null) return `${recebe} ${fmtMes(entra)} e ${paga} ${fmtMes(sai)}.`;
-  if (entra !== null) return `${recebe} ${fmtMes(entra)}.`;
-  if (sai !== null) {
-    const sujeito = tipo === 'equity' ? 'O investidor' : 'O projeto';
-    return `${sujeito} ${paga} ${fmtMes(sai)}.`;
-  }
-  return null;
-}
-
-/** O custo da operação para o projeto, em % a.a.: custo efetivo, ou a TIR do investidor no equity. */
-function custoDaOperacao(k: KpisOperacao): number | null {
-  if (k.tipo === 'divida' || k.tipo === 'antecipacao_recebiveis') return k.custoEfetivoPct;
-  if (k.tipo === 'equity') return k.tirInvestidorPct;
-  return null;
-}
-
-function fraseCusto(k: KpisOperacao): string | null {
-  const custo = custoDaOperacao(k);
-  const tir = k.tirAlavancadaAntes;
-  if (custo === null || tir === null) return null;
-  const rotulo = k.tipo === 'equity' ? 'O investidor recebe' : 'Custa';
-  const dif = custo - tir;
-  if (Math.abs(dif) < LIMIAR_CUSTO_EMPATE_PP) {
-    return `${rotulo} ${pctAa(custo)}, praticamente a TIR alavancada de ${pctAa(tir)} antes dela.`;
-  }
-  return dif < 0
-    ? `${rotulo} ${pctAa(custo)}, abaixo da TIR alavancada de ${pctAa(tir)} antes dela: alavanca o retorno do incorporador.`
-    : `${rotulo} ${pctAa(custo)}, acima da TIR alavancada de ${pctAa(tir)} antes dela: reduz o retorno do incorporador.`;
-}
-
-/**
- * Até três frases, na ordem: (1) o que acontece com a exposição; (2) quando o
- * projeto recebe e paga; (3) o custo da operação contra a TIR alavancada
- * "antes" dela — as duas em % a.a. O veredito pode ser negativo. Frase sem
- * número que a sustente não sai; sem nenhum número, `[]`.
- *
- * `fmtValor` formata os valores em R$ — a tela passa o formatador do cartão.
- * `fmtMes` formata o mês (índice 0-based do motor) — a tela passa o rótulo de
- * mês que usa em todo o resto (`rotuloMesRelativo`). Os dois são obrigatórios:
- * esquecer um vira erro de compilação, não um mês contado de outro jeito.
- */
-export function leituraDaOperacao(
-  entrada: EntradaLeitura,
-  fmtValor: (v: number) => string,
-  fmtMes: (mes: number) => string,
-): string[] {
-  const frases = [
-    fraseExposicao(entrada.passo, fmtValor),
-    fraseQuando(entrada.serie, fmtMes),
-    fraseCusto(entrada.kpis),
-  ].filter((f): f is string => f !== null);
-  return frases.slice(0, MAX_FRASES_LEITURA);
-}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Rótulo de nível de cada camada do stack

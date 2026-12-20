@@ -542,13 +542,27 @@ export function superficies(txt, nome = 'arquivo.ts') {
   // `texto`, que inclui todo template. Literal de cor solto ali e pego no bundle
   // por `guard-literais-cor-bundle.mjs`.
   const naoCss = analise.templates.filter((t) => ehMarcacao(t.tag));
-  const brutoMarcacao = recortar(txt, naoCss.flatMap((t) => t.textos), true, branco);
+  // DONO de cada caractere de marcacao: o indice (em `naoCss`) do template a
+  // que ele pertence, `-1` fora deles. Os textos de templates diferentes nunca
+  // se sobrepoem — o de um template aninhado mora num `${…}` do de fora —, entao
+  // o dono e unico.
+  //
+  // Existe porque a superficie de marcacao junta o texto de TODOS os templates
+  // num offset so: em `<urbi-lista .render_item=${(c) => html`<urbi-linha
+  // justificar="x">…`}>`, o texto do template de dentro aparece no meio da tag
+  // de fora, e quem lia a tag de fora atravessava o `${…}` (em branco) e lia
+  // `urbi-linha` e `justificar` como atributos DELA. `lerTags` pula o que nao e
+  // do dono da tag, e a varredura abaixo roda cada template sobre o proprio
+  // texto, com os aninhados em branco.
+  const dono = new Int32Array(txt.length).fill(-1);
+  naoCss.forEach((t, k) => { for (const x of t.textos) dono.fill(k, x.de, x.ate); });
   const deHtml = [];
   const posicoesDeTag = new Set();
   const doStyle = [];
   for (const t of naoCss) {
     const { de, ate } = extensao(t);
-    const r = varrerHtml(brutoMarcacao, de, ate, `linha ${linhaDe(de)}`);
+    const proprio = recortar(txt, t.textos, true, branco);
+    const r = varrerHtml(proprio, de, ate, `linha ${linhaDe(de)}`);
     deHtml.push(...r.buracos);
     problemas.push(...r.problemas);
     for (const p of r.tags) posicoesDeTag.add(p);
@@ -585,6 +599,8 @@ export function superficies(txt, nome = 'arquivo.ts') {
     problemas,
     /** Offsets em que uma tag REALMENTE comeca. `lerTags` exige esta lista. */
     posicoesDeTag,
+    /** Template dono de cada caractere de marcacao (`-1` fora). `lerTags` exige. */
+    donoDeMarcacao: dono,
     /** Texto dos templates `html`/`svg`, sem comentario de HTML nem texto cru. */
     marcacao: recortar(semStyle, textosCom(analise, ehMarcacao), true, branco),
     /** Templates `css` e conteudo dos `<style>`, sem comentario nem string. */
@@ -624,18 +640,24 @@ const BRANCO = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
 
 /**
  * Todas as tags cujo nome comeca com `prefixo` na superficie.
- * Devolve `[{ tag, offset, atributos: [{ nome, valor, offset }] }]`.
+ * Devolve `[{ tag, offset, atributos: [{ nome, valor, offset }], fim }]`.
  *
  * `valor` e `null` quando o atributo nao tem valor ou quando o valor era um
  * `${…}` (que chega aqui em branco) — o nome ainda vale, o conteudo nao.
  */
-export function lerTags(superficie, prefixo, posicoes) {
+export function lerTags(superficie, prefixo, posicoes, dono) {
   // ⚠️ `posicoes` e OBRIGATORIO, e vem de `superficies(txt).posicoesDeTag`. Um
   // default "aceita tudo" seria exatamente o buraco silencioso que este modulo
   // existe para nao ter: sem o filtro, `<div title='<span style="--x:red">'>`
   // devolve uma tag `<span>` que so existe dentro de um valor citado.
   if (!(posicoes instanceof Set)) {
     throw new TypeError('lerTags: passe `posicoesDeTag` de superficies(txt)');
+  }
+  // ⚠️ `dono` tambem e OBRIGATORIO, pelo mesmo motivo: sem ele, o texto de um
+  // template aninhado dentro de um `${…}` da tag vira atributo dela (ver
+  // `donoDeMarcacao` em `superficies`).
+  if (!(dono instanceof Int32Array) || dono.length !== superficie.length) {
+    throw new TypeError('lerTags: passe `donoDeMarcacao` de superficies(txt)');
   }
   const fora = [];
   // Nome de elemento em HTML e ASCII case-insensitive: `<URBI-KPI>` e `<urbi-kpi>`
@@ -646,20 +668,25 @@ export function lerTags(superficie, prefixo, posicoes) {
   for (const m of superficie.matchAll(re)) {
     if (!posicoes.has(m.index)) continue;   // `<` dentro de valor citado, ou texto
     const atributos = [];
+    // Caractere de OUTRO template (um aninhado num `${…}` da tag) conta como
+    // branco: ele esta no lugar do `${…}`, que o lexer ja apagou.
+    const meu = dono[m.index];
+    const alheio = (k) => dono[k] !== meu;
     let i = m.index + m[0].length;
+    let fim = -1;
     while (i < superficie.length) {
       const ch = superficie[i];
-      if (BRANCO(ch)) { i++; continue; }
-      if (ch === '>') break;
-      if (ch === '/' && superficie[i + 1] === '>') break;
+      if (BRANCO(ch) || alheio(i)) { i++; continue; }
+      if (ch === '>') { fim = i; break; }
+      if (ch === '/' && superficie[i + 1] === '>') { fim = i + 1; break; }
 
       const inicioNome = i;
-      while (i < superficie.length && !FIM_DO_NOME.has(superficie[i])) i++;
+      while (i < superficie.length && !FIM_DO_NOME.has(superficie[i]) && !alheio(i)) i++;
       const nome = superficie.slice(inicioNome, i);
       if (!nome) { i++; continue; }
 
       let j = i;
-      while (j < superficie.length && BRANCO(superficie[j])) j++;
+      while (j < superficie.length && (BRANCO(superficie[j]) || alheio(j))) j++;
       let valor = null;
       if (superficie[j] === '=') {
         j++;
@@ -669,23 +696,30 @@ export function lerTags(superficie, prefixo, posicoes) {
         // e o atributo perigoso desapareceria da lista, calado. So a forma
         // espacada com ASPAS (`attr = "x"`, legal em HTML e rara) e recuperada.
         let k = j;
-        while (k < superficie.length && BRANCO(superficie[k])) k++;
+        while (k < superficie.length && (BRANCO(superficie[k]) || alheio(k))) k++;
         if (k > j && (superficie[k] === '"' || superficie[k] === "'")) j = k;
         const aspa = superficie[j];
         if (aspa === '"' || aspa === "'") {
-          const fim = superficie.indexOf(aspa, j + 1);
-          if (fim !== -1) { valor = superficie.slice(j + 1, fim); j = fim + 1; }
-          else j = superficie.length;
-        } else if (!BRANCO(aspa) && aspa !== '>' && aspa !== undefined) {
+          // A aspa que fecha e a do MESMO template: a de um template aninhado no
+          // valor (`title="${() => html`<b a="y">`}"`) fecharia o valor cedo.
+          let fimValor = j + 1;
+          while (fimValor < superficie.length && (superficie[fimValor] !== aspa || alheio(fimValor))) fimValor++;
+          if (fimValor < superficie.length) {
+            // O texto alheio dentro do valor e o lugar do `${…}`: sai em branco.
+            valor = [...superficie.slice(j + 1, fimValor)].map((c, q) => (alheio(j + 1 + q) ? ' ' : c)).join('');
+            j = fimValor + 1;
+          } else j = superficie.length;
+        } else if (!BRANCO(aspa) && aspa !== '>' && aspa !== undefined && !alheio(j)) {
           const de = j;
-          while (j < superficie.length && !BRANCO(superficie[j]) && superficie[j] !== '>') j++;
+          while (j < superficie.length && !BRANCO(superficie[j]) && superficie[j] !== '>' && !alheio(j)) j++;
           valor = superficie.slice(de, j);
         }
         i = j;
       }
       atributos.push({ nome, valor, offset: inicioNome });
     }
-    fora.push({ tag: m[1].toLowerCase(), offset: m.index, atributos });
+    // `fim`: offset do `>` que fecha a tag de abertura (`-1` se nao fechou).
+    fora.push({ tag: m[1].toLowerCase(), offset: m.index, atributos, fim });
   }
   return fora;
 }

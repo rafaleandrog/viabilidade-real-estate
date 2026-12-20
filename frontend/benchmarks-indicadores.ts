@@ -41,7 +41,7 @@ export type IndicadorSuportado = typeof INDICADORES_SUPORTADOS[number];
  *
  * Consequência viva disso: `tela-resumo.ts` NÃO usa os rótulos de
  * `margem_liquida` e `roi` daqui — as fórmulas do Avançado são outras
- * ("Margem de caixa" = `fluxoAcumulado[último]/vgvTotal`; "ROI sobre custo
+ * ("Margem de caixa" = `fluxoAcumulado[último]/vgvVendavel`; "ROI sobre custo
  * total" = `resultado/custoTotal`), e reusar o texto do Preliminar reabriria
  * a colisão que a #443 fechou. Ele sobrescreve os dois no seu
  * `ROTULO_OVERRIDE` local. Rótulo novo que entre aqui e já exista no Avançado

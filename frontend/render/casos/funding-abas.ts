@@ -4,15 +4,13 @@
 // de `frontend/funding-abas.test.ts` e `funding-cartao-dados.test.ts` provam a
 // PARTIÇÃO dos tipos e o CONTEÚDO de cada cartão (funções puras). Nenhum dos
 // dois enxerga se a tela MONTA os cartões, se a sequência "antes → depois"
-// chega a eles, nem se a leitura aparece — é a classe de defeito nº 1 do
+// chega a eles — é a classe de defeito nº 1 do
 // `CLAUDE.md`, "o defeito mora na FIAÇÃO, não no cálculo".
 //
 // O `exigir` abaixo é a prova de montagem:
 //   · um `viab-funding-cartao` por operação listável (dívida e equity; o
 //     Financiamento à produção NÃO vira cartão). Apagar a montagem dos
 //     cartões em `render()` deixa este caso vermelho;
-//   · `div.leitura` em cada cartão — apagar a chamada de `leituraDaOperacao`
-//     (ou a da sequência, que alimenta a frase da exposição) a esvazia;
 //   · `s.antes`, o "antes" riscado da exposição máxima — só existe com o passo
 //     da sequência; apagar `sequenciaDeEstrutura` em `_recalcular` o tira.
 //
@@ -51,7 +49,6 @@ export const caso = {
   exigir: [
     { seletor: 'urbi-abas', minimo: 1 },
     { seletor: 'viab-funding-cartao', minimo: 2 },
-    { seletor: 'div.leitura', minimo: 2 },
     { seletor: 's.antes', minimo: 2 },
   ],
   aceitaNaoReproduzido: [
@@ -99,7 +96,7 @@ export const caso = {
         grade: grade ? { scroll: grade.scrollWidth, client: grade.clientWidth } : null,
         cartoes: cartoes.map((c) => {
           const caixa = c.getBoundingClientRect();
-          const valores = [...c.shadowRoot.querySelectorAll('.val, .nome, .leitura p')] as HTMLElement[];
+          const valores = [...c.shadowRoot.querySelectorAll('.val, .nome')] as HTMLElement[];
           return {
             scroll: c.scrollWidth,
             client: c.clientWidth,
@@ -122,7 +119,7 @@ export const caso = {
       ids: cartoes.map((c) => c.dataset.id),
       kpisPorCartao: cartoes.map((c) => c.shadowRoot.querySelectorAll('.kpi').length),
       termosPorCartao: cartoes.map((c) => c.shadowRoot.querySelectorAll('.termo').length),
-      tituloLeitura: cartoes.map((c) => c.shadowRoot.querySelector('.leitura h4')?.textContent?.trim() ?? null),
+      leituras: cartoes.map((c) => c.shadowRoot.querySelectorAll('.leitura').length),
       temas,
     };
   },

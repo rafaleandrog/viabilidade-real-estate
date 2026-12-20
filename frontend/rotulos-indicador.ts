@@ -44,7 +44,7 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   {
     rotulo: 'Margem de caixa',
     arquivos: ['frontend/tela-resumo.ts'],
-    fonte: 'fluxoAcumulado[último] / vgvTotal — tela-resumo.ts:_kpisAvancado (regime de caixa)',
+    fonte: 'fluxoAcumulado[último] / vgvVendavel — tela-resumo.ts:_kpisAvancado (regime de caixa)',
   },
   {
     rotulo: 'ROI sobre custo total',

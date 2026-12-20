@@ -256,7 +256,7 @@ retorno.
 > **Decisão do autor, 2026-08-22.** Não é restauração do clamp que existia em
 > `capital-stack-motor.ts` antes da #355 — aquele era um `Math.max(0, …)` seco, **sem memória de
 > déficit**, e teria produzido um total pago maior. O precedente interno do clamp (sem a memória) é
-> o `Math.max(0, …)` de `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2451`, a que `permutaFinanceiraLiquidaMensal` delega). Implementação:
+> o `Math.max(0, …)` de `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2500`, a que `permutaFinanceiraLiquidaMensal` delega). Implementação:
 > `simularEquity` (`funding-motor.ts:720`).
 
 **Decisão D8 — as premissas do projeto não são redigitadas.** A aba `equity` da planilha pede de
@@ -428,22 +428,32 @@ tempo).
 definição da planilha seria mudança de comportamento — decisão do autor, issue própria. Ninguém
 está autorizado a "corrigir" `resultadoFinal` para bater com `C19` a partir desta nota.
 
-### 9.2 Os cinco consumidores (inventário executável)
+### 9.2 Os sete consumidores (inventário executável)
 
 | # | Consumidor | remonta `resultadoFinal` | chama `fundingDoEstudo` |
 |---|---|---|---|
-| 1 | `frontend/tela-fluxo-ver.ts` | `:175` | `:179` |
-| 2 | `frontend/tela-funding.ts` | `:215` | `:216` |
-| 3 | `frontend/tela-cenarios.ts` | `:239` (e de novo em `:273`, como `resultadoDesalavancado`) | `:240` |
-| 4 | `frontend/tela-resumo.ts` | `:182` | — (só remonta; é a "Margem de caixa" da #443) |
-| 5 | `scripts/conferir-estudo.ts` | `:152` | `:153` |
+| 1 | `frontend/tela-fluxo-ver.ts` | `:431` | `:435` |
+| 2 | `frontend/tela-funding.ts` | `:365` | `:366` |
+| 3 | `frontend/tela-cenarios.ts` | `:310` | `:311` |
+| 4 | `frontend/tela-resumo.ts` | `:237` (e o resultado do Livre que entra no funding, em `:169`) | `:168` (o Resumo lê o fluxo depois do funding, decisão do dono) |
+| 5 | `scripts/conferir-estudo.ts` | `:171` | `:172` |
+| 6 | `frontend/tela-dashboard.ts` | `:497` | `:496` (o Painel mostra o resultado depois do funding, decisão do dono) |
+| 7 | `frontend/indicadores-ao-vivo.ts` | `:157` (e antes, em `:127`, o resultado do Livre que entra no funding) | `:126` (o painel "Resultado ao vivo" do Avançado, com a montagem do Resumo) |
 
-Cada um dos cinco arquivos carrega um comentário (`grep -c "Passos 23"` → `1`) citando os outros
-quatro por `arquivo:linha` — é o formato em que a decisão se defende sozinha: quem for escrever a
+Cada um dos sete arquivos carrega um comentário (`grep -c "Passos 23"` → `1`) citando os outros
+seis por nome de arquivo — é o formato em que a decisão se defende sozinha: quem for escrever a
 próxima tela lê o aviso no arquivo que está copiando. O teste de inventário,
 `frontend/consumidores-passos-23-25.test.ts`, conta os arquivos que casam os dois padrões acima
-(fora de testes/fixtures/motor) e falha se o número deixar de ser exatamente 5 — é o que impede a
-sexta montagem de entrar em silêncio.
+(fora de testes/fixtures/motor) e falha se o número deixar de ser exatamente 7 — é o que impede a
+oitava montagem de entrar em silêncio.
+
+**O sétimo consumidor não é a fonte única.** `frontend/indicadores-ao-vivo.ts` (Rodada 18, fase 3)
+alimenta o painel "Resultado ao vivo" com os números que o Resumo mostra depois do funding. Ele é
+mais uma montagem, cópia da do Resumo, e não substitui nenhuma: cada consumidor anterior continua
+com a sua. A paridade com o Resumo é medida, não declarada — `frontend/render/indicadores-ao-vivo.render.test.ts`
+monta o Resumo de verdade e o módulo sobre a mesma fixture e exige os mesmos números. Onde ele
+difere do Resumo, de propósito, é na leitura que falhou: o indicador que dependeria dela sai `null`
+com o motivo, em vez de ser montado sobre uma lista vazia.
 
 **`frontend/tela-proforma.ts` NÃO é consumidor desta cadeia** — usa `calcularProforma` (o Preliminar
 puro), nunca `proformaAvancado` nem `fundingDoEstudo`.

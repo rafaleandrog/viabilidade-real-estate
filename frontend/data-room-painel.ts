@@ -4,7 +4,7 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { buscarApelo, listarDocumentosEmpreendimento } from './viabilidade-api.js';
 import { precisaCarregar } from './viab-imagem-principal.js';
 import {
-  agruparDataRoom, categoriaIncompleta, categoriaSemTipo, CATEGORIAS_DATA_ROOM, checklistDataRoom, deveRecarregarDataRoom, respostaDaCargaVale,
+  agruparDataRoom, categoriaIncompleta, categoriaSemTipo, CATEGORIAS_DATA_ROOM, checklistDoPainel, deveRecarregarDataRoom, respostaDaCargaVale,
   type CategoriaDataRoom, type ItemDataRoom,
 } from './data-room.js';
 
@@ -116,7 +116,7 @@ export class ViabDataRoom extends LitElement {
     }
     const grupos = agruparDataRoom(this.docsEmpreendimento, this.docsApelo);
     const indisponiveis = { empreendimento: this.docsEmpreendimento === null, apelo: this.docsApelo === null };
-    const lista = checklistDataRoom(grupos, indisponiveis);
+    const lista = checklistDoPainel(grupos, indisponiveis);
     return html`
       ${this.avisos.map((a) => html`<urbi-banner variante="alerta">${a}</urbi-banner>`)}
       <div class="secoes">

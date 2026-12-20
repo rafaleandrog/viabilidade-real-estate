@@ -11,12 +11,17 @@ Apelo continuam; nenhuma mudança em `schema.json`, migração ou `versao`.
 
 - **Navegação**: `apelo` saiu de `PAGINAS` e do render de `tela-avancado.ts`; `…/apelo` cai no Resumo.
 - **Data room** (opção recomendada na issue): as fontes comerciais guardadas seguem listadas, sem os
-  atalhos para o Apelo e sem checklist em Comercial (`CHECKLIST_DATA_ROOM.comercial = []`).
+  atalhos para o Apelo e sem checklist em Comercial. **Reconciliado em 2026-12-20 com o estado das
+  etapas** (`frontend/etapas-estado.ts`), que lê `CHECKLIST_DATA_ROOM` e, por decisão do dono de
+  2026-12-19, conta Anúncios, População e Mercado como pendência da etapa Análise de mercado
+  (`FONTE_APELO_PENDENTE`): o modelo e `checklistDataRoom` voltaram ao que a `main` tem, e quem
+  deixa de exibir o checklist comercial é só o painel, por `checklistDoPainel`
+  (`ORIGENS_FORA_DO_PAINEL = ['apelo']`), até a Análise de mercado ganhar onde anexar as fontes.
 - **Dossiê do Avançado**: sem a seção e sem a carga do Apelo (`dossieAvancado`,
   `carregarComplementosAvancado`). O do Preliminar não mudou.
 - **Criar Avançado**: a lista "o que vai" deixa de citar o que o Avançado não mostra.
-- **Testes alterados** (o comportamento mudou de propósito): `nav-avancado`, `dossie-montar`,
-  `data-room` e os casos de render do data room e da barra de páginas no celular, mais um teste novo
+- **Testes alterados** (o comportamento mudou de propósito): `nav-avancado`, `dossie-montar`
+  e os casos de render do data room e da barra de páginas no celular, mais um teste novo
   que falha se a página voltar. Guias `avancado`, `apelo-comercial`, `analise-mercado`, `README`,
   `exportacao` e `preliminar` atualizados.
 - **Mesmo pedido, outra frente:** a conexão da Análise de mercado com o app Inteligência Imobiliária,
@@ -51,6 +56,226 @@ no PR 1054, saiu do repositório).
   para módulo de terceiro); disparadores pedem `sdk_min: 95`; `urbi-mapa` existe a partir do SDK 98;
   a URL da instância vem de `config.urlPublica`. Este app fixa o SDK 93.
 - **Para retomar:** responder a Etapa 3 (1062) e, em paralelo, rodar a Fase 0 (1068).
+## 2026-12-19 — Rodada 18, fase 3: estado compartilhado do estudo Avançado e indicadores do painel ao vivo (issue 1084)
+
+Fundação das fases 4 a 6. Nenhuma tela muda de aparência e nenhum número muda; sem `schema.json`,
+migração, rota nova nem `versao`.
+
+- **Contexto do estudo.** `frontend/estudo-avancado-contexto.ts`, um controlador Lit sem tela criado
+  por `viab-tela-avancado` (`contexto`): guarda as oito leituras que as telas compartilham, calcula os
+  indicadores uma vez por carga e avisa os inscritos. Toda gravação relê tudo do estudo (só as curvas,
+  globais, ficam): o servidor muda mais do que a parte avisada — o cronograma reancora custos, remover
+  um grupo solta custos e operações —, e um mapa de dependências não convergiria. Gravação no meio
+  de uma carga enfileira outra; uma rajada vira uma carga só; carga que falha deixa o estado vencido;
+  leitura guardada com erro é refeita na recarga seguinte, e a primeira carga lê a linha do estudo no
+  servidor.
+  A carga é preguiçosa: sem inscrito nada é buscado, e nesta fase ninguém se inscreve — as telas
+  seguem com as próprias cargas. Leitura que falha fica guardada com o `erro`, sem zerar o resto.
+- **Indicadores ao vivo.** `frontend/indicadores-ao-vivo.ts`, puro: VGV, resultado, margem, TIR, VPL,
+  payback, exposição e o acumulado, pela montagem do Resumo depois do funding. É o sétimo consumidor
+  declarado dos Passos 23–25 (`referencia/fluxo-investidor-formulas.md` §9.2, o teste de inventário e
+  o comentário dos outros seis), não a fonte única que D-Q03 recusou. A paridade é medida: o caso de
+  render `indicadores-ao-vivo-resumo` monta o Resumo de verdade sobre a fixture
+  `frontend/fixtures/estudo-avancado-respostas.ts` (com funding efetivo e permuta física) e exige os
+  mesmos números de que os KPIs dele são desenhados; o irmão `-livre` faz o mesmo sem funding. Diferença
+  deliberada: leitura essencial ilegível (ou o funding) deixa o indicador `null` com o motivo, em vez
+  de montar sobre lista vazia.
+- **Canal de edição.** `frontend/estudo-alterado.ts`: `avisarSeGravou(this, [partes], await gravar(…))`
+  emite `viab:estudo-alterado` depois de uma gravação aceita. Embrulha as 31 gravações de Informações
+  (com o terreno do Núcleo), Cronograma, Tipologias, Custos, Receitas, Financeiro e Funding. Ficam de
+  fora, declaradas no teste, a semeadura das linhas obrigatórias de custo e as gravações de documento
+  e de vínculo de imóvel. `viab:premissas-change` continua.
+- **Travas.** `frontend/estudo-alterado.test.ts` confere, tela a tela, que toda gravação está
+  embrulhada, com `await` e com as partes certas (desembrulhar uma deixa vermelho), e varre o
+  frontend versionado: arquivo que grava pela API fica no canal ou declarado fora dele, com motivo; `estudo-avancado-contexto.test.ts`
+  e `indicadores-ao-vivo.test.ts` cobrem o comportamento; o caso de render `contexto-estudo-alterado`
+  grava na tela Financeiro de verdade dentro de `viab-tela-avancado` e exige que o contexto releia o
+  estudo (e o `-recusa`, que nada aconteça). Mutações medidas: sem a escuta, sem a emissão do
+  Financeiro, funding desligado no módulo e margem sobre o VGV potencial — todas vermelhas.
+- **Números.** `scripts/conferir-estudo.ts 82` na homologação saiu idêntico a
+  `historico/rodada-18/base/conferencia.txt` antes e depois.
+
+---
+
+## 2026-12-20 — Protótipo da Rodada 18: nome acessível do `urbi-toggle`
+
+O protótipo da fase 0 (`historico/rodada-18/prototipo/telas.js`) passava `ariaLabel="…"` como
+atributo ao `urbi-toggle`, que só o aceita como propriedade (`ariaLabel` sem atributo no espelho e no
+`dist/index.d.ts` do SDK 93.0.0): o interruptor do Financiamento à produção ficava sem nome
+acessível. Passa a `.ariaLabel=${…}`, a forma que o produto já usa em `frontend/tela-funding.ts`, e a
+linha do `fidelidade.md` acompanha. Com isso o `guard-props-urbi.mjs` sai limpo no protótipo inteiro
+(277 tags, 536 atributos). A tela do Funding renderiza igual com o shell da homologação; as capturas
+não mudam. Só `historico/`; nenhuma tela do app muda.
+
+---
+
+## 2026-12-19 — Guard de props: template aninhado em binding e `expandir` no filho (Rodada 18)
+
+O protótipo da fase 0 passado pelo `guard-props-urbi.mjs` revelou dois falsos positivos que iam
+travar as fases de tela 8 e 13. Só scripts e testes; nenhuma tela muda.
+
+- **Template aninhado num binding.** A superfície de marcação junta o texto de todos os templates
+  `html`; em `<urbi-lista .render_item=${(c) => html`<urbi-linha justificar="x">…`}>`, quem lia a
+  tag de fora atravessava o `${…}` e lia `urbi-linha` e `justificar` como atributos dela.
+  `superficies` (`scripts/lib/fonte-ts.mjs`) passa a devolver o template dono de cada caractere
+  (`donoDeMarcacao`); `lerTags` o exige e trata o texto de outro template como branco (também
+  dentro de valor citado), e a varredura de tags de cada template roda só sobre o próprio texto. Os
+  três guards de UI passam o dono.
+- **`expandir` no filho.** A doc do SDK diz que o `[expandir]` do filho slotado é consumido pelo
+  container: primitivo de layout (em qualquer slot), body do `urbi-shell-page`, `urbi-stack` e
+  hospedeiro quando eles próprios têm `[expandir]`, e `urbi-linha` sempre. O guard calcula o pai
+  direto de cada tag (pilha sobre a marcação, cortada na extensão de cada template, porque o Lit
+  parseia cada um isolado; template num `${…}` de atributo fica sem pai) e aceita `expandir` nesses
+  casos, com o pai tirado da linhagem do espelho.
+- **Testes.** 18 casos novos na bateria dos guards (os dois sentidos) e 4 no lexer, cada conserto
+  com a sua mutação vermelha. No `frontend/` real as contagens não mudam (535 tags, 1214
+  atributos) e o tempo dos guards fica igual. No protótipo da fase 0 sobra só o defeito real:
+  `ariaLabel=` como atributo no `urbi-toggle`, inerte.
+
+---
+
+## 2026-12-19 — Rodada 18, fase 2: o que falta em cada etapa (issue 1083)
+
+Módulo puro novo, sem tela: `frontend/etapas-estado.ts`. Nenhuma tela o importa ainda (a barra de
+etapas é a fase 4 e o cartão do Resumo, a fase 6). Sem `schema.json`, migração nem `versao`; nenhum
+número muda.
+
+- **O que faz.** `estadoDasEtapas(entrada)` devolve, para as oito etapas da decisão D1, `concluida`,
+  `pendente` (com a lista de pendências, cada uma com texto curto e a sub-aba do clique) ou
+  `a_fazer`. Não cria regra: junta os avisos que o app já calcula (as invariantes do fluxo,
+  `unidadesNaoAlocadasPorTipologia`, `checklistDataRoom`, `ramoLegadoDeRecebiveis`, os dois banners
+  da data de início e o da janela de obra do Cronograma) e o estado gravado nos grupos
+  (`absorcao.aplicado`, `fluxo_pagamento.aplicado`). Não chama o motor: recebe o `FluxoCalc` e as
+  divergências prontos. Etapa que lê dado não vira `concluida` sem o ter lido (`undefined`); as
+  exceções são o Resumo, que é leitura, e o Funding sem operação.
+- **Mapa de divergências.** `MAPA_DIVERGENCIAS` põe cada código de `fluxo-invariantes.ts` numa
+  etapa só, a do conserto: estoque, produto, contratação, absorção, safras, carteira e repasse em
+  Viabilidade; custo duplicado, imposto e permuta física de Custos em Custos; dívida, equity,
+  horizonte e caixa depois do funding em Funding; a reconciliação interna (receita, fluxo
+  alavancado, camadas) em Resultados. Um teste lê o fonte versionado (`git ls-files`) e reprova
+  código sem etapa e entrada que não é mais emitida.
+- **Severidade.** Em Resultados só `erro` deixa pendente; nas outras etapas o alerta que a tabela
+  da rodada lista (custo duplicado, imposto zerado, permuta incompleta, equity sem aporte, caixa
+  negativo) também deixa. A leitura está numa constante só (`SO_ERRO_DEIXA_PENDENTE`).
+- **Testes.** `frontend/etapas-estado.test.ts`: um estudo limpo, montado com o motor e conferido
+  pelas invariantes reais, sai com as oito etapas concluídas; cada pendência da tabela tem um caso
+  que a acende e outro que a apaga; dado não lido impede de concluir.
+- **Decisões do dono (2026-12-19).** O corte por severidade vale só para Resultados; cada código de
+  divergência acende uma etapa só, a do conserto; e, no checklist do data room, Imagem principal,
+  Render e Planta contam em Empreendimento, enquanto Anúncios, População e Mercado (as fontes do
+  apelo) contam em Análise de mercado.
+
+---
+
+## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
+
+A linha de base da Rodada 18 achou, a 900 px, a terceira coluna de campos de Premissas › Custos dos
+Preliminares além da borda (904 px no de Incorporação, 949 px no de Loteamento). Sem `schema.json`,
+migração nem `versao`; números intactos.
+
+- **Causa.** A grade de 3 colunas da faixa (`.grid.grid-3col`, `frontend/tela-premissas.ts`) usava
+  colunas `auto`, com mínimo na largura fixa dos campos (330 + 330 + 210 px no Loteamento), ligada pela
+  largura da janela (≥ 700 px). A 900 px o cartão é mais estreito que a soma.
+- **Conserto.** Colunas `minmax(0, auto)`: encolhem até caber, o campo acompanha pelo `max-width: 100%`
+  que já existia, e continua no máximo 3 por linha. Onde sobra espaço nada muda.
+- **Trava.** Caso de render `premissas-custos-tres-colunas` (Loteamento, 1280/900/760/700 px): nem a
+  faixa nem o conteúdo dos campos passa da borda da seção, e nenhuma linha tem mais de 3 campos. Voltar a coluna para `auto` deixa o
+  caso vermelho (54 px além a 900 px).
+- **Linha de base.** As 16 medidas das duas rotas regravadas: as quatro de 900 px saem sem corte, as
+  outras idênticas. Com isso a linha de base inteira sai sem nenhum CORTADO.
+
+---
+
+## 2026-12-19 — Rodada 18, fase 1: espelho dos primitivos novos e conferência visual em desktop (issue 1082)
+
+Preparo para as fases de tela. Nenhuma tela de produto muda; sem `schema.json`, migração nem `versao`.
+
+- **Espelho.** Oito primitivos entram em `referencia/ui-urbiverso/primitivos.json`, escritos à mão a
+  partir do `dist/index.d.ts` e das docs do SDK fixado (`93.0.0`), com a nota no `LEIA.md` de lá:
+  `urbi-stack`, `urbi-linha`, `urbi-grid`, `urbi-3-colunas` e `urbi-slider` (os cinco que o
+  protótipo da fase 0 usa), e `urbi-chips-atalho`, `urbi-dropdown` e `urbi-dropdown-item` (da lista
+  da issue; o protótipo não os usa). O espelho fica com 38 primitivos e 240 props. A bateria
+  `scripts/testar-guards-ui.sh` ganhou uma seção que lê o espelho real: uma tag de cada primitivo novo
+  com prop declarada passa, com prop inventada reprova (tirar uma entrada deixa três casos vermelhos).
+  As props de tamanho deles viram lacunas declaradas do harness de render.
+- **Conferência visual.** `scripts/celular/rodar.mjs` mede o desktop e os dois esquemas:
+  `--larguras` (padrão `1360,900,390,360`) e `--tema escuro|claro` (padrão os dois). O esquema vai
+  em `data-esquema`, com `data-theme="urbiverso"`, como a página-base da instância faz; a página do
+  smoke passou a carregar também a folha da página-base. O veredito de corte vale em todas as
+  larguras, e `--fotos` grava a tela inteira.
+- **Linha de base.** `historico/rodada-18/base/`: 336 capturas (42 rotas, 4 larguras, 2 esquemas), a
+  saída da ferramenta e o `conferir-estudo` do estudo 82 da homologação. Achado: a 900 px, a página
+  Premissas › Custos dos Preliminares tem a terceira coluna de campos além da borda — 4 px no de
+  Incorporação, 49 px no de Loteamento (defeito
+  anterior à rodada, primeira vez que se mede 900 px); por isso o critério "sem nenhum CORTADO" da
+  issue fica pendente.
+
+---
+
+## 2026-12-19 — Rodada 18, fase 0: protótipo das telas com os primitivos reais (issue 1081)
+
+Primeira fase da Rodada 18 (interface em padrão único). Nenhum código de produto: tudo em
+`historico/rodada-18/`. Sem `schema.json`, migração nem `versao`.
+
+- **Proposta.** As 16 capturas do canvas do dono em `historico/rodada-18/proposta/` (13 telas, mais as
+  três do Funding da decisão D12) e o `LEIA.md` com o que cada tela mostra, bloco a bloco.
+- **Protótipo.** `historico/rodada-18/prototipo/telas.js` monta as 13 telas e a janela de operação do
+  Funding só com primitivos `urbi-*` e props do SDK fixado, sem `style=` nem folha própria (as
+  únicas exceções, só para as capturas, são o atributo `data-aberto` e o estado interno `_expandido`
+  do `urbi-card`, declarados em `fidelidade.md`). A única peça do app é a torre
+  `viab-grafico-stack-capital`, sem mudança. `capturar.mjs` baixa o shell público da instância de
+  homologação, serve os ícones dela e grava 106 capturas (1360, 900 e 390 px, esquemas escuro e
+  claro, e as alternativas das escolhas) em `prototipo/capturas/`. Em 390 px nada ficou cortado,
+  medido pela borda da tela e pelo texto dentro da caixa (a segunda medida veio da revisão: a
+  primeira versão espremia o nome do estudo numa coluna de ~50 px e passava na primeira).
+- **Fidelidade.** `historico/rodada-18/fidelidade.md`: cada elemento do mock-up com o primitivo, as
+  props e o veredito (igual, equivalente, não dá), as seis escolhas com recomendação e dez pedidos à
+  plataforma. Achados medidos que mudam o plano: o `urbi-card` recolhível alterna com clique em
+  qualquer ponto (um campo dentro dele recolhe o bloco) e não é operável por teclado nem anuncia o
+  estado; o `urbi-3-colunas` mostra a aba "Menu" vazia no celular; o ícone de `urbi-abas` não tem cor
+  de estado.
+- **Fica para o dono:** responder às escolhas na issue 1081 (`Fase 0 — decidido:`). Nenhuma fase de
+  produto começa antes disso.
+
+---
+
+## 2026-12-02 — Avançado: KPIs após funding, permuta física e Funding sem "Leitura da operação" (issues 1050, 1051, 1052)
+
+Três pedidos do dono para os estudos Avançados, num PR só (a sessão tinha uma branch só). Sem
+`schema.json`, migração nem `versao`.
+
+- **KPIs do Fluxo de Caixa (1050).** Os cards da sub-aba Fluxo de Caixa leem a última linha da tabela
+  (Fluxo de Caixa após funding) por `fluxoCalcAposFunding` (`frontend/fluxo-tabela.ts`): Resultado, VPL
+  (o mesmo da coluna VPL da linha), TIR, Payback e Exposição máxima ("após funding"). Sem funding, nada
+  muda. A Análise Financeira segue desalavancada.
+- **Permuta física (1051).** Medido: o motor já descontava a permuta do VGV vendável. O erro de fórmula
+  era o filtro por Grupo (Fluxo de Caixa e Cenários): as telas filtravam as receitas antes do motor, e
+  ele reservava a permuta inteira de novo nos Grupos que sobravam. Agora a reserva é feita sobre o
+  estudo inteiro (`receitasDoFiltroComPermuta` + `FluxoConfig.permutaJaReservada`). A aba Receitas
+  passou a mostrar, por Grupo, alocados, em permuta física, à venda e VGV à venda
+  (`frontend/receitas-permuta.ts`, mesma reserva do motor). **Pergunta aberta ao dono:** o VGV
+  potencial, a Margem de caixa e Custo obras/VGV do Resumo e a "Área líquida de venda" do Painel
+  continuam contando a permuta (decisões anteriores); não mudaram aqui.
+- **Decisões do dono no mesmo dia (1056, 1057).** O VGV potencial conta o projeto inteiro. A Margem de caixa e
+  o Custo obras / VGV do Resumo, a Margem dos Cenários e do Dossiê e a Área líquida de venda do Painel tiram
+  dele a permuta física (1056). O LTV ficou no VGV potencial, com pergunta ao dono. A aba Cenários lê o fluxo
+  de caixa real, depois do funding: KPIs, gráfico, marcos e cenários salvos (1057).
+- **Resultado depois do funding em todo o estudo (1058).** O Resumo (KPIs e gráficos), os indicadores
+  principais do Dossiê e o Painel (Resultado, Margem e ROI) passam a ler o fluxo de caixa real. O
+  Painel virou o sexto consumidor de `fundingDoEstudo`, com o inventário (§9.2 de
+  `referencia/fluxo-investidor-formulas.md`) e os comentários dos outros cinco atualizados. A Análise
+  Financeira e a Proforma continuam desalavancadas. A 1059 fechou sem mudança: as leituras de mercado
+  contam o produto inteiro.
+- **Verificação (1060) e falha de leitura do funding.** Casos de render em Chromium para a aba Receitas
+  com permuta (a 1280, 390 e 360px), os KPIs depois do funding, os Cenários e os cartões do PDF. A aba
+  Receitas avisa quando os Custos não carregam. Uma falha ao ler as operações de funding não vira mais
+  "estudo sem funding": o Painel mostra o estudo como indisponível, o Resumo, o Fluxo de Caixa e os
+  Cenários mostram um aviso, e o CSV, o PDF e o Dossiê são recusados (dois P1 do App do Codex). Medido e
+  deixado para depois, na issue 1069: depois de remoções, a aba Receitas e o motor atribuem a permuta a
+  alocações diferentes, e o conserto é no servidor. A cota do Codex acabou no fim do ciclo, e as últimas
+  rodadas foram só do Kimi, pela API direta (o CLI não está instalado).
+- **Funding (1052).** O cartão de cada operação perdeu o bloco "Leitura da operação"; o gerador de
+  frases saiu com os testes dele.
 
 ## 2026-12-01 — Rodada 17: visualização no celular (issues 1027 a 1038)
 

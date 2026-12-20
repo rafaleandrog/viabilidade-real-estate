@@ -129,7 +129,7 @@ const inseguros = [];
 const superficiesPorArquivo = arquivos.map((arq) => {
   const txt = readFileSync(arq, 'utf8');
   const rel = relative(RAIZ, arq).replaceAll('\\', '/');
-  const { marcacao, css, texto, linhaDe, problemas, posicoesDeTag } = superficies(txt, rel);
+  const { marcacao, css, texto, linhaDe, problemas, posicoesDeTag, donoDeMarcacao } = superficies(txt, rel);
   // Modo de falha invertido — ver o cabecalho de `scripts/lib/fonte-ts.mjs`.
   if (problemas.length) { inseguros.push({ rel, problemas }); return null; }
   return {
@@ -140,7 +140,7 @@ const superficiesPorArquivo = arquivos.map((arq) => {
     // `style="--x: 1"` tambem e CSS — e `limparCss` tira o `/* */` de dentro dele.
     // Fragmento que nao da para ler recusa o ARQUIVO, em vez de virar branco: era
     // o unico ponto onde o modo de falha invertido ainda engolia problema.
-    estilosInline: lerTags(marcacao, '[a-z]', posicoesDeTag)
+    estilosInline: lerTags(marcacao, '[a-z]', posicoesDeTag, donoDeMarcacao)
       .flatMap((t) => t.atributos.filter((a) => ehStyleHtml(a.nome) && a.valor)
         .map((a) => {
           const limpo = limparCss(a.valor);

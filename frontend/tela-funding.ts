@@ -9,6 +9,7 @@ import {
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   listarFundingOperacoes, criarFundingOperacao, atualizarFundingOperacao, removerFundingOperacao,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import { calcularFluxo, taxaDescontoOuPadrao, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { dinheiroParaRotulo, impostoDoEstudoAvancado, mesRepasse, operacaoComRascunho, rotuloMesRelativo, type ContextoCusto, type EventoCrono } from './fluxo-shared.js';
 import {
@@ -341,10 +342,10 @@ export class ViabFunding extends LitElement {
   // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
   // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
   // foi CONSIDERADA E RECUSADA pelo autor; ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros quatro
-  // consumidores: frontend/tela-fluxo-ver.ts:179 · frontend/tela-cenarios.ts:240
-  // · frontend/tela-resumo.ts:182 (só remonta resultadoFinal, não chama
-  // fundingDoEstudo) · scripts/conferir-estudo.ts:153.
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
+  // consumidores: frontend/tela-fluxo-ver.ts:435 · frontend/tela-cenarios.ts:311
+  // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
+  // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
   /** Prévia sobre o DRAFT: o que está sendo digitado já aparece nos indicadores.
    * Operação ancorada com rascunho entra com o mês derivado do Cronograma, o
    * mesmo que o servidor vai gravar no PATCH (`operacaoComRascunho`); operação
@@ -461,11 +462,11 @@ export class ViabFunding extends LitElement {
     if (!this.editavel || this._temFinanciamento() || this.criandoFinanciamento) return;
     this.criandoFinanciamento = true;
     try {
-      const r = await criarFundingOperacao(this.estudo.id, {
+      const r = avisarSeGravou(this, ['funding'], await criarFundingOperacao(this.estudo.id, {
         tipo: 'financiamento_producao', nome: this._nomePadrao('financiamento_producao'),
         ordem: this._proximaOrdem(), ativo: false,
         ...this._defaultsFinanciamentoProducao(),
-      });
+      }));
       if (r?.erro) {
         urbiVerso.notificar(r.mensagem || 'Não foi possível preparar o Financiamento à produção.', 'erro');
         return;
@@ -488,7 +489,7 @@ export class ViabFunding extends LitElement {
     if (!this.editavel || this.ligandoFinanciamento || this.criandoFinanciamento) { this.requestUpdate(); return; }
     this.ligandoFinanciamento = true;
     try {
-      const r = await atualizarFundingOperacao(this.estudo.id, o.id, { ativo });
+      const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(this.estudo.id, o.id, { ativo }));
       if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível salvar.', 'erro'); return; }
       await this._carregar();
     } finally {
@@ -510,8 +511,8 @@ export class ViabFunding extends LitElement {
     this.janelaErro = '';
     try {
       const r = c.modo === 'criar'
-        ? await criarFundingOperacao(this.estudo.id, c.corpo)
-        : await atualizarFundingOperacao(this.estudo.id, c.id as number, c.patch);
+        ? avisarSeGravou(this, ['funding'], await criarFundingOperacao(this.estudo.id, c.corpo))
+        : avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(this.estudo.id, c.id as number, c.patch));
       if (r?.erro) {
         this.janelaErro = r.mensagem || (c.modo === 'criar' ? 'Não foi possível criar a operação.' : 'Não foi possível salvar.');
         return;
@@ -578,7 +579,7 @@ export class ViabFunding extends LitElement {
     if (!patch || this.salvandoId) return;
     this.salvandoId = o.id;
     try {
-      const r = await atualizarFundingOperacao(this.estudo.id, o.id, patch);
+      const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(this.estudo.id, o.id, patch));
       if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível salvar.', 'erro'); return; }
       const { [o.id]: _removido, ...resto } = this.draft;
       this.draft = resto;
@@ -591,7 +592,7 @@ export class ViabFunding extends LitElement {
 
   private async _remover(id: number) {
     this.removerId = null;
-    const r = await removerFundingOperacao(this.estudo.id, id);
+    const r = avisarSeGravou(this, ['funding'], await removerFundingOperacao(this.estudo.id, id));
     if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível remover.', 'erro'); return; }
     // Remover a operação aberta volta para a lista de cartões, com o foco num
     // alvo estável dela (o primeiro cartão, ou "Nova operação").
@@ -616,7 +617,7 @@ export class ViabFunding extends LitElement {
       // a ordem nova, em vez de deixar os cartões com os números da antiga.
       this._recalcular();
       for (const o of mudaram) {
-        const r = await atualizarFundingOperacao(this.estudo.id, o.id, { ordem: o.ordem });
+        const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(this.estudo.id, o.id, { ordem: o.ordem }));
         if (r?.erro) { urbiVerso.notificar('Não foi possível reordenar.', 'erro'); await this._carregar(); return; }
       }
     } finally {

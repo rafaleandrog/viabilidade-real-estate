@@ -79,7 +79,7 @@ export interface IndicadoresCenario {
   vgv: number;
   /** Resultado = fluxo de caixa livre acumulado no fim do horizonte. */
   resultado: number;
-  /** Resultado ÷ VGV, em %; `null` com VGV ≤ 0 (sem base, não margem zero). */
+  /** Resultado ÷ VGV do incorporador (potencial menos a permuta física), em %; `null` sem base. */
   margemPct: number | null;
   tir: number | null;
   vpl: number;
@@ -90,16 +90,19 @@ export interface IndicadoresCenario {
 /**
  * Os seis indicadores da comparação, lidos de um `FluxoCalc`. O resultado e a
  * margem seguem a leitura de caixa do Resumo do Avançado (resultado =
- * `fluxoAcumulado[último]`, margem = resultado ÷ `vgvTotal`), para o mesmo
- * estudo dar o mesmo número nas duas abas.
+ * `fluxoAcumulado[último]`, margem = resultado ÷ `vgvVendavel` — o VGV do
+ * incorporador, sem a permuta física; o `vgv` exibido continua o potencial,
+ * que conta o projeto inteiro). A aba Cenários passa aqui o fluxo REAL
+ * (depois do funding), então o resultado dela é o da última linha.
  */
 export function indicadoresCenario(c: FluxoCalc): IndicadoresCenario {
   const vgv = c.vgvTotal;
+  const vgvIncorporador = c.vgvVendavel;
   const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
   return {
     vgv,
     resultado,
-    margemPct: vgv > 0 ? (resultado / vgv) * 100 : null,
+    margemPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
     tir: c.tir,
     vpl: c.vpl,
     exposicao: Math.abs(c.exposicaoMaxima),

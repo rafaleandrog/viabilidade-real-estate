@@ -24,6 +24,15 @@
 #   · o resultado depende só do código dos guards, que é o que se quer medir.
 # Quem confronta os guards com o app de verdade é `scripts/validar-frontend.sh`.
 #
+# ⚠️ UMA seção lê o espelho REAL, de propósito: "guard-props-urbi × espelho real",
+# perto do fim. Ela não mede o código do guard (as outras medem), e sim as
+# ENTRADAS escritas à mão no `primitivos.json` para os primitivos novos da
+# Rodada 18: uma tag de cada com uma prop declarada passa, a mesma tag com uma
+# prop inventada reprova. Sem ela, uma entrada com o atributo errado só
+# apareceria quando a primeira tela usasse o primitivo. Esses casos mudam de
+# veredito se alguém tirar a entrada do espelho — que é exatamente o que eles
+# existem para acusar.
+#
 # O espelho sintético é minúsculo e nomeia os primitivos pelo PAPEL que exercem
 # no teste (`urbi-arriscado`, `urbi-seguro`, `urbi-so-largura`) — um teste que
 # dependesse de `urbi-kpi` continuar sendo o único em risco quebraria no dia em
@@ -148,6 +157,39 @@ cat > "$TMP/base/referencia/ui-urbiverso/primitivos.json" <<'JSON'
         { "seletor": ":host([expandir])", "prop": "flex", "valor": "1", "de": "UrbiConv" }
       ],
       "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-pai-layout": {
+      "classe": "UrbiPaiLayout", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiPaiLayout"],
+      "props": [
+        { "propriedade": "itens", "atributo": null, "so_propriedade": true, "tipo": "Array", "reflete": false, "de": "UrbiPaiLayout" }
+      ],
+      "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-stack": {
+      "classe": "UrbiStack", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiStack"],
+      "props": [], "atributos_convencao": ["expandir"], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-hosp": {
+      "classe": "UrbiHosp", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoHospedeiro",
+      "linhagem": ["UrbiPrimitivoHospedeiro", "UrbiHosp"],
+      "props": [], "atributos_convencao": ["expandir"], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-shell-page": {
+      "classe": "UrbiShellPage", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiShellPage"],
+      "props": [], "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-linha": {
+      "classe": "UrbiLinha", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeConteudo",
+      "linhagem": ["UrbiPrimitivoDeConteudo", "UrbiLinha"],
+      "props": [], "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
     }
   }
 }
@@ -192,18 +234,23 @@ COM_DISPENSA=0
 declare -a ORDEM=()
 N=0
 COM_DISPENSA=0
+ESPELHO_REAL=0
 
 secao() { ORDEM+=("S|$1"); }
 
 caso() {
   local guard="$1" esperado="$2" desc="$3" padrao="${4:-}"
   local com_dispensa="$COM_DISPENSA"; COM_DISPENSA=0
+  local espelho_real="$ESPELHO_REAL"
   N=$((N+1)); TOTAL=$((TOTAL+1))
   local dir="$TMP/c$N"
   mkdir -p "$dir/scripts/lib" "$dir/referencia/ui-urbiverso" "$dir/frontend"
   cp "$TMP/base/scripts/"*.mjs "$dir/scripts/"
   cp "$TMP/base/scripts/lib/"*.mjs "$dir/scripts/lib/"
   cp "$TMP/base/referencia/ui-urbiverso/"*.json "$dir/referencia/ui-urbiverso/"
+  # `ESPELHO_REAL=1` troca o espelho sintético pelo `primitivos.json` do
+  # repositório — só na seção que confere as entradas escritas à mão.
+  [ "$espelho_real" = "1" ] && cp "$RAIZ/referencia/ui-urbiverso/primitivos.json" "$dir/referencia/ui-urbiverso/"
   cat > "$dir/frontend/caso.ts"
   # `COM_DISPENSA=1` injeta uma entrada SINTÉTICA na cópia do guard deste caso.
   # `COM_DISPENSA=2` injeta a entrada mas NÃO escreve o arquivo que ela casaria —
@@ -357,7 +404,85 @@ caso guard-props-urbi 1 "primitivo que não está no espelho" <<'TS'
 const e = html`<urbi-nunca-visto rotulo="x"></urbi-nunca-visto>`;
 TS
 
+# `expandir` no FILHO, para o pai consumir (docs/ui.md, regra 7; § urbi-linha):
+# só o pai DIRETO conta, e só se for primitivo de layout ou a urbi-linha.
+caso guard-props-urbi 1 "expandir em filho de pai que NÃO consome (urbi-arriscado)" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-arriscado><urbi-seguro expandir></urbi-seguro></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 1 "expandir com um <div> entre o filho e o primitivo de layout" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout><div><urbi-seguro expandir></urbi-seguro></div></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "expandir num template de ATRIBUTO não ganha o pai de fora" 'caso\.ts:2 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout><urbi-arriscado
+  .valor=${() => html`<urbi-seguro expandir></urbi-seguro>`}></urbi-arriscado></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "expandir num template de atributo de um pai QUE CONSOME segue sem pai" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout .itens=${() => html`<urbi-seguro expandir></urbi-seguro>`}></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "tag aberta num template não é pai de outro template independente" 'caso\.ts:2 +<urbi-seguro> expandir' <<'TS'
+const a = html`<urbi-pai-layout>`;
+const b = html`<urbi-seguro expandir></urbi-seguro>`;
+TS
+
+caso guard-props-urbi 1 "expandir em filho de urbi-stack SEM expandir no stack" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-stack><urbi-seguro expandir></urbi-seguro></urbi-stack>`;
+TS
+
+caso guard-props-urbi 1 "expandir em filho de hospedeiro SEM expandir no hospedeiro" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-hosp><urbi-seguro expandir></urbi-seguro></urbi-hosp>`;
+TS
+
+caso guard-props-urbi 1 "expandir em slot do topo do urbi-shell-page (fora do body)" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-shell-page><urbi-seguro slot="actions" expandir></urbi-seguro></urbi-shell-page>`;
+TS
+
+caso guard-props-urbi 1 "atributo ruim DEPOIS de um template aninhado em binding segue acusado" 'caso\.ts:1 +<urbi-arriscado> inventado' <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro></urbi-seguro>`} inventado="x"></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 1 "atributo ruim DENTRO do template aninhado é acusado na tag de dentro" 'caso\.ts:1 +<urbi-seguro> inventado' <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro inventado="x"></urbi-seguro>`}></urbi-arriscado>`;
+TS
+
 secao "guard-props-urbi — NÃO acusa:"
+
+caso guard-props-urbi 0 "template aninhado em binding: as tags de dentro não viram atributos da de fora" <<'TS'
+const e = html`<urbi-arriscado .valor=${(c) => html`<urbi-seguro caixa-alta maxWidth="1">${c}</urbi-seguro>`}></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho direto de primitivo de layout" <<'TS'
+const e = html`<urbi-pai-layout><urbi-seguro expandir></urbi-seguro></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho direto da urbi-linha, depois de um irmão fechado" <<'TS'
+const e = html`<urbi-linha><urbi-seguro></urbi-seguro><urbi-seguro expandir></urbi-seguro></urbi-linha>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho vindo de template aninhado em CONTEÚDO da urbi-linha" <<'TS'
+const e = (ok) => html`<urbi-linha>${ok ? html`<urbi-seguro expandir></urbi-seguro>` : ''}</urbi-linha>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho de urbi-stack e de hospedeiro que TÊM expandir" <<'TS'
+const e = (x) => html`<urbi-stack expandir><urbi-seguro expandir></urbi-seguro></urbi-stack>
+  <urbi-hosp ?expandir=${x}><urbi-seguro expandir></urbi-seguro></urbi-hosp>`;
+TS
+
+caso guard-props-urbi 0 "expandir no body do urbi-shell-page e em slot nomeado de layout" <<'TS'
+const e = html`<urbi-shell-page><urbi-seguro expandir></urbi-seguro></urbi-shell-page>
+  <urbi-pai-layout><urbi-seguro slot="centro" expandir></urbi-seguro></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 0 "um <style> irmão anterior não vira pai" <<'TS'
+const e = html`<urbi-linha><style>.x { color: red; }</style><urbi-seguro expandir></urbi-seguro></urbi-linha>`;
+TS
+
+caso guard-box-model-urbi 0 "style= da tag de DENTRO de um binding não é atribuído à de fora" <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro style="width:100%"></urbi-seguro>`}></urbi-arriscado>`;
+TS
 
 caso guard-props-urbi 0 "maxWidth= (o Lit minusculiza; 17 usos reais dependem disto)" <<'TS'
 const e = html`<urbi-seguro maxWidth="420px"></urbi-seguro>`;
@@ -1108,6 +1233,66 @@ caso guard-props-urbi 1 "</ sem nome não é modelado — recusa" \
   'nao modelo' <<'TS'
 const t = html`<div></ x></div>`;
 TS
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# guard-props-urbi × espelho REAL — as entradas escritas à mão na Rodada 18
+#
+# Ver o cabeçalho: esta seção lê `referencia/ui-urbiverso/primitivos.json` do
+# repositório. Cada primitivo novo entra duas vezes: com props que o SDK fixado
+# declara (passa) e com uma prop inventada (reprova, nomeando a tag).
+ESPELHO_REAL=1
+secao "guard-props-urbi × espelho real — primitivos da Rodada 18, prop real (NÃO acusa):"
+caso guard-props-urbi 0 "<urbi-3-colunas> com prop declarada" <<'TS'
+const t = html`<urbi-3-colunas colapsavel-direita largura-direita="340px" label-centro="Estudo"></urbi-3-colunas>`;
+TS
+caso guard-props-urbi 0 "<urbi-grid> com prop declarada" <<'TS'
+const t = html`<urbi-grid min="140px"></urbi-grid>`;
+TS
+caso guard-props-urbi 0 "<urbi-stack> com prop declarada" <<'TS'
+const t = html`<urbi-stack expandir></urbi-stack>`;
+TS
+caso guard-props-urbi 0 "<urbi-linha> com prop declarada" <<'TS'
+const t = html`<urbi-linha justificar="entre" quebrar></urbi-linha>`;
+TS
+caso guard-props-urbi 0 "<urbi-slider> com prop declarada" <<'TS'
+const t = html`<urbi-slider label="Preço" sufixo="%" .valor=${-8}></urbi-slider>`;
+TS
+caso guard-props-urbi 0 "<urbi-chips-atalho> com prop declarada" <<'TS'
+const t = html`<urbi-chips-atalho ativo="7d" .opcoes=${[]}></urbi-chips-atalho>`;
+TS
+caso guard-props-urbi 0 "<urbi-dropdown> com prop declarada" <<'TS'
+const t = html`<urbi-dropdown flutuante></urbi-dropdown>`;
+TS
+caso guard-props-urbi 0 "<urbi-dropdown-item> com prop declarada" <<'TS'
+const t = html`<urbi-dropdown-item icone="fa-solid fa-copy" perigo></urbi-dropdown-item>`;
+TS
+secao "guard-props-urbi × espelho real — mesma tag, prop inventada (ACUSA):"
+caso guard-props-urbi 1 "<urbi-3-colunas> com prop inventada" 'caso\.ts:1 +<urbi-3-colunas> inventada' <<'TS'
+const t = html`<urbi-3-colunas inventada="x"></urbi-3-colunas>`;
+TS
+caso guard-props-urbi 1 "<urbi-grid> com prop inventada" 'caso\.ts:1 +<urbi-grid> inventada' <<'TS'
+const t = html`<urbi-grid inventada="x"></urbi-grid>`;
+TS
+caso guard-props-urbi 1 "<urbi-stack> com prop inventada" 'caso\.ts:1 +<urbi-stack> inventada' <<'TS'
+const t = html`<urbi-stack inventada="x"></urbi-stack>`;
+TS
+caso guard-props-urbi 1 "<urbi-linha> com prop inventada" 'caso\.ts:1 +<urbi-linha> inventada' <<'TS'
+const t = html`<urbi-linha inventada="x"></urbi-linha>`;
+TS
+caso guard-props-urbi 1 "<urbi-slider> com prop inventada" 'caso\.ts:1 +<urbi-slider> inventada' <<'TS'
+const t = html`<urbi-slider inventada="x"></urbi-slider>`;
+TS
+caso guard-props-urbi 1 "<urbi-chips-atalho> com prop inventada" 'caso\.ts:1 +<urbi-chips-atalho> inventada' <<'TS'
+const t = html`<urbi-chips-atalho inventada="x"></urbi-chips-atalho>`;
+TS
+caso guard-props-urbi 1 "<urbi-dropdown> com prop inventada" 'caso\.ts:1 +<urbi-dropdown> inventada' <<'TS'
+const t = html`<urbi-dropdown inventada="x"></urbi-dropdown>`;
+TS
+caso guard-props-urbi 1 "<urbi-dropdown-item> com prop inventada" 'caso\.ts:1 +<urbi-dropdown-item> inventada' <<'TS'
+const t = html`<urbi-dropdown-item inventada="x"></urbi-dropdown-item>`;
+TS
+ESPELHO_REAL=0
 
 # ════════════════════════════════════════════════════════════════════════════
 # Executa a fila em paralelo e imprime na ordem de declaração.

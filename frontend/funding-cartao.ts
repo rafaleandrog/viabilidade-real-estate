@@ -73,12 +73,6 @@ export class ViabFundingCartao extends LitElement {
       text-decoration: line-through; text-decoration-color: currentColor;
     }
     .seta { color: var(--cor-texto-sec); font-weight: 400; margin: 0 4px; }
-    .leitura { margin-top: 10px; }
-    .leitura h4 {
-      margin: 0 0 4px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.4px;
-      color: var(--cor-texto-sec);
-    }
-    .leitura p { margin: 0 0 4px; font-size: 0.82rem; color: var(--cor-texto); }
     .aviso { font-size: 0.78rem; color: var(--cor-texto-sec); margin: 8px 0 0; }
   `;
 
@@ -138,11 +132,6 @@ export class ViabFundingCartao extends LitElement {
           ${d.termos.map((t) => html`
             <div class="item termo"><div class="rot">${t.rotulo}</div><div class="val">${this._valor(t.valor)}</div></div>`)}
         </div>
-        ${d.leitura.length > 0 ? html`
-          <div class="leitura">
-            <h4>Leitura da operação</h4>
-            ${d.leitura.map((f) => html`<p>${f}</p>`)}
-          </div>` : nothing}
         <div class="kpis">${d.kpis.map((k) => this._kpi(k))}</div>
         ${d.semLastro ? html`<p class="aviso">${AVISO_SEM_LASTRO}</p>` : nothing}
       </div>

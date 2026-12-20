@@ -51,10 +51,6 @@ Cada cartão mostra:
   com a carência e a amortização (Price). Equity: aporte, retorno (o percentual e sobre o que
   incide), quando o investidor recebe e o retorno total. Antecipação: carteira cedida, taxa de
   desconto, mês da cessão e valor antecipado;
-- **Leitura da operação**: até três frases montadas dos números — o que a operação faz com a
-  exposição máxima do incorporador, quando o projeto recebe e paga (ou o investidor aporta e
-  recebe) e o custo dela contra a TIR alavancada de antes dela. O veredito pode ser negativo. Sem
-  número que sustente frase, a leitura não aparece;
 - **quatro indicadores**. Dívida: LTV (principal liberado ÷ VGV potencial), custo efetivo (a taxa
   anual do fluxo do credor, com as tarifas), TIR alavancada e exposição máxima. Equity: ROI do
   investidor (lucro ÷ aporte; −100% quando nada volta), TIR do investidor, TIR alavancada e
@@ -306,7 +302,8 @@ O texto de apoio, abaixo da tabela, lembra como ler a aba:
 
 - **Resultados → Fluxo de Caixa**: as liberações e aportes como receita, as parcelas e retornos
   como custo, na mesma tabela, e a linha **Fluxo de Caixa Livre (antes do funding)** preserva a
-  leitura desalavancada.
+  leitura desalavancada. Os KPIs do topo desta sub-aba (Resultado, TIR, VPL, Payback e Exposição
+  máxima) leem a última linha, o **Fluxo de Caixa** depois do funding.
 - **Resultados → Análise Financeira**: TIR, VPL e payback do projeto continuam desalavancados; o
   quadro **Retorno por parte** mostra, para cada dívida e cada equity, o que o investidor põe e
   recebe — o financiamento à produção e a antecipação de recebíveis não entram ali: nenhum dos dois

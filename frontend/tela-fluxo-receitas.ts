@@ -25,10 +25,12 @@ import {
   urbiVerso, atualizarEstudo,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarFasesAvancado, criarFaseAvancado, atualizarFaseAvancado, removerFaseAvancado,
-  listarTipologiasCatalogo,
+  listarTipologiasCatalogo, listarCustosAvancado,
   criarAlocacao, atualizarAlocacao, removerAlocacao,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
+import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -64,6 +66,12 @@ export class ViabFluxoReceitas extends LitElement {
 
   @state() private fases: any[] = [];
   @state() private tipologias: any[] = [];      // catálogo do estudo
+  // Linhas de Custos: só para ler a permuta física (Terreno › Preço › Permuta
+  // física), que tira unidades de dentro das alocações. Falha ao carregar não
+  // trava a aba — a permuta deixa de aparecer e `custosFalhou` põe um aviso no
+  // topo, para o VGV cheio do rodapé não passar por VGV à venda.
+  @state() private custos: any[] = [];
+  @state() private custosFalhou = false;
   @state() private carregando = true;
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
@@ -152,6 +160,7 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
@@ -216,12 +225,15 @@ export class ViabFluxoReceitas extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const [fases, tipologias, crono, params] = await Promise.all([
+      const [fases, tipologias, crono, params, custos] = await Promise.all([
         listarFasesAvancado(this.estudo.id, 'receita'),
         listarTipologiasCatalogo(this.estudo.id),
         buscarCronogramaAvancado(this.estudo.id),
         buscarParametrosAvancado(this.estudo.id),
+        listarCustosAvancado(this.estudo.id).catch(() => null),
       ]);
+      this.custosFalhou = !custos || !!custos.erro;
+      this.custos = this.custosFalhou ? [] : (custos.dados || []);
       if (!fases?.erro) this.fases = fases.dados || [];
       if (!tipologias?.erro) this.tipologias = tipologias.dados || [];
       if (!crono?.erro) this.crono = crono.dados || [];
@@ -274,10 +286,24 @@ export class ViabFluxoReceitas extends LitElement {
     }, 0);
   }
 
+  /**
+   * Permuta física por Grupo — quantas unidades saem para a permuta e quantas
+   * sobram à venda, com a mesma reserva do motor do fluxo. Calculada uma vez
+   * por render (as alocações mudam a cada edição).
+   */
+  private _permuta: Map<number, PermutaDoGrupo> = new Map();
+
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando receitas..."></urbi-loading>`;
+    this._permuta = permutaPorGrupo(this.fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`
+      ${this.custosFalhou ? html`
+        <div class="aviso-cat aviso-permuta">
+          <urbi-banner variante="alerta">
+            Não foi possível ler os Custos deste estudo: a permuta física não está descontada dos Grupos abaixo. Recarregue a aba para tentar de novo.
+          </urbi-banner>
+        </div>` : nothing}
       ${semCatalogo ? html`
         <div class="aviso-cat">
           <urbi-banner variante="info">
@@ -364,10 +390,28 @@ export class ViabFluxoReceitas extends LitElement {
               ?desabilitado=${this._tipologiasDisponiveis(f).length === 0}
               @click=${() => this._adicionarAlocacao(f)}>Adicionar tipologia</urbi-botao>` : nothing}
           <span class="espaco"></span>
-          <span><span class="total-rotulo">VGV do grupo</span><span class="total-valor">${fmtR$(vgv)}</span></span>
+          ${this._renderTotaisFase(f, vgv)}
         </div>
       </urbi-card>
     `;
+  }
+
+  /**
+   * Totais do Grupo. Com permuta física, o que vai para a permuta sai do que
+   * se vende: o rodapé mostra as unidades em permuta, as que sobram à venda e
+   * o VGV à venda — o mesmo VGV vendável que o fluxo de caixa usa.
+   */
+  private _renderTotaisFase(f: any, vgv: number): TemplateResult {
+    const p = this._permuta.get(Number(f.id));
+    if (!p || p.permutadas <= 0) {
+      return html`<span><span class="total-rotulo">VGV do grupo</span><span class="total-valor">${fmtR$(vgv)}</span></span>`;
+    }
+    const un = this.estudo?.tipo_empreendimento === 'loteamento' ? 'lotes' : 'unidades';
+    return html`
+      <span><span class="total-rotulo">Alocado</span><span class="total-valor">${p.unidades} ${un}</span></span>
+      <span><span class="total-rotulo">Em permuta física</span><span class="total-valor">${p.permutadas} ${un} · ${fmtR$(p.vgvPermuta)}</span></span>
+      <span><span class="total-rotulo">À venda</span><span class="total-valor">${p.aVenda} ${un}</span></span>
+      <span><span class="total-rotulo">VGV à venda</span><span class="total-valor">${fmtR$(p.vgvAVenda)}</span></span>`;
   }
 
   /** Tipologias com saldo > 0 (agregado por todas as fases; para novas alocações). */
@@ -432,6 +476,7 @@ export class ViabFluxoReceitas extends LitElement {
     // "Saldo" é esse total menos as unidades vendidas na própria linha.
     const total = totalAntesAlocacao(this.fases, this.tipologias, a.id, a.tipologia_id);
     const saldo = total - n(a.unidades);
+    const permutadas = this._permuta.get(Number(f.id))?.porAlocacao.get(Number(a.id)) ?? 0;
     // Opções: a atual, mais os destinos cujo saldo comporta as unidades desta
     // alocação — a regra com que o servidor aceita a troca.
     const opcoes = tipologiasDestinoAlocacao(this.fases, this.tipologias, a)
@@ -450,6 +495,7 @@ export class ViabFluxoReceitas extends LitElement {
             .valor=${a.unidades !== null && a.unidades !== undefined ? Number(a.unidades) : null}
             @urbi:input-numero-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { unidades: e.detail.valor ?? 0 })}
           ></viab-num>
+          ${permutadas > 0 ? html`<div class="em-permuta" title=${`${permutadas} em permuta física`}>${permutadas} em permuta</div>` : nothing}
         </td>
         <td class="num"><span class="saldo ${saldo <= 0 ? 'zero' : ''}">${saldo}</span></td>
         <td class="num">
@@ -473,7 +519,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   private _adicionarFase = async () => {
     try {
-      const res = await criarFaseAvancado(this.estudo.id, { tipo: 'receita' });
+      const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(this.estudo.id, { tipo: 'receita' }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
       const criada = { ...res, alocacoes: res.alocacoes || [] };
       this.fases = [...this.fases, await this._nascerCanonico(criada)];
@@ -484,7 +530,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   private async _salvarFase(f: any, dados: Record<string, any>) {
     try {
-      const res = await atualizarFaseAvancado(this.estudo.id, f.id, dados);
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, f.id, dados));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       this.fases = this.fases.map((x) => (x.id === f.id ? { ...x, ...dados } : x));
     } catch (e: any) {
@@ -538,7 +584,7 @@ export class ViabFluxoReceitas extends LitElement {
     const disponiveis = this._tipologiasDisponiveis(f);
     if (disponiveis.length === 0) { urbiVerso.notificar('Sem tipologias com saldo neste grupo.', 'alerta'); return; }
     try {
-      const res = await criarAlocacao(this.estudo.id, f.id, { tipologia_id: disponiveis[0].id, unidades: 0 });
+      const res = avisarSeGravou(this, ['receitas'], await criarAlocacao(this.estudo.id, f.id, { tipologia_id: disponiveis[0].id, unidades: 0 }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar alocação', 'erro'); return; }
       this.fases = this.fases.map((x) =>
         x.id === f.id ? { ...x, alocacoes: [...(x.alocacoes || []), res] } : x);
@@ -552,7 +598,7 @@ export class ViabFluxoReceitas extends LitElement {
     if (dados.preco_m2 !== undefined) this._edicoesPreco.set(id, (this._edicoesPreco.get(id) ?? 0) + 1);
     const edicoesAntes = this._edicoesPreco.get(id) ?? 0;
     try {
-      const res = await atualizarAlocacao(this.estudo.id, f.id, a.id, dados);
+      const res = avisarSeGravou(this, ['receitas'], await atualizarAlocacao(this.estudo.id, f.id, a.id, dados));
       if (res?.erro) { this._versaoAloc++; urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       // Da resposta só vem o preço/m² que o servidor grava na troca de
       // tipologia, e só se o preço não foi editado depois deste pedido; o
@@ -589,11 +635,11 @@ export class ViabFluxoReceitas extends LitElement {
     this.confirmRemover = null;
     try {
       if (c.tipo === 'fase') {
-        const res = await removerFaseAvancado(this.estudo.id, c.fase.id);
+        const res = avisarSeGravou(this, ['receitas'], await removerFaseAvancado(this.estudo.id, c.fase.id));
         if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
         this.fases = this.fases.filter((x) => x.id !== c.fase.id);
       } else {
-        const res = await removerAlocacao(this.estudo.id, c.fase.id, c.aloc.id);
+        const res = avisarSeGravou(this, ['receitas'], await removerAlocacao(this.estudo.id, c.fase.id, c.aloc.id));
         if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
         this.fases = this.fases.map((x) =>
           x.id === c.fase.id ? { ...x, alocacoes: x.alocacoes.filter((y: any) => y.id !== c.aloc.id) } : x);
@@ -795,7 +841,7 @@ export class ViabFluxoReceitas extends LitElement {
     try {
       // #49: `aplicado: true` (bola verde) já vem de `absorcaoParaSalvar`.
       const json = this._absorcaoJson();
-      const res = await atualizarFaseAvancado(this.estudo.id, this.modalAbs.id, { absorcao: json });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalAbs.id, { absorcao: json }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
       this.fases = this.fases.map((x) => (x.id === this.modalAbs.id ? { ...x, absorcao: json } : x));
       this.modalAbs = null;
@@ -1136,7 +1182,7 @@ export class ViabFluxoReceitas extends LitElement {
       const fluxo = planoDeNascimento(
         fase.fluxo_pagamento, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = await atualizarFaseAvancado(this.estudo.id, fase.id, { fluxo_pagamento: fluxo });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, fase.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) return fase;
       return { ...fase, fluxo_pagamento: fluxo };
     } catch {
@@ -1158,7 +1204,7 @@ export class ViabFluxoReceitas extends LitElement {
       const fluxo = fluxoPagamentoParaSalvar(
         this.pagForm, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = await atualizarFaseAvancado(this.estudo.id, this.modalPag.id, { fluxo_pagamento: fluxo });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalPag.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
       this.fases = this.fases.map((x) => (x.id === this.modalPag.id ? { ...x, fluxo_pagamento: fluxo } : x));
       this.modalPag = null;

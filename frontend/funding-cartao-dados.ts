@@ -20,7 +20,7 @@ import { fmtR$, fmtR$Mi, fmtPct, fmtPctEntrada } from './viab-format.js';
 import { rotuloMesRelativo } from './fluxo-shared.js';
 import { indicadoresAntecipacao, indicadoresOperacao, type OperacaoFunding, type SerieOperacao } from './funding-motor.js';
 import {
-  kpisDaOperacao, leituraDaOperacao, ordenarPorSenioridade, LIMIAR_MES_COM_VALOR, type PassoEstrutura,
+  kpisDaOperacao, ordenarPorSenioridade, LIMIAR_MES_COM_VALOR, type PassoEstrutura,
 } from './funding-estrutura.js';
 import { varianteDoBadge } from './funding-cores.js';
 
@@ -67,8 +67,6 @@ export interface DadosCartao {
   corBadge: string;
   termos: TermoCartao[];
   kpis: KpiCartao[];
-  /** "Leitura da operação": vazia quando não há número que sustente frase. */
-  leitura: string[];
   /** Antecipação sem parcela a ceder: o cartão mostra o aviso abaixo dos KPIs. */
   semLastro: boolean;
 }
@@ -224,14 +222,6 @@ export function dadosDoCartao(e: EntradaCartao): DadosCartao {
     ];
   }
 
-  const leitura = e.serie && k
-    ? leituraDaOperacao(
-      { serie: e.serie, kpis: k, passo: e.passo },
-      (v) => valorEmReais(v).texto,
-      (mes) => rotuloMesRelativo(e.dataInicio, mes),
-    )
-    : [];
-
   return {
     id: o.id ?? null,
     tipo,
@@ -240,7 +230,6 @@ export function dadosDoCartao(e: EntradaCartao): DadosCartao {
     corBadge: varianteDoBadge(tipo),
     termos,
     kpis: [...proprios, ...kpisDaSequencia(k)],
-    leitura,
     semLastro,
   };
 }
