@@ -104,7 +104,10 @@ for (const [tag, p] of Object.entries(primitivos)) {
 // A doc do SDK fixado diz que o fill e do CONTAINER, pelo `::slotted([expandir])`
 // do `.slot-wrapper`: "Vale identicamente em: paineis `.slot-wrapper` (inbox,
 // abas, 2x1, grids, 3-colunas, centralizado, tela-cheia), `urbi-stack`, body do
-// `urbi-shell-page`" (`docs/ui.md` § Atributo `[expandir]`), com o exemplo
+// `urbi-shell-page` e primitivos de conteudo (`UrbiPrimitivoDeConteudo.
+// estiloConteudo`)" (`docs/ui.md` § Atributo `[expandir]`) — o ultimo item e o
+// `:host([expandir])` do PROPRIO primitivo de conteudo, que o espelho ja traz em
+// `atributos_convencao`, nao consumo do filho —, com o exemplo
 // `<urbi-3-colunas><div slot="centro" expandir>`; e "Filho com `[expandir]`
 // cresce na linha" (`docs/ui-componentes-layout.md` § `urbi-linha`). Entao
 // `<urbi-linha><urbi-input expandir>` e legitimo mesmo com o `urbi-input` nao
