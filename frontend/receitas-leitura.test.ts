@@ -124,3 +124,46 @@ test('Pagamento: tipo desconhecido não vira parte nem soma', () => {
   assert.deepEqual(l.partes.map((p) => p.chave), ['entrada']);
   assert.equal(l.totalPct, 50);
 });
+
+test('Absorção: pré-lançamento gravado sem a fase no Cronograma é dito, e o Pós-chaves segue o motor', () => {
+  const l = leituraAbsorcao(abs(10, 20, 40), SEM_PRE, 'jan/2027');
+  assert.deepEqual(l.faixas.map((f) => [f.chave, f.pct]), [['lancamento', 20], ['obra', 40], ['pos_chaves', 30]]);
+  assert.equal(l.preLancamentoSemFase, 10);
+  // Com a fase no Cronograma não há o que avisar.
+  assert.equal(leituraAbsorcao(abs(10, 20, 40), CRONO, 'jan/2027').preLancamentoSemFase, 0);
+  // Pré zerado sem fase também não avisa.
+  assert.equal(leituraAbsorcao(abs(0, 20, 40), SEM_PRE, 'jan/2027').preLancamentoSemFase, 0);
+});
+
+test('Absorção: modo linear aplicado é uniforme, não curva própria', () => {
+  const l = leituraAbsorcao({ modo: 'linear', aplicado: true }, CRONO, 'jan/2027');
+  assert.equal(l.estado, 'definida');
+  assert.equal(l.uniforme, true);
+  assert.equal(l.curvaPropria, null);
+  assert.deepEqual(l.faixas, []);
+  assert.ok(l.meses.length > 0);
+});
+
+test('Absorção: Cronograma vazio não quebra — sem janela, sem faixas com período', () => {
+  const l = leituraAbsorcao(abs(10, 25, 45), [], 'jan/2027');
+  assert.equal(l.estado, 'definida');
+  assert.equal(l.duracaoMeses, 0);
+  assert.equal(l.inicio, null);
+  assert.deepEqual(l.meses, []);
+  assert.ok(l.faixas.every((f) => f.periodo === '—'));
+});
+
+test('Pagamento: componentes vazios aplicados dão "definido" sem partes; juros inválido não vira texto', () => {
+  const vazio = leituraPagamento(plano([]), 12);
+  assert.deepEqual([vazio.estado, vazio.partes, vazio.totalPct], ['definido', [], 0]);
+  const l = leituraPagamento(plano([{ tipo: 'prazo_fixo', participacaoPct: 100, prazoMeses: 6 }]), Number.NaN);
+  assert.equal(l.partes[0].detalhes.some((d) => d.startsWith('juros')), false);
+});
+
+test('Pagamento: só o rótulo "entrada (legado)" faz um prazo_fixo virar Entrada', () => {
+  const l = leituraPagamento(plano([
+    { tipo: 'prazo_fixo', participacaoPct: 10, prazoMeses: 3, rotulo: 'entrada (legado)' },
+    { tipo: 'prazo_fixo', participacaoPct: 90, prazoMeses: 24, rotulo: 'parcelas' },
+  ]), 0);
+  assert.deepEqual(l.partes.map((p) => [p.chave, p.pct]), [['entrada', 10], ['parcelas', 90]]);
+});

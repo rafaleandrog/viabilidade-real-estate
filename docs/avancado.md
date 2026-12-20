@@ -236,22 +236,24 @@ reconciliação.
 | **Financeiro** | Os parâmetros financeiros do estudo: a **Taxa de desconto p/ VP** (usada no VPL; `0` é uma taxa válida e não desconta nada, de modo que o VPL iguala a soma do fluxo; estudo sem taxa gravada usa 12% a.a.) e os **Juros de tabela** padrão aplicados às parcelas. A alíquota do **Imposto (se não RET)** aparece aqui só para leitura; ela é editada em Custos › Financeiro e é a que o fluxo deduz da receita quando o regime é o imposto padrão. |
 
 Cada **Grupo** é um cartão recolhível, e o primeiro abre expandido. O cabeçalho traz o nome, as
-unidades alocadas e o VGV do Grupo, e uma pílula de aviso para o que ainda não foi definido; o corpo
+unidades alocadas e o VGV do Grupo, e uma pílula de aviso — "Absorção não definida" ou "Fluxo de pagamento não definido" — para o que ainda não foi aplicado; o corpo
 traz a tabela de alocações; e o detalhe, aberto pelo cabeçalho do cartão, mostra **sem abrir janela**
 o que está gravado em cada Grupo, lado a lado (empilhado no celular):
 
 - **Absorção de vendas** — o mês em que as vendas começam e por quantos meses, o percentual de cada
   período (Pré-lançamento quando o Cronograma tem a fase, Lançamento, Durante a obra e o Pós-chaves
   que fecha 100%), a correção de estoque e a curva de vendas por mês. Uma curva própria, que a
-  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais. Enquanto a
-  absorção do Grupo não foi aplicada, a leitura diz **Não definida**.
+  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais. Um Grupo cujo
+  Cronograma não tem a fase de Pré-lançamento, mas que traz percentual gravado nela, mostra o aviso
+  de que esse percentual não entra nas vendas. Enquanto a absorção do Grupo não foi aplicada, a
+  leitura diz **Não definida**.
 - **Fluxo de pagamento** — a divisão do preço em **Entrada**, **Parcelamento**, **Ao longo da obra**
   e **Saldo de chaves**, com o percentual de cada parte e, abaixo, o que ela carrega (número de
   parcelas, sinal, desconto, juros de tabela do estudo, repasse bancário ou carteira própria com a
   carência). Enquanto o plano não foi aplicado, a leitura diz **Não definido**; um plano gravado
   sem componentes diz **Plano antigo, reabra e aplique**.
 
-Cada leitura tem o botão **Editar**, que abre a janela de sempre, com os mesmos campos e regras;
+Cada leitura tem o botão **Editar** (**Ver**, para quem só lê), que abre a janela de sempre, com os mesmos campos e regras;
 ao aplicar, a leitura do Grupo, a barra de etapas e o Resultado ao vivo se atualizam. Um Grupo sem
 absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade.
 

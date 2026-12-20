@@ -37,6 +37,15 @@ export interface LeituraAbsorcao {
   faixas: FaixaAbsorcaoLeitura[];
   /** Curva própria que a janela não sabe desenhar (modo "personalizado"). */
   curvaPropria: { modo: string; pontos: number } | null;
+  /** Vendas uniformes por toda a janela (modo "linear"): não há percentuais por período. */
+  uniforme: boolean;
+  /**
+   * % de Pré-lançamento gravado num Grupo cujo Cronograma não tem essa fase. O
+   * motor não o vende (cai fora da janela) e o Pós-chaves derivado já o
+   * desconta; a janela de edição o zera ao abrir. A leitura o diz, em vez de
+   * deixar a soma das faixas fechar abaixo de 100% sem explicação.
+   */
+  preLancamentoSemFase: number;
   correcaoEstoque: boolean;
   /** % vendido em cada mês da janela (a curva pequena). */
   meses: { rotulo: string; pct: number }[];
@@ -44,7 +53,7 @@ export interface LeituraAbsorcao {
 
 const NAO_DEFINIDA: LeituraAbsorcao = {
   estado: 'nao_definida', inicio: null, duracaoMeses: 0, faixas: [], curvaPropria: null,
-  correcaoEstoque: false, meses: [],
+  uniforme: false, preLancamentoSemFase: 0, correcaoEstoque: false, meses: [],
 };
 
 /**
@@ -56,7 +65,10 @@ export function leituraAbsorcao(
   absorcao: any, crono: EventoCrono[], dataInicio: string | null | undefined,
 ): LeituraAbsorcao {
   if (!absorcao?.aplicado) return { ...NAO_DEFINIDA };
-  const curvaPropria = curvaNaoRepresentavel(absorcao);
+  const curva = curvaNaoRepresentavel(absorcao);
+  // "linear" é o modo padrão do motor (vende por igual na janela inteira), não uma curva própria.
+  const uniforme = curva?.modo === 'linear';
+  const curvaPropria = uniforme ? null : curva;
   const mensal = absorcaoMensal(absorcao, crono);
   const meses = mensal
     ? mensal.pcts.map((pct, i) => ({ rotulo: rotuloMesRelativo(dataInicio, mensal.inicio + i), pct }))
@@ -70,7 +82,8 @@ export function leituraAbsorcao(
     const pct = (evento: string): number => n((blocos.find((b: any) => b?.evento === evento) || {}).pct);
     const periodo = (f?: { inicio: number; fim: number }): string =>
       f && f.fim >= f.inicio ? rotuloPeriodo(dataInicio, f.inicio, f.fim - f.inicio + 1) : '—';
-    if (crono.some((e) => e.evento === 'pre_lancamento')) {
+    const temPre = crono.some((e) => e.evento === 'pre_lancamento');
+    if (temPre) {
       faixas.push({ chave: 'pre_lancamento', rotulo: 'Pré-lançamento', periodo: periodo(fx?.pre_lancamento), pct: pct('pre_lancamento'), derivado: false });
     }
     faixas.push({ chave: 'lancamento', rotulo: 'Lançamento', periodo: periodo(fx?.lancamento), pct: pct('lancamento'), derivado: false });
@@ -78,12 +91,17 @@ export function leituraAbsorcao(
     faixas.push({ chave: 'pos_chaves', rotulo: 'Pós-chaves', periodo: periodo(fx?.pos_chaves), pct: pctPosChavesDerivado(blocos), derivado: true });
   }
 
+  const temFasePre = crono.some((e) => e.evento === 'pre_lancamento');
+  const preLegado = blocos.length > 0 && !curva && !temFasePre
+    ? n((blocos.find((b: any) => b?.evento === 'pre_lancamento') || {}).pct) : 0;
   return {
     estado: 'definida',
     inicio: mensal ? rotuloMesRelativo(dataInicio, mensal.inicio) : null,
     duracaoMeses: mensal ? mensal.pcts.length : 0,
     faixas,
     curvaPropria,
+    uniforme,
+    preLancamentoSemFase: preLegado,
     correcaoEstoque: Boolean(absorcao?.correcao_estoque),
     meses,
   };

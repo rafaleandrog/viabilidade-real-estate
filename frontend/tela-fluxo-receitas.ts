@@ -221,8 +221,12 @@ export class ViabFluxoReceitas extends LitElement {
     if (this._primeiroAberto || this.fases.length === 0) return;
     const card = this.renderRoot.querySelector('urbi-card[data-grupo]') as any;
     if (!card) return;
+    // Só conta como feito quando o estado existe: com o card ainda não
+    // atualizado pelo navegador, a próxima renderização tenta de novo.
+    if (!('_expandido' in card)) return;
     this._primeiroAberto = true;
-    if ('_expandido' in card) { card._expandido = true; card.requestUpdate?.(); }
+    card._expandido = true;
+    card.requestUpdate?.();
   }
 
   private async _carregar() {
@@ -437,7 +441,7 @@ export class ViabFluxoReceitas extends LitElement {
         ${l.estado === 'nao_definida' ? html`
           <urbi-linha alinhar="centro">
             <urbi-badge cor="alerta">Não definida</urbi-badge>
-            <urbi-prosa papel="dica" inline>Abra Editar e aplique a absorção deste grupo: sem ela o grupo não vende no fluxo.</urbi-prosa>
+            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique a absorção deste grupo' : 'A absorção deste grupo ainda não foi aplicada'}: sem ela o grupo não vende no fluxo.</urbi-prosa>
           </urbi-linha>` : html`
           <urbi-prosa papel="dica">
             ${l.duracaoMeses > 0
@@ -445,6 +449,10 @@ export class ViabFluxoReceitas extends LitElement {
               : 'Defina o cronograma para ver a janela de vendas.'}
             Correção de estoque: ${l.correcaoEstoque ? 'sim' : 'não'}.
           </urbi-prosa>
+          ${l.uniforme ? html`
+            <urbi-badge cor="info" class="curva-uniforme">Vendas distribuídas por igual na janela</urbi-badge>` : nothing}
+          ${l.preLancamentoSemFase > 0 ? html`
+            <urbi-prosa papel="dica" class="pre-sem-fase">O Grupo traz ${fmtPct(l.preLancamentoSemFase)} de Pré-lançamento gravados, mas o Cronograma não tem essa fase: esse percentual não entra nas vendas e o Pós-chaves já o desconta. Aplicar a janela o zera.</urbi-prosa>` : nothing}
           ${l.curvaPropria ? html`
             <urbi-badge cor="info" class="curva-propria">
               Curva própria (${l.curvaPropria.modo}${l.curvaPropria.pontos ? `, ${l.curvaPropria.pontos} meses` : ''})
@@ -472,11 +480,11 @@ export class ViabFluxoReceitas extends LitElement {
         ${l.estado === 'nao_definido' ? html`
           <urbi-linha alinhar="centro">
             <urbi-badge cor="alerta">Não definido</urbi-badge>
-            <urbi-prosa papel="dica" inline>Abra Editar e aplique o plano de pagamento deste grupo.</urbi-prosa>
+            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique o plano de pagamento deste grupo.' : 'O plano de pagamento deste grupo ainda não foi aplicado.'}</urbi-prosa>
           </urbi-linha>` : l.estado === 'plano_antigo' ? html`
           <urbi-linha alinhar="centro">
             <urbi-badge cor="alerta">Plano antigo</urbi-badge>
-            <urbi-prosa papel="dica" inline>Plano antigo, reabra e aplique: enquanto estiver assim o cálculo usa o modelo antigo, sem os juros de tabela do estudo.</urbi-prosa>
+            <urbi-prosa papel="dica" inline>Plano antigo, reabra${this.editavel ? '' : ' (com permissão de edição)'} e aplique: enquanto estiver assim o cálculo usa o modelo antigo, sem os juros de tabela do estudo.</urbi-prosa>
           </urbi-linha>` : html`
           <urbi-grid min="120px" class="partes-pagamento">
             ${l.partes.map((p) => html`
