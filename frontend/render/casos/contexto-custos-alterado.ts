@@ -49,8 +49,9 @@ export const caso = {
         // A semeadura das linhas obrigatórias também grava (POST); só a edição
         // da linha medida muda o que o servidor devolve depois.
         if (metodo === 'PATCH' && rota === `${rotaCustos}/${LINHA}`) gravado = true;
+        // Criação (POST na coleção) ganha um id novo; edição devolve o da rota.
         const id = Number(rota.split('/').pop());
-        return { ...(Number.isFinite(id) ? { id } : {}), ...JSON.parse(opcoes.body ?? '{}') };
+        return { id: Number.isFinite(id) ? id : 9000 + chamadas.length, ...JSON.parse(opcoes.body ?? '{}') };
       }
       const r = respostaDaRota(rota, dados);
       const copia = r === undefined ? { dados: [] } : structuredClone(r);
@@ -89,14 +90,13 @@ export const caso = {
     };
     const resultado = () => (painel.shadowRoot.querySelector('urbi-kpi') as any)?.valor ?? null;
     // A montagem também grava (semeadura e sincronização de linhas) e cada
-    // gravação recarrega o contexto: espera as escritas pararem e as recargas
-    // assentarem; a medida é relativa à última versão antes da edição.
+    // gravação recarrega o contexto: espera as escritas pararem; a medida é
+    // relativa à última versão publicada antes da edição.
     const escritas = () => caso.chamadas.filter((c) => c.metodo !== 'GET').length;
     for (let n = -1, i = 0; i < 100 && n !== escritas(); i++) {
       n = escritas();
       await new Promise((r) => setTimeout(r, 100));
     }
-    await esperar(() => el.contexto.estado?.versao === versoes[versoes.length - 1]);
     const v0 = versoes[versoes.length - 1];
     const antes = { total: totalDoGrupo(), resultado: resultado() };
 
