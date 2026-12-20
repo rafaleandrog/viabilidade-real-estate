@@ -71,6 +71,7 @@ export const caso = {
     'urbi-modal.title',
     'urbi-nav.ativo',
     'urbi-nav.secoes',
+    'urbi-shell-page.subtitulo',
     'urbi-shell-page.titulo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {

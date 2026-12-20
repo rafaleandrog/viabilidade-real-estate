@@ -30,11 +30,10 @@ import {
   type FundingCalc, type FundingNoFluxo, type OperacaoFunding, type SerieOperacao,
 } from './funding-motor.js';
 import {
-  validarFluxoCalc, validarImposto, validarProduto, validarContratacao, validarSafrasReceita, validarReconciliacaoCamadas,
-  validarFunding, validarPermutaFisica, validarCustosDuplicados, permutaFisicaPorTipologia,
-  permutaFisicaDerivadaCatalogo, TOLERANCIA_PADRAO,
+  permutaFisicaPorTipologia, permutaFisicaDerivadaCatalogo,
   type Divergencia, type PermutaFisicaTipologia,
 } from './fluxo-invariantes.js';
+import { divergenciasDoFluxo } from './divergencias-estudo.js';
 import {
   urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado,
@@ -510,32 +509,13 @@ export class ViabFluxoVer extends LitElement {
       this.calcProjeto = this.calc;
       this.fundingCalcProjeto = this.fundingCalc;
     }
-    this.divergencias = [
-      ...validarProduto(d.receitas, d.custos, d.tipologias, d.crono, this.calc.prazo),
-      // #269: validarProduto já cobre alocado > estoque e permutado > alocado para
-      // tipologias do catálogo; esta é a única que pega permuta_tipologia_id "solto" (referência sem
-      // tipologia correspondente no catálogo) — validarProduto nunca visita esse caso
-      // porque itera o catálogo, não as linhas de custo.
-      ...validarPermutaFisica(d.custos, d.tipologias),
-      // #335: categoria de custo repetida no mesmo grupo — reversão da #179
-      // deixou de bloquear, agora é alerta visível na Reconciliação.
-      ...validarCustosDuplicados(d.custos),
-      ...validarContratacao(receitas, d.crono, this.calc.prazo, this.calc.vendaBrutaContratada, TOLERANCIA_PADRAO, custosDaReserva),
-      // #585: a taxa de tabela do estudo — as invariantes têm de ver os MESMOS
-      // componentes que o motor viu ao produzir `this.calc`.
-      ...validarSafrasReceita(
-        receitas, d.crono, this.calc.prazo, TOLERANCIA_PADRAO, custosDaReserva,
-        Number(this.estudo?.juros_tabela_aa_padrao) || 0,
-      ),
-      ...validarFluxoCalc(this.calc),
-      ...validarImposto(d.ret),
-      // #441: reconciliação Catálogo × Premissas — só emite algo em estudo
-      // `nivel_analise === 'avancado'`.
-      ...validarReconciliacaoCamadas(this.estudo, d.custos, d.tipologias),
-      ...(this.fundingCalc
-        ? validarFunding(this.fundingCalc, this.calc.fluxoMensal, TOLERANCIA_PADRAO, receitaLiquida)
-        : []),
-    ];
+    // Rodada 18, fase 4: a lista mora em `divergencias-estudo.ts`, que a barra
+    // de etapas também chama — as duas dizem o mesmo da mesma conta.
+    this.divergencias = divergenciasDoFluxo({
+      estudo: this.estudo, receitas: d.receitas, receitasDoCalculo: receitas, custos: d.custos,
+      custosDaReserva, tipologias: d.tipologias, cronograma: d.crono, imposto: d.ret,
+      calc: this.calc, fundingCalc: this.fundingCalc, receitaLiquida,
+    });
     // #269: mesma fonte para tela e exportação — computado uma vez aqui.
     this.permutaFisica = permutaFisicaPorTipologia(d.custos, d.tipologias);
   }
@@ -1139,19 +1119,57 @@ export class ViabFluxoVer extends LitElement {
   // complementos (cenários salvos, mercado) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
     if (this._recusarSemFunding()) return;
-    const d = this.dados;
-    const calc = this.calcProjeto ?? this.calc;
-    if (!d || !calc) return;
+    if (!this.dados || !(this.calcProjeto ?? this.calc)) return;
+    await this._abrirDossie(async () => {});
+  };
+
+  /**
+   * Abre a janela do Dossiê e a preenche. `preparar` roda DEPOIS de a janela
+   * abrir (no clique, para o pop-up não ser bloqueado) e antes da montagem: no
+   * botão desta tela não faz nada; no "Exportar" do cabeçalho, carrega.
+   */
+  private async _abrirDossie(preparar: () => Promise<void>): Promise<void> {
     try {
       const ok = await exportarDossiePDF(async () => dossieAvancado({
-        estudo: this.estudo, dados: d, calc, config: this._configFluxo(d.receitas),
-        operacoes: this.operacoes, fundingCalc: this.fundingCalcProjeto,
-        fluxoReal: (c) => this._fluxoReal(c),
+        ...(await this._entradaDossie(preparar)),
         ...(await carregarComplementosAvancado(this.estudo.id)),
       }), `${this.estudo.id}:avancado`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao gerar o dossiê do projeto', 'erro');
     }
-  };
+  }
+
+  /** O que o Dossiê lê desta tela: sempre o PROJETO INTEIRO. */
+  private async _entradaDossie(
+    preparar: () => Promise<void>,
+  ): Promise<Omit<Parameters<typeof dossieAvancado>[0], keyof Awaited<ReturnType<typeof carregarComplementosAvancado>>>> {
+    await preparar();
+    const d = this.dados;
+    const calc = this.calcProjeto ?? this.calc;
+    if (!d || !calc) throw new Error('Não foi possível carregar o fluxo do estudo.');
+    return {
+      estudo: this.estudo, dados: d, calc, config: this._configFluxo(d.receitas),
+      operacoes: this.operacoes, fundingCalc: this.fundingCalcProjeto,
+      fluxoReal: (c) => this._fluxoReal(c),
+    };
+  }
+
+  /**
+   * Rodada 18, fase 4 (D16): o "Exportar" do cabeçalho do estudo abre o MESMO
+   * Dossiê que o botão desta tela, sem a página Resultados estar aberta. Uma
+   * instância desta tela, fora do documento, faz a carga e a montagem de
+   * sempre — o Dossiê não ganha uma segunda montagem do funding, e a lista de
+   * consumidores (`referencia/fluxo-investidor-formulas.md` §9) não muda.
+   */
+  static async exportarDossie(estudo: any): Promise<void> {
+    const v = document.createElement('viab-fluxo-ver') as ViabFluxoVer;
+    v.estudo = estudo;
+    await v._abrirDossie(async () => {
+      await v._carregar();
+      if (v.fundingIlegivel) {
+        throw new Error('Não foi possível ler as operações de Funding. Recarregue a página antes de exportar.');
+      }
+    });
+  }
 }

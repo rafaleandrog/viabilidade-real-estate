@@ -125,6 +125,12 @@ test('filtro por Grupo: a tela não deixa as invariantes reservarem de novo (fia
   const { readFileSync } = await import('node:fs');
   const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /const custosDaReserva = filtro\.permutaJaReservada \? \[\] : d\.custos;/);
-  assert.match(fonte, /validarContratacao\(receitas,[^\n]*custosDaReserva\)/);
-  assert.match(fonte, /TOLERANCIA_PADRAO, custosDaReserva,/);
+  // Rodada 18, fase 4: a lista das divergências saiu para `divergencias-estudo.ts`.
+  // A tela passa as linhas do filtro e os custos da reserva; a lista os entrega às
+  // duas invariantes de receita.
+  assert.match(fonte, /receitasDoCalculo: receitas,/);
+  assert.match(fonte, /custosDaReserva, tipologias:/);
+  const lista = readFileSync(new URL('./divergencias-estudo.ts', import.meta.url), 'utf8');
+  assert.match(lista, /validarContratacao\(e\.receitasDoCalculo,[^\n]*\n[^\n]*e\.custosDaReserva\)/);
+  assert.match(lista, /TOLERANCIA_PADRAO, e\.custosDaReserva,/);
 });

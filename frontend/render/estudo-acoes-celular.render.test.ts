@@ -22,6 +22,29 @@ test('Cabeçalho do estudo: cada botão de ação é filho direto do urbi-shell-
     assert.ok(x, `o caso não devolveu a medida extra em ${l}px` + relato(a));
     assert.deepEqual(x.foraDaPagina, [], `em ${l}px há filho do slot actions que não é filho direto do urbi-shell-page`);
     assert.ok(x.noSlot.every((t: string) => t === 'urbi-botao'), `em ${l}px o slot actions recebe algo além de urbi-botao: ${x.noSlot}`);
-    assert.deepEqual(x.rotulos, ['Aprovar', 'Reprovar', 'Devolver ao rascunho', 'Criar estudo Avançado a partir deste', 'Membros'], `botões do aprovador em ${l}px`);
+    // Rodada 18, fase 4: entra "Duplicar" (D16), a mesma ação do Painel; os
+    // botões de ciclo de vida não mudaram de rótulo nem de condição.
+    assert.deepEqual(x.rotulos, ['Aprovar', 'Reprovar', 'Devolver ao rascunho', 'Criar estudo Avançado a partir deste', 'Duplicar', 'Membros'], `botões do aprovador em ${l}px`);
+    // O status ao lado do título, e o lápis de renomear com ele.
+    assert.deepEqual(x.status.map((s: any) => s.tag), ['urbi-badge', 'urbi-botao'], `header-extra em ${l}px`);
+    assert.equal(x.status[0].texto, 'Em análise');
+    assert.ok(x.status.every((s: any) => s.diretoNaPagina), `em ${l}px o status não é filho direto do urbi-shell-page`);
+    assert.equal(x.subtitulo, 'Preliminar · Incorporação · sua função: aprovador');
+  }
+});
+
+test('Cabeçalho do estudo Avançado: Exportar e Duplicar no slot actions, status ao lado do título', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'estudo-acoes-avancado', larguras: [1360, 390] });
+  assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
+  assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
+  assert.deepEqual(declaracoesOciosas(a), [], 'declaração ociosa em aceitaNaoReproduzido' + relato(a));
+  assert.deepEqual(larguraComOverflowDeDocumento(a), [], 'o documento rolou na horizontal' + relato(a));
+  for (const l of [1360, 390]) {
+    const x = a.extra?.[String(l)] as any;
+    assert.ok(x, `o caso não devolveu a medida extra em ${l}px` + relato(a));
+    assert.deepEqual(x.foraDaPagina, [], `em ${l}px há filho do slot actions fora do urbi-shell-page`);
+    assert.deepEqual(x.rotulos, ['Submeter para análise', 'Exportar', 'Duplicar', 'Membros'], `botões do editor em ${l}px`);
+    assert.equal(x.status[0]?.texto, 'Rascunho');
+    assert.equal(x.subtitulo, 'Avançado · Incorporação · sua função: editor');
   }
 });

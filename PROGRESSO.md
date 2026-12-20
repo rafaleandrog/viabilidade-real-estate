@@ -4,6 +4,47 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-20 — Rodada 18, fase 4: casca do estudo — barra de etapas em todas as páginas e cabeçalho (issue 1085)
+
+Primeira fase de tela da rodada. Nenhum número muda; sem `schema.json`, migração, rota nova nem
+`versao`.
+
+- **Barra de etapas.** Em `viab-tela-avancado`, a lista lateral (`urbi-nav`, desktop) e a barra do
+  celular deram lugar a UMA barra `urbi-abas.etapas` em toda largura (D13), com as oito etapas de D1;
+  a página ativa vai no slot dela. O CSS de tela do componente saiu inteiro (`.layout`, `.nav-col`,
+  `.paginas-celular`). Rotas, slugs, aliases e o default literal `'resumo'` não mudaram.
+- **Sinal por etapa.** `frontend/etapas-barra.ts`: a barra se inscreve no contexto do estudo (fase 3),
+  soma quatro leituras de fora dele (documentos do Empreendimento e fontes do apelo, para o checklist
+  do data room; análise de mercado; cenários salvos) e passa tudo a `estadoDasEtapas` (fase 2).
+  Concluída leva ✓; pendente, ! com `dot: 'aviso'` e a contagem no nome ("Viabilidade · 2
+  pendências"); a fazer, nada. Gravação avisada pelo canal da fase 3 atualiza a barra sem recarregar;
+  as leituras extras são relidas ao sair de Empreendimento, Cenários e Análise de mercado.
+- **Divergências num lugar só.** A lista da Reconciliação saiu de `_recalcular` em `tela-fluxo-ver.ts`
+  para `frontend/divergencias-estudo.ts` (pura), que a barra também chama: as duas dizem o mesmo da
+  mesma conta. `fluxoAoVivo` passou a devolver também o fluxo livre, o funding e a receita líquida que
+  usou; o inventário dos consumidores dos Passos 23–25 não mudou (sete).
+- **Cabeçalho.** O status foi para o `header-extra` do `urbi-shell-page`, com o lápis de renomear;
+  nível, tipo e função viraram o `subtitulo` (vale para os dois níveis, porque o cabeçalho é um só).
+  No slot `actions` entraram **Exportar** (só no Avançado: abre o mesmo Dossiê de Resultados, por
+  `ViabFluxoVer.exportarDossie`, uma instância da tela fora do documento) e **Duplicar** (a mesma ação
+  do Painel, pela régua `acoesDoEstudo`). Os botões de ciclo de vida não mudaram.
+- **Rodapé de passo** em Empreendimento, Custos, Viabilidade e Funding: à esquerda o nome da etapa
+  anterior, com a seta, e à direita "Seguir para <próxima>"; só navegação.
+- **Testes reescritos (merge do dono):** `nav-avancado.test.ts` (lê `.abas=` da barra, o slot da
+  página, o rodapé e a fiação do estado), `paginas-celular` (Avançado: barra nas oito páginas em 1360,
+  900 e 390 px, e um teste à parte que falha se a lista lateral voltar), `estudo-acoes-celular`
+  (Duplicar, status no `header-extra`, subtítulo; caso novo do Avançado com Exportar),
+  `avancado-conteudo-celular` (a régua passou a ser a barra), `fluxo-permuta-semantica` e
+  `imposto-regime` (os greps de fiação seguem a lista para `divergencias-estudo.ts`), e as listas de
+  props não reproduzidas dos casos que montam o estudo. Caso novo `etapas-absorcao`: grupo sem
+  Absorção acende Viabilidade e gravar a Absorção apaga a pendência sem remontar a página. Apagar a
+  inscrição no contexto ou a passagem das situações à barra deixa vermelho.
+- `scripts/celular/rodar.mjs` passou a reprovar rota do Avançado sem a barra ou com a lista lateral.
+- Guias: `docs/avancado.md` (cabeçalho, barra de etapas e o que cada sinal quer dizer, rodapé),
+  `docs/README.md` e `docs/exportacao.md` (Exportar do cabeçalho).
+
+---
+
 ## 2026-12-02 — A página Apelo Comercial sai do Avançado (issue 1049)
 
 Pedido do dono. O Preliminar mantém o Apelo (aba "Análise de Mercado"); rotas, tabelas e o evento do

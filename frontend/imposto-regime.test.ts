@@ -161,9 +161,15 @@ const semComentarios = (texto: string) => texto
   .replace(/([^:'"`])\/\/.*$/gm, '$1');
 
 test('#834 fiação: o alerta de imposto zero está na lista de divergências do Fluxo e do conferir-estudo', () => {
-  for (const arquivo of ['frontend/tela-fluxo-ver.ts', 'scripts/conferir-estudo.ts']) {
+  // Rodada 18, fase 4: a lista do Fluxo mora em `divergencias-estudo.ts`; a tela
+  // entrega a ela o imposto do estudo.
+  for (const [arquivo, trecho] of [
+    ['scripts/conferir-estudo.ts', '...validarImposto(d.ret)'],
+    ['frontend/divergencias-estudo.ts', '...validarImposto(e.imposto)'],
+    ['frontend/tela-fluxo-ver.ts', 'imposto: d.ret,'],
+  ]) {
     const s = semComentarios(fonte(arquivo));
-    assert.equal(s.split('...validarImposto(d.ret)').length - 1, 1, arquivo);
+    assert.equal(s.split(trecho).length - 1, 1, arquivo);
   }
   // E a lista é a única que chama: nenhuma outra tela inventa o alerta à parte.
   const telas = execFileSync('git', ['ls-files', 'frontend/tela-*.ts'], { cwd: RAIZ, encoding: 'utf8' })

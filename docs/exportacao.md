@@ -75,7 +75,8 @@ A Proforma do Avançado não tem exportação própria.
 Um PDF para apresentar o projeto a um investidor, montado do que o estudo já tem, sem redigitar. O
 botão **Dossiê do projeto** fica ao lado de **Exportar PDF** na sub-aba **Proforma** de
 **Resultado** (Preliminar) e ao lado de **CSV** e **PDF** nas sub-abas **Fluxo de Caixa** e
-**Análise Financeira** de **Resultados** (Avançado). Como nos outros PDFs, a janela de impressão
+**Análise Financeira** de **Resultados** (Avançado); no Avançado, o botão **Exportar** do cabeçalho
+do estudo abre o mesmo dossiê, de qualquer página. Como nos outros PDFs, a janela de impressão
 abre ao clicar e o navegador oferece "Salvar como PDF"; permita pop-ups. Enquanto o dossiê
 de um estudo está sendo montado, um novo clique no mesmo botão não abre outra janela: pede ao
 navegador que traga para a frente a que já está montando. Se essa janela for fechada, ou se o

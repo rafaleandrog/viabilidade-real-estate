@@ -1,6 +1,9 @@
 // Caso de render: no celular, a área de conteúdo do Avançado tem a largura da
 // TELA, e não a da maior tabela da página (#1027).
 //
+// (Rodada 18, fase 4: a `.layout` saiu; a página é o filho da barra de
+// etapas, e a medida passou a ser a largura dele contra a da barra.)
+//
 // O defeito: `.layout` empilha em coluna em ≤900px, e o `align-items:
 // flex-start` herdado do desktop fazia o `.conteudo` medir a largura do próprio
 // conteúdo. Com a tabela do Cronograma (largura mínima 520px) a página inteira
@@ -31,6 +34,7 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-linha.justificar',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {
@@ -56,8 +60,10 @@ export const caso = {
   /** Roda no navegador: largura da coluna de conteúdo contra a da página. */
   async medir(raiz: HTMLElement): Promise<{ layout: number; conteudo: number; tabela: number; wrapRola: boolean }> {
     const av = raiz.querySelector('viab-tela-avancado') as any;
-    const layout = av.shadowRoot.querySelector('.layout') as HTMLElement;
-    const conteudo = av.shadowRoot.querySelector('.conteudo') as HTMLElement;
+    // Rodada 18, fase 4: a página vai no slot da barra de etapas; a régua é a
+    // largura da barra (a da tela) contra a da página que ela recebe.
+    const layout = av.shadowRoot.querySelector('urbi-abas.etapas') as HTMLElement;
+    const conteudo = layout.querySelector(':scope > [slot]') as HTMLElement;
     const crono = av.shadowRoot.querySelector('viab-fluxo-cronograma') as any;
     const tabela = crono.shadowRoot.querySelector('table.crono') as HTMLElement;
     const wrap = crono.shadowRoot.querySelector('.tabela-wrap') as HTMLElement;
