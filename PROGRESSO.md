@@ -28,8 +28,8 @@ Primeira fase de tela da rodada. Nenhum número muda; sem `schema.json`, migraç
   No slot `actions` entraram **Exportar** (só no Avançado: abre o mesmo Dossiê de Resultados, por
   `ViabFluxoVer.exportarDossie`, uma instância da tela fora do documento) e **Duplicar** (a mesma ação
   do Painel, pela régua `acoesDoEstudo`). Os botões de ciclo de vida não mudaram.
-- **Rodapé de passo** em Empreendimento, Custos, Viabilidade e Funding: "‹ anterior" e "Seguir para
-  <próxima>", só navegação.
+- **Rodapé de passo** em Empreendimento, Custos, Viabilidade e Funding: à esquerda o nome da etapa
+  anterior, com a seta, e à direita "Seguir para <próxima>"; só navegação.
 - **Testes reescritos (merge do dono):** `nav-avancado.test.ts` (lê `.abas=` da barra, o slot da
   página, o rodapé e a fiação do estado), `paginas-celular` (Avançado: barra nas oito páginas em 1360,
   900 e 390 px, e um teste à parte que falha se a lista lateral voltar), `estudo-acoes-celular`

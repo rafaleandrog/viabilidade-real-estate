@@ -44,15 +44,16 @@ Cada etapa mostra o que falta nela:
 - **✓ (concluída)** — nada pendente, e tudo o que a etapa precisa foi lido. O Resumo é leitura e
   aparece sempre assim; o Funding, sem nenhuma operação, também (funding é opcional).
 - **! com um ponto de aviso e a contagem no nome** (por exemplo, "Viabilidade · 2 pendências") —
-  há coisa a resolver ali. São os mesmos avisos que o app já mostra em cada tela: data de início
-  ausente ou inválida, falta de janela "Durante a obra" e itens do checklist do data room, em
-  Empreendimento; categoria de custo repetida, imposto zerado e permuta física incompleta, em
-  Custos; grupo sem a Absorção de vendas ou sem o Fluxo de pagamento aplicados, plano no formato
-  antigo, unidades do catálogo sem grupo e taxa de desconto vazia, em Viabilidade; as divergências
-  do funding (dívida que não zera, equity sem aporte, horizonte curto, caixa negativo depois do
-  funding), em Funding; as divergências de erro da Reconciliação, em Resultados; região não
-  escolhida e as fontes do apelo que faltam (Anúncios, População e Mercado), em Análise de
-  mercado.
+  há coisa a resolver ali. São os mesmos avisos que o app já mostra em cada tela, contados na
+  etapa onde se consertam. Por exemplo: data de início ausente ou inválida, falta de janela
+  "Durante a obra" e itens do checklist do data room, em Empreendimento; grupo sem a Absorção de
+  vendas ou sem o Fluxo de pagamento aplicados, plano no formato antigo, unidades do catálogo sem
+  grupo e taxa de desconto vazia, em Viabilidade; região não escolhida e as fontes do apelo que
+  faltam (Anúncios, População e Mercado), em Análise de mercado. As divergências da Reconciliação
+  do Fluxo de Caixa também acendem a etapa do assunto delas: as de custo (categoria repetida,
+  imposto zerado, permuta física), em Custos; as de vendas (absorção, estoque, plano de pagamento, carteira,
+  repasse), em Viabilidade; as do funding, em Funding; e as de erro da reconciliação do próprio
+  cálculo, em Resultados.
 - **Sem sinal (a fazer)** — a etapa ainda não começou (sem tipologia, sem custo com valor, sem
   grupo, sem cenário salvo, análise de mercado nunca rodada) ou algum dado dela não pôde ser lido.
 
