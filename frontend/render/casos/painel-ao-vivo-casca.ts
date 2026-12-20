@@ -137,7 +137,7 @@ export const caso = {
     const noResumo = await comCasca('resumo', async (x) => {
       const kpi = () => {
         const r = x.shadowRoot.querySelector('viab-tela-resumo') as any;
-        return (r?.shadowRoot?.querySelector('div.kpis urbi-kpi[rotulo="Resultado"]') as any)?.valor ?? null;
+        return (r?.shadowRoot?.querySelector('urbi-grid.selos urbi-kpi[rotulo^="Resultado"]') as any)?.valor ?? null;
       };
       await esperar(x, () => kpi() !== null);
       return kpi();
