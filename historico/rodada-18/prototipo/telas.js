@@ -581,7 +581,7 @@ function telaFunding({ janela = false } = {}) {
     <urbi-stack>
       <urbi-linha justificar="entre">
         ${nome('Financiamento à produção')}
-        <urbi-linha><urbi-toggle checked ariaLabel="Financiamento à produção ligado"></urbi-toggle><urbi-prosa inline>Ligado</urbi-prosa></urbi-linha>
+        <urbi-linha><urbi-toggle checked .ariaLabel=${'Financiamento à produção ligado'}></urbi-toggle><urbi-prosa inline>Ligado</urbi-prosa></urbi-linha>
       </urbi-linha>
       ${dica('Janela e principal vêm do Cronograma e da base financiável')}
       <urbi-grid min="140px">
