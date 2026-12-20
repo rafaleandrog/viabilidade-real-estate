@@ -182,8 +182,14 @@ catálogo do Painel (aba **Curvas**), que reparte o valor pelos meses. O preço 
 vez disso, acompanhar a receita das vendas: **Unit Delivery** o distribui na proporção da receita
 que entra em caixa (sinal, parcelas e repasse) e **Sales Revenue** na proporção do VGV vendido pela
 curva de absorção; três linhas não escolhem — a corretagem sai no mês da venda, a permuta física na
-entrega das unidades e a permuta financeira conforme a receita entra. Cada sub-aba mostra o
-consolidado do seu grupo; o **Avanço da obra** aparece junto do custo de construção, no grupo Obras.
+entrega das unidades e a permuta financeira conforme a receita entra. Abaixo da tabela, cada sub-aba
+mostra o cartão **Consolidado** do grupo (por exemplo, "Consolidado — Obras"), só de leitura: o **total do grupo**, a fração que ele
+representa do **custo total** do estudo, o **custo do grupo sobre o VGV** (o VGV potencial) e o **R$ por m²
+privativo**. As frações das cinco sub-abas somam 100%, porque todas usam o custo dos cinco grupos como
+base; sem custo lançado, sem VGV ou sem área privativa, o número que depende dessa base aparece como
+traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, o painel
+**Resultado ao vivo**. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
+estreita).
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas

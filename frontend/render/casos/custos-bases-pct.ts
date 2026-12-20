@@ -70,6 +70,12 @@ export const caso = {
   // Props da tela que o stub do espelho não reproduz — medidas na primeira
   // execução deste caso. `urbi-tabela.*` é o limite documentado no topo.
   aceitaNaoReproduzido: [
+    // Consolidado do grupo (Rodada 18, fase 8): props do cartão de leitura.
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-badge.ativo',
     'urbi-badge.cor',
     'urbi-badge.interativo',

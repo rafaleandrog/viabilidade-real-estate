@@ -96,6 +96,12 @@ export const caso = {
   // Props da tela que o stub do espelho não reproduz — medidas na primeira
   // execução deste caso.
   aceitaNaoReproduzido: [
+    // Consolidado do grupo (Rodada 18, fase 8): props do cartão de leitura.
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
