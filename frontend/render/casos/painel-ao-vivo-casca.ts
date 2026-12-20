@@ -102,6 +102,20 @@ export const caso = {
 
     // 2. Recolher em Viabilidade; seguir recolhido em Custos e numa casca nova.
     const abertoAntes = colunasDe(el)?.colapsadaDireita === false;
+    // Evento de outro `urbi-3-colunas` (borbulhando de dentro da página) e evento
+    // da coluna da ESQUERDA não recolhem o painel nem gravam nada.
+    const alheios = async () => {
+      const origem = el.shadowRoot.querySelector('viab-fluxo-receitas') as HTMLElement;
+      origem.dispatchEvent(new CustomEvent('urbi:3-colunas-colapso', {
+        detail: { coluna: 'direita', colapsada: true }, bubbles: true, composed: true,
+      }));
+      colunasDe(el).dispatchEvent(new CustomEvent('urbi:3-colunas-colapso', {
+        detail: { coluna: 'esquerda', colapsada: true }, bubbles: true, composed: true,
+      }));
+      await el.updateComplete;
+      return { estado: el._painelRecolhido, guardado: guardado() };
+    };
+    const depoisDeAlheios = await alheios();
     await colapsar(el, true);
     const guardadoRecolhido = guardado();
     const recolhidoEmCustos = await comCasca('obra', async (x) => colunasDe(x)?.colapsadaDireita === true);
@@ -141,7 +155,7 @@ export const caso = {
     (painelDe(el).shadowRoot.querySelector('urbi-botao') as HTMLElement).click();
 
     return {
-      comPainel, abertoAntes, recolhidoEmCustos, guardado: guardadoRecolhido, recolhidoAoRecarregar, guardadoReaberto,
+      comPainel, abertoAntes, depoisDeAlheios, recolhidoEmCustos, guardado: guardadoRecolhido, recolhidoAoRecarregar, guardadoReaberto,
       antes, depois, mesmaPagina, noResumo, pedidos, pendenciasDaBarra, pendenciasDoPainel, banner,
     };
   },

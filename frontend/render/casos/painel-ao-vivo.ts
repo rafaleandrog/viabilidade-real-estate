@@ -108,6 +108,7 @@ export function casoPainel(nome: string, variante: Variante) {
       const sr = el.shadowRoot as ShadowRoot;
       const ler = () => ({
         resultado: (sr.querySelector('urbi-kpi') as any)?.valor ?? null,
+        variante: sr.querySelector('urbi-kpi')?.getAttribute('variante') ?? null,
         termos: [...sr.querySelectorAll('urbi-linha')].map((l) => [...l.querySelectorAll('urbi-prosa')].map(texto)),
         dicas: [...sr.querySelectorAll('urbi-prosa[papel="dica"]')].map(texto),
         erros: [...sr.querySelectorAll('urbi-prosa[papel="erro"]')].map(texto),

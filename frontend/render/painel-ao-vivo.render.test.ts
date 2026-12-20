@@ -31,6 +31,8 @@ test('painel ao vivo: os cinco blocos, com os números do contexto', { skip: pul
   const a = x.antes;
   // 1. Resultado em destaque, sem casas (cartão de KPI), e a margem.
   assert.match(sem(a.resultado), /^-?R\$ [\d.]+$/, `resultado: ${a.resultado}`);
+  // A cor do cartão segue o sinal do Resultado (a ligação `variante=`, não só a função pura).
+  assert.equal(a.variante, sem(a.resultado).startsWith('-') ? 'erro' : 'sucesso');
   assert.ok(a.dicas.some((d: string) => /^Margem de caixa \d+,\d%/.test(d)), `margem: ${a.dicas}`);
   // 2. A curva do acumulado, um ponto por mês, pequena.
   assert.ok(a.curva, 'a curva do acumulado não foi desenhada');
@@ -57,6 +59,7 @@ test('painel ao vivo: o contexto publica um estado novo e o painel redesenha', {
   const x = await medir('painel-ao-vivo');
   assert.notEqual(x.antes.resultado, x.depois.resultado);
   assert.equal(sem(x.depois.resultado), 'R$ 1.234.567');
+  assert.equal(x.depois.variante, 'sucesso');
   assert.equal(x.inscritosDepoisDeRemover, 0, 'o painel continuou inscrito depois de sair da árvore');
   assert.equal(x.inscritosDepoisDeVoltar, 1, 'o painel não se reinscreveu ao voltar à árvore');
   assert.equal(sem(x.aposVoltar.resultado), 'R$ 1.234.567');
@@ -72,6 +75,7 @@ test('painel ao vivo: funding ilegível mostra "—" e o motivo, nunca zero', { 
   const x = await medir('painel-ao-vivo-funding-falhou');
   const a = x.antes;
   assert.equal(a.resultado, '—');
+  assert.equal(a.variante, '', 'sem Resultado, o cartão não ganha cor de sucesso nem de erro');
   assert.ok(a.dicas.includes('Margem de caixa —'), `margem: ${a.dicas}`);
   const porRotulo = Object.fromEntries(a.termos);
   assert.notEqual(porRotulo['VGV potencial'], '—', 'o VGV não depende do funding');

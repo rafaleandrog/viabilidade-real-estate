@@ -95,8 +95,9 @@ const SEM_VALOR = '—';
 
 /**
  * Os textos dos indicadores. `dataInicio` ("mmm/AAAA", dos parâmetros do
- * estudo) dá o nome do mês do payback; sem ela, o payback sai "M+N", como no
- * rótulo do gráfico acumulado.
+ * estudo) dá o nome do mês do payback; sem ela, o payback sai "M+N", a grafia do
+ * rótulo de Payback do gráfico acumulado do Resumo (`graficoFluxoAcumulado`).
+ * O eixo da curva do painel, sem data, usa outra (`rotuloMesRelativo`: "MN").
  */
 export function valoresPainel(ind: IndicadoresAoVivo, dataInicio: string | null | undefined): ValoresPainel {
   const r = ind.resultado;

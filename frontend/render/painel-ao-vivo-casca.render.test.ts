@@ -24,6 +24,8 @@ test('painel ao vivo na casca: só nas quatro páginas, recolhido lembrado, núm
   assert.deepEqual(x.comPainel, ['empreendimento', 'obra', 'viabilidade', 'funding']);
   // 2. Recolher vale para as quatro e sobrevive a recarregar.
   assert.equal(x.abertoAntes, true, 'sem registro, o painel abre');
+  assert.deepEqual(x.depoisDeAlheios, { estado: false, guardado: null },
+    'evento de um urbi-3-colunas aninhado, ou da coluna esquerda, recolheu ou gravou o painel');
   assert.equal(x.recolhidoEmCustos, true, 'recolher em Viabilidade não valeu em Custos');
   assert.equal(x.guardado, 'recolhido');
   assert.equal(x.recolhidoAoRecarregar, true, 'o estado recolhido não sobreviveu a recarregar');

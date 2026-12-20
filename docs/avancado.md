@@ -85,7 +85,7 @@ número que dependia dela aparece como "—", com o motivo logo abaixo; nunca co
 
 A coluna recolhe pela alça no alto da borda e vira um trilho fino com o nome; o trilho a abre de
 novo. Recolhida numa página, ela fica recolhida nas outras três e depois de recarregar, neste
-navegador. No celular (até 900 px), a página e a coluna viram abas do próprio componente:
+navegador. Em telas de até 900 px, como no celular, a página e a coluna viram abas do próprio componente:
 **Resultado ao vivo** é a última; a primeira, **Menu**, fica vazia.
 
 ### Resumo
