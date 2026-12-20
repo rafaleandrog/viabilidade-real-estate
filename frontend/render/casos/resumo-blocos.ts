@@ -18,9 +18,10 @@
 //   · o recálculo: uma gravação avisada pelo canal do estudo, com o servidor
 //     devolvendo outro custo, muda o Resultado do Resumo ao voltar a ele.
 //
-// Apagar a chamada de `_renderOQueFalta` deixa o `exigir` sem `urbi-card.o-que-falta`;
-// apagar a passagem de `.situacoes` em `tela-avancado.ts` deixa a lista vazia
-// (carregando), e o teste reprova.
+// Apagar a chamada de `_renderOQueFalta` faz `medir` não achar o cartão (o
+// `exigir` não o pede: no stub a lista não tem área); apagar a passagem de
+// `.situacoes` em `tela-avancado.ts` deixa a lista vazia (carregando). Nos dois
+// casos o teste reprova.
 
 import { render } from 'lit';
 import '../../tela-avancado.js';

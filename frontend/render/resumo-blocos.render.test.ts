@@ -98,7 +98,9 @@ test('Resumo: os quatro cartões de leitura, clicáveis, levam à etapa de cada 
   assert.deepEqual(m.cartoes[1].textos[0], 'R$ 28.000.000');
   assert.match(m.cartoes[1].textos[1], /^24 meses · término \w{3}\/\d{2}$/);
   assert.deepEqual(m.cartoes[2].textos, ['80 unidades', 'R$ 11.000,00/m²']);
-  assert.equal(m.cartoes[3].textos[1], '3 fontes');
+  // O total captado: as três camadas de terceiros da torre do Funding, sem a
+  // do incorporador (medido nesta fixture; o unitário confere a soma).
+  assert.deepEqual(m.cartoes[3].textos, ['R$ 31.984.012', '3 fontes']);
   const daCartao = m.eventos.slice(0, m.eventos.findIndex((e: any) => e.tipo === 'marca'));
   assert.deepEqual(daCartao, [
     { tipo: 'viab:subaba-topo', detalhe: { aba: 'custos', sub: 'terreno' } },

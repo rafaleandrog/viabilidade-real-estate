@@ -10,6 +10,9 @@ import { ETAPAS, type EtapaId, type SituacaoEtapa } from './etapas-estado.js';
 import { CATEGORIAS_DATA_ROOM, CHECKLIST_DATA_ROOM } from './data-room.js';
 import { calcularFluxo } from './fluxo-caixa-motor.js';
 import { CRONO, DATA_INICIO, RECEITAS, CUSTOS } from './render/casos/dados.js';
+import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
+import { fluxoAoVivo } from './indicadores-ao-vivo.js';
+import { camadasDoStack, indicadoresEstrutura } from './funding-estrutura.js';
 
 const situacao = (estado: SituacaoEtapa['estado'], pendencias: { mensagem: string; subAba?: string }[] = []): SituacaoEtapa => ({
   estado, pendencias: pendencias.map((p) => ({ etapa: 'viabilidade' as EtapaId, codigo: 'X', ...p })),
@@ -91,6 +94,21 @@ test('cartoesDeLeitura: terreno, obra, vendas e funding sem operação', () => {
   assert.equal(l.vendas.unidades, 80);
   assert.equal(l.vendas.precoM2, 11_000);
   assert.deepEqual(l.funding, { captado: 0, fontes: 0 });
+});
+
+test('cartoesDeLeitura: com funding, o captado é a soma das camadas de terceiros, sem a do incorporador', () => {
+  const dados = respostasEstudoAvancado(true);
+  const fv = fluxoAoVivo(dados, dados.operacoesFunding.dados);
+  const l = cartoesDeLeitura({
+    calc: fv.calc, livre: fv.livre, funding: fv.fundingCalc, fundingIlegivel: false,
+    receitas: dados.receitas.dados, crono: dados.cronograma.dados,
+  });
+  const camadas = camadasDoStack(fv.fundingCalc, indicadoresEstrutura(fv.livre, fv.fundingCalc));
+  const terceiros = camadas.filter((c) => c.tipo !== 'incorporador').reduce((s, c) => s + c.valor, 0);
+  const incorporador = camadas.find((c) => c.tipo === 'incorporador')!.valor;
+  assert.equal(l.funding!.fontes, 3);
+  assert.ok(terceiros > 0 && incorporador > 0, 'a fixture devia ter as duas partes');
+  assert.equal(l.funding!.captado, terceiros);
 });
 
 test('cartoesDeLeitura: funding ilegível não vira zero; sem custo e sem obra, sem base', () => {

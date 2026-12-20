@@ -28,8 +28,9 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
 - **Largura das colunas (desvio declarado da issue).** A issue pedia `urbi-grid min="140px"` para
   selos e cartões. O `urbi-grid` real distribui `repeat(auto-fill, minmax(min, 1fr))`: com 140px, a
   1360px sobravam quatro trilhas vazias e o valor de 9 dígitos quebrava no meio (medido no smoke).
-  Ficou `min="260px"` (quatro colunas a 1360, duas a 900, uma no celular) e `min="440px"` nos blocos
-  lado a lado. No celular, a linha do "O que falta" usa `urbi-stack expandir` para o texto quebrar.
+  Ficou `min="290px"` (quatro colunas a 1360, duas a 900, uma no celular) e `min="440px"` nos blocos
+  lado a lado. No celular, a linha do "O que falta" usa `urbi-stack expandir` para o texto quebrar; os
+  cartões de leitura levam `expandir` (o doc do `urbi-grid` pede, para a fileira não ficar em degrau).
 - **Teclado.** O `urbi-card clicavel` da instância não recebe foco (só o `selecionavel`, que o SDK
   93 fixado não declara): os cartões de leitura são só de mouse e toque. Os mesmos destinos estão na
   barra de etapas e na lista "O que falta", que aceitam teclado.
