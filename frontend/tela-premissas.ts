@@ -428,16 +428,16 @@ export class ViabTelaPremissas extends LitElement {
     .grid > * { width: 210px; max-width: 100%; box-sizing: border-box; }
     .grid > .p1 { width: 165px; }
     .grid > .p3 { width: 330px; }
-    /* item 6: no máximo 3 campos por linha na faixa de Custos — grid
-       explícito de 3 colunas evita que o flex-wrap de .grid empacote mais
-       que 3 quando os campos são estreitos (p1, 165px). justify-items:start
-       impede que o grid estique os campos pra preencher a coluna — cada um
-       mantém a própria largura (.p1/.p2/.p3 acima, intocados), só muda o
-       agrupamento por linha. Não mexe em '.grid > *' (compartilhada com
-       Terreno & Áreas/Produtos/Permutas). Abaixo de 700px volta ao
-       empacotamento livre de .grid (flex-wrap), pra não estourar a tela. */
+    /* item 6: no máximo 3 campos por linha na faixa de Custos — grid explícito
+       de 3 colunas (o flex-wrap de .grid empacotaria mais com campos p1).
+       justify-items:start mantém a largura própria de cada campo; não mexe em
+       '.grid > *' (compartilhada). Abaixo de 700px volta ao flex-wrap. Colunas
+       'minmax(0, auto)', não 'auto': o mínimo de 'auto' é a largura fixa dos
+       campos (330+330+210px no Loteamento) e a regra olha a JANELA, não o
+       cartão — a 900px a 3ª coluna passava da borda. Com mínimo 0 a coluna
+       encolhe e o campo acompanha (max-width:100%); com espaço, nada muda. */
     @media (min-width: 700px) {
-      .grid.grid-3col { display: grid; grid-template-columns: repeat(3, auto); justify-items: start; }
+      .grid.grid-3col { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-items: start; }
     }
     .subgrid { margin-top: 12px; }
     /* #10: cada grupo é uma faixa delimitada por uma linha horizontal no topo,

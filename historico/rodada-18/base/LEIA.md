@@ -35,13 +35,19 @@ outros temas da instância.
 
 ## O que a linha de base mostrou
 
-- **Um corte real, anterior à rodada:** em **900 px**, nos dois esquemas, a página Premissas › Custos
+- **Um corte real, anterior à rodada — consertado:** em **900 px**, nos dois esquemas, a página Premissas › Custos
   dos dois Preliminares tem a terceira coluna de campos passando da borda da tela, sem rolagem: no
   de Incorporação (`/detalhe/1/premissas/custos`; Custo do terreno, Incorporação e registro, Gestão e
   outros custos indiretos) até 904 px, 4 px além; no de Loteamento (`/detalhe/6/premissas/custos`;
   Custo do terreno e Stand de vendas) até 949 px, 49 px além. Em 1360, 390 e 360 px a mesma página
-  está inteira. É a primeira vez que a ferramenta mede 900 px; o defeito não vem desta fase.
-- O resto das 332 medidas saiu sem nenhum conteúdo cortado.
+  está inteira. Era a primeira vez que a ferramenta media 900 px; o defeito não veio da fase 1.
+  A causa: a grade de 3 colunas da faixa de Custos (`frontend/tela-premissas.ts`, `.grid.grid-3col`)
+  usava colunas `auto`, cujo mínimo é a largura fixa dos campos, e era ligada pela largura da janela
+  (≥ 700 px), não do cartão. O conserto deixa as colunas encolherem (`minmax(0, auto)`), mantendo 3
+  campos por linha; um caso de render (`frontend/render/premissas-custos-tres-colunas.render.test.ts`)
+  trava em 1280, 900, 760 e 700 px. As 16 medidas das duas rotas foram regravadas depois do conserto: as
+  quatro de 900 px mudaram e saíram sem corte; as das outras larguras saíram idênticas.
+- Hoje as 336 medidas saem sem nenhum conteúdo cortado.
 
 ## Números de referência
 
