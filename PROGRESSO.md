@@ -29,7 +29,6 @@ travar as fases de tela 8 e 13. Só scripts e testes; nenhuma tela muda.
 
 ---
 
-## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
 ## 2026-12-19 — Rodada 18, fase 2: o que falta em cada etapa (issue 1083)
 
 Módulo puro novo, sem tela: `frontend/etapas-estado.ts`. Nenhuma tela o importa ainda (a barra de
@@ -60,6 +59,10 @@ número muda.
   divergência acende uma etapa só, a do conserto; e, no checklist do data room, Imagem principal,
   Render e Planta contam em Empreendimento, enquanto Anúncios, População e Mercado (as fontes do
   apelo) contam em Análise de mercado.
+
+---
+
+## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
 
 A linha de base da Rodada 18 achou, a 900 px, a terceira coluna de campos de Premissas › Custos dos
 Preliminares além da borda (904 px no de Incorporação, 949 px no de Loteamento). Sem `schema.json`,
