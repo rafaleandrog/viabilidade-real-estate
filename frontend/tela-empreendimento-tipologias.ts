@@ -7,6 +7,7 @@ import {
   listarTipologiasCatalogo, criarTipologia, atualizarTipologia, removerTipologia,
   listarReceitasAvancado,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import './viab-num.js';
 
@@ -328,7 +329,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   private _adicionar = async () => {
     try {
-      const res = await criarTipologia(this.estudo.id, { ordem: this.tipologias.length });
+      const res = avisarSeGravou(this, ['tipologias'], await criarTipologia(this.estudo.id, { ordem: this.tipologias.length }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar tipologia', 'erro'); return; }
       this.tipologias = [...this.tipologias, res];
     } catch (e: any) {
@@ -338,7 +339,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   private async _salvar(t: any, dados: Record<string, any>) {
     try {
-      const res = await atualizarTipologia(this.estudo.id, t.id, dados);
+      const res = avisarSeGravou(this, ['tipologias'], await atualizarTipologia(this.estudo.id, t.id, dados));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       this.tipologias = this.tipologias.map((y) => (y.id === t.id ? { ...y, ...dados } : y));
     } catch (e: any) {
@@ -382,7 +383,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const c = this.confirmRemover!;
     this.confirmRemover = null;
     try {
-      const res = await removerTipologia(this.estudo.id, c.id);
+      const res = avisarSeGravou(this, ['tipologias'], await removerTipologia(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       this.tipologias = this.tipologias.filter((y) => y.id !== c.id);
     } catch (e: any) {

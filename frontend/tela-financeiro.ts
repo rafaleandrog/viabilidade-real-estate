@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { urbiVerso, atualizarEstudo } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 
 // Sub-aba "Viabilidade → Financeiro" (nível Avançado · Lote 7 · #22).
@@ -314,7 +315,7 @@ export class ViabTelaFinanceiro extends LitElement {
         if (NUM.has(k)) dados[k] = v === '' || v == null ? null : Number(v);
         else dados[k] = v;
       }
-      const res = await atualizarEstudo(this.estudo.id, dados);
+      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(this.estudo.id, dados));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       // #585/B3: PROPAGA o valor salvo para as outras abas.
       //

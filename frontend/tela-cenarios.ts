@@ -299,11 +299,10 @@ export class ViabTelaCenarios extends LitElement {
   // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
   // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
   // foi CONSIDERADA E RECUSADA pelo autor; ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
-  // consumidores: frontend/tela-fluxo-ver.ts:179 · frontend/tela-funding.ts:365
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
+  // consumidores: frontend/tela-fluxo-ver.ts:435 · frontend/tela-funding.ts:366
   // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
-  // · scripts/conferir-estudo.ts:153. (Este arquivo remonta
-  // resultadoFinal DE NOVO em `:263`, como `resultadoDesalavancado`.)
+  // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
   /** §13.3/item 5: simula o Funding sobre o `FluxoCalc` de UM cenário (base ou simulado). `null` sem operações. */
   private _fundingCalcDe(calc: FluxoCalc): FundingCalc | null {
     if (this.operacoes.length === 0) return null;

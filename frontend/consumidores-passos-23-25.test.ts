@@ -19,8 +19,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 //      `fluxo-tabela.ts`/`exportar.ts` ficam de fora de propósito: eles
 //      remontam a MESMA fórmula para exibir um KPI "Resultado", não para
 //      alimentar `fundingDoEstudo`, e não são o que a #474 rastreia).
-// A UNIÃO das duas listas é o inventário. Uma sexta montagem nova — em
-// QUALQUER arquivo, telas ou scripts — muda a contagem e este teste quebra.
+// A UNIÃO das duas listas é o inventário. Uma montagem nova — em QUALQUER
+// arquivo, telas ou scripts — muda a contagem e este teste quebra.
+//
+// Rodada 18, fase 3: `frontend/indicadores-ao-vivo.ts` entrou como o SÉTIMO
+// consumidor declarado — o painel "Resultado ao vivo" monta o resultado
+// depois do funding com a mesma montagem do Resumo. Não é a fonte única que
+// D-Q03 recusou: é mais um consumidor, com a paridade travada em
+// `frontend/render/indicadores-ao-vivo.render.test.ts`.
 
 function arquivosEm(pastaRelativa: string, prefixo?: string): string[] {
   const abs = new URL(`../${pastaRelativa}/`, import.meta.url);
@@ -37,6 +43,7 @@ function contemPadrao(caminhoRelativo: string, padrao: RegExp): boolean {
 }
 
 const CONSUMIDORES_DECLARADOS = [
+  'frontend/indicadores-ao-vivo.ts',
   'frontend/tela-fluxo-ver.ts',
   'frontend/tela-funding.ts',
   'frontend/tela-cenarios.ts',
@@ -45,7 +52,7 @@ const CONSUMIDORES_DECLARADOS = [
   'scripts/conferir-estudo.ts',
 ].sort();
 
-test('Passos 23-25: exatamente 6 consumidores chamam fundingDoEstudo( ou remontam fluxoAcumulado[ (fora de testes)', () => {
+test('Passos 23-25: exatamente 7 consumidores chamam fundingDoEstudo( ou remontam fluxoAcumulado[ (fora de testes)', () => {
   // Grep 1 — fundingDoEstudo(, em frontend/ + scripts/, excluindo o motor.
   const candidatosFrontend = arquivosEm('frontend').filter((f) => !f.endsWith('/funding-motor.ts'));
   const candidatosScripts = arquivosEm('scripts');
@@ -68,10 +75,10 @@ test('Passos 23-25: exatamente 6 consumidores chamam fundingDoEstudo( ou remonta
     'do doc precisa ser atualizada (é a sexta montagem que a #474 existe para não deixar passar em silêncio). ' +
     'Se um arquivo SAIU: atualize a mesma seção declarando o passo que ficou obsoleto (como a #521/#529 fez com tela-dashboard.ts).',
   );
-  assert.equal(uniao.length, 6, 'a contagem declarada (§9.2 do doc) é 6 — o Painel entrou quando o dono decidiu que ele mostra o resultado depois do funding');
+  assert.equal(uniao.length, 7, 'a contagem declarada (§9.2 do doc) é 7 — o Painel entrou quando o dono decidiu que ele mostra o resultado depois do funding, e o painel ao vivo na fase 3 da Rodada 18');
 });
 
-test('Passos 23-25: cada um dos 6 consumidores carrega o comentário-aviso (grep -c "Passos 23" === 1)', () => {
+test('Passos 23-25: cada um dos 7 consumidores carrega o comentário-aviso (grep -c "Passos 23" === 1)', () => {
   for (const arquivo of CONSUMIDORES_DECLARADOS) {
     const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
     const ocorrencias = conteudo.split('\n').filter((linha) => linha.includes('Passos 23')).length;
@@ -82,7 +89,7 @@ test('Passos 23-25: cada um dos 6 consumidores carrega o comentário-aviso (grep
   }
 });
 
-test('Passos 23-25: cada comentário cita os OUTROS cinco consumidores por nome de arquivo', () => {
+test('Passos 23-25: cada comentário cita os OUTROS seis consumidores por nome de arquivo', () => {
   for (const arquivo of CONSUMIDORES_DECLARADOS) {
     const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
     const outros = CONSUMIDORES_DECLARADOS.filter((a) => a !== arquivo);
@@ -90,7 +97,7 @@ test('Passos 23-25: cada comentário cita os OUTROS cinco consumidores por nome 
       const nomeArquivo = outro.split('/').pop()!;
       assert.ok(
         conteudo.includes(nomeArquivo),
-        `${arquivo} não cita ${nomeArquivo} — cada consumidor precisa citar os outros cinco (critério de aceite 1 da #474)`,
+        `${arquivo} não cita ${nomeArquivo} — cada consumidor precisa citar os outros seis (critério de aceite 1 da #474)`,
       );
     }
   }

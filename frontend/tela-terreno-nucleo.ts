@@ -6,6 +6,7 @@ import {
   urbiVerso, listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo,
   buscarImovelNucleo, vincularImovel, desvincularImovel, atualizarEstudo,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 
 // Seleção do terreno vindo do Núcleo (§4.1/§6.6).
 //   Loteamento   → 1 gleba (single-select)
@@ -327,7 +328,7 @@ export class ViabTerrenoNucleo extends LitElement {
     for (const id of imovelIds) {
       try { total += Number((await buscarImovelNucleo(id))?.area) || 0; } catch { /* ignora */ }
     }
-    await atualizarEstudo(this.estudo.id, { area_terreno_nucleo: total });
+    avisarSeGravou(this, ['estudo'], await atualizarEstudo(this.estudo.id, { area_terreno_nucleo: total }));
     this.dispatchEvent(new CustomEvent('viab:terreno-alterado', { bubbles: true, composed: true }));
   }
 

@@ -12,6 +12,7 @@ import {
   buscarCronogramaAvancado, atualizarCronogramaLote,
   listarFasesAvancado, criarFaseAvancado, atualizarFaseAvancado, removerFaseAvancado,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 
 // Cronograma do empreendimento — EXCLUSIVO do nível Avançado.
@@ -389,7 +390,7 @@ export class ViabFluxoCronograma extends LitElement {
     this.salvandoCronograma = true;
     try {
       if (Object.keys(this.draftCrono).length > 0) {
-        const res = await atualizarCronogramaLote(this.estudo.id, this.draftCrono);
+        const res = avisarSeGravou(this, ['cronograma'], await atualizarCronogramaLote(this.estudo.id, this.draftCrono));
         if (res?.erro) {
           urbiVerso.notificar(res.mensagem || 'Erro ao salvar o cronograma — nada foi alterado.', 'erro');
           return;
@@ -401,7 +402,7 @@ export class ViabFluxoCronograma extends LitElement {
       let falhaFase = false;
       for (const [idStr, dados] of Object.entries(this.draftFases)) {
         const id = Number(idStr);
-        const res = await atualizarFaseAvancado(this.estudo.id, id, dados);
+        const res = avisarSeGravou(this, ['cronograma'], await atualizarFaseAvancado(this.estudo.id, id, dados));
         if (res?.erro) { falhaFase = true; continue; }
         this.fases = this.fases.map((x) => (x.id === id ? { ...x, ...dados } : x));
         this._descartarRascunhoFase(id);
@@ -488,11 +489,11 @@ export class ViabFluxoCronograma extends LitElement {
     }
     this.salvandoParams = true;
     try {
-      const res = await atualizarParametrosAvancado(this.estudo.id, {
+      const res = avisarSeGravou(this, ['parametros', 'cronograma'], await atualizarParametrosAvancado(this.estudo.id, {
         data_inicio_projeto: data || null,
         taxa_desconto_aa: this.paramsForm.taxa_desconto_aa ?? 12,
         tem_pre_lancamento: this.paramsForm.tem_pre_lancamento !== false,
-      });
+      }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       this.paramsForm = { ...res };
       // #330: ligar/desligar o Pré-lançamento muda quais eventos existem no
@@ -511,13 +512,13 @@ export class ViabFluxoCronograma extends LitElement {
 
   private _adicionarFase = async () => {
     try {
-      const res = await criarFaseAvancado(this.estudo.id, {
+      const res = avisarSeGravou(this, ['cronograma'], await criarFaseAvancado(this.estudo.id, {
         tipo: 'cronograma',
         nome: `Fase ${this.fases.length + 1}`,
         ordem: this.fases.length,
         inicio_mes: 0,
         duracao_meses: 12,
-      });
+      }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar fase', 'erro'); return; }
       this.fases = [...this.fases, res];
     } catch (e: any) {
@@ -527,7 +528,7 @@ export class ViabFluxoCronograma extends LitElement {
 
   private async _removerFase(f: any) {
     try {
-      const res = await removerFaseAvancado(this.estudo.id, f.id);
+      const res = avisarSeGravou(this, ['cronograma'], await removerFaseAvancado(this.estudo.id, f.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover fase', 'erro'); return; }
       this.fases = this.fases.filter((x) => x.id !== f.id);
       this._descartarRascunhoFase(f.id); // #252: remoção esvazia o rascunho pendente dela.

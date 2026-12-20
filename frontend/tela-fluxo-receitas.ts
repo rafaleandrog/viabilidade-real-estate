@@ -28,6 +28,7 @@ import {
   listarTipologiasCatalogo, listarCustosAvancado,
   criarAlocacao, atualizarAlocacao, removerAlocacao,
 } from './viabilidade-api.js';
+import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 
@@ -518,7 +519,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   private _adicionarFase = async () => {
     try {
-      const res = await criarFaseAvancado(this.estudo.id, { tipo: 'receita' });
+      const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(this.estudo.id, { tipo: 'receita' }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
       const criada = { ...res, alocacoes: res.alocacoes || [] };
       this.fases = [...this.fases, await this._nascerCanonico(criada)];
@@ -529,7 +530,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   private async _salvarFase(f: any, dados: Record<string, any>) {
     try {
-      const res = await atualizarFaseAvancado(this.estudo.id, f.id, dados);
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, f.id, dados));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       this.fases = this.fases.map((x) => (x.id === f.id ? { ...x, ...dados } : x));
     } catch (e: any) {
@@ -583,7 +584,7 @@ export class ViabFluxoReceitas extends LitElement {
     const disponiveis = this._tipologiasDisponiveis(f);
     if (disponiveis.length === 0) { urbiVerso.notificar('Sem tipologias com saldo neste grupo.', 'alerta'); return; }
     try {
-      const res = await criarAlocacao(this.estudo.id, f.id, { tipologia_id: disponiveis[0].id, unidades: 0 });
+      const res = avisarSeGravou(this, ['receitas'], await criarAlocacao(this.estudo.id, f.id, { tipologia_id: disponiveis[0].id, unidades: 0 }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar alocação', 'erro'); return; }
       this.fases = this.fases.map((x) =>
         x.id === f.id ? { ...x, alocacoes: [...(x.alocacoes || []), res] } : x);
@@ -597,7 +598,7 @@ export class ViabFluxoReceitas extends LitElement {
     if (dados.preco_m2 !== undefined) this._edicoesPreco.set(id, (this._edicoesPreco.get(id) ?? 0) + 1);
     const edicoesAntes = this._edicoesPreco.get(id) ?? 0;
     try {
-      const res = await atualizarAlocacao(this.estudo.id, f.id, a.id, dados);
+      const res = avisarSeGravou(this, ['receitas'], await atualizarAlocacao(this.estudo.id, f.id, a.id, dados));
       if (res?.erro) { this._versaoAloc++; urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
       // Da resposta só vem o preço/m² que o servidor grava na troca de
       // tipologia, e só se o preço não foi editado depois deste pedido; o
@@ -634,11 +635,11 @@ export class ViabFluxoReceitas extends LitElement {
     this.confirmRemover = null;
     try {
       if (c.tipo === 'fase') {
-        const res = await removerFaseAvancado(this.estudo.id, c.fase.id);
+        const res = avisarSeGravou(this, ['receitas'], await removerFaseAvancado(this.estudo.id, c.fase.id));
         if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
         this.fases = this.fases.filter((x) => x.id !== c.fase.id);
       } else {
-        const res = await removerAlocacao(this.estudo.id, c.fase.id, c.aloc.id);
+        const res = avisarSeGravou(this, ['receitas'], await removerAlocacao(this.estudo.id, c.fase.id, c.aloc.id));
         if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
         this.fases = this.fases.map((x) =>
           x.id === c.fase.id ? { ...x, alocacoes: x.alocacoes.filter((y: any) => y.id !== c.aloc.id) } : x);
@@ -840,7 +841,7 @@ export class ViabFluxoReceitas extends LitElement {
     try {
       // #49: `aplicado: true` (bola verde) já vem de `absorcaoParaSalvar`.
       const json = this._absorcaoJson();
-      const res = await atualizarFaseAvancado(this.estudo.id, this.modalAbs.id, { absorcao: json });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalAbs.id, { absorcao: json }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
       this.fases = this.fases.map((x) => (x.id === this.modalAbs.id ? { ...x, absorcao: json } : x));
       this.modalAbs = null;
@@ -1181,7 +1182,7 @@ export class ViabFluxoReceitas extends LitElement {
       const fluxo = planoDeNascimento(
         fase.fluxo_pagamento, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = await atualizarFaseAvancado(this.estudo.id, fase.id, { fluxo_pagamento: fluxo });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, fase.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) return fase;
       return { ...fase, fluxo_pagamento: fluxo };
     } catch {
@@ -1203,7 +1204,7 @@ export class ViabFluxoReceitas extends LitElement {
       const fluxo = fluxoPagamentoParaSalvar(
         this.pagForm, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = await atualizarFaseAvancado(this.estudo.id, this.modalPag.id, { fluxo_pagamento: fluxo });
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalPag.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
       this.fases = this.fases.map((x) => (x.id === this.modalPag.id ? { ...x, fluxo_pagamento: fluxo } : x));
       this.modalPag = null;

@@ -16,6 +16,7 @@ import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
+import { EstudoAvancadoContexto } from './estudo-avancado-contexto.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tela do estudo AVANÇADO — reestruturação de navegação (Etapa 3 · #39/#40).
@@ -170,6 +171,19 @@ export class ViabTelaAvancado extends LitElement {
   // #251: subaba (2º nível) vinda da URL. Aplica-se à página ativa; sincronizada
   // com subAtiva em updated() para que deep link e voltar/avançar funcionem.
   @property({ type: String }) subAba = '';
+
+  /**
+   * Rodada 18, fase 3: o estado compartilhado do estudo (uma carga, um
+   * cálculo por edição) e os indicadores do painel ao vivo. Ele escuta
+   * `viab:estudo-alterado`, que as telas filhas emitem depois de gravar, e só
+   * busca alguma coisa quando alguém se inscreve — nesta fase, ninguém: as
+   * telas continuam com as próprias cargas. Ver `estudo-avancado-contexto.ts`.
+   */
+  readonly contexto = new EstudoAvancadoContexto(this);
+
+  willUpdate(changed: Map<string, unknown>) {
+    if (changed.has('estudo')) this.contexto.definirEstudo(this.estudo);
+  }
 
   // Aba ativa por página (default: 1ª aba de cada uma).
   @state() private subAtiva: Record<string, string> = {
