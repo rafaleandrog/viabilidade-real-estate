@@ -67,9 +67,16 @@ export const LEITORES_API: Leitores = {
   tipologias: (e) => listarTipologiasCatalogo(e.id),
 };
 
-/** A primeira carga. A linha do estudo vem do hospedeiro, não da API. */
+/**
+ * A primeira carga: tudo, inclusive a linha do estudo no servidor. O objeto
+ * que o hospedeiro recebeu não basta — a tela de Informações grava campos
+ * que entram no cálculo (a área do terreno) sem devolvê-los a ele, e uma
+ * gravação antes da primeira inscrição deixaria o contexto com a linha velha
+ * (achado do App do Codex). O do hospedeiro fica só como reserva, se a
+ * leitura falhar.
+ */
 export const CARGA_INICIAL: Leitura[] = [
-  'receitas', 'custos', 'curvas', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias',
+  'estudo', 'receitas', 'custos', 'curvas', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias',
 ];
 
 /**
@@ -200,7 +207,7 @@ export class EstudoAvancadoContexto implements ReactiveController {
     const id = estudo.id;
     const atual = this._estado;
     const base = atual && atual.estudoId === id ? atual.dados : null;
-    // Sem estado deste estudo, é a primeira carga, com a linha do hospedeiro.
+    // Sem estado deste estudo, é a primeira carga.
     const lista = base ? RECARGA : CARGA_INICIAL;
     this._vencido = false;
     const respostas = await Promise.all(lista.map((l) => this.leitores[l](estudo).catch((e: any) => ({
@@ -211,7 +218,8 @@ export class EstudoAvancadoContexto implements ReactiveController {
     const dados: DadosEstudoAvancado = base ? { ...base } : { estudo } as DadosEstudoAvancado;
     lista.forEach((l, i) => {
       const r = respostas[i];
-      // A linha do estudo que falhou não substitui a que já se tinha.
+      // A linha do estudo que falhou não substitui a que já se tinha (na
+      // primeira carga, a do hospedeiro).
       if (l === 'estudo') { if (r && !r.erro) dados.estudo = r; return; }
       (dados as any)[l] = r;
     });

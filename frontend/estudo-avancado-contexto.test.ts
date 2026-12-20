@@ -43,7 +43,7 @@ function leitoresFalsos(respostas: Partial<Record<Leitura, () => any>> = {}) {
   return { leitores, chamadas };
 }
 
-const CARGA = ['receitas', 'custos', 'curvas', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias'];
+const CARGA = ['estudo', 'receitas', 'custos', 'curvas', 'cronograma', 'parametros', 'benchmarks', 'operacoesFunding', 'tipologias'];
 
 async function montar(respostas?: Partial<Record<Leitura, () => any>>) {
   const host = new HospedeiroFalso();
@@ -69,7 +69,7 @@ test('a primeira inscrição faz a carga inteira, uma vez, e entrega o estado co
   ctx.inscrever((e) => recebidos.push(e));
   ctx.inscrever(() => {});
   await esperar(); await esperar();
-  assert.deepEqual([...chamadas].sort(), [...CARGA].sort(), 'uma leitura de cada, a linha do estudo vem do hospedeiro');
+  assert.deepEqual([...chamadas].sort(), [...CARGA].sort(), 'uma leitura de cada, inclusive a linha do estudo no servidor');
   assert.equal(recebidos.length, 1);
   assert.equal(recebidos[0].estudoId, 1);
   assert.equal(recebidos[0].versao, 1);
@@ -173,6 +173,26 @@ test('a parte `estudo` relê a linha do estudo no servidor (o que foi gravado, n
   avisarSeGravou(host, ['estudo'], {});
   await esperar(); await esperar();
   assert.equal(ultimo!.dados.estudo.nome, 'do servidor');
+});
+
+test('gravação ANTES da primeira inscrição: a primeira carga usa a linha do estudo do servidor, não a do hospedeiro', async () => {
+  // Informações grava a área do terreno sem devolvê-la ao hospedeiro: o
+  // objeto que ele passou ao contexto continua com a área antiga.
+  const { host, ctx } = await montar({ estudo: () => ({ id: 1, terreno_manual_area: 200 }) });
+  ctx.definirEstudo({ id: 1, tipo_empreendimento: 'incorporacao', terreno_manual_area: 100 });
+  avisarSeGravou(host, ['estudo'], {});
+  let ultimo = null as EstadoEstudoAvancado | null;
+  ctx.inscrever((e) => { ultimo = e; });
+  await esperar(); await esperar();
+  assert.equal(ultimo!.dados.estudo.terreno_manual_area, 200);
+});
+
+test('primeira carga com a leitura do estudo falhando usa o objeto do hospedeiro', async () => {
+  const { ctx } = await montar({ estudo: () => ({ erro: 'FALHA' }) });
+  let ultimo = null as EstadoEstudoAvancado | null;
+  ctx.inscrever((e) => { ultimo = e; });
+  await esperar(); await esperar();
+  assert.equal(ultimo!.dados.estudo.tipo_empreendimento, 'incorporacao');
 });
 
 test('gravação sem inscrito só marca o estado como vencido; a inscrição seguinte relê', async () => {
