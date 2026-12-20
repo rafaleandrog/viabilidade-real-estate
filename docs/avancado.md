@@ -129,8 +129,8 @@ números novos, sem recarregar.
 
 | Sub-aba | O que se informa |
 |---|---|
-| **Informações** | Descrição do empreendimento, os dados do terreno (área e coeficientes mínimo e máximo), a imagem principal e os anexos. |
-| **Cronograma** | A **Data de início do projeto** e as fases — Planejamento, Pré-lançamento (ligado pelo interruptor **Este empreendimento tem Pré-lançamento**), Lançamento, Obra e Pós-obras — com duração em meses, desenhadas no **Gantt do cronograma**. As fases são o calendário sobre o qual custos e vendas se distribuem. |
+| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação) e **Anexos** (renders e plantas). Ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
+| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e o interruptor **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; **Salvar cronograma** grava tudo de uma vez e **Cancelar** descarta o rascunho. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja, lote ou outro), área privativa, quantidade e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Data room
