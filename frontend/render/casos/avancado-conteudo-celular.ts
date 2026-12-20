@@ -16,6 +16,7 @@
 
 import '../../tela-avancado.js';
 import { CRONO, ESTUDO } from './dados.js';
+import { comPainelNaCasca } from './painel-ao-vivo.js';
 
 export const caso = {
   nome: 'avancado-conteudo-celular',
@@ -25,7 +26,7 @@ export const caso = {
   ],
   // Só cor, ícone, estado e rótulo: nenhuma restringe a LARGURA, que é o que
   // este caso mede.
-  aceitaNaoReproduzido: [
+  aceitaNaoReproduzido: comPainelNaCasca([
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-banner.variante',
@@ -35,7 +36,7 @@ export const caso = {
     'urbi-botao.variante',
     'urbi-card.titulo',
     'urbi-linha.justificar',
-  ],
+  ]),
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {
       if (rota.includes('/avancado/cronograma')) return { dados: CRONO };

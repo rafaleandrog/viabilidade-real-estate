@@ -68,6 +68,26 @@ que a página já não grave.
 Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados, e
 um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
 
+### Resultado ao vivo
+
+Em Empreendimento, Custos, Viabilidade e Funding, uma coluna à direita, **Resultado ao vivo**, mostra
+como o estudo está enquanto se preenche. De cima para baixo: o **Resultado** em destaque e a
+**margem de caixa**; a curva do **fluxo de caixa acumulado**, pequena; **VGV potencial**, **TIR**,
+**VPL**, **Payback** e **Exposição máxima**; as pendências do estudo inteiro, resumidas num aviso
+("9 pendências: …"), que some quando não há nenhuma; e o botão **Ver resultados**, que abre a etapa
+Resultados. Resumo, Resultados, Cenários e Análise de mercado não têm a coluna.
+
+Os números são os mesmos que o Resumo mostra, depois do funding, e mudam quando a página **grava**:
+salvar um preço em Viabilidade muda o Resultado sem sair da página. O que ainda está sendo digitado
+(por exemplo, uma operação aberta na janela do Funding) não entra. Como num cartão de indicador, os
+valores em R$ saem sem centavos e os percentuais com uma casa. Se uma leitura do estudo falhar, o
+número que dependia dela aparece como "—", com o motivo logo abaixo; nunca como zero.
+
+A coluna recolhe pela alça no alto da borda e vira um trilho fino com o nome; o trilho a abre de
+novo. Recolhida numa página, ela fica recolhida nas outras três e depois de recarregar, neste
+navegador. Em telas de até 900 px, como no celular, a página e a coluna viram abas do próprio componente:
+**Resultado ao vivo** é a última; a primeira, **Menu**, fica vazia.
+
 ### Resumo
 
 Os KPIs do estudo, a **Composição dos custos**, o **Fluxo de Caixa Mensal**, o **Fluxo de Caixa
