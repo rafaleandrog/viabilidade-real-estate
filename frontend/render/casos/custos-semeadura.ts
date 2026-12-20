@@ -92,6 +92,12 @@ export const caso = {
   // `custos-permuta-fisica` declara, menos o `urbi-select` de permuta, que
   // aqui não aparece; `urbi-tabela.*` é o limite documentado lá).
   aceitaNaoReproduzido: [
+    // Consolidado do grupo (Rodada 18, fase 8): props do cartão de leitura.
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',

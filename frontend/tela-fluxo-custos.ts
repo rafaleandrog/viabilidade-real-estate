@@ -1,7 +1,8 @@
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtNum } from './viab-format.js';
+import { CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtNum, fmtPctOuIndef } from './viab-format.js';
+import { consolidarCustos } from './custos-consolidado.js';
 import { permutaFisicaPorTipologia } from './fluxo-invariantes.js';
 import {
   rotuloMesRelativo, EVENTO_LABEL, CATEGORIA_CORRETAGEM, eCorretagem, ePrecoTerreno, ePermutaFisica, ePermutaFinanceira,
@@ -36,16 +37,18 @@ type GrupoId = 'terreno' | 'obra' | 'diretos' | 'indireto' | 'financeiro';
 interface Grupo {
   id: GrupoId;
   titulo: string;
+  /** Nome da sub-aba, usado no título do consolidado. */
+  curto: string;
   subtitulo: string;
   eventoPadrao: string;
 }
 
 const GRUPOS: Grupo[] = [
-  { id: 'terreno', titulo: 'Custos do Terreno', subtitulo: 'Aquisição do terreno, permutas e estruturas de pagamento', eventoPadrao: 'planejamento' },
-  { id: 'obra', titulo: 'Custos de Obra', subtitulo: 'Custos de construção e desenvolvimento físico', eventoPadrao: 'obra' },
-  { id: 'diretos', titulo: 'Custos Diretos', subtitulo: 'Custos diretamente ligados à entrega do produto', eventoPadrao: 'obra' },
-  { id: 'indireto', titulo: 'Custos Indiretos', subtitulo: 'Custos pré-desenvolvimento e administrativos do projeto', eventoPadrao: 'planejamento' },
-  { id: 'financeiro', titulo: 'Financeiro', subtitulo: 'Juros, taxas, estruturação de dívida e investidores', eventoPadrao: 'obra' },
+  { id: 'terreno', curto: 'Terreno', titulo: 'Custos do Terreno', subtitulo: 'Aquisição do terreno, permutas e estruturas de pagamento', eventoPadrao: 'planejamento' },
+  { id: 'obra', curto: 'Obras', titulo: 'Custos de Obra', subtitulo: 'Custos de construção e desenvolvimento físico', eventoPadrao: 'obra' },
+  { id: 'diretos', curto: 'Diretos', titulo: 'Custos Diretos', subtitulo: 'Custos diretamente ligados à entrega do produto', eventoPadrao: 'obra' },
+  { id: 'indireto', curto: 'Indiretos', titulo: 'Custos Indiretos', subtitulo: 'Custos pré-desenvolvimento e administrativos do projeto', eventoPadrao: 'planejamento' },
+  { id: 'financeiro', curto: 'Financeiro', titulo: 'Financeiro', subtitulo: 'Juros, taxas, estruturação de dívida e investidores', eventoPadrao: 'obra' },
 ];
 
 // Categorias e subcategorias por grupo. Categoria "Outro" libera texto livre na
@@ -614,8 +617,33 @@ export class ViabFluxoCustos extends LitElement {
           <span><span class="total-rotulo">Total ${g.titulo}</span><span class="total-valor">${fmtR$(total)}</span></span>
         </div>
       </urbi-card>
-      ${g.id === 'obra' ? this._renderAvancoObra() : nothing}
+      <urbi-grid min="320px">
+        ${this._renderConsolidado(g, ctx)}
+        ${g.id === 'obra' ? this._renderAvancoObra() : nothing}
+      </urbi-grid>
     `;
+  }
+
+  // Consolidado do grupo: só leitura. Cada linha é resolvida por
+  // `resolverCustoTotal` (a mesma conta do rodapé da tabela); a fração do custo
+  // total é sobre as linhas dos cinco grupos, então as cinco sub-abas somam
+  // 100%. R$ de tabela, em 2 casas (não é cartão de KPI).
+  private _renderConsolidado(g: Grupo, ctx: ContextoCusto): TemplateResult {
+    const c = consolidarCustos(this.custos, ctx, this.ctxCusto.vgvTotal, this.ctxCusto.areaPrivativaTotal)[g.id];
+    const termo = (rotulo: string, valor: string) => html`
+      <urbi-linha justificar="entre">
+        <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
+        <urbi-prosa inline>${valor}</urbi-prosa>
+      </urbi-linha>`;
+    return html`
+      <urbi-card class="consolidado" titulo=${`Consolidado — ${g.curto}`}>
+        <urbi-stack>
+          ${termo('Total do grupo', fmtR$(c.total))}
+          ${termo('% do custo total', fmtPctOuIndef(c.pctDoCusto))}
+          ${termo('Custo do grupo / VGV', fmtPctOuIndef(c.pctVgv))}
+          ${termo('R$/m² privativo', c.porM2Privativo === null ? '—' : fmtR$(c.porM2Privativo))}
+        </urbi-stack>
+      </urbi-card>`;
   }
 
   // #834: regime do imposto sobre a receita — controle global do estudo

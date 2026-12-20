@@ -44,6 +44,12 @@ export const caso = {
   nome: 'custos-projetos-pct-vgv',
   exigir: [{ seletor: 'urbi-card', minimo: 1 }],
   aceitaNaoReproduzido: [
+    // Consolidado do grupo (Rodada 18, fase 8): props do cartão de leitura.
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-badge.ativo',
     'urbi-badge.cor',
     'urbi-badge.interativo',

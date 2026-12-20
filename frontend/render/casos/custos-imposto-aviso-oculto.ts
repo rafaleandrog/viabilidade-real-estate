@@ -18,6 +18,12 @@ export const caso = {
     { seletor: 'urbi-card', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
+    // Consolidado do grupo (Rodada 18, fase 8): props do cartão de leitura.
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-linha.justificar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',

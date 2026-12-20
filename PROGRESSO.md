@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-20 — Rodada 18, fase 8: Custos com o consolidado do grupo (issue 1089)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
+
+- **Cartão "Consolidado — <grupo>"** nas cinco sub-abas de Custos, só leitura: total do grupo, % do
+  custo total do estudo, custo do grupo sobre o VGV e R$ por m² privativo. A conta é
+  `frontend/custos-consolidado.ts` (puro, sobre `resolverCustoTotal`); base ausente vira traço. R$ em
+  2 casas (`fmtR$`), % em 1 casa; `fmtR$Kpi` não entra. Em Obras, o Avanço da obra fica ao lado no
+  desktop e embaixo no celular (`urbi-grid min="320px"`). Tabela, colunas, edição, imposto e rodapé de
+  passo ficam como estavam.
+- **Testes.** `custos-consolidado.test.ts` (puro) e dois casos de render: `custos-consolidado` (as
+  cinco instâncias; a soma dos "% do custo total" dá 100%) e `contexto-custos-alterado` (Custos grava
+  dentro de `viab-tela-avancado`: o consolidado muda pelo estado da tela, e `viab:estudo-alterado` com
+  `custos` faz o contexto reler e o Resultado do painel ao vivo mudar). Apagar `_renderConsolidado` ou o `avisarSeGravou` de `_salvar`
+  deixa cada um vermelho. Os seis casos `custos-*` existentes só declaram as cinco props do cartão novo.
+- **Revisão.** Rodada 1 pelo Kimi; o delta do acabamento por subagente nativo (o CLI do Kimi não
+  estava no ambiente da sessão de acabamento); App do Codex dispensado pelo dono nesta fila. Placar
+  nos relatórios do PR. Capturas em `historico/rodada-18/fase-8/`; smoke do app inteiro sem CORTADO.
+- **Pergunta ao dono (não bloqueia):** "Custo do grupo / VGV" está sobre o VGV potencial (o mesmo do
+  painel ao vivo); se deve ser o VGV vendável (sem a permuta física), a troca é uma linha.
 ## 2026-12-20 — Rodada 18, fase 9: Viabilidade › Receitas com a leitura da absorção e do pagamento por grupo (issue 1090)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. As janelas de edição não mudaram.
