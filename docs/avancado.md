@@ -243,7 +243,9 @@ o que está gravado em cada Grupo, lado a lado (empilhado no celular):
 - **Absorção de vendas** — o mês em que as vendas começam e por quantos meses, o percentual de cada
   período (Pré-lançamento quando o Cronograma tem a fase, Lançamento, Durante a obra e o Pós-chaves
   que fecha 100%), a correção de estoque e a curva de vendas por mês. Uma curva própria, que a
-  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais. Um Grupo cujo
+  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais; a absorção
+  linear, que vende por igual em toda a janela, aparece como "Vendas distribuídas por igual na
+  janela", também sem percentuais por período. Um Grupo cujo
   Cronograma não tem a fase de Pré-lançamento, mas que traz percentual gravado nela, mostra o aviso
   de que esse percentual não entra nas vendas. Enquanto a absorção do Grupo não foi aplicada, a
   leitura diz **Não definida**.

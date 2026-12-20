@@ -144,6 +144,21 @@ test('Absorção: modo linear aplicado é uniforme, não curva própria', () => 
   assert.ok(l.meses.length > 0);
 });
 
+// Blocos gravados fora do modo distribuído não entram nas vendas do motor
+// (`absorcaoMensal` vende por igual): a leitura não os mostra como faixas nem
+// avisa Pré-lançamento sem fase.
+for (const modo of ['linear', undefined]) {
+  test(`Absorção: modo ${modo ?? 'ausente'} com blocos gravados é uniforme, sem faixas`, () => {
+    const l = leituraAbsorcao(abs(10, 20, 40, { modo }), SEM_PRE, 'jan/2027');
+    assert.equal(l.uniforme, true);
+    assert.equal(l.curvaPropria, null);
+    assert.deepEqual(l.faixas, []);
+    assert.equal(l.preLancamentoSemFase, 0);
+    const mesesComVenda = new Set(l.meses.map((m) => m.pct.toFixed(6)));
+    assert.equal(mesesComVenda.size, 1, 'o motor vende por igual em todos os meses');
+  });
+}
+
 test('Absorção: Cronograma vazio não quebra — sem janela, sem faixas com período', () => {
   const l = leituraAbsorcao(abs(10, 25, 45), [], 'jan/2027');
   assert.equal(l.estado, 'definida');

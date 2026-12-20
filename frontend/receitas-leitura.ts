@@ -66,8 +66,13 @@ export function leituraAbsorcao(
 ): LeituraAbsorcao {
   if (!absorcao?.aplicado) return { ...NAO_DEFINIDA };
   const curva = curvaNaoRepresentavel(absorcao);
-  // "linear" é o modo padrão do motor (vende por igual na janela inteira), não uma curva própria.
-  const uniforme = curva?.modo === 'linear';
+  // A leitura segue o motor (`absorcaoMensal`): só o modo "distribuido" usa os
+  // percentuais dos blocos. "linear", e o modo ausente, que o motor lê como
+  // linear, vendem por igual na janela inteira — não é curva própria, e
+  // blocos gravados ali não são mostrados como venda.
+  const modo = absorcao?.modo ?? 'linear';
+  const distribuido = modo === 'distribuido';
+  const uniforme = modo === 'linear';
   const curvaPropria = uniforme ? null : curva;
   const mensal = absorcaoMensal(absorcao, crono);
   const meses = mensal
@@ -77,8 +82,8 @@ export function leituraAbsorcao(
   const faixas: FaixaAbsorcaoLeitura[] = [];
   const blocos = Array.isArray(absorcao?.blocos) ? absorcao.blocos : [];
   const fx = faixasAbsorcao(crono);
-  // Sem blocos (curva própria) não há percentual por trecho a mostrar.
-  if (blocos.length > 0 && !curvaPropria) {
+  // Fora do modo distribuído não há percentual por trecho a mostrar.
+  if (blocos.length > 0 && distribuido) {
     const pct = (evento: string): number => n((blocos.find((b: any) => b?.evento === evento) || {}).pct);
     const periodo = (f?: { inicio: number; fim: number }): string =>
       f && f.fim >= f.inicio ? rotuloPeriodo(dataInicio, f.inicio, f.fim - f.inicio + 1) : '—';
@@ -92,7 +97,7 @@ export function leituraAbsorcao(
   }
 
   const temFasePre = crono.some((e) => e.evento === 'pre_lancamento');
-  const preLegado = blocos.length > 0 && !curva && !temFasePre
+  const preLegado = blocos.length > 0 && distribuido && !temFasePre
     ? n((blocos.find((b: any) => b?.evento === 'pre_lancamento') || {}).pct) : 0;
   return {
     estado: 'definida',
