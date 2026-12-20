@@ -6,6 +6,8 @@ import {
   categoriaSemTipo,
   CATEGORIAS_DATA_ROOM,
   checklistDataRoom,
+  checklistDoPainel,
+  CHECKLIST_DATA_ROOM,
   type CategoriaDataRoom,
   deveRecarregarDataRoom,
   respostaDaCargaVale,
@@ -103,6 +105,21 @@ test('checklist: fonte indisponível vira "indisponivel", nunca "pendente"', () 
   assert.deepEqual(d.comercial.map((x) => x.estado), ['pendente', 'pendente', 'presente']);
   // sem o argumento, nada é indisponível
   assert.ok(checklistDataRoom(g).comercial.every((x) => x.estado === 'pendente'));
+});
+
+test('painel do Avançado: Comercial não cobra checklist, mas o modelo e as fontes seguem', () => {
+  // O modelo continua com os três itens do apelo: o estado das etapas os conta em Análise de mercado.
+  assert.deepEqual(CHECKLIST_DATA_ROOM.comercial.map((c) => c.tipo), ['anuncios', 'populacao', 'mercado']);
+  const g = agruparDataRoom([emp(1, 'render')], [apelo(1, 'anuncios')]);
+  const painel = checklistDoPainel(g);
+  assert.deepEqual(painel.comercial, []);
+  assert.equal(g.comercial.length, 1, 'a fonte do apelo segue listada na categoria');
+  // O resto do checklist é idêntico ao completo, inclusive o estado indisponível.
+  assert.deepEqual(painel.projeto, checklistDataRoom(g).projeto);
+  const semEmp = agruparDataRoom(null, null);
+  assert.deepEqual(checklistDoPainel(semEmp, { empreendimento: true, apelo: true }).projeto.map((x) => x.estado),
+    ['indisponivel', 'indisponivel', 'indisponivel']);
+  assert.deepEqual(checklistDoPainel(semEmp, { apelo: true }).comercial, []);
 });
 
 test('entradas nulas ou indefinidas', () => {

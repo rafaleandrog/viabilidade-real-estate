@@ -1,8 +1,7 @@
 // Caso de render: os scores do Apelo Comercial (`.scores`, `frontend/tela-apelo.ts:132-135`)
 // com um valor de 9 DÍGITOS (#579 — "o VALOR salta para fora do quadro do
-// KPI") e um negativo. `viab-tela-apelo` é compartilhada entre Preliminar
-// (`frontend/tela-preliminar.ts:141`) e Avançado
-// (`frontend/tela-avancado.ts:238`) — um caso só cobre os dois.
+// KPI") e um negativo. `viab-tela-apelo` vive só no Preliminar desde a #1049
+// (`frontend/tela-preliminar.ts`); o Avançado não a monta mais.
 //
 // Os scores reais deste card são curtos (nota 0-5) — a issue pede a
 // verificação "em todos os lugares" mesmo assim (critério 6: "nenhuma delas

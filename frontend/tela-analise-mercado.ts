@@ -22,8 +22,9 @@ import {
 // Até o #199 esta aba renderizava o Apelo Comercial, que é outra coisa: o
 // Apelo é um score qualitativo do ATIVO (localização, infraestrutura, vetor de
 // crescimento…), não a comparação do projeto com o mercado. Com esta issue a
-// aba passa a ser a análise de mercado de verdade e o Apelo ganha aba própria
-// (decisão registrada no §4 da issue e em docs/analise-mercado.md).
+// aba passa a ser a análise de mercado de verdade e o Apelo ganhou aba própria
+// (decisão registrada no §4 da issue e em docs/analise-mercado.md). Depois, a #1049
+// tirou a página do Apelo do Avançado; ele segue só no Preliminar.
 //
 // Dois lados, origens diferentes:
 //  · PROJETO — derivado do próprio estudo (`analise-mercado.ts`), nunca

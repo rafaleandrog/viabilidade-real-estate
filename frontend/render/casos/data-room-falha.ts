@@ -1,4 +1,4 @@
-// Variação com a rota do Apelo falhando: o checklist do Comercial deve sair "não verificado".
+// Variação com a rota do Apelo falhando: Comercial e Outros avisam a falha (sem checklist em Comercial desde a #1049).
 // Monta a `viab-tela-avancado` em Empreendimento › Data room com a rota de
 // documentos do Empreendimento respondendo e a do Apelo Comercial devolvendo erro.
 

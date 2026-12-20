@@ -1,7 +1,6 @@
 // Render dos scores do Apelo Comercial com um valor de 9 DÍGITOS (#579 — "o
-// VALOR salta para fora do quadro do KPI"). `viab-tela-apelo` é compartilhada
-// entre Preliminar e Avançado (ver o topo de `casos/scores-apelo.ts`) — um
-// caso cobre os dois.
+// VALOR salta para fora do quadro do KPI"). `viab-tela-apelo` vive só no
+// Preliminar (ver o topo de `casos/scores-apelo.ts`); o Avançado não a monta.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
