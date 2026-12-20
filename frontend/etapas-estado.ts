@@ -250,11 +250,12 @@ function deDivergencias(etapa: EtapaId, divergencias: Divergencia[] | undefined)
   for (const d of divergencias) {
     const regra = MAPA_DIVERGENCIAS[d.codigo];
     // Código sem regra não some calado: cai em Resultados, onde a Reconciliação o
-    // mostra inteiro. O teste de inventário impede que isso aconteça com um
-    // código de `fluxo-invariantes.ts`.
+    // mostra inteiro, qualquer que seja a severidade (o corte de Resultados vale
+    // para os códigos que o mapa conhece). O teste de inventário impede que isso
+    // aconteça com um código de `fluxo-invariantes.ts`.
     const destino: EtapaId = regra?.etapa ?? 'resultados';
     if (destino !== etapa) continue;
-    if (SO_ERRO_DEIXA_PENDENTE[etapa] && d.severidade !== 'erro') continue;
+    if (regra && SO_ERRO_DEIXA_PENDENTE[etapa] && d.severidade !== 'erro') continue;
     out.push({
       etapa,
       codigo: d.codigo,

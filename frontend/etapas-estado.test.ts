@@ -1,6 +1,7 @@
 // O que falta em cada etapa (Rodada 18, fase 2) — módulo puro.
 //
-// Prova, na ordem dos critérios da issue: um caso de cada estado por etapa;
+// Prova, na ordem dos critérios da issue: um caso de cada estado que a etapa
+// admite (o Resumo é sempre concluído; Cenários nunca fica pendente);
 // o inventário dos códigos de `fluxo-invariantes.ts` contra o mapa; o estudo
 // limpo (montado e conferido pelas invariantes de verdade) devolvendo as oito
 // etapas sem pendência; e, para cada pendência da tabela da rodada, um caso
@@ -175,7 +176,14 @@ function codigosDasInvariantes(): string[] {
     .split('\n').filter(Boolean);
   assert.deepEqual(versionados, [arquivo], 'fluxo-invariantes.ts precisa estar versionado');
   const fonte = readFileSync(join(RAIZ, arquivo), 'utf8');
-  return [...new Set([...fonte.matchAll(/codigo:\s*'([A-Z0-9_]+)'/g)].map((m) => m[1]))].sort();
+  // Todo `codigo:` do arquivo, menos a declaração do tipo, tem de ser um
+  // literal que o padrão lê: código montado por constante ou template sumiria
+  // do inventário em silêncio, e aqui ele reprova.
+  const usos = [...fonte.matchAll(/\bcodigo:\s*([^,\n}]*)/g)].map((m) => m[1].trim())
+    .filter((v) => v !== 'string;' && v !== 'string');
+  const literais = usos.map((v) => /^['"]([A-Z0-9_]+)['"]$/.exec(v));
+  assert.deepEqual(usos.filter((_, i) => !literais[i]), [], 'código emitido que não é literal: o inventário não o lê');
+  return [...new Set(literais.map((m) => m![1]))].sort();
 }
 
 test('inventário: todo código emitido por fluxo-invariantes.ts está no mapa', () => {
@@ -225,10 +233,27 @@ test('mensagens: curtas, em português de usuário, sem código técnico', () =>
   }
 });
 
-test('código sem regra não some: cai em Resultados, onde a Reconciliação o mostra', () => {
-  const e = limpa({ divergencias: [div('CODIGO_QUE_NAO_EXISTE', 'erro')] });
-  assert.equal(estado(e, 'resultados').estado, 'pendente');
-  assert.equal(estado(e, 'resultados').pendencias[0].subAba, 'fluxo-caixa');
+test('código sem regra não some: cai em Resultados, onde a Reconciliação o mostra, mesmo sendo alerta', () => {
+  for (const sev of ['erro', 'alerta'] as const) {
+    const e = limpa({ divergencias: [div('CODIGO_QUE_NAO_EXISTE', sev)] });
+    assert.equal(estado(e, 'resultados').estado, 'pendente', sev);
+    assert.equal(estado(e, 'resultados').pendencias[0].subAba, 'fluxo-caixa', sev);
+  }
+});
+
+test('mensagens: o texto de cada etapa de destino diz o que falta, com nome e mês', () => {
+  const m = (etapa: EtapaId, d: Divergencia) =>
+    estado(limpa({ divergencias: [d], operacoesFunding: [{ id: 1 }] }), etapa).pendencias[0].mensagem;
+  assert.equal(m('funding', div('DIVIDA_NEGATIVA', 'erro', { linha: 'CRI', mes: 7 })),
+    'CRI: o saldo fica negativo no mês 8');
+  assert.equal(m('funding', div('CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING', 'alerta', { mes: 0 })),
+    'O caixa acumulado fica negativo no mês 1, depois do funding');
+  assert.equal(m('viabilidade', div('CARTEIRA_NEGATIVA', 'erro', { mes: 11 })),
+    'A carteira de clientes fica negativa no mês 12');
+  assert.equal(m('viabilidade', div('CARTEIRA_NAO_ZERA', 'erro', { linha: 'Torre A / Parcelas' })),
+    'Fluxo de pagamento de Torre A / Parcelas: a carteira não zera no último vencimento');
+  assert.equal(m('custos', div('CATEGORIA_CUSTO_DUPLICADA', 'alerta', { linha: 'Construção' })),
+    'Construção aparece em mais de uma linha do mesmo grupo de custos');
 });
 
 // ── Severidade ─────────────────────────────────────────────────────────────
