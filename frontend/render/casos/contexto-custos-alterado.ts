@@ -49,7 +49,8 @@ export const caso = {
         // A semeadura das linhas obrigatórias também grava (POST); só a edição
         // da linha medida muda o que o servidor devolve depois.
         if (metodo === 'PATCH' && rota === `${rotaCustos}/${LINHA}`) gravado = true;
-        return { id: LINHA, ...JSON.parse(opcoes.body ?? '{}') };
+        const id = Number(rota.split('/').pop());
+        return { ...(Number.isFinite(id) ? { id } : {}), ...JSON.parse(opcoes.body ?? '{}') };
       }
       const r = respostaDaRota(rota, dados);
       const copia = r === undefined ? { dados: [] } : structuredClone(r);
@@ -87,9 +88,15 @@ export const caso = {
       return l ? (([...l.querySelectorAll('urbi-prosa')][1] as HTMLElement)?.textContent ?? '').trim() : null;
     };
     const resultado = () => (painel.shadowRoot.querySelector('urbi-kpi') as any)?.valor ?? null;
-    // A montagem pode publicar mais de uma versão (a semeadura das linhas
-    // obrigatórias também grava); a medida é relativa à última antes da edição.
-    await new Promise((r) => setTimeout(r, 150));
+    // A montagem também grava (semeadura e sincronização de linhas) e cada
+    // gravação recarrega o contexto: espera as escritas pararem e as recargas
+    // assentarem; a medida é relativa à última versão antes da edição.
+    const escritas = () => caso.chamadas.filter((c) => c.metodo !== 'GET').length;
+    for (let n = -1, i = 0; i < 100 && n !== escritas(); i++) {
+      n = escritas();
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    await esperar(() => el.contexto.estado?.versao === versoes[versoes.length - 1]);
     const v0 = versoes[versoes.length - 1];
     const antes = { total: totalDoGrupo(), resultado: resultado() };
 

@@ -9,7 +9,7 @@ import { declaracoesOciosas, motivoParaPular, naoDeclaradas, relato } from './ap
 
 const pular = await motivoParaPular();
 
-test('Custos grava → viab:estudo-alterado com custos → o contexto relê → consolidado e painel ao vivo mudam', { skip: pular ?? false }, async () => {
+test('Custos grava → viab:estudo-alterado com custos → o consolidado muda e o contexto relê → o painel ao vivo recalcula', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'contexto-custos-alterado', larguras: [1280] });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));

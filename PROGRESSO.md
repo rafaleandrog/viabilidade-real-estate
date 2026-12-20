@@ -16,12 +16,12 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
   passo ficam como estavam.
 - **Testes.** `custos-consolidado.test.ts` (puro) e dois casos de render: `custos-consolidado` (as
   cinco instâncias; a soma dos "% do custo total" dá 100%) e `contexto-custos-alterado` (Custos grava
-  dentro de `viab-tela-avancado` → `viab:estudo-alterado` com `custos` → o contexto relê → o consolidado
-  e o Resultado do painel ao vivo mudam). Apagar `_renderConsolidado` ou o `avisarSeGravou` de `_salvar`
+  dentro de `viab-tela-avancado`: o consolidado muda pelo estado da tela, e `viab:estudo-alterado` com
+  `custos` faz o contexto reler e o Resultado do painel ao vivo mudar). Apagar `_renderConsolidado` ou o `avisarSeGravou` de `_salvar`
   deixa cada um vermelho. Os seis casos `custos-*` existentes só declaram as cinco props do cartão novo.
-- **Revisão.** Rodada 1 pelo Kimi (head 6397e2d9) e rodada delta por subagente nativo (o CLI do Kimi
-  não estava no ambiente da sessão de acabamento), até zero bloqueantes; App do Codex dispensado pelo
-  dono nesta fila. Capturas em `historico/rodada-18/fase-8/`; smoke do app inteiro sem CORTADO.
+- **Revisão.** Rodada 1 pelo Kimi; o delta do acabamento por subagente nativo (o CLI do Kimi não
+  estava no ambiente da sessão de acabamento); App do Codex dispensado pelo dono nesta fila. Placar
+  nos relatórios do PR. Capturas em `historico/rodada-18/fase-8/`; smoke do app inteiro sem CORTADO.
 - **Pergunta ao dono (não bloqueia):** "Custo do grupo / VGV" está sobre o VGV potencial (o mesmo do
   painel ao vivo); se deve ser o VGV vendável (sem a permuta física), a troca é uma linha.
 
