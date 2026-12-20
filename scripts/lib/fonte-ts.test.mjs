@@ -357,6 +357,13 @@ test('template aninhado num binding: as tags de dentro nao viram atributos da de
   assert.deepEqual(linha.atributos.map((a) => [a.nome, a.valor]), [['justificar', 'entre']]);
 });
 
+test('template aninhado DENTRO de valor citado: a aspa de dentro nao fecha o valor de fora', () => {
+  const txt = 'const e = html`<urbi-a title="x ${() => html`<b c="y">`} z" d></urbi-a>`;';
+  const a = tagsDe(txt, 'urbi-').find((t) => t.tag === 'urbi-a');
+  assert.deepEqual(a.atributos.map((x) => x.nome), ['title', 'd']);
+  assert.match(a.atributos[0].valor, /^x +z$/);
+});
+
 test('template aninhado num binding: cada tag aparece uma vez so', () => {
   const txt = 'const e = html`<urbi-a .x=${() => html`<urbi-b></urbi-b>`}></urbi-a>`;';
   assert.deepEqual(tagsDe(txt, 'urbi-').map((t) => t.tag), ['urbi-a', 'urbi-b']);

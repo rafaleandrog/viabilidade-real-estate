@@ -101,41 +101,66 @@ for (const [tag, p] of Object.entries(primitivos)) {
 }
 
 // ── `expandir` posto no FILHO, para o pai consumir ──────────────────────────
-// A doc do SDK fixado diz que o fill e do CONTAINER: "Filho slotado tem altura
-// natural por default; preencher e opt-in via `[expandir]` — a mesma regra em
-// todo container (slot-wrapper, `urbi-stack`, `urbi-hospedeiro`, body do
-// `urbi-shell-page`)" (`docs/ui.md`, regra 7), e "Filho com `[expandir]` cresce
-// na linha" (`docs/ui-componentes-layout.md` § `urbi-linha`). Entao
+// A doc do SDK fixado diz que o fill e do CONTAINER, pelo `::slotted([expandir])`
+// do `.slot-wrapper`: "Vale identicamente em: paineis `.slot-wrapper` (inbox,
+// abas, 2x1, grids, 3-colunas, centralizado, tela-cheia), `urbi-stack`, body do
+// `urbi-shell-page`" (`docs/ui.md` § Atributo `[expandir]`), com o exemplo
+// `<urbi-3-colunas><div slot="centro" expandir>`; e "Filho com `[expandir]`
+// cresce na linha" (`docs/ui-componentes-layout.md` § `urbi-linha`). Entao
 // `<urbi-linha><urbi-input expandir>` e legitimo mesmo com o `urbi-input` nao
-// honrando a convencao ele mesmo: quem le o atributo e o pai, por `::slotted`.
+// honrando a convencao ele mesmo: quem le o atributo e o pai.
 //
-// Quem consome: os primitivos de layout (linhagem com `UrbiPrimitivoDeLayout`,
-// que trazem o slot-wrapper), o hospedeiro (`UrbiPrimitivoHospedeiro`) e a
-// `urbi-linha`, citada a parte porque e primitivo de CONTEUDO. A linhagem vem do
-// espelho; so a `urbi-linha` e nome escrito aqui, com a doc citada acima.
+// Quem consome, e quando (o pai sai da linhagem do espelho; so a `urbi-linha`,
+// que e primitivo de CONTEUDO, e nome escrito aqui):
+//   · primitivo de layout (`UrbiPrimitivoDeLayout`): em qualquer slot;
+//   · `urbi-shell-page`: so no BODY — filho sem `slot=`; os slots do topo
+//     (`voltar`, `actions`, `header-extra`) a doc nao poe no slot-wrapper;
+//   · `urbi-stack` e hospedeiro (`UrbiPrimitivoHospedeiro`): so quando ELES tem
+//     `[expandir]` — "Filhos slotados com `[expandir]` preenchem o espaco
+//     restante so quando o proprio stack tambem tem `[expandir]`", e o mesmo
+//     para o hospedeiro (`docs/ui-componentes-layout.md`);
+//   · `urbi-linha`: sempre.
 //
-// O pai e o DIRETO, na marcacao: um `<div>` no meio desfaz o slot, e o atributo
-// volta a nao fazer nada. Template montado fora do pai (uma constante usada
-// depois, um `render_item`) nao tem pai conhecido aqui, e segue acusado — o
+// O pai e o DIRETO, na marcacao, e do MESMO template ou de um que o contem: um
+// `<div>` no meio desfaz o slot; template montado fora do pai (uma constante
+// usada depois, um `render_item`) nao tem pai conhecido aqui e segue acusado — o
 // guard prefere o falso positivo declarado ao atributo inerte calado.
-const CONSOME_EXPANDIR_DO_FILHO = (tag) => {
-  const d = indice.get(tag);
+const temAtributo = (t, nome) => t.atributos.some((a) => a.nome.replace(/^\?/, '').toLowerCase() === nome);
+const CONSOME_EXPANDIR_DO_FILHO = (pai, filho) => {
+  if (!pai) return false;
+  const d = indice.get(pai.tag);
   if (!d) return false;
-  return tag === 'urbi-linha'
-    || d.linhagem.includes('UrbiPrimitivoDeLayout')
-    || d.linhagem.includes('UrbiPrimitivoHospedeiro');
+  if (pai.tag === 'urbi-linha') return true;
+  if (pai.tag === 'urbi-shell-page') return !temAtributo(filho, 'slot');
+  if (pai.tag === 'urbi-stack' || d.linhagem.includes('UrbiPrimitivoHospedeiro')) return temAtributo(pai, 'expandir');
+  return d.linhagem.includes('UrbiPrimitivoDeLayout');
 };
 
-/** Elementos sem conteudo: nao abrem nivel. */
-const VAZIOS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+/** Elementos que nao abrem nivel: vazios, e os de texto cru (o fechamento deles nao e tag lida). */
+const SEM_NIVEL = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr',
+  'script', 'style', 'title', 'textarea']);
 
 /**
- * O pai DIRETO de cada tag de abertura, por pilha sobre a marcacao em ordem de
- * offset. O template aninhado num `${…}` de conteudo aparece no lugar do
- * `${…}`, que e onde o Lit o monta. O aninhado num `${…}` de ATRIBUTO (antes do
- * `>` da tag aberta) nao e filho dela: fica sem pai (`null`).
+ * O pai DIRETO de cada tag de abertura (o evento da tag-pai, ou `null`), por
+ * pilha sobre a marcacao em ordem de offset. O template aninhado num `${…}` de
+ * conteudo aparece no lugar do `${…}`, que e onde o Lit o monta. Dois cortes:
+ *   · o aninhado num `${…}` de ATRIBUTO (antes do `>` da tag aberta) nao e
+ *     filho dela;
+ *   · o Lit parseia cada template ISOLADO: tag que ficou aberta num template
+ *     nao e pai de nada fora da extensao dele. Sem este corte, um `<div>` sem
+ *     fechar num template fazia um primitivo de layout virar "pai" de tags de
+ *     templates independentes mais abaixo — o erro PERMISSIVO.
  */
 function paisDiretos(marcacao, posicoes, dono) {
+  // Extensao de cada template: do primeiro ao ultimo caractere de texto dele.
+  const ext = new Map();
+  for (let k = 0; k < dono.length; k++) {
+    const d = dono[k];
+    if (d < 0) continue;
+    const e = ext.get(d);
+    if (e) e.ate = k; else ext.set(d, { de: k, ate: k });
+  }
+  const contem = (e, p) => { const x = ext.get(dono[e.offset]); return x && x.de <= p && p <= x.ate; };
   const eventos = lerTags(marcacao, '[a-z]', posicoes, dono).map((t) => ({ ...t, abre: true }));
   for (const p of posicoes) {
     const m = /^<\/([A-Za-z][A-Za-z0-9-]*)/.exec(marcacao.slice(p, p + 80));
@@ -145,14 +170,15 @@ function paisDiretos(marcacao, posicoes, dono) {
   const pai = new Map();
   const pilha = [];
   for (const e of eventos) {
+    while (pilha.length && !contem(pilha[pilha.length - 1], e.offset)) pilha.pop();
     if (!e.abre) {
       const k = pilha.map((x) => x.tag).lastIndexOf(e.tag);
       if (k !== -1) pilha.length = k;
       continue;
     }
     const topo = pilha[pilha.length - 1];
-    pai.set(e.offset, topo && e.offset > topo.fim ? topo.tag : null);
-    if (!VAZIOS.has(e.tag) && e.fim !== -1) pilha.push(e);
+    pai.set(e.offset, topo && e.offset > topo.fim ? topo : null);
+    if (!SEM_NIVEL.has(e.tag) && e.fim !== -1) pilha.push(e);
   }
   return pai;
 }
@@ -224,7 +250,7 @@ for (const arq of arquivosTs(join(RAIZ, 'frontend'))) {
       const base = (prefixo === '?' ? nome.slice(1) : nome).toLowerCase();
       if (ehGlobal(base)) continue;
       if (decl.convencao.has(base)) continue;
-      if (base === 'expandir' && CONSOME_EXPANDIR_DO_FILHO(pais.get(t.offset))) continue;
+      if (base === 'expandir' && CONSOME_EXPANDIR_DO_FILHO(pais.get(t.offset), t)) continue;
       const pr = decl.atributos.get(base);
       if (pr) continue;
 

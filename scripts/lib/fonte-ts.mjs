@@ -700,9 +700,15 @@ export function lerTags(superficie, prefixo, posicoes, dono) {
         if (k > j && (superficie[k] === '"' || superficie[k] === "'")) j = k;
         const aspa = superficie[j];
         if (aspa === '"' || aspa === "'") {
-          const fim = superficie.indexOf(aspa, j + 1);
-          if (fim !== -1) { valor = superficie.slice(j + 1, fim); j = fim + 1; }
-          else j = superficie.length;
+          // A aspa que fecha e a do MESMO template: a de um template aninhado no
+          // valor (`title="${() => html`<b a="y">`}"`) fecharia o valor cedo.
+          let fimValor = j + 1;
+          while (fimValor < superficie.length && (superficie[fimValor] !== aspa || alheio(fimValor))) fimValor++;
+          if (fimValor < superficie.length) {
+            // O texto alheio dentro do valor e o lugar do `${…}`: sai em branco.
+            valor = [...superficie.slice(j + 1, fimValor)].map((c, q) => (alheio(j + 1 + q) ? ' ' : c)).join('');
+            j = fimValor + 1;
+          } else j = superficie.length;
         } else if (!BRANCO(aspa) && aspa !== '>' && aspa !== undefined && !alheio(j)) {
           const de = j;
           while (j < superficie.length && !BRANCO(superficie[j]) && superficie[j] !== '>' && !alheio(j)) j++;

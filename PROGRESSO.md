@@ -13,16 +13,19 @@ travar as fases de tela 8 e 13. Só scripts e testes; nenhuma tela muda.
   `html`; em `<urbi-lista .render_item=${(c) => html`<urbi-linha justificar="x">…`}>`, quem lia a
   tag de fora atravessava o `${…}` e lia `urbi-linha` e `justificar` como atributos dela.
   `superficies` (`scripts/lib/fonte-ts.mjs`) passa a devolver o template dono de cada caractere
-  (`donoDeMarcacao`), `lerTags` o exige e pula o texto de outro template, e a varredura de tags de
-  cada template roda só sobre o próprio texto. Os três guards de UI passam o dono.
-- **`expandir` no filho.** A doc do SDK diz que o container consome o `[expandir]` do filho
-  slotado (primitivos de layout, hospedeiro, `urbi-linha`). O guard calcula o pai direto de cada
-  tag (pilha sobre a marcação; template num `${…}` de atributo fica sem pai) e aceita `expandir`
-  quando o pai é um desses, tirado da linhagem do espelho.
-- **Testes.** 9 casos novos na bateria dos guards (os dois sentidos) e 3 no lexer. Desligar o pulo
-  de texto alheio deixa 2 vermelhos; desligar a regra do pai, 3. No `frontend/` real as contagens não
-  mudam (535 tags, 1214 atributos). No protótipo da fase 0 sobra só o defeito real: `ariaLabel=` como
-  atributo no `urbi-toggle`, inerte.
+  (`donoDeMarcacao`); `lerTags` o exige e trata o texto de outro template como branco (também
+  dentro de valor citado), e a varredura de tags de cada template roda só sobre o próprio texto. Os
+  três guards de UI passam o dono.
+- **`expandir` no filho.** A doc do SDK diz que o `[expandir]` do filho slotado é consumido pelo
+  container: primitivo de layout (em qualquer slot), body do `urbi-shell-page`, `urbi-stack` e
+  hospedeiro quando eles próprios têm `[expandir]`, e `urbi-linha` sempre. O guard calcula o pai
+  direto de cada tag (pilha sobre a marcação, cortada na extensão de cada template, porque o Lit
+  parseia cada um isolado; template num `${…}` de atributo fica sem pai) e aceita `expandir` nesses
+  casos, com o pai tirado da linhagem do espelho.
+- **Testes.** 18 casos novos na bateria dos guards (os dois sentidos) e 4 no lexer, cada conserto
+  com a sua mutação vermelha. No `frontend/` real as contagens não mudam (535 tags, 1214
+  atributos) e o tempo dos guards fica igual. No protótipo da fase 0 sobra só o defeito real:
+  `ariaLabel=` como atributo no `urbi-toggle`, inerte.
 
 ---
 
