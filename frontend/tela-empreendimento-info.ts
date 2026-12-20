@@ -71,13 +71,11 @@ export class ViabEmpreendimentoInfo extends LitElement {
     .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
     .valor-ro { font-weight: 600; font-variant-numeric: tabular-nums; padding: 8px 0; }
     .descricao { margin-top: 16px; }
-    .acoes { margin-top: 14px; }
     .cat { margin-top: 8px; }
     .cat h4 { margin: 0 0 2px; font-size: var(--texto-corpo, 0.8125rem); }
     .cat p.dica { margin: 0 0 8px; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
     .docs { display: flex; flex-direction: column; }
     .doc { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--cor-borda-sutil); }
-    urbi-card + urbi-card { margin-top: 16px; }
   `];
 
   updated() {
@@ -110,42 +108,49 @@ export class ViabEmpreendimentoInfo extends LitElement {
   render(): TemplateResult {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     const dis = !this.editavel;
+    // Rodada 18, fase 7: os quatro cartões em duas colunas no desktop e uma no
+    // celular (`urbi-grid`); o botão de salvar fica numa linha própria depois
+    // da grade, porque grava os campos de mais de um cartão.
     return html`
-      <urbi-card titulo="Informações do empreendimento">
-        <div class="grid">
-          <div class="campo matricula">
-            <span class="rotulo">Matrícula</span>
-            <urbi-input ?desabilitado=${dis} placeholder="Nº da matrícula" .valor=${this.form.matricula}
-              @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, matricula: e.detail.valor }; this._agendarSalvarTexto(); }}
-            ></urbi-input>
-          </div>
-        </div>
+      <urbi-stack>
+        <urbi-grid min="440px">
+          <urbi-card titulo="Informações do empreendimento">
+            <div class="grid">
+              <div class="campo matricula">
+                <span class="rotulo">Matrícula</span>
+                <urbi-input ?desabilitado=${dis} placeholder="Nº da matrícula" .valor=${this.form.matricula}
+                  @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, matricula: e.detail.valor }; this._agendarSalvarTexto(); }}
+                ></urbi-input>
+              </div>
+            </div>
 
-        <div class="descricao">
-          <urbi-textarea label="Descrição" rows="4" ?desabilitado=${dis}
-            placeholder="Descrição do empreendimento"
-            .valor=${this.form.descricao}
-            @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, descricao: e.detail.valor }; this._agendarSalvarTexto(); }}
-          ></urbi-textarea>
-        </div>
-      </urbi-card>
+            <div class="descricao">
+              <urbi-textarea label="Descrição" rows="4" ?desabilitado=${dis}
+                placeholder="Descrição do empreendimento"
+                .valor=${this.form.descricao}
+                @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, descricao: e.detail.valor }; this._agendarSalvarTexto(); }}
+              ></urbi-textarea>
+            </div>
+          </urbi-card>
 
-      <urbi-card titulo="Imagem principal">
-        <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel}></viab-imagem-principal>
-      </urbi-card>
+          <urbi-card titulo="Imagem principal">
+            <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel}></viab-imagem-principal>
+          </urbi-card>
 
-      ${this._renderTerreno(dis)}
+          ${this._renderTerreno(dis)}
 
-      ${!dis ? html`
-        <div class="acoes">
-          <urbi-botao variante="secundario" ?carregando=${this.salvando} @click=${this._salvar}>Salvar informações</urbi-botao>
-        </div>` : nothing}
+          <urbi-card titulo="Anexos">
+            ${this.carregando
+              ? html`<urbi-loading mensagem="Carregando anexos..."></urbi-loading>`
+              : CATEGORIAS.map((c) => this._renderCategoria(c, dis))}
+          </urbi-card>
+        </urbi-grid>
 
-      <urbi-card titulo="Anexos">
-        ${this.carregando
-          ? html`<urbi-loading mensagem="Carregando anexos..."></urbi-loading>`
-          : CATEGORIAS.map((c) => this._renderCategoria(c, dis))}
-      </urbi-card>
+        ${!dis ? html`
+          <urbi-linha>
+            <urbi-botao variante="secundario" ?carregando=${this.salvando} @click=${this._salvar}>Salvar informações</urbi-botao>
+          </urbi-linha>` : nothing}
+      </urbi-stack>
     `;
   }
 

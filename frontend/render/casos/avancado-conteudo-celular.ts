@@ -35,6 +35,7 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.min',
     'urbi-linha.justificar',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
