@@ -37,6 +37,10 @@ A página **Funding** tem três abas: **Operações**, **Financiamento à produ�
 capital**. Acima delas há um aviso permanente: o app simula contratos privados e não valida a
 legalidade da captação — uma oferta ao público pode ter obrigações regulatórias próprias.
 
+À direita da página fica a coluna **Resultado ao vivo** do estudo (ver [Estudo Avançado](avancado)).
+Ela muda quando uma operação é **salva**; o que está sendo preenchido na janela da operação, ainda
+sem salvar, não entra nela.
+
 ### A aba Operações
 
 Cada dívida, equity e antecipação de recebíveis do estudo é um **cartão**. Os cartões seguem a

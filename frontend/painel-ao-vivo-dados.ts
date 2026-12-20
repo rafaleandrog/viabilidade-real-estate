@@ -15,7 +15,7 @@ import { fmtR$Kpi, fmtPct, fmtPctOuIndef } from './viab-format.js';
 import { mesRelativoCompleto } from './fluxo-shared.js';
 import type { EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import type { IndicadoresAoVivo } from './indicadores-ao-vivo.js';
-import type { Pendencia } from './etapas-estado.js';
+import { ETAPAS, type EtapaId, type Pendencia, type SituacaoEtapa } from './etapas-estado.js';
 
 // ── Estado recolhido, lembrado no navegador ────────────────────────────────
 
@@ -121,4 +121,23 @@ export function dataInicioDoEstado(estado: EstadoEstudoAvancado | null): string 
   const p = estado?.dados?.parametros;
   if (!p || p.erro) return null;
   return p.data_inicio_projeto ?? null;
+}
+
+// ── Onde o painel aparece e o que ele resume ───────────────────────────────
+
+/**
+ * As páginas que têm o painel (D2): Empreendimento, Custos (id interno
+ * `obra`), Viabilidade e Funding. Resumo, Resultados, Cenários e Análise de
+ * mercado não têm (D3).
+ */
+export const PAGINAS_COM_PAINEL: readonly string[] = ['empreendimento', 'obra', 'viabilidade', 'funding'];
+
+/**
+ * As pendências do estudo inteiro, na ordem da barra de etapas, a partir da
+ * situação que a barra já calculou (`situacoesDasEtapas`). Sem situação ainda,
+ * nenhuma.
+ */
+export function pendenciasDoEstudo(situacoes: Partial<Record<EtapaId, SituacaoEtapa>> | null | undefined): Pendencia[] {
+  if (!situacoes) return [];
+  return ETAPAS.flatMap((e) => situacoes[e.id]?.pendencias ?? []);
 }

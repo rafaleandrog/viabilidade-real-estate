@@ -107,7 +107,7 @@ export class ViabPainelAoVivo extends LitElement {
     if (ind.acumulado.length === 0) return nothing;
     const categorias = ind.acumulado.map((_, i) => rotuloMesRelativo(dataInicio, i));
     return html`
-      <urbi-grafico-area titulo="Fluxo de caixa acumulado" formato="moeda" altura="90px" legenda="nunca"
+      <urbi-grafico-area titulo="Fluxo de caixa acumulado" formato="moeda" altura="150px" legenda="nunca"
         .categorias=${categorias}
         .series=${[{ rotulo: 'Fluxo acumulado', valores: ind.acumulado }]}></urbi-grafico-area>`;
   }

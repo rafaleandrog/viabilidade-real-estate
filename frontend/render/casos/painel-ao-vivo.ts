@@ -22,6 +22,23 @@ import { respostasEstudoAvancado } from '../../fixtures/estudo-avancado-resposta
 import type { EstadoEstudoAvancado } from '../../estudo-avancado-contexto.js';
 import type { Pendencia } from '../../etapas-estado.js';
 
+/**
+ * O que o painel montado na casca do estudo usa e o stub não reproduz. Os
+ * casos que montam `viab-tela-avancado` numa página de preenchimento
+ * (Empreendimento, Custos, Viabilidade, Funding) acrescentam esta lista à sua.
+ */
+export const NAO_REPRODUZIDO_PAINEL_NA_CASCA: readonly string[] = [
+  'urbi-3-colunas.colapsavelDireita', 'urbi-3-colunas.labelCentro', 'urbi-3-colunas.labelDireita',
+  'urbi-3-colunas.larguraDireita', 'urbi-3-colunas.larguraEsquerda',
+  'urbi-grafico-area.categorias', 'urbi-grafico-area.formato', 'urbi-grafico-area.legenda',
+  'urbi-grafico-area.series', 'urbi-grafico-area.titulo',
+  'urbi-kpi.formato', 'urbi-kpi.variante', 'urbi-prosa.inline', 'urbi-prosa.papel',
+];
+
+/** Junta a lista de um caso com a do painel, sem repetir. */
+export const comPainelNaCasca = (lista: readonly string[]): string[] =>
+  [...new Set([...lista, ...NAO_REPRODUZIDO_PAINEL_NA_CASCA])].sort();
+
 type Variante = 'completo' | 'sem-pendencia' | 'funding-falhou' | 'carregando';
 
 const PENDENCIAS: Pendencia[] = [

@@ -14,6 +14,7 @@ import './tela-financeiro.js';
 import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
+import './painel-ao-vivo.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
 import { EstudoAvancadoContexto, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import {
@@ -21,6 +22,9 @@ import {
   type ExtrasEtapas,
 } from './etapas-barra.js';
 import type { EtapaId, SituacaoEtapa } from './etapas-estado.js';
+import {
+  PAGINAS_COM_PAINEL, lerPainelRecolhido, gravarPainelRecolhido, pendenciasDoEstudo,
+} from './painel-ao-vivo-dados.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tela do estudo AVANÇADO — reestruturação de navegação (Etapa 3 · #39/#40).
@@ -329,13 +333,50 @@ export class ViabTelaAvancado extends LitElement {
           this._irPara((e.detail?.id || 'resumo') as AbaTopo);
         }}
       >
-        <urbi-stack slot=${this.aba}>
-          ${this._renderPagina()}
-          ${this._renderRodape()}
-        </urbi-stack>
+        ${this._renderCorpo()}
       </urbi-abas>
     `;
   }
+
+  /**
+   * Estado recolhido do painel "Resultado ao vivo": o mesmo nas quatro
+   * páginas, lembrado no navegador (`viab:painel-ao-vivo`).
+   */
+  @state() private _painelRecolhido = lerPainelRecolhido();
+
+  /**
+   * O corpo da etapa ativa. Nas páginas de preenchimento (D2), a página vai
+   * na coluna do centro de um `urbi-3-colunas` e o painel "Resultado ao vivo"
+   * na da direita, recolhível; no celular o primitivo troca as colunas por
+   * abas. Nas outras (D3), só a página.
+   */
+  private _renderCorpo(): TemplateResult {
+    const conteudo = html`${this._renderPagina()}${this._renderRodape()}`;
+    if (!PAGINAS_COM_PAINEL.includes(this.aba)) {
+      return html`<urbi-stack slot=${this.aba}>${conteudo}</urbi-stack>`;
+    }
+    const rotulo = PAGINAS.find((p) => p.id === this.aba)?.label ?? 'Página';
+    return html`
+      <urbi-3-colunas slot=${this.aba} colapsavel-direita
+        largura-esquerda="0px" largura-direita="320px"
+        label-centro=${rotulo} label-direita="Resultado ao vivo"
+        .colapsadaDireita=${this._painelRecolhido}
+        @urbi:3-colunas-colapso=${this._aoColapsarPainel}>
+        <urbi-stack slot="centro">${conteudo}</urbi-stack>
+        <urbi-hospedeiro slot="direita">
+          <viab-painel-ao-vivo .contexto=${this.contexto} .pendencias=${pendenciasDoEstudo(this._situacoes)}
+            @viab:painel-ver-resultados=${() => this._irPara('fluxo')}></viab-painel-ao-vivo>
+        </urbi-hospedeiro>
+      </urbi-3-colunas>
+    `;
+  }
+
+  private _aoColapsarPainel = (e: CustomEvent<{ coluna: string; colapsada: boolean }>): void => {
+    // Um `urbi-3-colunas` aninhado numa página emitiria o mesmo evento.
+    if (e.target !== e.currentTarget || e.detail?.coluna !== 'direita') return;
+    this._painelRecolhido = !!e.detail.colapsada;
+    gravarPainelRecolhido(this._painelRecolhido);
+  };
 
   /**
    * Rodapé de passo das páginas de preenchimento: a etapa anterior e a

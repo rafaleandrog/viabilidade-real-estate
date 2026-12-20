@@ -15,6 +15,7 @@
 
 import '../../tela-avancado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
+import { comPainelNaCasca } from './painel-ao-vivo.js';
 
 export function casoCadeia(nome: string, recusa: boolean) {
   const chamadas: { metodo: string; rota: string }[] = [];
@@ -25,10 +26,10 @@ export function casoCadeia(nome: string, recusa: boolean) {
     ],
     // Medida de fiação, não de geometria: a página é montada inteira, e o que
     // o stub não reproduz nela não pesa no que este caso afere.
-    aceitaNaoReproduzido: [
+    aceitaNaoReproduzido: comPainelNaCasca([
       'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-banner.variante', 'urbi-botao.icone',
       'urbi-botao.variante', 'urbi-card.titulo', 'urbi-linha.justificar',
-    ],
+    ]),
     async montar(raiz: HTMLElement): Promise<void> {
       const dados = respostasEstudoAvancado(true);
       // Depois de uma gravação aceita, o servidor devolve a linha nova.

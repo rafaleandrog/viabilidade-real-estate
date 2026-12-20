@@ -36,7 +36,7 @@ test('painel ao vivo: os cinco blocos, com os números do contexto', { skip: pul
   assert.ok(a.curva, 'a curva do acumulado não foi desenhada');
   assert.equal(a.curva.pontos, x.indicadores.acumulado.length);
   assert.equal(a.curva.categorias, a.curva.pontos);
-  assert.equal(a.curva.altura, '90px');
+  assert.equal(a.curva.altura, '150px');
   // 3. Os cinco termos, nessa ordem, nenhum vazio nem "—" (todas as leituras deram certo).
   assert.deepEqual(a.termos.map((t: string[]) => t[0]), ROTULOS);
   for (const [rotulo, valor] of a.termos) {
