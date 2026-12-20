@@ -90,14 +90,40 @@ navegador. Em telas de até 900 px, como no celular, a página e a coluna viram 
 
 ### Resumo
 
-Os KPIs do estudo, a **Composição dos custos**, o **Fluxo de Caixa Mensal**, o **Fluxo de Caixa
-Acumulado** e os **Indicadores vs. benchmark** — a página de leitura do estudo. O **VGV potencial**
-conta o projeto inteiro, inclusive as unidades da permuta física; a **Margem de caixa** e o **Custo
-obras / VGV** dividem pelo VGV do incorporador, o potencial menos a permuta física. Os KPIs e os
-gráficos do Resumo leem o **fluxo de caixa real** — depois das despesas financeiras e do funding,
-a última linha da tabela do Fluxo de Caixa —, com uma nota acima dos KPIs quando há funding. Se as
-operações de funding não puderem ser lidas, o Resumo, a sub-aba Fluxo de Caixa e os Cenários mostram um
-aviso de que os números estão sem o funding, e o Painel mostra o estudo como indisponível.
+A página de leitura do estudo: o estudo num relance e o que falta em cada etapa. De cima para
+baixo:
+
+1. **Nota "após funding"**, quando há funding. Os números e gráficos do Resumo leem o **fluxo de
+   caixa real** — depois das despesas financeiras e do funding, a última linha da tabela do Fluxo de
+   Caixa. Se as operações de funding não puderem ser lidas, um aviso diz que os números estão sem o
+   funding (o mesmo aviso aparece na sub-aba Fluxo de Caixa e nos Cenários, e o Painel mostra o
+   estudo como indisponível).
+2. **Quatro selos**: **VGV potencial**, **Resultado** (com a Margem de caixa no rótulo), **TIR** e
+   **Exposição máxima**. Numa segunda fileira, **VPL**, **Margem de caixa** e **ROI sobre custo
+   total**. O VGV potencial conta o projeto inteiro, inclusive as unidades da permuta física; a
+   Margem de caixa divide pelo VGV do incorporador, o potencial menos a permuta física.
+3. **Quatro cartões de leitura**, cada um leva à etapa onde aquele número se edita:
+   - **Terreno** — o custo do terreno e a parte dele no custo total (abre Custos › Terreno);
+   - **Obra** — o custo de obras, a duração e o mês de término do evento Obra do cronograma (abre
+     Custos › Obras);
+   - **Vendas** — as unidades alocadas nos grupos de Receitas e o preço médio por m² privativo (abre
+     Viabilidade › Receitas);
+   - **Funding** — o total captado de terceiros (as camadas da torre da Estrutura de capital, sem a
+     do incorporador) e o número de fontes, as operações de funding em vigor (abre Funding).
+4. **Fluxo de Caixa Acumulado** ao lado de **O que falta em cada etapa**: as oito etapas da barra,
+   cada uma com o estado (Concluída, Pendente ou A fazer) e a primeira pendência por extenso. O título
+   leva o total de pendências, o mesmo número que a barra de etapas soma. Clicar numa linha abre a
+   etapa e, quando a pendência mora numa sub-aba, a sub-aba (a taxa de desconto vazia abre Viabilidade
+   › Financeiro, por exemplo).
+5. **Fluxo de Caixa Mensal** ao lado da **Composição dos custos** (a pizza, com o seletor "Ver por"
+   grupo) e dos **Indicadores vs. benchmark** (os medidores de Resultado final, Margem de caixa, ROI
+   sobre custo total e Custo obras / VGV, este também sobre o VGV do incorporador). Os medidores
+   somem quando nenhum benchmark se aplica.
+6. **Imagem principal** do estudo, quando o data room tem uma (só leitura; ela se troca em
+   Empreendimento › Informações).
+
+O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
+números novos, sem recarregar.
 
 ### Empreendimento
 

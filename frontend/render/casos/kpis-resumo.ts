@@ -31,8 +31,11 @@ export const caso = {
   // caso que não renderiza nada — spinner, campo de estado renomeado, seletor
   // que mudou — passa por TODAS as lentes com "limpo". Reproduzido no PR 506.
   // Estes seletores são a prova de que a tela sob medição está na tela.
+  // Rodada 18, fase 6: a faixa única `div.kpis` virou os selos (`urbi-grid.selos`,
+  // quatro) e a segunda fileira (`urbi-grid.selos-mais`, três), sem CSS próprio.
   exigir: [
-    { seletor: 'div.kpis', minimo: 1 },
+    { seletor: 'urbi-grid.selos', minimo: 1 },
+    { seletor: 'urbi-grid.selos-mais', minimo: 1 },
     { seletor: 'urbi-kpi', minimo: 7 },
   ],
   // Props que o stub NÃO reproduz e este caso usa mesmo assim — revisadas uma a
@@ -46,24 +49,28 @@ export const caso = {
     'urbi-grafico-pizza.categorias',
     'urbi-grafico-pizza.formato',
     'urbi-grafico-pizza.series',
+    // ⚠️ Rodada 18, fase 6: as colunas do `urbi-grid` (`min`) moram no shadow do
+    // primitivo, que o espelho não carrega. No stub os selos saem empilhados,
+    // um por linha, e a caixa×track deste caso deixou de medir a coluna real
+    // de 140px. A medida com a coluna de verdade é a do smoke
+    // `scripts/celular/rodar.mjs` (primitivos reais, 1360 a 360px).
+    'urbi-grid.min',
     'urbi-kpi.variante',
-    // ⚠️ Este é de outra natureza, e vale ler antes de tirar. `.opcoes` é
-    // binding de PROPRIEDADE (o Lit nem escreve atributo), e o stub não desenha
-    // opção nenhuma: o `urbi-select` da pizza fica com 1183x0 px. Ou seja, a
-    // caixa do seletor NÃO tem geometria neste caso, e nada do que este teste
-    // afere diz respeito a ela. O que se mede aqui é a faixa de KPIs, acima.
-    'urbi-select.opcoes',
+    // `urbi-select.opcoes` saiu desta lista na Rodada 18, fase 6: no arranjo
+    // novo (a pizza dentro de um `urbi-stack`, ao lado do fluxo mensal) o
+    // seletor da pizza não tem área no stub, e o harness passou a contá-lo
+    // como fora da tela. Ele nunca teve geometria aqui (o stub não desenha
+    // opção nenhuma); o que se mede é a faixa de KPIs, acima.
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-tela-resumo');
-    // `estudo` fica NULO de propósito: é o que impede o `updated()` de disparar
-    // o carregamento por API. O estado já carregado entra logo abaixo.
+    // Sem `contexto` (Rodada 18, fase 6): o Resumo não se inscreve em nada e
+    // não carrega nada. O estado já montado entra logo abaixo.
     forcarEstado(el, {
       carregando: false,
       calc: fluxoValoresLongos(),
       benchmarks: [],
       dados: { crono: CRONO, dataInicio: DATA_INICIO },
-      carregado: true,
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;

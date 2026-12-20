@@ -74,22 +74,22 @@ export const caso = {
     // nenhuma que a asserção deste caso confira.
     'urbi-badge.cor',
     'urbi-kpi.variante',
+    // Rodada 18, fase 6: selos e cartões em `urbi-grid` — não restringe o que
+    // se mede aqui.
+    'urbi-grid.min',
     'urbi-grafico-pizza.categorias',
     'urbi-grafico-pizza.formato',
     'urbi-grafico-pizza.series',
-    'urbi-select.opcoes',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-tela-resumo');
-    // `estudo` fica NULO de propósito, como em `casos/kpis-resumo.ts` — é o
-    // que impede o `updated()` de disparar carregamento por API. O estado já
-    // carregado (inclusive os benchmarks acima) entra direto abaixo.
+    // Sem `contexto`, como em `casos/kpis-resumo.ts`: o Resumo não carrega
+    // nada. O estado já montado (inclusive os benchmarks acima) entra direto.
     forcarEstado(el, {
       carregando: false,
       calc: fluxo(),
       benchmarks: BENCHMARKS,
       dados: { crono: CRONO, dataInicio: DATA_INICIO },
-      carregado: true,
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;

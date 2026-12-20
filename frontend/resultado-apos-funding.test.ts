@@ -8,9 +8,12 @@ import { readFileSync } from 'node:fs';
 
 const fonte = (arq: string) => readFileSync(new URL(arq, import.meta.url), 'utf8');
 
-test('Resumo: carrega as operações, monta o funding e usa o fluxo real nos KPIs e gráficos (fiação)', () => {
+test('Resumo: lê as operações do contexto, monta o funding e usa o fluxo real nos KPIs e gráficos (fiação)', () => {
   const f = fonte('./tela-resumo.ts');
-  assert.match(f, /listarFundingOperacoes\(this\.estudo\.id\)/);
+  // Rodada 18, fase 6: as operações chegam pelo contexto do estudo, não por
+  // uma leitura própria do Resumo.
+  assert.match(f, /benchmarks: bm, operacoesFunding: operacoes \} = d;/);
+  assert.match(f, /const ops = listaOuVazia\(operacoes\);/);
   assert.match(f, /operacoesFunding: ops,/);
   assert.match(f, /this\.calc = fluxoCalcAposFunding\(livre, funding\?\.noFluxo \?\? null, dataInicio\);/);
   assert.match(f, /this\.aposFunding = funding !== null;/);

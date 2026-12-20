@@ -4,6 +4,58 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-20 — Rodada 18, fase 6: Resumo com selos, cartões de leitura e o que falta em cada etapa (issue 1087)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
+
+- **Blocos, na ordem da issue.** Nota "após funding" e aviso de funding ilegível; quatro selos
+  (`urbi-grid.selos`: VGV potencial, Resultado com a Margem de caixa no rótulo, TIR, Exposição
+  máxima) e a segunda fileira (`urbi-grid.selos-mais`: VPL, Margem de caixa, ROI sobre custo total);
+  quatro cartões de leitura (`urbi-card clicavel`: Terreno, Obra, Vendas, Funding); Fluxo de Caixa
+  Acumulado ao lado de "O que falta em cada etapa" (`urbi-lista clicavel` com as oito etapas, badge e
+  a primeira pendência); Fluxo de Caixa Mensal ao lado da pizza e dos medidores; imagem principal
+  (`viab-imagem-principal`, só leitura) quando o checklist do data room a tem.
+- **Os números dos cartões** saem de `frontend/resumo-leitura.ts` (puro), sobre o que já existe:
+  linhas de custo do fluxo, o "Fim Obra" de `marcos`, as alocações das receitas com
+  `precoMedioM2Projeto` e as camadas da Estrutura de capital (`camadasDoStack`, sem a do
+  incorporador). O total do "O que falta" é a soma das pendências das MESMAS situações que a barra
+  desenha: `viab-tela-avancado` as passa ao Resumo (`.situacoes`), junto com o contexto e as leituras
+  extras.
+- **Passa a recalcular.** O Resumo deixou de buscar os dados: inscreve-se no contexto do estudo
+  (fase 3) e monta o fluxo em `_aplicar`, a mesma montagem de antes sobre as leituras do contexto
+  (leitura que falhou vira lista vazia; funding ilegível, "sem funding" com aviso). Voltar ao Resumo
+  depois de uma gravação mostra o número novo.
+- **Largura das colunas (desvio declarado da issue).** A issue pedia `urbi-grid min="140px"` para
+  selos e cartões. O `urbi-grid` real distribui `repeat(auto-fill, minmax(min, 1fr))`: com 140px, a
+  1360px sobravam quatro trilhas vazias e o valor de 9 dígitos quebrava no meio (medido no smoke).
+  Ficou `min="290px"` (quatro colunas a 1360, duas a 900, uma no celular) e `min="440px"` nos blocos
+  lado a lado. No celular, a linha do "O que falta" usa `urbi-stack expandir` para o texto quebrar; os
+  cartões de leitura levam `expandir` (o doc do `urbi-grid` pede, para a fileira não ficar em degrau).
+- **Teclado.** O `urbi-card clicavel` da instância não recebe foco (só o `selecionavel`, que o SDK
+  93 fixado não declara): os cartões de leitura são só de mouse e toque. Os mesmos destinos estão na
+  barra de etapas e na lista "O que falta", que aceitam teclado.
+- Capturas em `historico/rodada-18/fase-6/` (1360, 900, 390 e 360 px, escuro e claro);
+  `scripts/celular/rodar.mjs` sem nenhum CORTADO.
+- **CSS.** Saíram `.kpis`, `.kpis urbi-kpi`, `.kpis-nota`, `.graficos`, `.lado-a-lado` e
+  `.medidores` (viraram `urbi-grid`, `urbi-stack` e `urbi-prosa`); ficaram só os do gráfico SVG, do
+  medidor e do seletor da pizza, que já existiam.
+- **Testes alterados (merge do dono):** `kpi-casas-decimais.test.ts` (`fmtR$Kpi` em `tela-resumo.ts`
+  de 4 para 7: os cartões Terreno, Obra e Funding); `resultado-apos-funding.test.ts` (as operações
+  vêm do contexto, não de `listarFundingOperacoes`); os casos `kpis-resumo`, `medidores-resumo` e
+  `marcos-fluxo-colados` (seletores `urbi-grid.selos`, props não reproduzidas `urbi-grid.min`;
+  `urbi-select.opcoes` deixou de estar à vista no stub); `indicadores-ao-vivo-resumo` e o teste dele
+  (o Resumo é montado com o contexto; o rótulo do Resultado leva a margem).
+- **Testes novos:** `resumo-leitura.test.ts` e o render `resumo-blocos` (três casos montando
+  `viab-tela-avancado` de verdade): ordem dos blocos; os sete KPIs com o MESMO rótulo, valor e
+  variante que a tela antiga mostrava na fixture, com e sem funding (lidos da tela antiga antes da
+  mudança); oito etapas e total igual ao da barra; cliques dos cartões; clicar em Viabilidade abre a
+  sub-aba da pendência (Receitas, e Financeiro quando a primeira é a taxa de desconto); gravação
+  muda o Resultado. Apagar `_renderOQueFalta`, a passagem de `.situacoes`, a inscrição no contexto,
+  os cartões, o clique ou a sub-aba do clique deixa o caso vermelho.
+- Guia: `docs/avancado.md` § Resumo.
+
+---
+
 ## 2026-12-20 — Rodada 18, fase 5: painel "Resultado ao vivo" recolhível (issue 1086)
 
 Segunda fase de tela da rodada. Nenhum número muda; sem `schema.json`, migração, rota nova nem
