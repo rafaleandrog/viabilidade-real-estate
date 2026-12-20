@@ -157,6 +157,39 @@ cat > "$TMP/base/referencia/ui-urbiverso/primitivos.json" <<'JSON'
         { "seletor": ":host([expandir])", "prop": "flex", "valor": "1", "de": "UrbiConv" }
       ],
       "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-pai-layout": {
+      "classe": "UrbiPaiLayout", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiPaiLayout"],
+      "props": [
+        { "propriedade": "itens", "atributo": null, "so_propriedade": true, "tipo": "Array", "reflete": false, "de": "UrbiPaiLayout" }
+      ],
+      "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-stack": {
+      "classe": "UrbiStack", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiStack"],
+      "props": [], "atributos_convencao": ["expandir"], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-hosp": {
+      "classe": "UrbiHosp", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoHospedeiro",
+      "linhagem": ["UrbiPrimitivoHospedeiro", "UrbiHosp"],
+      "props": [], "atributos_convencao": ["expandir"], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-shell-page": {
+      "classe": "UrbiShellPage", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeLayout",
+      "linhagem": ["UrbiPrimitivoDeLayout", "UrbiShellPage"],
+      "props": [], "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
+    },
+    "urbi-linha": {
+      "classe": "UrbiLinha", "arquivo": "ui/src/x.ts", "base": "UrbiPrimitivoDeConteudo",
+      "linhagem": ["UrbiPrimitivoDeConteudo", "UrbiLinha"],
+      "props": [], "atributos_convencao": [], "host": [],
+      "risco_box_model": false, "risco_box_model_altura": false
     }
   }
 }
@@ -371,7 +404,85 @@ caso guard-props-urbi 1 "primitivo que não está no espelho" <<'TS'
 const e = html`<urbi-nunca-visto rotulo="x"></urbi-nunca-visto>`;
 TS
 
+# `expandir` no FILHO, para o pai consumir (docs/ui.md, regra 7; § urbi-linha):
+# só o pai DIRETO conta, e só se for primitivo de layout ou a urbi-linha.
+caso guard-props-urbi 1 "expandir em filho de pai que NÃO consome (urbi-arriscado)" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-arriscado><urbi-seguro expandir></urbi-seguro></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 1 "expandir com um <div> entre o filho e o primitivo de layout" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout><div><urbi-seguro expandir></urbi-seguro></div></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "expandir num template de ATRIBUTO não ganha o pai de fora" 'caso\.ts:2 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout><urbi-arriscado
+  .valor=${() => html`<urbi-seguro expandir></urbi-seguro>`}></urbi-arriscado></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "expandir num template de atributo de um pai QUE CONSOME segue sem pai" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-pai-layout .itens=${() => html`<urbi-seguro expandir></urbi-seguro>`}></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 1 "tag aberta num template não é pai de outro template independente" 'caso\.ts:2 +<urbi-seguro> expandir' <<'TS'
+const a = html`<urbi-pai-layout>`;
+const b = html`<urbi-seguro expandir></urbi-seguro>`;
+TS
+
+caso guard-props-urbi 1 "expandir em filho de urbi-stack SEM expandir no stack" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-stack><urbi-seguro expandir></urbi-seguro></urbi-stack>`;
+TS
+
+caso guard-props-urbi 1 "expandir em filho de hospedeiro SEM expandir no hospedeiro" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-hosp><urbi-seguro expandir></urbi-seguro></urbi-hosp>`;
+TS
+
+caso guard-props-urbi 1 "expandir em slot do topo do urbi-shell-page (fora do body)" 'caso\.ts:1 +<urbi-seguro> expandir' <<'TS'
+const e = html`<urbi-shell-page><urbi-seguro slot="actions" expandir></urbi-seguro></urbi-shell-page>`;
+TS
+
+caso guard-props-urbi 1 "atributo ruim DEPOIS de um template aninhado em binding segue acusado" 'caso\.ts:1 +<urbi-arriscado> inventado' <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro></urbi-seguro>`} inventado="x"></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 1 "atributo ruim DENTRO do template aninhado é acusado na tag de dentro" 'caso\.ts:1 +<urbi-seguro> inventado' <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro inventado="x"></urbi-seguro>`}></urbi-arriscado>`;
+TS
+
 secao "guard-props-urbi — NÃO acusa:"
+
+caso guard-props-urbi 0 "template aninhado em binding: as tags de dentro não viram atributos da de fora" <<'TS'
+const e = html`<urbi-arriscado .valor=${(c) => html`<urbi-seguro caixa-alta maxWidth="1">${c}</urbi-seguro>`}></urbi-arriscado>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho direto de primitivo de layout" <<'TS'
+const e = html`<urbi-pai-layout><urbi-seguro expandir></urbi-seguro></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho direto da urbi-linha, depois de um irmão fechado" <<'TS'
+const e = html`<urbi-linha><urbi-seguro></urbi-seguro><urbi-seguro expandir></urbi-seguro></urbi-linha>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho vindo de template aninhado em CONTEÚDO da urbi-linha" <<'TS'
+const e = (ok) => html`<urbi-linha>${ok ? html`<urbi-seguro expandir></urbi-seguro>` : ''}</urbi-linha>`;
+TS
+
+caso guard-props-urbi 0 "expandir em filho de urbi-stack e de hospedeiro que TÊM expandir" <<'TS'
+const e = (x) => html`<urbi-stack expandir><urbi-seguro expandir></urbi-seguro></urbi-stack>
+  <urbi-hosp ?expandir=${x}><urbi-seguro expandir></urbi-seguro></urbi-hosp>`;
+TS
+
+caso guard-props-urbi 0 "expandir no body do urbi-shell-page e em slot nomeado de layout" <<'TS'
+const e = html`<urbi-shell-page><urbi-seguro expandir></urbi-seguro></urbi-shell-page>
+  <urbi-pai-layout><urbi-seguro slot="centro" expandir></urbi-seguro></urbi-pai-layout>`;
+TS
+
+caso guard-props-urbi 0 "um <style> irmão anterior não vira pai" <<'TS'
+const e = html`<urbi-linha><style>.x { color: red; }</style><urbi-seguro expandir></urbi-seguro></urbi-linha>`;
+TS
+
+caso guard-box-model-urbi 0 "style= da tag de DENTRO de um binding não é atribuído à de fora" <<'TS'
+const e = html`<urbi-arriscado .valor=${() => html`<urbi-seguro style="width:100%"></urbi-seguro>`}></urbi-arriscado>`;
+TS
 
 caso guard-props-urbi 0 "maxWidth= (o Lit minusculiza; 17 usos reais dependem disto)" <<'TS'
 const e = html`<urbi-seguro maxWidth="420px"></urbi-seguro>`;

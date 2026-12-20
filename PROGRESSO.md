@@ -4,6 +4,31 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-19 — Guard de props: template aninhado em binding e `expandir` no filho (Rodada 18)
+
+O protótipo da fase 0 passado pelo `guard-props-urbi.mjs` revelou dois falsos positivos que iam
+travar as fases de tela 8 e 13. Só scripts e testes; nenhuma tela muda.
+
+- **Template aninhado num binding.** A superfície de marcação junta o texto de todos os templates
+  `html`; em `<urbi-lista .render_item=${(c) => html`<urbi-linha justificar="x">…`}>`, quem lia a
+  tag de fora atravessava o `${…}` e lia `urbi-linha` e `justificar` como atributos dela.
+  `superficies` (`scripts/lib/fonte-ts.mjs`) passa a devolver o template dono de cada caractere
+  (`donoDeMarcacao`); `lerTags` o exige e trata o texto de outro template como branco (também
+  dentro de valor citado), e a varredura de tags de cada template roda só sobre o próprio texto. Os
+  três guards de UI passam o dono.
+- **`expandir` no filho.** A doc do SDK diz que o `[expandir]` do filho slotado é consumido pelo
+  container: primitivo de layout (em qualquer slot), body do `urbi-shell-page`, `urbi-stack` e
+  hospedeiro quando eles próprios têm `[expandir]`, e `urbi-linha` sempre. O guard calcula o pai
+  direto de cada tag (pilha sobre a marcação, cortada na extensão de cada template, porque o Lit
+  parseia cada um isolado; template num `${…}` de atributo fica sem pai) e aceita `expandir` nesses
+  casos, com o pai tirado da linhagem do espelho.
+- **Testes.** 18 casos novos na bateria dos guards (os dois sentidos) e 4 no lexer, cada conserto
+  com a sua mutação vermelha. No `frontend/` real as contagens não mudam (535 tags, 1214
+  atributos) e o tempo dos guards fica igual. No protótipo da fase 0 sobra só o defeito real:
+  `ariaLabel=` como atributo no `urbi-toggle`, inerte.
+
+---
+
 ## 2026-12-19 — Rodada 18, fase 2: o que falta em cada etapa (issue 1083)
 
 Módulo puro novo, sem tela: `frontend/etapas-estado.ts`. Nenhuma tela o importa ainda (a barra de
@@ -34,6 +59,10 @@ número muda.
   divergência acende uma etapa só, a do conserto; e, no checklist do data room, Imagem principal,
   Render e Planta contam em Empreendimento, enquanto Anúncios, População e Mercado (as fontes do
   apelo) contam em Análise de mercado.
+
+---
+
+## 2026-12-19 — Corte da faixa de Custos das Premissas a 900 px (issue 1082)
 
 A linha de base da Rodada 18 achou, a 900 px, a terceira coluna de campos de Premissas › Custos dos
 Preliminares além da borda (904 px no de Incorporação, 949 px no de Loteamento). Sem `schema.json`,
