@@ -31,6 +31,7 @@ import {
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
+import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -142,18 +143,6 @@ export class ViabFluxoReceitas extends LitElement {
     table.aloc td viab-num { width: 100%; }
     table.aloc td.tipo urbi-select { width: 100%; }
 
-    /* #49 — bola de status (pendente → aplicado) nos botões de Absorção e Fluxo
-       de Pagamento. Slot do urbi-botao herda estes estilos.
-       #92 — pendente vermelha (erro).
-       #247 — aplicado usa o token de SUCESSO (verde), não info (azul): o azul
-       comunica informação, não conclusão; verde é "aplicado/concluído", o
-       mesmo token de sucesso usado no resto do app. */
-    .stat {
-      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-      margin-right: 6px; vertical-align: middle;
-      background: var(--cor-erro);
-    }
-    .stat.ok { background: var(--cor-sucesso); }
     .saldo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.7rem); }
     .saldo.zero { color: var(--cor-erro); }
     .rodape-tip { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 10px; }
@@ -220,6 +209,24 @@ export class ViabFluxoReceitas extends LitElement {
       this.carregado = true;
       this._carregar();
     }
+    this._abrirPrimeiroGrupo();
+  }
+
+  // O primeiro grupo nasce expandido. O `urbi-card` não tem prop para isso — só
+  // o estado interno que o próprio clique liga —, então ele é ligado uma vez, na
+  // primeira renderização com grupos; depois o usuário manda. Se o primitivo
+  // mudar o nome do estado, o grupo simplesmente nasce recolhido.
+  private _primeiroAberto = false;
+  private _abrirPrimeiroGrupo(): void {
+    if (this._primeiroAberto || this.fases.length === 0) return;
+    const card = this.renderRoot.querySelector('urbi-card[data-grupo]') as any;
+    if (!card) return;
+    // Só conta como feito quando o estado existe: com o card ainda não
+    // atualizado pelo navegador, a próxima renderização tenta de novo.
+    if (!('_expandido' in card)) return;
+    this._primeiroAberto = true;
+    card._expandido = true;
+    card.requestUpdate?.();
   }
 
   private async _carregar() {
@@ -349,7 +356,12 @@ export class ViabFluxoReceitas extends LitElement {
     const ramoLegado = ramoLegadoDeRecebiveis(f?.fluxo_pagamento);
     this._avisarRamoLegadoSeNecessario(f, ramoLegado);
     return html`
-      <urbi-card>
+      <urbi-card titulo=${f.nome || 'Grupo sem nome'} data-grupo=${f.id}>
+        <!-- O clique que abre e fecha o urbi-card está no cartão INTEIRO (campo de
+             dentro incluído): digitar no nome ou numa alocação recolheria o grupo.
+             Parar a propagação aqui deixa o cabeçalho do cartão como único
+             gatilho do recolher. -->
+        <div class="corpo-grupo" @click=${(e: Event) => e.stopPropagation()}>
         <div class="card-cab">
           <urbi-input class="nome" ?desabilitado=${dis}
             .valor=${this.draftNome[f.id] ?? (f.nome || '')}
@@ -360,15 +372,12 @@ export class ViabFluxoReceitas extends LitElement {
             <urbi-botao variante="primario" pequeno icone="fa-solid fa-check"
               @click=${() => this._salvarNome(f)}>Salvar</urbi-botao>` : nothing}
           <span class="espaco"></span>
-          <!-- #169: "primario" (mesma cor de "Salvar") deixava a Absorção indistinguível
-               da ação de salvar o nome; "secundario" alinha com o botão irmão Fluxo de
-               Pagamento — as duas abrem modal, nenhuma é o CTA principal do card. -->
-          <urbi-botao variante="secundario" pequeno @click=${() => this._abrirAbsorcao(f)}>
-            <span class="stat ${this._aplicado(f, 'absorcao') ? 'ok' : ''}"></span>Absorção de Vendas
-          </urbi-botao>
-          <urbi-botao variante="secundario" pequeno @click=${() => this._abrirPagamento(f)}>
-            <span class="stat ${this._aplicado(f, 'fluxo') ? 'ok' : ''}"></span>Fluxo de Pagamento
-          </urbi-botao>
+          <!-- Com o grupo recolhido as duas leituras ficam fora da vista: o que
+               está pendente aparece aqui, no cabeçalho. -->
+          ${this._aplicado(f, 'absorcao') ? nothing : html`
+            <urbi-badge cor="alerta" class="pendente-absorcao">Absorção não definida</urbi-badge>`}
+          ${this._aplicado(f, 'fluxo') ? nothing : html`
+            <urbi-badge cor="alerta" class="pendente-pagamento">Fluxo de pagamento não definido</urbi-badge>`}
           <!-- #458: torna visível qual motor de recebíveis esta linha usa —
                hoje a escolha é invisível, decidida só pela forma do JSON
                (Array.isArray(fp?.componentes), o mesmo teste que
@@ -381,6 +390,7 @@ export class ViabFluxoReceitas extends LitElement {
             <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover grupo'} title="Remover grupo"
               @click=${() => { this.confirmRemover = { tipo: 'fase', fase: f }; }}></urbi-botao>` : nothing}
         </div>
+        <urbi-prosa papel="dica" class="resumo-grupo">${this._resumoGrupo(f, vgv)}</urbi-prosa>
 
         ${this._renderTabelaAlocacoes(f, dis)}
 
@@ -392,8 +402,100 @@ export class ViabFluxoReceitas extends LitElement {
           <span class="espaco"></span>
           ${this._renderTotaisFase(f, vgv)}
         </div>
+        </div>
+
+        <urbi-grid slot="detalhe" min="300px" class="leituras-grupo" @click=${(e: Event) => e.stopPropagation()}>
+          ${this._renderLeituraAbsorcao(f)}
+          ${this._renderLeituraPagamento(f)}
+        </urbi-grid>
       </urbi-card>
     `;
+  }
+
+  /** "176 unidades · VGV R$ 110.697.600,00" — o cabeçalho do grupo. */
+  private _resumoGrupo(f: any, vgv: number): string {
+    const un = (f.alocacoes || []).reduce((s: number, a: any) => s + n(a.unidades), 0);
+    const lote = this.estudo?.tipo_empreendimento === 'loteamento';
+    const rotulo = lote ? (un === 1 ? 'lote' : 'lotes') : (un === 1 ? 'unidade' : 'unidades');
+    return `${un} ${rotulo} · VGV ${fmtR$(vgv)}`;
+  }
+
+  // ── Leituras do grupo: o que está gravado, sem abrir a janela ──
+
+  private _botaoEditar(rotulo: string, abrir: () => void): TemplateResult {
+    // O clique não sobe até o cartão: abrir a janela não recolhe o grupo.
+    return html`
+      <urbi-botao variante="secundario" pequeno icone=${this.editavel ? 'fa-solid fa-pen' : 'fa-solid fa-eye'}
+        .ariaLabel=${`${this.editavel ? 'Editar' : 'Ver'} ${rotulo}`}
+        @click=${(e: Event) => { e.stopPropagation(); abrir(); }}>${this.editavel ? 'Editar' : 'Ver'}</urbi-botao>`;
+  }
+
+  private _renderLeituraAbsorcao(f: any): TemplateResult {
+    const l = leituraAbsorcao(f.absorcao, this.crono, this.dataInicio);
+    return html`
+      <urbi-stack class="leitura-absorcao">
+        <urbi-linha justificar="entre" alinhar="centro">
+          <urbi-prosa papel="secao">Absorção de vendas deste grupo</urbi-prosa>
+          ${this._botaoEditar('a absorção de vendas', () => this._abrirAbsorcao(f))}
+        </urbi-linha>
+        ${l.estado === 'nao_definida' ? html`
+          <urbi-linha alinhar="centro">
+            <urbi-badge cor="alerta">Não definida</urbi-badge>
+            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique a absorção deste grupo' : 'A absorção deste grupo ainda não foi aplicada'}: sem ela o grupo não vende no fluxo.</urbi-prosa>
+          </urbi-linha>` : html`
+          <urbi-prosa papel="dica">
+            ${l.duracaoMeses > 0
+              ? `Vendas a partir de ${l.inicio}, por ${l.duracaoMeses} ${l.duracaoMeses === 1 ? 'mês' : 'meses'}.`
+              : 'Defina o cronograma para ver a janela de vendas.'}
+            Correção de estoque: ${l.correcaoEstoque ? 'sim' : 'não'}.
+          </urbi-prosa>
+          ${l.uniforme ? html`
+            <urbi-badge cor="info" class="curva-uniforme">Vendas distribuídas por igual na janela</urbi-badge>` : nothing}
+          ${l.preLancamentoSemFase > 0 ? html`
+            <urbi-prosa papel="dica" class="pre-sem-fase">O Grupo traz ${fmtPct(l.preLancamentoSemFase)} de Pré-lançamento gravados, mas o Cronograma não tem essa fase: esse percentual não entra nas vendas e o Pós-chaves já o desconta. Aplicar a janela o zera.</urbi-prosa>` : nothing}
+          ${l.curvaPropria ? html`
+            <urbi-badge cor="info" class="curva-propria">
+              Curva própria (${l.curvaPropria.modo}${l.curvaPropria.pontos ? `, ${l.curvaPropria.pontos} meses` : ''})
+            </urbi-badge>` : html`
+            <urbi-grid min="120px" class="faixas-absorcao">
+              ${l.faixas.map((fx) => html`
+                <urbi-kpi rotulo=${fx.rotulo} .valor=${fmtPct(fx.pct)} formato="texto"
+                  title=${fx.derivado ? `${fx.periodo} — o que resta para fechar 100%` : fx.periodo}></urbi-kpi>`)}
+            </urbi-grid>`}
+          ${l.meses.length > 0 ? html`
+            <urbi-grafico-colunas class="curva-absorcao" titulo="Vendas por mês" formato="porcentagem" legenda="nunca" altura="140px"
+              .categorias=${l.meses.map((m) => m.rotulo)}
+              .series=${[{ rotulo: 'Vendido no mês', valores: l.meses.map((m) => m.pct) }]}></urbi-grafico-colunas>` : nothing}`}
+      </urbi-stack>`;
+  }
+
+  private _renderLeituraPagamento(f: any): TemplateResult {
+    const l = leituraPagamento(f.fluxo_pagamento, n(this.estudo?.juros_tabela_aa_padrao));
+    return html`
+      <urbi-stack class="leitura-pagamento">
+        <urbi-linha justificar="entre" alinhar="centro">
+          <urbi-prosa papel="secao">Fluxo de pagamento deste grupo</urbi-prosa>
+          ${this._botaoEditar('o fluxo de pagamento', () => this._abrirPagamento(f))}
+        </urbi-linha>
+        ${l.estado === 'nao_definido' ? html`
+          <urbi-linha alinhar="centro">
+            <urbi-badge cor="alerta">Não definido</urbi-badge>
+            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique o plano de pagamento deste grupo.' : 'O plano de pagamento deste grupo ainda não foi aplicado.'}</urbi-prosa>
+          </urbi-linha>` : l.estado === 'plano_antigo' ? html`
+          <urbi-linha alinhar="centro">
+            <urbi-badge cor="alerta">Plano antigo</urbi-badge>
+            <urbi-prosa papel="dica" inline>Plano antigo, reabra${this.editavel ? '' : ' (com permissão de edição)'} e aplique: enquanto estiver assim o cálculo usa o modelo antigo, sem os juros de tabela do estudo.</urbi-prosa>
+          </urbi-linha>` : html`
+          <urbi-grid min="120px" class="partes-pagamento">
+            ${l.partes.map((p) => html`
+              <urbi-kpi rotulo=${p.rotulo} .valor=${fmtPct(p.pct)} formato="texto"
+                title=${p.detalhes.join(' · ')}></urbi-kpi>`)}
+          </urbi-grid>
+          <urbi-stack class="detalhes-pagamento">
+            ${l.partes.map((p) => html`
+              <urbi-prosa papel="dica">${p.rotulo}: ${p.detalhes.join(' · ')}</urbi-prosa>`)}
+          </urbi-stack>`}
+      </urbi-stack>`;
   }
 
   /**

@@ -129,8 +129,8 @@ números novos, sem recarregar.
 
 | Sub-aba | O que se informa |
 |---|---|
-| **Informações** | Descrição do empreendimento, os dados do terreno (área e coeficientes mínimo e máximo), a imagem principal e os anexos. |
-| **Cronograma** | A **Data de início do projeto** e as fases — Planejamento, Pré-lançamento (ligado pelo interruptor **Este empreendimento tem Pré-lançamento**), Lançamento, Obra e Pós-obras — com duração em meses, desenhadas no **Gantt do cronograma**. As fases são o calendário sobre o qual custos e vendas se distribuem. |
+| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação) e **Anexos** (renders e plantas). Ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
+| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e o interruptor **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; **Salvar cronograma** grava tudo de uma vez e **Cancelar** descarta o rascunho. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja, lote ou outro), área privativa, quantidade e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Data room
@@ -240,6 +240,30 @@ reconciliação.
 |---|---|
 | **Receitas** | A **absorção de vendas** — quanto do estoque se vende em cada mês, em percentual acumulado, a partir de uma curva que pode ser substituída — e o **fluxo de pagamento** de cada safra de vendas: **Sinal**, **Nº parcelas**, o que é pago **Ao longo da obra**, o **Desconto**, o **Resíduo sem prazo** (o que o parcelamento ao longo da obra não alcança: caixa imediato, o padrão, ou rolando para o repasse) e o **Saldo de chaves** — o que restar após entrada e parcelamento, dividido entre o **Repasse bancário** (% do saldo, pago de uma vez no 1º mês após o fim da obra) e a **carteira própria** (o restante, financiado direto ao comprador em **Nº parcelas** mensais após uma **Carência (meses)** contada da entrega). |
 | **Financeiro** | Os parâmetros financeiros do estudo: a **Taxa de desconto p/ VP** (usada no VPL; `0` é uma taxa válida e não desconta nada, de modo que o VPL iguala a soma do fluxo; estudo sem taxa gravada usa 12% a.a.) e os **Juros de tabela** padrão aplicados às parcelas. A alíquota do **Imposto (se não RET)** aparece aqui só para leitura; ela é editada em Custos › Financeiro e é a que o fluxo deduz da receita quando o regime é o imposto padrão. |
+
+Cada **Grupo** é um cartão recolhível, e o primeiro abre expandido. O cabeçalho traz o nome, as
+unidades alocadas e o VGV do Grupo, e uma pílula de aviso — "Absorção não definida" ou "Fluxo de pagamento não definido" — para o que ainda não foi aplicado; o corpo
+traz a tabela de alocações; e o detalhe, aberto pelo cabeçalho do cartão, mostra **sem abrir janela**
+o que está gravado em cada Grupo, lado a lado (empilhado no celular):
+
+- **Absorção de vendas** — o mês em que as vendas começam e por quantos meses, o percentual de cada
+  período (Pré-lançamento quando o Cronograma tem a fase, Lançamento, Durante a obra e o Pós-chaves
+  que fecha 100%), a correção de estoque e a curva de vendas por mês. Uma curva própria, que a
+  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais; a absorção
+  linear, que vende por igual em toda a janela, aparece como "Vendas distribuídas por igual na
+  janela", também sem percentuais por período. Um Grupo cujo
+  Cronograma não tem a fase de Pré-lançamento, mas que traz percentual gravado nela, mostra o aviso
+  de que esse percentual não entra nas vendas. Enquanto a absorção do Grupo não foi aplicada, a
+  leitura diz **Não definida**.
+- **Fluxo de pagamento** — a divisão do preço em **Entrada**, **Parcelamento**, **Ao longo da obra**
+  e **Saldo de chaves**, com o percentual de cada parte e, abaixo, o que ela carrega (número de
+  parcelas, sinal, desconto, juros de tabela do estudo, repasse bancário ou carteira própria com a
+  carência). Enquanto o plano não foi aplicado, a leitura diz **Não definido**; um plano gravado
+  sem componentes diz **Plano antigo, reabra e aplique**.
+
+Cada leitura tem o botão **Editar** (**Ver**, para quem só lê), que abre a janela de sempre, com os mesmos campos e regras;
+ao aplicar, a leitura do Grupo, a barra de etapas e o Resultado ao vivo se atualizam. Um Grupo sem
+absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade.
 
 A **Absorção de vendas** de cada Grupo distribui o percentual vendido em até quatro períodos que vêm
 do Cronograma: **Pré-lançamento** (quando o estudo tem essa fase), **Lançamento**, **Durante a

@@ -82,6 +82,14 @@ export async function montarReceitas(raiz: HTMLElement): Promise<void> {
 }
 
 export const ACEITA_RECEITAS = [
+  'urbi-badge.cor',
+  'urbi-card.titulo',
+  'urbi-grid.min',
+  'urbi-kpi.formato',
+  'urbi-linha.alinhar',
+  'urbi-linha.justificar',
+  'urbi-prosa.inline',
+  'urbi-prosa.papel',
   'urbi-botao.ariaLabel',
   'urbi-botao.desabilitado',
   'urbi-botao.icone',

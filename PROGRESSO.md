@@ -24,6 +24,46 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.
   nos relatórios do PR. Capturas em `historico/rodada-18/fase-8/`; smoke do app inteiro sem CORTADO.
 - **Pergunta ao dono (não bloqueia):** "Custo do grupo / VGV" está sobre o VGV potencial (o mesmo do
   painel ao vivo); se deve ser o VGV vendável (sem a permuta física), a troca é uma linha.
+## 2026-12-20 — Rodada 18, fase 9: Viabilidade › Receitas com a leitura da absorção e do pagamento por grupo (issue 1090)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. As janelas de edição não mudaram.
+
+- **Leitura por grupo.** Cada grupo vira um `urbi-card` recolhível (o primeiro abre) com nome, unidades,
+  VGV e pílulas do que falta; dentro, lado a lado (empilhadas no celular), a **Absorção de vendas**
+  (início, duração, faixas, Pós-chaves derivado, correção de estoque) e o **Fluxo de pagamento**
+  (Entrada, Parcelamento, Ao longo da obra, Saldo de chaves). "Editar" (ou "Ver", sem edição) abre a
+  janela de antes. Funções puras em `frontend/receitas-leitura.ts`.
+- **Leitura e motor concordam.** Pré-lançamento gravado sem a fase no Cronograma: a leitura mostra o
+  Pós-chaves do motor e avisa o percentual sem fase. Modo linear diz "vendas distribuídas por igual".
+- **Testes.** Funções puras (`receitas-leitura.test.ts`); render da leitura em 1280/900/390/360
+  (`receitas-leitura-grupos`); e `receitas-aplicar-alterado`: aplicar a absorção dentro do Avançado
+  atualiza a leitura do grupo, a barra de etapas e o painel ao vivo (apagar o aviso de gravação ou a
+  troca da linha deixa o caso vermelho, medido).
+- **Revisão.** Duas rodadas nativas (Kimi e CLI do Codex ausentes; App do Codex dispensado pelo dono);
+  o bloqueante da rodada 1 (Pós-chaves divergente entre leitura e janela) foi consertado.
+- **Perguntas ao dono (não bloquearam o merge):** o primeiro grupo abrir pelo estado interno
+  `_expandido` do `urbi-card` (o primitivo não tem prop para nascer aberto), ou todos recolhidos? Tirar
+  o VGV duplicado do rodapé do grupo? Conferir na instância: o grupo aberto e o "clicar fora" de um
+  `urbi-select` com o `stopPropagation` do corpo do cartão.
+## 2026-12-20 — Rodada 18, fase 7: Empreendimento com primitivos de layout e o Gantt no topo do Cronograma (issue 1088)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tipologias e Data room intactos.
+
+- **Informações:** os quatro cartões numa `urbi-grid min="440px"` (duas colunas no desktop, uma no
+  celular); "Salvar informações" numa `urbi-linha` depois da grade. Mesmos campos e mesma regra de
+  salvar (debounce de matrícula e descrição, botão para o resto).
+- **Cronograma:** data de início e Pré-lançamento → avisos → **Gantt** → Salvar/Cancelar → fases. O
+  Gantt passou a ler o rascunho (eventos fixos e fases customizadas), a mesma conta da coluna Período;
+  as fases travadas só se recalculam ao salvar, então a prévia pode mostrá-las na posição antiga.
+- **Testes:** `frontend/render/empreendimento.render.test.ts` (ordem do cartão, redesenho do Gantt com
+  rascunho de evento e de fase, grade). Dois casos existentes ganharam uma linha declarando
+  `urbi-grid.min` ao guard de props; nenhuma asserção mudou. Smoke do Empreendimento em 1360/900/390/360
+  px, dois temas, sem corte.
+- **Revisão:** duas rodadas, zero bloqueantes (Kimi na 1, nativo na 2, só sobre o delta). Ficam
+  registrados: sem `expandir` nos cartões da grade; sem teste do ramo não editável nem do Loteamento
+  em Informações.
+- **Perguntas ao dono (no corpo do PR 1113):** manter o Gantt acompanhando o rascunho; trocar as
+  tabelas de Tipologias e de fases por `urbi-tabela`; lugar do botão "Salvar informações".
 
 ---
 
