@@ -99,7 +99,9 @@ test('gravação durante a PRIMEIRA carga não se perde: outra carga vem depois 
   const segura = new Promise<void>((r) => { liberar = r; });
   let custos = 1;
   const { host, ctx } = await montar({
-    custos: () => segura.then(() => ({ dados: [{ id: custos }] })),
+    // O valor é lido na CHAMADA do leitor: a primeira carga pede os custos
+    // antes da gravação e recebe o 1, mesmo respondendo depois.
+    custos: () => { const lido = custos; return segura.then(() => ({ dados: [{ id: lido }] })); },
   });
   const recebidos: EstadoEstudoAvancado[] = [];
   ctx.inscrever((e) => recebidos.push(e));
@@ -110,7 +112,8 @@ test('gravação durante a PRIMEIRA carga não se perde: outra carga vem depois 
   liberar();
   for (let i = 0; i < 6; i++) await esperar();
   assert.equal(recebidos.length, 2, 'a gravação no meio da primeira carga gerou uma segunda carga');
-  assert.deepEqual(recebidos[1].dados.custos, { dados: [{ id: 2 }] });
+  assert.deepEqual(recebidos[0].dados.custos, { dados: [{ id: 1 }] }, 'a primeira carga leu antes da gravação');
+  assert.deepEqual(recebidos[1].dados.custos, { dados: [{ id: 2 }] }, 'a segunda leu depois');
   // Sem um terceiro caminho escondido: nada mais pendente.
   assert.equal(recebidos[recebidos.length - 1].versao, 2);
 });

@@ -189,6 +189,15 @@ test('varredura: todo arquivo do frontend que grava pela API está no canal ou d
     .filter((f) => f && !f.endsWith('.test.ts') && !f.includes('/render/') && !f.includes('/fixtures/'))
     .map((f) => f.replace(/^frontend\//, ''))
     .filter((f) => f !== 'viabilidade-api.ts');
+  // A varredura lê só `import { … } from './viabilidade-api.js'`. Outra forma
+  // (default junto, `import * as`) passaria calada, então ela é recusada.
+  const outraForma = arquivos.filter((f) => {
+    const src = fonte(f);
+    const todos = [...src.matchAll(/from\s*'\.\/viabilidade-api\.js'/g)].length;
+    const nomeados = [...src.matchAll(/import\s*\{[^}]*\}\s*from\s*'\.\/viabilidade-api\.js'/g)].length;
+    return todos !== nomeados;
+  });
+  assert.deepEqual(outraForma, [], 'import de viabilidade-api.js fora da forma `import { … } from` escapa desta varredura');
   const gravam = arquivos.filter((f) => gravacoesImportadas(fonte(f)).nomes.length > 0);
   const soltos = gravam.filter((f) => !declarados.has(f));
   assert.deepEqual(soltos, [],

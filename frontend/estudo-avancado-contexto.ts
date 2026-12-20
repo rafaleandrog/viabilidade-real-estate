@@ -17,7 +17,8 @@
 // avisou. O evento diz o que a tela gravou, mas o servidor muda mais do que
 // isso: gravar o cronograma reancora as linhas de custo presas a eventos;
 // remover um grupo de receita solta as linhas de custo e as operações de
-// funding ancoradas nele; remover uma tipologia derruba as alocações. Um mapa
+// funding ancoradas nele; editar uma tipologia muda as linhas de receita, que
+// o servidor monta com o catálogo. Um mapa
 // "parte → leituras" teria de acompanhar cada efeito cruzado das rotas, e
 // enumerar não converge — a primeira versão deste arquivo tinha o mapa e
 // esqueceu os custos do cronograma (achado do App do Codex). Reler tudo é o
