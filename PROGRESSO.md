@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 10: Resultados com gráficos recolhíveis (issue 1091)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Exportação (CSV/PDF) intacta.
+
+- **Proforma**: abaixo da tabela, dois `urbi-card` recolhíveis ("Fluxo de caixa mensal" e "Fluxo de
+  caixa acumulado") com `graficoFluxoMensal`/`graficoFluxoAcumulado` no `detalhe`, na mesma série da
+  Análise Financeira (`_argsGraficos` monta os argumentos para as duas telas). Nascem abertos; o
+  estado é lembrado em `viab:resultados-aberto:<id>` (`frontend/cartao-recolhivel.ts`). O primitivo
+  não tem prop `aberto` nem evento de mudança de estado (só `urbi:card-click`, com `clicavel`): o estado inicial e o que o clique deixou usam o `_expandido`
+  interno, como `tela-fluxo-receitas.ts` já fazia. Pedido à plataforma: P9.
+- **Reconciliação** passa a recolhível: resumo à vista, lista no `detalhe`; nasce aberta só com
+  divergência de erro (não lembra estado). Sem painel "Resultado ao vivo" em Resultados (já era assim
+  desde a fase de casca; agora há caso de render).
+- **Os gráficos da Análise Financeira ficam** (segunda leitura). **Divergência com o texto da
+  issue**: ela diz "depois do funding", mas o critério 2 exige a mesma série da Análise, que é o Fluxo
+  de Caixa Livre (antes do funding) — segui o critério. Pergunta ao dono na PR.
+- **Testes.** Caso de render `resultados-graficos` (fiação do estado inicial, lembrar, clique, mesma
+  série em SVG byte a byte, Reconciliação, sem painel): apagar `iniciarCartoes` ou o `aoClicarCartao`
+  deixa o caso vermelho. Nenhum teste existente alterado.
+
 ## 2026-12-20 — Rodada 18, fase 8: Custos com o consolidado do grupo (issue 1089)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.

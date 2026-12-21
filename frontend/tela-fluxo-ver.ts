@@ -13,6 +13,7 @@ import {
   type LinhaProformaAv,
 } from './proforma-avancado.js';
 import { calcularFluxo, agregarFluxoPorPeriodos, receitaLiquidaDeProformaMensal, receitasDoFiltroComPermuta, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado, seriesEconomicasFluxo } from './fluxo-graficos.js';
 import {
   estiloFluxoTabela, fluxoCalcAposFunding, paybackPorPeriodo, kpisFluxo, tabelaFluxo,
@@ -354,7 +355,12 @@ export class ViabFluxoVer extends LitElement {
       this.carregado = true;
       this._carregar();
     }
+    // Cartões recolhíveis (gráficos da Proforma e Reconciliação): o primitivo não
+    // tem prop para nascer aberto, então o estado inicial é ligado aqui, uma vez por cartão.
+    iniciarCartoes(this.renderRoot, this._cartoesIniciados);
   }
+
+  private _cartoesIniciados = new WeakMap<object, string>();
 
   private async _carregar() {
     this.carregando = true;
@@ -549,7 +555,7 @@ export class ViabFluxoVer extends LitElement {
     // #351: as 3 sub-abas de Resultados são 3 leituras do MESMO cálculo — o
     // componente carrega e roda `calcularFluxo` uma vez e a `vista` escolhe o
     // que renderizar, em vez de três telas repetindo fetch e motor.
-    if (this.vista === 'proforma') return this._renderProforma(c);
+    if (this.vista === 'proforma') return this._renderProforma(c, exib, periodos);
     if (this.vista === 'analise') return this._renderAnaliseFinanceira(c, exib, periodos);
     return html`
       ${this._kpis(c)}
@@ -614,7 +620,7 @@ export class ViabFluxoVer extends LitElement {
     </p>`;
   }
 
-  private _renderProforma(c: FluxoCalc): TemplateResult {
+  private _renderProforma(c: FluxoCalc, exib: FluxoCalc, periodos: PeriodoAgregado[] | null): TemplateResult {
     const area = areaPrivativaTotalLinhas(this.dados?.receitas ?? []);
     const p = proformaAvancado(c, area);
     const totalSaidasFunding = this.funding
@@ -659,6 +665,7 @@ export class ViabFluxoVer extends LitElement {
     // uma linha em branco logo depois do fecho de cada bloco.
     const ESPACO_APOS = new Set(['= Receita líquida', '= Receita operacional', '= Custo indireto total']);
     return html`
+      <urbi-stack>
       <urbi-card titulo="Proforma">
         ${this._resumoPermutaFisica()}
         <div class="tabela-wrap">
@@ -692,7 +699,35 @@ export class ViabFluxoVer extends LitElement {
           que você classificou nesse grupo. Quem quiser ler o efeito do funding lê a aba Fluxo de Caixa,
           não esta.</p>
       </urbi-card>
+      ${this._cartaoGrafico('mensal', 'Fluxo de caixa mensal', graficoFluxoMensal(...this._argsGraficos(exib, periodos)))}
+      ${this._cartaoGrafico('acumulado', 'Fluxo de caixa acumulado', graficoFluxoAcumulado(...this._argsGraficos(exib, periodos)))}
+      </urbi-stack>
     `;
+  }
+
+  /**
+   * Os mesmos argumentos para os gráficos de fluxo em qualquer sub-aba: a
+   * Proforma e a Análise Financeira leem a MESMA série (`exib`), o mesmo início,
+   * o mesmo cronograma e o mesmo agrupamento. Uma só função monta a lista, para
+   * as duas telas não divergirem.
+   */
+  private _argsGraficos(exib: FluxoCalc, periodos: PeriodoAgregado[] | null):
+    [FluxoCalc, string | null, EventoCrono[], PeriodoAgregado[] | undefined] {
+    return [exib, this.dados?.dataInicio ?? null, this.dados?.crono ?? [], periodos ?? undefined];
+  }
+
+  /**
+   * Cartão recolhível com um gráfico no `detalhe` (D3, fase 10). Nasce aberto; o
+   * estado é lembrado por usuário. O clique dentro do gráfico não recolhe o cartão.
+   */
+  private _cartaoGrafico(id: string, titulo: string, grafico: TemplateResult): TemplateResult {
+    return html`
+      <urbi-card titulo=${titulo} data-recolhivel=${`grafico-${id}`}
+        @click=${(e: Event) => aoClicarCartao(e, `grafico-${id}`)}>
+        <div slot="detalhe" class="graf-wrap" @click=${(e: Event) => e.stopPropagation()}>
+          <div class="graf">${grafico}</div>
+        </div>
+      </urbi-card>`;
   }
 
   /**
@@ -766,10 +801,10 @@ export class ViabFluxoVer extends LitElement {
           </div></div>
         </urbi-card>
         <urbi-card titulo="Fluxo de Caixa ${titulo}">
-          <div class="graf-wrap"><div class="graf">${graficoFluxoMensal(exib, this.dados?.dataInicio ?? null, this.dados?.crono ?? [], periodos ?? undefined)}</div></div>
+          <div class="graf-wrap"><div class="graf">${graficoFluxoMensal(...this._argsGraficos(exib, periodos))}</div></div>
         </urbi-card>
         <urbi-card titulo="Fluxo de Caixa Acumulado">
-          <div class="graf-wrap"><div class="graf">${graficoFluxoAcumulado(exib, this.dados?.dataInicio ?? null, this.dados?.crono ?? [], periodos ?? undefined)}</div></div>
+          <div class="graf-wrap"><div class="graf">${graficoFluxoAcumulado(...this._argsGraficos(exib, periodos))}</div></div>
         </urbi-card>
       </div>
     `;

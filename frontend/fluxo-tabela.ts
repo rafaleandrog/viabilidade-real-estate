@@ -224,13 +224,15 @@ export function relatorioReconciliacao(divergencias: Divergencia[]): TemplateRes
   const erros = divergencias.filter((d) => d.severidade === 'erro');
   const alertas = divergencias.filter((d) => d.severidade === 'alerta');
   return html`
-    <urbi-card titulo="Reconciliação do estudo" class="reconciliacao">
+    <urbi-card titulo="Reconciliação do estudo" class="reconciliacao"
+      data-nasce-aberto=${erros.length ? 'sim' : 'nao'}>
       <div class="reconciliacao-resumo">
         <urbi-badge cor=${erros.length ? 'erro' : alertas.length ? 'alerta' : 'sucesso'}>
           ${erros.length ? `${erros.length} erro(s)` : alertas.length ? `${alertas.length} alerta(s)` : 'Tudo reconciliado'}
         </urbi-badge>
         <span>Erros indicam quebra de cálculo; alertas indicam premissas de risco.</span>
       </div>
+      <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
       ${divergencias.length ? html`
         <ol class="reconciliacao-lista">
           ${divergencias.map((d) => html`
@@ -241,6 +243,7 @@ export function relatorioReconciliacao(divergencias: Divergencia[]): TemplateRes
               Esperado: ${d.esperado}; encontrado: ${d.encontrado}; diferença: ${d.diferenca}.
             </li>`)}
         </ol>` : html`<span>Nenhuma divergência encontrada nas invariantes de produto, contratação, recebíveis e funding.</span>`}
+      </urbi-hospedeiro>
     </urbi-card>`;
 }
 
