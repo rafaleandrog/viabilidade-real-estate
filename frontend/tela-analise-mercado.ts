@@ -158,7 +158,10 @@ export class ViabTelaAnaliseMercado extends LitElement {
     const vsoProjeto = vsoProjetoPct(this.receitas, this.crono);
 
     // Sem NENHUM lado: o estudo ainda não tem dados para comparar nada.
-    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m) {
+    // O Apelo não depende dos dados do projeto: com Apelo gravado, ou para quem pode anexar
+    // a primeira fonte, a página aparece mesmo sem tipologia, custo ou retrato.
+    const temApelo = this.apelo !== null || this.documentosApelo.length > 0 || this.editavel;
+    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m && !temApelo) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-chart-simple"
           mensagem="Defina as tipologias, os custos e o cronograma nas outras abas para comparar o projeto com o mercado."></urbi-estado-vazio>`;

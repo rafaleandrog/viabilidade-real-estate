@@ -48,7 +48,7 @@ function api(modo: 'cheio' | 'vazio') {
         ? { analise: ANALISE, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: COLETAS }
         : { analise: null, regiao: null, coletas: [] };
     }
-    if (rota.includes('/receitas')) return { dados: RECEITAS };
+    if (rota.includes('/receitas')) return { dados: modo === 'cheio' ? RECEITAS : [] };
     if (rota.includes('/cronograma')) return { dados: CRONO };
     if (rota.includes('/mercado/regioes')) return { dados: [{ id: 3, nome: 'Águas Claras', uf: 'DF' }] };
     return { dados: [] };
