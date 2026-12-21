@@ -1,4 +1,4 @@
-// Caso de render: o liga/desliga da aba Financiamento à produção — o
+// Caso de render: o liga/desliga do Financiamento à produção, na linha dele — o
 // interruptor (`urbi-toggle`) e, sem a tag registrada, a caixa de seleção
 // "Ativo" de antes (`urbi-checkbox`).
 //
@@ -16,14 +16,18 @@
 // `_ligarDesligarFinanciamento` chama `_carregar()` depois do PATCH, e um stub
 // que devolvesse a lista antiga apagaria o efeito do clique da tela.
 //
-// A geometria (o cabeçalho do cartão `.op-cab`: ícone, nome, controle e estado
-// cabem no cartão, sem rolagem) é medida em cada largura, nas variantes 0 e 1
+// O stub de `urbi-lista` não chama `render_item`: `desenharLinhas` (de
+// `dados.ts`) o chama e põe a linha na página; `esperar` redesenha depois de
+// cada mudança de estado, e os ajudantes abaixo leem esse contêiner.
+//
+// A geometria (o cabeçalho da linha: ícone, nome, controle e estado cabem na
+// linha, sem rolagem) é medida em cada largura, nas variantes 0 e 1
 // do espelho de tokens (a 0 é a base escura, `--cor-fundo` #0D1B2A; a 1 é a
 // clara, #F2F4F7), com o interruptor e com a caixa de seleção. As interações
 // rodam numa largura só (900 px).
 
 import '../../tela-funding.js';
-import { CRONO, DATA_INICIO, CUSTOS, estadoFundingCarregado, forcarEstado } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, desenharLinhas, estadoFundingCarregado, forcarEstado, linhasDe, listaDoStubRedesenha } from './dados.js';
 
 const G = globalThis as any;
 
@@ -75,7 +79,7 @@ function instalarApi() {
   };
 }
 
-/** Monta a tela na aba Financiamento à produção. `semToggle` força a queda para a caixa de seleção. */
+/** Monta a tela com a linha do Financiamento à produção aberta. `semToggle` força a queda para a caixa de seleção. */
 async function tela(raiz: HTMLElement, ops: any[], editavel: boolean, semToggle = false): Promise<any> {
   lista = ops.map((o) => ({ ...o }));
   const el = document.createElement('viab-funding') as any;
@@ -87,7 +91,7 @@ async function tela(raiz: HTMLElement, ops: any[], editavel: boolean, semToggle 
     carregando: false,
     ...estadoFundingCarregado(lista),
     editavel,
-    abaAtiva: 'financiamento_producao',
+    linhaAbertaId: lista.some((o) => o.tipo === 'financiamento_producao') ? '2' : null,
     ...(semToggle ? { registroDeElementos: { get: () => undefined } } : {}),
   });
   raiz.appendChild(el);
@@ -96,29 +100,32 @@ async function tela(raiz: HTMLElement, ops: any[], editavel: boolean, semToggle 
   return el;
 }
 
+/** A linha do Financiamento à produção, desenhada pelo `render_item` da tela. */
+const linha = (el: any) => [...(linhasDe(el)?.querySelectorAll('urbi-stack.linha-funding') ?? [])]
+  .find((l: any) => l.querySelector('.liga-desliga')) as HTMLElement | undefined ?? null;
+
 const esperar = async (el: any, voltas = 1) => {
   for (let i = 0; i < voltas; i++) {
     await el.updateComplete;
     await new Promise((r) => setTimeout(r, 0));
     await el.updateComplete;
   }
+  if (el.isConnected) await desenharLinhas(el);
 };
 
 const sr = (el: any): ShadowRoot => el.shadowRoot;
-/** O cartão da aba Financiamento à produção (o único `urbi-card` com controle de liga/desliga). */
-const cartao = (el: any) => sr(el).querySelector('.liga-desliga')?.closest('urbi-card') as HTMLElement | null;
-const toggle = (el: any) => sr(el).querySelector('urbi-toggle') as any;
+const toggle = (el: any) => linha(el)?.querySelector('urbi-toggle') as any;
 const botao = (el: any) => toggle(el)?.shadowRoot?.querySelector('button.rc-interruptor') as HTMLButtonElement | null;
-const caixa = (el: any) => sr(el).querySelector('urbi-checkbox.liga-desliga') as any;
-const textoEstado = (el: any) => sr(el).querySelector('span.estado-liga')?.textContent?.trim() ?? null;
-const avisoDesligado = (el: any) => [...(cartao(el)?.querySelectorAll('urbi-banner') ?? [])]
+const caixa = (el: any) => linha(el)?.querySelector('urbi-checkbox.liga-desliga') as any;
+const textoEstado = (el: any) => linha(el)?.querySelector('urbi-linha.liga-desliga urbi-prosa')?.textContent?.trim() ?? null;
+const avisoDesligado = (el: any) => [...(linha(el)?.querySelectorAll('urbi-banner') ?? [])]
   .some((b) => /Desligado — não entra no Fluxo de Caixa/.test(b.textContent ?? ''));
 const patches = () => escritas.filter((e) => e.metodo === 'PATCH').map((e) => e.corpo);
 
-/** O cabeçalho do cartão: cada peça dentro dele, e nada rolando para o lado. */
+/** O cabeçalho da linha: cada peça dentro dela, e nada rolando para o lado. */
 function geometria(el: any) {
-  const card = cartao(el);
-  const cab = card?.querySelector('div.op-cab') as HTMLElement | null;
+  const card = linha(el);
+  const cab = card?.querySelector('urbi-linha') as HTMLElement | null;
   if (!card || !cab) return null;
   const c = card.getBoundingClientRect();
   const pecas: Record<string, { esq: number; dir: number; topo: number; base: number; largura: number }> = {};
@@ -128,18 +135,22 @@ function geometria(el: any) {
     pecas[nome] = { esq: Math.round(b.left), dir: Math.round(b.right), topo: Math.round(b.top), base: Math.round(b.bottom), largura: Math.round(b.width) };
   };
   medir('icone', cab.querySelector('urbi-icone'));
-  medir('nome', cab.querySelector('urbi-input'));
+  medir('nome', cab.querySelector('urbi-prosa'));
   medir('controle', cab.querySelector('.liga-desliga'));
   medir('interruptor', cab.querySelector('urbi-toggle'));
-  medir('estado', cab.querySelector('span.estado-liga'));
+  medir('estado', cab.querySelector('urbi-linha.liga-desliga urbi-prosa'));
   const dentro = Object.values(pecas).every((p) => p.esq >= c.left - 1 && p.dir <= c.right + 1);
-  // Interruptor e texto do estado na MESMA linha, um ao lado do outro.
+  // O interruptor vem ANTES do texto do estado, no mesmo `urbi-linha`. O lado a
+  // lado em pixel é do `urbi-linha` da plataforma (uma linha de flex): o stub do
+  // harness não o reproduz (ver as lacunas declaradas em `render-check.mjs`),
+  // então o que se mede aqui é a ordem no DOM.
   const it = pecas.interruptor; const es = pecas.estado;
-  const lado = !it || !es ? null : (es.esq >= it.dir - 1 && Math.abs((es.topo + es.base) / 2 - (it.topo + it.base) / 2) <= 4);
+  const tg = cab.querySelector('urbi-toggle'); const tx = cab.querySelector('urbi-linha.liga-desliga urbi-prosa');
+  const lado = !it || !es || !tg || !tx ? null : !!(tg.compareDocumentPosition(tx) & Node.DOCUMENT_POSITION_FOLLOWING);
   return {
     cartao: { esq: Math.round(c.left), dir: Math.round(c.right), largura: Math.round(c.width) },
     pecas, dentro, semRolagem: cab.scrollWidth <= cab.clientWidth + 1, estadoAoLado: lado,
-    corEstado: es ? getComputedStyle(cab.querySelector('span.estado-liga')!).color : null,
+    corEstado: es ? getComputedStyle(cab.querySelector('urbi-linha.liga-desliga urbi-prosa')!).color : null,
   };
 }
 
@@ -165,25 +176,45 @@ export const caso = {
   // ele tem área e entra aqui; a caixa de seleção do stub não tem, e é medida
   // por `medir()`.
   exigir: [
-    { seletor: 'urbi-card', minimo: 1 },
-    { seletor: 'urbi-toggle', minimo: 1 },
-    { seletor: 'span.estado-liga', minimo: 1 },
+    { seletor: 'div.linhas-render urbi-stack.linha-funding', minimo: 1 },
+    { seletor: 'div.linhas-render urbi-toggle', minimo: 1 },
   ],
   // Conferido sobre a montagem de `montar()` (a tela com o interruptor, em
   // edição). As telas que `medir()` monta depois — a caixa de seleção, o
   // leitor — não entram nesta conta.
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
-    'urbi-abas.abas',
-    'urbi-abas.ativa',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-toggle.ariaLabel',
     'urbi-toggle.checked',
+    'urbi-badge.cor',
+    'urbi-card.titulo',
+    'urbi-checkbox.label',
+    'urbi-checkbox.marcado',
+    'urbi-estado-vazio.icone',
+    'urbi-estado-vazio.mensagem',
+    'urbi-grid.min',
+    'urbi-icone.classe',
+    'urbi-input.label',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-linha.alinhar',
+    'urbi-linha.justificar',
+    'urbi-linha.quebrar',
+    'urbi-lista.clicavel',
+    'urbi-lista.indicador',
+    'urbi-lista.itemAtivo',
+    'urbi-lista.itens',
+    'urbi-lista.render_item',
+    'urbi-lista.separador',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
+    listaDoStubRedesenha();
     instalarApi();
     await tela(raiz, [FAP_BASE], true);
   },
@@ -225,7 +256,7 @@ export const caso = {
       estado: textoEstado(t),
       aviso: avisoDesligado(t),
       parametrosGuardados: lista[0]?.taxa_anual ?? null,
-      campos: cartao(t)?.querySelectorAll('viab-num').length ?? 0,
+      campos: linha(t)?.querySelectorAll('viab-num').length ?? 0,
     };
     escritas = [];
     botao(t)!.click();
@@ -292,8 +323,9 @@ export const caso = {
     instalarApi();
     const lv = await tela(montagem, [], false);
     const leitorVazio = {
-      vazio: !!sr(lv).querySelector('urbi-estado-vazio[mensagem*="Nenhum Financiamento à produção"]'),
-      controle: !!sr(lv).querySelector('.liga-desliga'),
+      // Sem a operação, o leitor não tem linha do Financiamento nem controle: só a mensagem da lista vazia.
+      vazio: !!sr(lv).querySelector('.sem-operacao'),
+      controle: !!linha(lv),
     };
     lv.remove();
 
@@ -302,6 +334,9 @@ export const caso = {
     const cv = await tela(montagem, [], true);
     await cv._carregar();
     await esperar(cv, 4);
+    // A operação nasce com o `id` que o servidor deu (7); a linha dela abre para o aviso aparecer.
+    cv.linhaAbertaId = '7';
+    await esperar(cv, 2);
     const criada = {
       posts: escritas.filter((e) => e.metodo === 'POST').map((e) => ({ tipo: e.corpo?.tipo, ativo: e.corpo?.ativo })),
       checked: toggle(cv)?.checked ?? null,

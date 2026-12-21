@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -20,16 +20,19 @@ import {
   type FundingCalc, type OperacaoFunding, type TipoOperacao, type SerieOperacao,
 } from './funding-motor.js';
 import './viab-num.js';
-import './funding-cartao.js';
 import './funding-janela.js';
 import './funding-grafico-operacao.js';
 import type { ConfirmacaoJanela, SimulacaoJanela } from './funding-janela.js';
 import { nomePadrao, serieDoGrafico, termosDaOperacao, type TipoDaJanela } from './funding-janela-dados.js';
 import {
-  indicadoresEstrutura, sequenciaDeEstrutura, type SequenciaEstrutura,
+  indicadoresEstrutura, sequenciaDeEstrutura, type PassoEstrutura, type SequenciaEstrutura,
 } from './funding-estrutura.js';
-import { AVISO_SEM_LASTRO, TIPOS_DE_CARTAO, dadosDoCartao, operacoesDeCartao, type ValorCartao } from './funding-cartao-dados.js';
-import { dadosDaEstrutura, type LinhaSequencia } from './funding-estrutura-dados.js';
+import {
+  AVISO_SEM_LASTRO, TIPOS_DE_CARTAO, dadosDaLinha, dadosDaLinhaFinanciamento, operacoesDeCartao,
+  type KpiCartao, type LinhaFunding, type ValorCartao,
+} from './funding-cartao-dados.js';
+import { dadosDaEstrutura, type DadosEstrutura, type LinhaSequencia } from './funding-estrutura-dados.js';
+import { corDoTipo } from './funding-cores.js';
 import './grafico-stack-capital.js';
 import {
   NOME_ACESSIVEL_LIGA_DESLIGA, controleLigaDesliga, rotuloDoEstado,
@@ -68,9 +71,13 @@ import {
 //
 // Dívida, equity e antecipação são criadas e editadas na janela de operação
 // (`viab-funding-janela`), com prévia por tecla sobre o rascunho dela, sem
-// tocar a API; só "Criar operação" ou "Salvar alterações" gravam. A página da
-// operação é leitura. O Financiamento à produção continua com o formulário na
-// aba própria, com o rascunho em `draft` e o "Salvar" dele.
+// tocar a API; só "Criar operação" ou "Salvar alterações" gravam. O detalhe da
+// linha aberta é leitura. O Financiamento à produção edita no próprio detalhe,
+// com o rascunho em `draft` e o "Salvar" dele.
+//
+// A página é uma só (Rodada 18, fase 9b): avisos, os quatro totais, as operações
+// em linhas (`urbi-lista`; o detalhe abre na própria linha, uma por vez) e a
+// Estrutura de capital embaixo.
 // ─────────────────────────────────────────────────────────────────────────
 
 // #466: `divida` já É o produto de capital de giro por calendário — a própria
@@ -94,22 +101,8 @@ const TIPOS: { valor: TipoOperacao; rotulo: string; icone: string }[] = [
   { valor: 'antecipacao_recebiveis', rotulo: 'Antecipação de recebíveis', icone: 'fa-solid fa-forward' },
 ];
 
-// As abas da tela. As abas por tipo (Dívida, Equity, Antecipação) saíram por
-// decisão do dono: dívida, equity e antecipação viram CARTÕES na aba
-// Operações (`TIPOS_DE_CARTAO`, em `funding-cartao-dados.ts`), e clicar num
-// cartão abre a página da operação, dentro da própria aba. O Financiamento à
-// produção não tem cartão: é único por estudo e tem aba própria, roteada por
-// `id` em `render()`. Todo tipo de `TIPOS` tem lugar — cartão ou aba —, e
-// `frontend/funding-abas.test.ts` trava essa partição.
-//
-// A aba Estrutura de capital mostra o capital stack do projeto (totais, torre
-// por senioridade e a sequência "antes → depois"); só leitura, roteada por `id`
-// em `render()`.
-const ABAS: { id: string; label: string; icone: string }[] = [
-  { id: 'operacoes', label: 'Operações', icone: 'fa-solid fa-table-list' },
-  { id: 'financiamento_producao', label: 'Financiamento à produção', icone: 'fa-solid fa-building-columns' },
-  { id: 'estrutura', label: 'Estrutura de capital', icone: 'fa-solid fa-layer-group' },
-];
+/** Uma linha da lista: a operação gravada e se é o Financiamento à produção (a última). */
+interface ItemLinha { id: string; o: any; financiamento: boolean }
 
 const rotuloTipo = (t: string) => TIPOS.find((x) => x.valor === t)?.rotulo ?? t;
 
@@ -125,30 +118,27 @@ export class ViabFunding extends LitElement {
   @state() private movendoId: number | null = null;
   @state() private removerId: number | null = null;
   @state() private criando = false;
-  // A página da operação aberta dentro da aba Operações: o `id` dela, ou null
-  // na lista de cartões. Estado interno, mesma convenção de `abaAtiva` (não vai
-  // para a URL). Operação aberta que deixa de existir volta para a lista
-  // (`_operacaoAberta`).
-  @state() private opAbertaId: number | string | null = null;
+  // A linha aberta da lista de operações (o `id` dela), ou null com todas
+  // recolhidas. Uma só por vez, estado interno (não vai para a URL). Linha cuja
+  // operação deixou de existir simplesmente não aparece mais aberta.
+  @state() private linhaAbertaId: number | string | null = null;
   // A janela de criar ou editar operação (`viab-funding-janela`): null fechada.
   // Nada é gravado enquanto ela está aberta; quem grava é `_confirmarJanela`.
   @state() private janela: { modo: 'criar' } | { modo: 'editar'; gravada: any } | null = null;
   @state() private janelaGravando = false;
   @state() private janelaErro = '';
   // Para onde o foco vai quando a tela for desenhada de novo: o botão que abriu
-  // a janela, ou um alvo estável da aba Operações depois de remover. Semântico,
-  // e não a referência do elemento: `_carregar` troca a aba pelo carregando e o
+  // a janela, ou um alvo estável da lista depois de remover. Semântico, e não a
+  // referência do elemento: `_carregar` troca a página pelo carregando e o
   // botão de antes deixa de existir.
   private focarAlvo: 'nova' | 'editar' | 'lista' | null = null;
   // A sequência "antes → depois" por senioridade. Calculada em `_recalcular`,
   // NUNCA em `render()`: são N+1 simulações a cada tecla.
   @state() private sequencia: SequenciaEstrutura | null = null;
   // O fluxo do projeto com que a sequência foi calculada (com o rascunho,
-  // quando houver): os totais da aba Estrutura de capital leem os usos dele, e
+  // quando houver): os totais e a Estrutura de capital leem os usos dele, e
   // não de `calc`, para não misturarem duas versões do projeto.
   private calcDaSequencia: FluxoCalc | null = null;
-  // Cartão a focar quando a lista voltar a ser desenhada (volta da página).
-  private focarCartaoId: number | string | null = null;
   // #587: guarda contra criar duas vezes o Financiamento à produção — a
   // criação é assíncrona, e `_carregar` pode ser chamado de novo (troca de
   // estudo) antes da primeira resposta voltar.
@@ -166,10 +156,6 @@ export class ViabFunding extends LitElement {
     typeof customElements === 'undefined' ? null : customElements;
   @state() private calc: FluxoCalc | null = null;
   @state() private funding: FundingCalc | null = null;
-  // #586: aba ativa — estado INTERNO, não vai para a URL. É a convenção do
-  // nível 2 declarada em `frontend/tela-avancado.ts:26-27`; esta tela é nível 3
-  // (uma subaba de Viabilidade), então com mais razão ainda.
-  @state() private abaAtiva: string = 'operacoes';
 
   private carregado = false;
   private crono: EventoCrono[] = [];
@@ -180,110 +166,7 @@ export class ViabFunding extends LitElement {
   // refazer chamadas de API a cada dígito.
   private receitaLiquida: number[] = [];
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    /* §17: aviso regulatório permanente, acima de tudo na aba. */
-    urbi-banner.aviso-regulatorio { display: block; margin-bottom: 16px; }
-    /* #586: esta regra era .barra, a faixa dos TRÊS botões de criar no topo da
-       tela. Com as abas, cada tipo tem o seu botão dentro da própria aba — um
-       só —, então o nome mudou junto com o papel. A regra .barra .espaco morreu
-       com ela: o único span.espaco desta tela vive em .op-cab.
-       (Sem crase neste comentário: ele mora dentro de um template literal, e
-       uma crase aqui FECHA o css e quebra o arquivo — foi o que aconteceu.) */
-    .acao-aba { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-    /* Aba Operações: a grade de cartões e a página da operação. */
-    .cartoes {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    }
-    .pagina-operacao .voltar { margin-bottom: 10px; }
-    /* Aba Estrutura de capital. */
-    .estrutura { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-    .totais {
-      display: grid; gap: 10px;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
-    }
-    .total {
-      padding: 10px 12px; min-width: 0;
-      border: 1px solid; border-color: var(--cor-borda); border-radius: var(--raio-sm);
-      background: var(--cor-superficie);
-    }
-    .total .rot { font-size: 12px; color: var(--cor-texto-sec); }
-    .total .val {
-      font-size: 1.1rem; font-weight: 700; margin-top: 4px; color: var(--cor-texto-forte);
-      font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
-    }
-    .bloco-estrutura h4 { margin: 0 0 10px; font-size: 13px; color: var(--cor-texto-sec); font-weight: 600; }
-    .apoio { margin: 0; padding-left: 18px; font-size: 12px; color: var(--cor-texto-sec); line-height: 1.5; }
-    .apoio li + li { margin-top: 4px; }
-    /* A página recebe o foco ao abrir (o cartão que o tinha saiu da tela); o
-       Tab seguinte vai ao botão de voltar. Foco programático em contêiner não
-       pede anel. */
-    .pagina-operacao:focus { outline: none; }
-    .op-nome { margin: 0; font-size: 1.05rem; color: var(--cor-texto); min-width: 0; overflow-wrap: anywhere; }
-    /* Termos da operação em leitura, por etapa da janela. */
-    .termos { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-    .termos dl { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-    .termos .termo { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; min-width: 0; }
-    .termos dt { color: var(--cor-texto-sec); }
-    .termos dd { margin: 0; color: var(--cor-texto); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .op-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-    .op-cab .espaco { flex: 1; }
-    .liga-desliga { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .estado-liga { min-width: 6.5em; color: var(--cor-texto-sec); white-space: nowrap; }
-    .op-cab urbi-input { min-width: 220px; }
-    .secao { margin-top: 12px; }
-    .secao h4 {
-      margin: 0 0 6px; font-size: var(--texto-rotulo, 0.75rem); text-transform: uppercase;
-      letter-spacing: 0.05em; color: var(--cor-texto-sec);
-    }
-    .grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
-    .grid > * { width: 190px; max-width: 100%; box-sizing: border-box; }
-    .grid > .p2 { width: 300px; }
-    .sel-campo { display: flex; flex-direction: column; gap: 4px; width: 190px; }
-    .sel-campo.p2 { width: 300px; }
-    .sel-rotulo { font-size: 0.75rem; text-transform: uppercase; color: var(--cor-texto-sec); font-weight: 700; }
-    .form-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .custo-lista { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
-
-    /* Painel do investidor: markup próprio + tokens, mesmo padrão adotado na
-       #352 — urbi-kpi não serve aqui porque a caixa precisa de rótulo, valor e
-       uma legenda de contexto na mesma moldura. */
-    .ind { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 6px; }
-    .ind-card {
-      background: var(--cor-superficie);
-      border: 1px solid var(--cor-borda);
-      border-radius: 8px; padding: 10px 12px; min-width: 0;
-    }
-    .ind-card .rot {
-      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.4px;
-      color: var(--cor-texto-sec); font-weight: 700;
-    }
-    .ind-card .val {
-      font-size: 1.05rem; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums;
-      /* #579: fmtR$ intercala R$ e o número com um ESPAÇO NÃO-QUEBRÁVEL
-         (Intl.NumberFormat pt-BR/BRL — U+00A0) — sem overflow-wrap o valor é
-         UM token que não quebra sozinho. Markup próprio (sem shadow DOM),
-         mesmo mecanismo de fluxo-tabela.ts .kpi-card .valor. */
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
-    .ind-card.pos .val { color: var(--cor-sucesso); }
-    .ind-card.neg .val { color: var(--cor-erro); }
-    .nota { font-size: 0.78rem; color: var(--cor-texto-sec); margin-top: 8px; }
-    /* Ícone no lugar de emoji: aviso (triângulo). */
-    .icone-aviso { color: var(--cor-alerta); margin-right: 6px; }
-
-    /* §39 — mesmo padrão de gráfico SVG inline da antiga tela-capital-stack.ts. */
-    .grafico-card { margin-top: 12px; }
-    svg.grafico { width: 100%; height: auto; overflow: visible; font-variant-numeric: tabular-nums; }
-    .linha-entradas { stroke: var(--cor-sucesso); fill: none; stroke-width: 2; }
-    .linha-saidas { stroke: var(--cor-erro); fill: none; stroke-width: 2; }
-    .linha-custo-elegivel { stroke: var(--cor-texto-sec); fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; }
-    .linha-saldo-devedor { stroke: var(--cor-alerta); fill: none; stroke-width: 2.5; }
-    .eixo-mes { fill: var(--cor-texto-sec); font-size: 9px; }
-    .grafico-legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.72rem; margin-top: 6px; color: var(--cor-texto-sec); }
-    .grafico-legenda .ponto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-  `];
+  static styles = [estiloPrimitivo, estiloConteudo];
 
   private async _carregar() {
     this.carregando = true;
@@ -373,7 +256,7 @@ export class ViabFunding extends LitElement {
     );
     this.funding = simularFunding(efetivas);
     this.calcDaSequencia = calc;
-    // A sequência "antes → depois" dos cartões: cada passo roda o funding do
+    // A sequência "antes → depois" das linhas: cada passo roda o funding do
     // estudo sobre o MESMO fluxo do projeto (`calc`), com as operações mais
     // seniores até aquela — sem refazer o fluxo por passo. Lista vazia é o
     // projeto sem funding.
@@ -456,7 +339,7 @@ export class ViabFunding extends LitElement {
    * Só roda em modo edição: leitor sem permissão de escrita não pode criar
    * nada, e `criarFundingOperacao` devolveria 403 — a aba trata a ausência
    * como estado de leitura em vez de tentar escrever (ver
-   * `_renderAbaFinanciamentoProducao`).
+   * `_renderDetalheFinanciamento`).
    */
   private async _garantirFinanciamento(): Promise<void> {
     if (!this.editavel || this._temFinanciamento() || this.criandoFinanciamento) return;
@@ -520,10 +403,10 @@ export class ViabFunding extends LitElement {
       this.janela = null;
       urbiVerso.notificar(c.modo === 'criar' ? 'Operação criada.' : 'Operação salva.', 'sucesso');
       if (c.modo === 'criar') {
-        // A operação recém-criada abre na página dela; o foco vai para a página.
-        this.focarAlvo = null;
+        // A operação recém-criada abre na linha dela; o foco volta ao botão que abriu a janela.
+        this.focarAlvo = 'nova';
         await this._carregar();
-        if (r?.id != null) { this.abaAtiva = 'operacoes'; this.opAbertaId = r.id; }
+        if (r?.id != null) this.linhaAbertaId = String(r.id);
       } else {
         this.focarAlvo = 'editar';
         await this._carregar();
@@ -594,9 +477,9 @@ export class ViabFunding extends LitElement {
     this.removerId = null;
     const r = avisarSeGravou(this, ['funding'], await removerFundingOperacao(this.estudo.id, id));
     if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível remover.', 'erro'); return; }
-    // Remover a operação aberta volta para a lista de cartões, com o foco num
-    // alvo estável dela (o primeiro cartão, ou "Nova operação").
-    if (String(this.opAbertaId) === String(id)) this.opAbertaId = null;
+    // Remover a operação aberta recolhe a linha, com o foco num alvo estável
+    // da lista ("Nova operação", ou a primeira linha).
+    if (this.linhaAbertaId !== null && String(this.linhaAbertaId) === String(id)) this.linhaAbertaId = null;
     this.focarAlvo = 'lista';
     await this._carregar();
   }
@@ -612,9 +495,9 @@ export class ViabFunding extends LitElement {
       const mudaram = camadasComOrdemAlterada(this.operacoes, nova);
       if (mudaram.length === 0) return;
       this.operacoes = nova;
-      // A ordem dentro do tipo muda a sequência "antes → depois" dos cartões (e,
+      // A ordem dentro do tipo muda a sequência "antes → depois" das linhas (e,
       // entre antecipações do mesmo mês, o lastro que sobra): recalcula já, com
-      // a ordem nova, em vez de deixar os cartões com os números da antiga.
+      // a ordem nova, em vez de deixar as linhas com os números da antiga.
       this._recalcular();
       for (const o of mudaram) {
         const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(this.estudo.id, o.id, { ordem: o.ordem }));
@@ -633,6 +516,34 @@ export class ViabFunding extends LitElement {
     ></viab-num>`;
   }
 
+  // O detalhe de cada linha é desenhado DENTRO da `urbi-lista` (`render_item`),
+  // isto é, no shadow dela: nenhum CSS desta tela o alcança, então tudo abaixo é
+  // primitivo `urbi-*` (ou componente `viab-*` com estilo próprio). Clicar no
+  // detalhe ou nos controles da linha não pode recolher a linha: a lista emite o
+  // clique de qualquer coisa dentro do item, e `_parar` corta antes dele.
+  private _parar = (e: Event) => e.stopPropagation();
+
+  private _kpi(rotulo: string, v: string | ValorCartao, variante: '' | 'sucesso' | 'erro' | 'alerta' = ''): TemplateResult {
+    const t: ValorCartao = typeof v === 'string' ? { texto: v } : v;
+    return html`<urbi-kpi rotulo=${rotulo} .valor=${t.texto} formato="texto" variante=${variante}
+      title=${t.titulo ?? nothing}></urbi-kpi>`;
+  }
+
+  private _termo(rotulo: string, valor: ValorCartao | string): TemplateResult {
+    const t: ValorCartao = typeof valor === 'string' ? { texto: valor } : valor;
+    return html`<urbi-linha justificar="entre">
+      <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
+      <urbi-prosa inline title=${t.titulo ?? nothing}>${t.texto}</urbi-prosa>
+    </urbi-linha>`;
+  }
+
+  private _kpiCartao(k: KpiCartao): TemplateResult {
+    const valor: ValorCartao = k.antes
+      ? { texto: `${k.antes.texto} → ${k.valor.texto}`, titulo: k.valor.titulo }
+      : k.valor;
+    return this._kpi(k.rotulo, valor);
+  }
+
   /**
    * Financiamento à produção (§4.3) — o contrato é único: liberação por
    * medição do custo elegível com catch-up retroativo e cash sweep. Por isso
@@ -649,57 +560,52 @@ export class ViabFunding extends LitElement {
     const amortizaAntes = this._valor(o, 'amortizar_com_caixa_disponivel');
     const percentualFinanciavel = this._valor(o, 'percentual_financiavel');
     return html`
-      <div class="secao">
-        <h4>Contrato</h4>
-        <div class="grid">
-          ${this._num(o, 'taxa_anual', 'Taxa', '% a.a.')}
-          ${this._num(o, 'exposicao_minima', 'Exposição mín. p/ liberação', '%')}
-          ${this._num(o, 'percentual_financiavel', '% do custo financiado', '%')}
-        </div>
-        <p class="nota">
-          O banco só começa a liberar quando o custo financiável incorrido atinge a exposição
-          mínima; nesse mês a liberação cobre retroativamente todo o custo já incorrido. A janela de
-          liberação e o mês das chaves vêm do Cronograma do estudo, não daqui.
-          Deixe o Valor em zero para não ter teto de crédito — o principal para sozinho em
-          ${fmtPct(percentualFinanciavel !== undefined && percentualFinanciavel !== null
-            ? Number(percentualFinanciavel) : PADRAO_PERCENTUAL_FINANCIAVEL)}
-          da base financiável.
-        </p>
-        <urbi-checkbox
-          label="Caixa disponível amortiza antes das chaves"
-          ?desabilitado=${!this.editavel}
-          ?marcado=${amortizaAntes === undefined || amortizaAntes === null ? PADRAO_AMORTIZAR_COM_CAIXA : Boolean(amortizaAntes)}
-          @urbi:checkbox-change=${(e: CustomEvent) => this._set(o, 'amortizar_com_caixa_disponivel', e.detail.marcado)}
-        ></urbi-checkbox>
-        <p class="nota">Depois da entrega das chaves a amortização passa a ser obrigatória, marcado ou não.</p>
-      </div>
-      <div class="secao">
-        <div class="op-cab">
-          <h4>Base financiável (linhas de custo do estudo)</h4>
-          <span class="espaco"></span>
-          ${this.editavel ? html`<urbi-botao variante="secundario" pequeno
-            @click=${() => this._set(o, 'custo_linha_ids', padrao)}>Usar base padrão</urbi-botao>` : nothing}
-        </div>
-        ${usandoPadrao ? html`<p class="nota">
-          Sem seleção própria — usando a base padrão: pagamento à vista do terreno, construção,
-          outorga, projetos e aprovações.
-        </p>` : nothing}
-        <div class="custo-lista">
-          ${this.custos.map((custo) => html`
-            <urbi-checkbox
-              label=${`${custo.categoria || 'Custo'} — ${this._rotuloValor(custo)}`}
-              ?desabilitado=${!this.editavel}
-              ?marcado=${efetiva.includes(custo.id)}
-              @urbi:checkbox-change=${(e: CustomEvent) => {
-                const atuais: number[] = Array.isArray(selecao) ? selecao : efetiva;
-                const novos = e.detail.marcado
-                  ? [...new Set([...atuais, custo.id])]
-                  : atuais.filter((id) => id !== custo.id);
-                this._set(o, 'custo_linha_ids', novos);
-              }}
-            ></urbi-checkbox>`)}
-        </div>
-      </div>
+      <urbi-prosa papel="secao">Contrato</urbi-prosa>
+      <urbi-linha quebrar alinhar="base">
+        ${this._num(o, 'taxa_anual', 'Taxa', '% a.a.')}
+        ${this._num(o, 'exposicao_minima', 'Exposição mín. p/ liberação', '%')}
+        ${this._num(o, 'percentual_financiavel', '% do custo financiado', '%')}
+      </urbi-linha>
+      <urbi-prosa papel="dica">
+        O banco só começa a liberar quando o custo financiável incorrido atinge a exposição
+        mínima; nesse mês a liberação cobre retroativamente todo o custo já incorrido. A janela de
+        liberação e o mês das chaves vêm do Cronograma do estudo, não daqui.
+        Deixe o Valor em zero para não ter teto de crédito — o principal para sozinho em
+        ${fmtPct(percentualFinanciavel !== undefined && percentualFinanciavel !== null
+          ? Number(percentualFinanciavel) : PADRAO_PERCENTUAL_FINANCIAVEL)}
+        da base financiável.
+      </urbi-prosa>
+      <urbi-checkbox
+        label="Caixa disponível amortiza antes das chaves"
+        ?desabilitado=${!this.editavel}
+        ?marcado=${amortizaAntes === undefined || amortizaAntes === null ? PADRAO_AMORTIZAR_COM_CAIXA : Boolean(amortizaAntes)}
+        @urbi:checkbox-change=${(e: CustomEvent) => this._set(o, 'amortizar_com_caixa_disponivel', e.detail.marcado)}
+      ></urbi-checkbox>
+      <urbi-prosa papel="dica">Depois da entrega das chaves a amortização passa a ser obrigatória, marcado ou não.</urbi-prosa>
+      <urbi-linha justificar="entre" quebrar>
+        <urbi-prosa papel="secao">Base financiável (linhas de custo do estudo)</urbi-prosa>
+        ${this.editavel ? html`<urbi-botao variante="secundario" pequeno
+          @click=${() => this._set(o, 'custo_linha_ids', padrao)}>Usar base padrão</urbi-botao>` : nothing}
+      </urbi-linha>
+      ${usandoPadrao ? html`<urbi-prosa papel="dica">
+        Sem seleção própria — usando a base padrão: pagamento à vista do terreno, construção,
+        outorga, projetos e aprovações.
+      </urbi-prosa>` : nothing}
+      <urbi-stack>
+        ${this.custos.map((custo) => html`
+          <urbi-checkbox
+            label=${`${custo.categoria || 'Custo'} — ${this._rotuloValor(custo)}`}
+            ?desabilitado=${!this.editavel}
+            ?marcado=${efetiva.includes(custo.id)}
+            @urbi:checkbox-change=${(e: CustomEvent) => {
+              const atuais: number[] = Array.isArray(selecao) ? selecao : efetiva;
+              const novos = e.detail.marcado
+                ? [...new Set([...atuais, custo.id])]
+                : atuais.filter((id) => id !== custo.id);
+              this._set(o, 'custo_linha_ids', novos);
+            }}
+          ></urbi-checkbox>`)}
+      </urbi-stack>
     `;
   }
 
@@ -708,22 +614,18 @@ export class ViabFunding extends LitElement {
     const serie = this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id));
     if (!serie) return html`${nothing}`;
     const ind = indicadoresAntecipacao(serie);
-    const card = (rot: string, val: string, classe = '') =>
-      html`<div class="ind-card ${classe}"><div class="rot">${rot}</div><div class="val">${val}</div></div>`;
     return html`
-      <div class="secao resultado-antecipacao">
-        <h4>Resultado da antecipação</h4>
-        ${ind.valorFace > 0 ? html`
-          <div class="ind">
-            ${card('Parcelas cedidas (face)', fmtR$Kpi(ind.valorFace))}
-            ${card('Valor presente', fmtR$Kpi(ind.valorPresente), 'pos')}
-            ${card('Recebido líquido', fmtR$Kpi(ind.valorLiquido), 'pos')}
-            ${card('Deságio', `${fmtR$Kpi(ind.desagio)} (${fmtPct(ind.desagioPct * 100)})`, 'neg')}
-            ${card('Tarifas', fmtR$Kpi(ind.tarifas), ind.tarifas > 0 ? 'neg' : '')}
-            ${card('Custo efetivo', ind.custoEfetivoAnual === null ? '—' : `${fmtPct(ind.custoEfetivoAnual * 100)} a.a.`)}
-          </div>` : html`
-          <p class="nota">${AVISO_SEM_LASTRO}</p>`}
-      </div>
+      ${ind.valorFace > 0 ? html`
+        <urbi-prosa papel="secao">Resultado da antecipação</urbi-prosa>
+        <urbi-grid min="140px" class="resultado-antecipacao">
+          ${this._kpi('Parcelas cedidas (face)', fmtR$Kpi(ind.valorFace))}
+          ${this._kpi('Valor presente', fmtR$Kpi(ind.valorPresente), 'sucesso')}
+          ${this._kpi('Recebido líquido', fmtR$Kpi(ind.valorLiquido), 'sucesso')}
+          ${this._kpi('Deságio', `${fmtR$Kpi(ind.desagio)} (${fmtPct(ind.desagioPct * 100)})`, 'erro')}
+          ${this._kpi('Tarifas', fmtR$Kpi(ind.tarifas), ind.tarifas > 0 ? 'erro' : '')}
+          ${this._kpi('Custo efetivo', ind.custoEfetivoAnual === null ? '—' : `${fmtPct(ind.custoEfetivoAnual * 100)} a.a.`)}
+        </urbi-grid>` : nothing}
+      <!-- Sem lastro, o aviso mora uma vez só: no resumo da operação, abaixo dos KPIs. -->
     `;
   }
 
@@ -732,26 +634,22 @@ export class ViabFunding extends LitElement {
     const serie = this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id));
     if (!serie) return html`${nothing}`;
     const ind = indicadoresOperacao(serie, this.taxaDescontoAa);
-    const card = (rot: string, val: string, classe = '') =>
-      html`<div class="ind-card ${classe}"><div class="rot">${rot}</div><div class="val">${val}</div></div>`;
     return html`
-      <div class="secao">
-        <h4>Visão do investidor</h4>
-        <div class="ind">
-          ${card('Investimento', fmtR$Kpi(ind.investimentoTotal), 'neg')}
-          ${card('Retorno total', fmtR$Kpi(ind.retornoTotal), 'pos')}
-          ${card('Lucro', fmtR$Kpi(ind.lucro), ind.lucro >= 0 ? 'pos' : 'neg')}
-          ${card('TIR', ind.tirAnual === null ? '—' : `${fmtPct(ind.tirAnual * 100)} a.a.`)}
-          ${card('VPL', fmtR$Kpi(ind.vpl), ind.vpl >= 0 ? 'pos' : 'neg')}
-          ${card('Payback', ind.paybackMes === null ? '—' : rotuloMesRelativo(this.dataInicio, ind.paybackMes))}
-          ${eDivida(o.tipo) ? card('Juros pagos', fmtR$Kpi(ind.jurosPagos)) : nothing}
-          ${eDivida(o.tipo) ? card('Saldo final', fmtR$Kpi(ind.saldoFinal), Math.abs(ind.saldoFinal) < 0.01 ? '' : 'neg') : nothing}
-        </div>
-        ${eDivida(o.tipo) && Math.abs(ind.saldoFinal) >= 0.01
-          ? html`<p class="nota"><urbi-icone class="icone-aviso" classe="fa-solid fa-triangle-exclamation"></urbi-icone>A dívida não zera: no mês da quitação contratual ainda resta
-              saldo devedor.</p>`
-          : nothing}
-      </div>
+      <urbi-prosa papel="secao">Visão do investidor</urbi-prosa>
+      <urbi-grid class="indicadores" min="140px">
+        ${this._kpi('Investimento', fmtR$Kpi(ind.investimentoTotal), 'erro')}
+        ${this._kpi('Retorno total', fmtR$Kpi(ind.retornoTotal), 'sucesso')}
+        ${this._kpi('Lucro', fmtR$Kpi(ind.lucro), ind.lucro >= 0 ? 'sucesso' : 'erro')}
+        ${this._kpi('TIR', ind.tirAnual === null ? '—' : `${fmtPct(ind.tirAnual * 100)} a.a.`)}
+        ${this._kpi('VPL', fmtR$Kpi(ind.vpl), ind.vpl >= 0 ? 'sucesso' : 'erro')}
+        ${this._kpi('Payback', ind.paybackMes === null ? '—' : rotuloMesRelativo(this.dataInicio, ind.paybackMes))}
+        ${eDivida(o.tipo) ? this._kpi('Juros pagos', fmtR$Kpi(ind.jurosPagos)) : nothing}
+        ${eDivida(o.tipo) ? this._kpi('Saldo final', fmtR$Kpi(ind.saldoFinal), Math.abs(ind.saldoFinal) < 0.01 ? '' : 'erro') : nothing}
+      </urbi-grid>
+      ${eDivida(o.tipo) && Math.abs(ind.saldoFinal) >= 0.01
+        ? html`<urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">A dívida não zera: no mês da quitação contratual ainda resta
+            saldo devedor.</urbi-banner>`
+        : nothing}
     `;
   }
 
@@ -768,240 +666,90 @@ export class ViabFunding extends LitElement {
     if (!ind) return html`${nothing}`;
     const mes = (m: number | null) => (m == null ? '—' : rotuloMesRelativo(this.dataInicio, m));
     return html`
-      <div class="secao">
-        <h4>Financiamento à produção — resumo</h4>
-        <div class="ind">
-          <div class="ind-card"><div class="rot">Custo financiável total</div><div class="val">${fmtR$Kpi(ind.custoFinanciavelTotal)}</div></div>
-          <div class="ind-card"><div class="rot">% financiado</div><div class="val">${fmtPct(ind.percentualFinanciado * 100)}</div></div>
-          <div class="ind-card"><div class="rot">Principal máximo previsto</div><div class="val">${fmtR$Kpi(ind.principalMaximoPrevisto)}</div></div>
-          <div class="ind-card"><div class="rot">1º mês de liberação</div><div class="val">${mes(ind.primeiroMesLiberacao)}</div></div>
-          <div class="ind-card"><div class="rot">1ª liberação (catch-up)</div><div class="val">${fmtR$Kpi(ind.primeiraLiberacao)}</div></div>
-          <div class="ind-card"><div class="rot">Total liberado</div><div class="val">${fmtR$Kpi(ind.totalLiberado)}</div></div>
-          <div class="ind-card"><div class="rot">Total de juros</div><div class="val">${fmtR$Kpi(ind.totalJuros)}</div></div>
-          <div class="ind-card"><div class="rot">Pico do saldo devedor</div><div class="val">${fmtR$Kpi(ind.picoSaldoDevedor)} (${mes(ind.mesPicoSaldoDevedor)})</div></div>
-          <div class="ind-card"><div class="rot">1º mês de amortização</div><div class="val">${mes(ind.primeiroMesAmortizacao)}</div></div>
-          <div class="ind-card"><div class="rot">Último mês com dívida</div><div class="val">${mes(ind.ultimoMesComDivida)}</div></div>
-          <div class="ind-card"><div class="rot">Total amortizado</div><div class="val">${fmtR$Kpi(ind.totalAmortizado)}</div></div>
-        </div>
-        ${this._renderGraficoFinanciamentoProducao(serie)}
-      </div>
+      <urbi-prosa papel="secao">Financiamento à produção — resumo</urbi-prosa>
+      <urbi-grid class="indicadores" min="140px">
+        ${this._kpi('Custo financiável total', fmtR$Kpi(ind.custoFinanciavelTotal))}
+        ${this._kpi('% financiado', fmtPct(ind.percentualFinanciado * 100))}
+        ${this._kpi('Principal máximo previsto', fmtR$Kpi(ind.principalMaximoPrevisto))}
+        ${this._kpi('1º mês de liberação', mes(ind.primeiroMesLiberacao))}
+        ${this._kpi('1ª liberação (catch-up)', fmtR$Kpi(ind.primeiraLiberacao))}
+        ${this._kpi('Total liberado', fmtR$Kpi(ind.totalLiberado))}
+        ${this._kpi('Total de juros', fmtR$Kpi(ind.totalJuros))}
+        ${this._kpi('Pico do saldo devedor', `${fmtR$Kpi(ind.picoSaldoDevedor)} (${mes(ind.mesPicoSaldoDevedor)})`)}
+        ${this._kpi('1º mês de amortização', mes(ind.primeiroMesAmortizacao))}
+        ${this._kpi('Último mês com dívida', mes(ind.ultimoMesComDivida))}
+        ${this._kpi('Total amortizado', fmtR$Kpi(ind.totalAmortizado))}
+      </urbi-grid>
+      ${this._renderGraficoFinanciamentoProducao(serie)}
     `;
   }
 
   /**
    * §39 — as quatro curvas que contam a história do financiamento: quando o
    * banco entra (custo elegível × principal liberado), até onde a alavancagem
-   * vai (saldo devedor) e quando ela se desfaz (amortizações). SVG inline,
-   * sem lib externa, mesmo padrão dos outros gráficos do app. 0-based — sem o
-   * `slice(1)` que a versão 1-based precisava.
+   * vai (saldo devedor) e quando ela se desfaz (amortizações). Mesmos dados de
+   * antes, agora no gráfico de linhas da plataforma.
    */
   private _renderGraficoFinanciamentoProducao(serie: SerieOperacao): TemplateResult {
     const d = serie.diagnostico;
     if (!d || serie.entradas.every((v) => v === 0)) return html`${nothing}`;
-    const custoAcum = d.custoElegivelAcumulado;
-    const liberadoAcum = d.liberacaoAcumulada;
-    const saldo = serie.saldo;
-    const amort = serie.saidas;
-    const meses = custoAcum.length;
-    const max = Math.max(1, ...custoAcum, ...saldo, ...liberadoAcum, ...amort);
-    const largura = 400, altura = 160, margemBaixo = 16;
-    const x = (t: number) => (meses <= 1 ? 0 : (t / (meses - 1)) * largura);
-    const y = (v: number) => altura - margemBaixo - (v / max) * (altura - margemBaixo);
-    const pontos = (s: number[]) => s.map((v, i) => `${x(i)},${y(v ?? 0)}`).join(' ');
-    return html`
-      <div class="grafico-card">
-        <h4>Alavancagem mês a mês</h4>
-        <svg class="grafico" viewBox="0 0 ${largura} ${altura}" preserveAspectRatio="xMinYMin meet">
-          <polyline points=${pontos(custoAcum)} class="linha-custo-elegivel"></polyline>
-          <polyline points=${pontos(liberadoAcum)} class="linha-entradas"></polyline>
-          <polyline points=${pontos(saldo)} class="linha-saldo-devedor"></polyline>
-          <polyline points=${pontos(amort)} class="linha-saidas"></polyline>
-          <text x="0" y=${altura} class="eixo-mes">mês 1</text>
-          <text x=${largura} y=${altura} text-anchor="end" class="eixo-mes">mês ${meses}</text>
-        </svg>
-        <div class="grafico-legenda">
-          <span><i class="ponto" style="background:var(--cor-texto-sec)"></i>Custo financiável acumulado</span>
-          <span><i class="ponto" style="background:var(--cor-sucesso)"></i>Principal liberado acumulado</span>
-          <span><i class="ponto" style="background:var(--cor-alerta)"></i>Saldo devedor</span>
-          <span><i class="ponto" style="background:var(--cor-erro)"></i>Amortizações</span>
-        </div>
-      </div>
-    `;
+    const meses = d.custoElegivelAcumulado.length;
+    return html`<urbi-grafico-linha class="grafico-fap" titulo="Alavancagem mês a mês"
+      .categorias=${Array.from({ length: meses }, (_, i) => rotuloMesRelativo(this.dataInicio, i))}
+      .series=${[
+        { rotulo: 'Custo financiável acumulado', valores: d.custoElegivelAcumulado },
+        { rotulo: 'Principal liberado acumulado', valores: d.liberacaoAcumulada },
+        { rotulo: 'Saldo devedor', valores: serie.saldo },
+        { rotulo: 'Amortizações', valores: serie.saidas },
+      ]}
+      formato="moeda" legenda="sempre" altura="200px"></urbi-grafico-linha>`;
   }
 
-  /** #586: as operações de UM tipo, na ordem global — é o que cada aba de tipo
-   * mostra, e é a lista contra a qual as setas ↑↓ daquele card se posicionam. */
+  /** #586: as operações de UM tipo, na ordem global — é a lista contra a qual as setas Subir e Descer se posicionam. */
   private _operacoesDoTipo(tipo: TipoOperacao): any[] {
     return this.operacoes.filter((o) => o.tipo === tipo);
   }
 
-  /**
-   * A operação na página, em LEITURA: cabeçalho (nome, tipo, setas de ordem,
-   * Editar e Remover para quem edita), os termos por etapa da janela, os
-   * indicadores de sempre e o gráfico da operação — o mesmo componente da
-   * "Prévia do fluxo" da janela, aqui com a operação gravada. A edição é só
-   * pela janela.
-   */
-  private _renderOperacao(o: any, i: number, irmaos: any[]): TemplateResult {
-    const serie = this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id)) ?? null;
-    const grafico = serieDoGrafico(serie);
-    return html`
-      <urbi-card>
-        <div class="op-cab">
-          <urbi-icone classe=${TIPOS.find((t) => t.valor === o.tipo)?.icone ?? 'fa-solid fa-coins'}></urbi-icone>
-          <h3 class="op-nome">${o.nome || rotuloTipo(o.tipo)}</h3>
-          <urbi-badge>${rotuloTipo(o.tipo)}</urbi-badge>
-          <span class="espaco"></span>
-          ${this.editavel ? html`
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-up" .ariaLabel=${'Mover para cima'}
-              ?desabilitado=${i === 0 || !!this.movendoId} @click=${() => this._mover(o.id, 'cima')}></urbi-botao>
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-down" .ariaLabel=${'Mover para baixo'}
-              ?desabilitado=${i === irmaos.length - 1 || !!this.movendoId}
-              @click=${() => this._mover(o.id, 'baixo')}></urbi-botao>
-            <urbi-botao class="editar" variante="secundario" pequeno icone="fa-solid fa-pen"
-              @click=${() => this._abrirJanela('editar', o)}>Editar</urbi-botao>
-            <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover operação'}
-              @click=${() => { this.removerId = o.id; }}></urbi-botao>` : nothing}
-        </div>
-
-        <div class="termos">
-          ${termosDaOperacao(o, this.dataInicio).map((g) => html`
-            <div class="secao termos-grupo" data-etapa=${g.etapa}>
-              <h4>${g.label}</h4>
-              <dl>${g.termos.map((t) => html`<div class="termo"><dt>${t.rotulo}</dt><dd>${t.texto}</dd></div>`)}</dl>
-            </div>`)}
-        </div>
-
-        ${o.tipo === 'antecipacao_recebiveis' ? this._renderIndicadoresAntecipacao(o) : this._renderIndicadores(o)}
-        ${grafico ? html`<div class="secao grafico-operacao">
-          <viab-funding-grafico-operacao .serie=${grafico} titulo="Fluxo da operação"></viab-funding-grafico-operacao>
-        </div>` : nothing}
-      </urbi-card>
-    `;
-  }
-
-  /** A operação aberta na página, se ainda existir e tiver cartão. Operação que
-   * deixou de existir (removida, outra aba, recarga) devolve undefined, e a aba
-   * volta para a lista sozinha. */
-  private _operacaoAberta(): any | undefined {
-    if (this.opAbertaId === null) return undefined;
-    return operacoesDeCartao(this.operacoes).find((o) => String(o.id) === String(this.opAbertaId));
-  }
-
-  private _abrirOperacao(id: number | string | null) {
-    if (id === null || id === undefined) return;
-    this.opAbertaId = id;
-  }
-
-  private _voltarParaOperacoes() {
-    this.focarCartaoId = this.opAbertaId;
-    this.opAbertaId = null;
-  }
-
-  /** Ao abrir a página, o foco vai para ela (o cartão focado saiu da tela, e
-   * sem isto o foco cairia no corpo do documento); ao voltar para a lista, o
-   * foco volta ao cartão de origem. */
-  protected updated(mudou: Map<string, unknown>) {
-    super.updated?.(mudou);
-    if (mudou.has('estudo') && this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      this._carregar();
-    }
-    if (mudou.has('opAbertaId') && mudou.get('opAbertaId') == null && this.opAbertaId !== null) {
-      (this.shadowRoot?.querySelector('div.pagina-operacao') as HTMLElement | null)?.focus();
-    }
-    if (this.focarAlvo !== null && !this.carregando && this.janela === null) {
-      const alvo = this.focarAlvo;
-      const r = this.shadowRoot;
-      const el = alvo === 'editar'
-        ? r?.querySelector('div.pagina-operacao urbi-botao.editar')
-        : alvo === 'nova'
-          ? r?.querySelector('urbi-botao.nova-operacao')
-          : (r?.querySelector('viab-funding-cartao') ?? r?.querySelector('urbi-botao.nova-operacao'));
-      // Limpa mesmo sem achar: este é o desenho em que o alvo deveria estar
-      // (a lista já carregou e a janela fechou). Guardado, ele roubaria o foco
-      // num desenho posterior qualquer em que o elemento voltasse a existir.
-      this.focarAlvo = null;
-      (el as HTMLElement | null | undefined)?.focus();
-    }
-    if (this.focarCartaoId !== null && this.opAbertaId === null) {
-      const alvo = [...(this.shadowRoot?.querySelectorAll('viab-funding-cartao') ?? [])]
-        .find((c) => (c as HTMLElement).dataset.id === String(this.focarCartaoId)) as HTMLElement | undefined;
-      this.focarCartaoId = null;
-      alvo?.focus();
-    }
-  }
-
-  /**
-   * Aba Operações: um cartão por operação de dívida, equity e antecipação, na
-   * ordem de senioridade, e "Nova operação" para quem edita. Clicar num cartão
-   * abre a página da operação no lugar da lista.
-   *
-   * Os termos e KPIs do cartão saem da operação MESCLADA com o rascunho (a
-   * mesma de `_recalcular`), para o cartão e a página nunca contarem histórias
-   * diferentes.
-   */
-  private _renderAbaOperacoes(): TemplateResult {
-    const aberta = this._operacaoAberta();
-    if (aberta) return this._renderPaginaOperacao(aberta);
-
-    const lista = operacoesDeCartao(this.operacoes);
-    const fap = this._operacaoFinanciamento();
-    const fapLigado = !!fap && fap.ativo !== false;
-    const passos = new Map((this.sequencia?.passos ?? []).map((p) => [String(p.operacao.id), p]));
-    return html`
-      ${this.editavel ? html`
-        <div class="acao-aba">
-          <urbi-botao class="nova-operacao" variante="primario" pequeno icone="fa-solid fa-plus"
-            ?desabilitado=${this.criando}
-            @click=${() => this._abrirJanela('criar')}>Nova operação</urbi-botao>
-        </div>` : nothing}
-      ${lista.length === 0
-        ? html`<urbi-estado-vazio icone="fa-solid fa-coins"
-            mensagem=${fapLigado
-              ? 'Nenhuma operação além do Financiamento à produção, que tem aba própria.'
-              : 'Nenhuma operação de funding. O Fluxo de Caixa é igual ao Livre.'}></urbi-estado-vazio>`
-        : html`
-          <div class="cartoes">
-            ${lista.map((o) => {
-              const efetiva = operacaoComRascunho(o, this.draft[o.id], this.crono) as OperacaoFunding & { id: number };
-              const dados = dadosDoCartao({
-                operacao: efetiva,
-                serie: this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id)) ?? null,
-                passo: passos.get(String(o.id)) ?? null,
-                vgvTotal: this.calc?.vgvTotal ?? 0,
-                dataInicio: this.dataInicio,
-                rotuloTipo: rotuloTipo(o.tipo),
-              });
-              return html`<viab-funding-cartao data-id=${String(o.id)} .dados=${dados}
-                @viab:abrir-operacao=${() => this._abrirOperacao(o.id)}></viab-funding-cartao>`;
-            })}
-          </div>`}
-    `;
-  }
-
-  /**
-   * A página da operação, dentro da aba Operações: o botão de voltar e a
-   * operação em leitura (`_renderOperacao`) — termos, indicadores, gráfico,
-   * setas de ordem, Editar e Remover.
-   *
-   * O botão de voltar não leva `href` nem `auto-voltar`: `auto-voltar` chamaria
-   * o histórico do navegador e tiraria a pessoa da tela do estudo. A volta é só
-   * troca de estado interno.
-   */
-  private _renderPaginaOperacao(o: any): TemplateResult {
+  /** O que a linha ABERTA de uma operação mostra: parâmetros, resumo, indicadores, gráfico e ações. */
+  private _renderDetalheOperacao(o: any, linha: LinhaFunding): TemplateResult {
     const irmaos = this._operacoesDoTipo(o.tipo);
     const i = irmaos.findIndex((x) => String(x.id) === String(o.id));
+    const serie = this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id)) ?? null;
+    const grafico = serieDoGrafico(serie);
+    const cartao = linha.cartao;
     return html`
-      <div class="pagina-operacao" tabindex="-1">
-        <div class="voltar">
-          <urbi-botao-voltar texto="Operações" @urbi:voltar=${(e: Event) => {
-            e.preventDefault();
-            this._voltarParaOperacoes();
-          }}></urbi-botao-voltar>
-        </div>
-        ${this._renderOperacao(o, i, irmaos)}
-      </div>
+      <urbi-stack class="detalhe-linha" @click=${this._parar}>
+        <urbi-grid min="300px">
+          <urbi-stack>
+            ${termosDaOperacao(o, this.dataInicio).map((g) => html`
+              <urbi-stack class="termos-grupo" data-etapa=${g.etapa}>
+                <urbi-prosa papel="secao">${g.label}</urbi-prosa>
+                ${g.termos.map((t) => this._termo(t.rotulo, t.texto))}
+              </urbi-stack>`)}
+            ${cartao ? html`
+              <urbi-prosa papel="secao">Resumo da operação</urbi-prosa>
+              ${cartao.termos.map((t) => this._termo(t.rotulo, t.valor))}
+              <urbi-grid class="resumo-kpis" min="140px">${cartao.kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
+              ${cartao.semLastro ? html`<urbi-prosa papel="dica">${AVISO_SEM_LASTRO}</urbi-prosa>` : nothing}` : nothing}
+          </urbi-stack>
+          <urbi-stack>
+            ${o.tipo === 'antecipacao_recebiveis' ? this._renderIndicadoresAntecipacao(o) : this._renderIndicadores(o)}
+            ${grafico ? html`<viab-funding-grafico-operacao class="grafico-operacao" .serie=${grafico} titulo="Fluxo da operação"></viab-funding-grafico-operacao>` : nothing}
+          </urbi-stack>
+        </urbi-grid>
+        ${this.editavel ? html`
+          <urbi-linha justificar="fim" quebrar>
+            <urbi-botao class="subir" variante="secundario" pequeno icone="fa-solid fa-arrow-up"
+              ?desabilitado=${i <= 0 || !!this.movendoId} @click=${() => this._mover(o.id, 'cima')}>Subir</urbi-botao>
+            <urbi-botao class="descer" variante="secundario" pequeno icone="fa-solid fa-arrow-down"
+              ?desabilitado=${i === irmaos.length - 1 || !!this.movendoId}
+              @click=${() => this._mover(o.id, 'baixo')}>Descer</urbi-botao>
+            <urbi-botao class="excluir" variante="perigo" pequeno icone="fa-solid fa-trash"
+              @click=${() => { this.removerId = o.id; }}>Excluir</urbi-botao>
+            <urbi-botao class="editar" variante="primario" pequeno icone="fa-solid fa-pen"
+              @click=${() => this._abrirJanela('editar', o)}>Editar</urbi-botao>
+          </urbi-linha>` : nothing}
+      </urbi-stack>
     `;
   }
 
@@ -1010,102 +758,232 @@ export class ViabFunding extends LitElement {
    * Interruptor com o estado em texto ao lado; sem a tag `urbi-toggle`
    * registrada, a caixa de seleção "Ativo" de antes, com o mesmo
    * comportamento. Nos dois, `checked`/`marcado` vêm por `live()` para a recusa
-   * do servidor devolver o controle ao estado gravado.
+   * do servidor devolver o controle ao estado gravado. Fica na linha fechada,
+   * e o clique nele não recolhe nem abre a linha (`_parar`).
    */
   private _renderLigaDesliga(o: any, ativo: boolean): TemplateResult {
     this.controleFinanciamento ??= controleLigaDesliga(this.registroDeElementos);
     const desabilitado = !this.editavel || this.criandoFinanciamento || this.ligandoFinanciamento;
     if (this.controleFinanciamento === 'checkbox') {
-      return html`<urbi-checkbox class="liga-desliga"
+      return html`<urbi-checkbox class="liga-desliga" @click=${this._parar}
         label="Ativo"
         ?desabilitado=${desabilitado}
         .marcado=${live(ativo)}
         @urbi:checkbox-change=${(e: CustomEvent) => this._ligarDesligarFinanciamento(o, e.detail.marcado)}
       ></urbi-checkbox>`;
     }
-    return html`<span class="liga-desliga">
+    return html`<urbi-linha class="liga-desliga" alinhar="centro" @click=${this._parar}>
       <urbi-toggle
         .checked=${live(ativo)}
         .disabled=${desabilitado}
         .ariaLabel=${NOME_ACESSIVEL_LIGA_DESLIGA}
         @urbi-toggle:change=${(e: CustomEvent<boolean>) => this._ligarDesligarFinanciamento(o, e.detail === true)}
       ></urbi-toggle>
-      <span class="estado-liga" aria-hidden="true">${rotuloDoEstado(ativo)}</span>
-    </span>`;
+      <urbi-prosa papel="secundario" inline aria-hidden="true">${rotuloDoEstado(ativo)}</urbi-prosa>
+    </urbi-linha>`;
   }
 
-  /**
-   * #587 — a aba `Financiamento à produção`: SEMPRE um formulário único,
-   * nunca lista, nunca botão "adicionar". O liga/desliga (`_renderLigaDesliga`)
-   * desliga sem apagar a operação — é o que preserva os parâmetros que o
-   * `_remover` genérico jogaria fora — por isso este card não tem o botão de
-   * lixeira nem as setas ↑↓ de `_renderOperacao` (não há irmão do mesmo tipo
-   * para reordenar contra, e não há como remover: a operação é fixa).
-   */
-  private _renderAbaFinanciamentoProducao(): TemplateResult {
-    const o = this._operacaoFinanciamento();
-    const t = TIPOS.find((x) => x.valor === 'financiamento_producao')!;
-    if (!o) {
-      // Só alcançável em modo leitura (`_garantirFinanciamento` já criou a
-      // operação em modo edição, dentro de `_carregar`) — o leitor não pode
-      // escrever, então não há o que mostrar além do estado vazio.
-      return html`<urbi-estado-vazio icone=${t.icone}
-        mensagem="Nenhum Financiamento à produção configurado neste estudo."></urbi-estado-vazio>`;
-    }
-    const ativo = o.ativo !== false; // undefined = ligado (default do banco, e todo estudo anterior à #587)
+  /** A linha aberta do Financiamento à produção: o formulário e os indicadores da aba de antes, mais o "Salvar". */
+  private _renderDetalheFinanciamento(o: any, ativo: boolean): TemplateResult {
     const serie = this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id));
     const temDraft = !!this.draft[o.id];
     return html`
-      <urbi-card>
-        <div class="op-cab">
-          <urbi-icone classe=${t.icone}></urbi-icone>
-          <urbi-input .valor=${this._valor(o, 'nome') ?? ''} ?desabilitado=${!this.editavel}
-            @urbi:input-change=${(e: CustomEvent) => this._set(o, 'nome', e.detail.valor)}
-          ></urbi-input>
-          <span class="espaco"></span>
-          ${this._renderLigaDesliga(o, ativo)}
-        </div>
+      <urbi-stack class="detalhe-linha" @click=${this._parar}>
         ${ativo ? nothing : html`
           <urbi-banner variante="info">
             Desligado — não entra no Fluxo de Caixa. Os parâmetros abaixo ficam guardados; religue
             para voltar a aplicá-los, sem digitar de novo.
           </urbi-banner>`}
-
+        <urbi-input label="Nome" .valor=${this._valor(o, 'nome') ?? ''} ?desabilitado=${!this.editavel}
+          @urbi:input-change=${(e: CustomEvent) => this._set(o, 'nome', e.detail.valor)}
+        ></urbi-input>
         ${this._renderCamposFinanciamentoProducao(o)}
         ${ativo && serie ? this._renderIndicadoresFinanciamentoProducao(serie) : nothing}
-
         ${this.editavel ? html`
-          <div class="form-acoes">
-            <urbi-botao variante="primario" pequeno icone="fa-solid fa-floppy-disk"
+          <urbi-linha justificar="fim">
+            <urbi-botao class="salvar-fap" variante="primario" pequeno icone="fa-solid fa-floppy-disk"
               ?desabilitado=${!temDraft || this.salvandoId === o.id}
               @click=${() => this._salvar(o)}>Salvar</urbi-botao>
-          </div>` : nothing}
-      </urbi-card>
+          </urbi-linha>` : nothing}
+      </urbi-stack>
+    `;
+  }
+
+  /** As linhas da lista, na ordem da sequência: dívida → antecipação → equity por senioridade e, por último, o Financiamento à produção. */
+  private _itensDaLista(): ItemLinha[] {
+    const itens: ItemLinha[] = operacoesDeCartao(this.operacoes)
+      .map((o) => ({ id: String(o.id), o, financiamento: false }));
+    const fap = this._operacaoFinanciamento();
+    if (fap) itens.push({ id: String(fap.id), o: fap, financiamento: true });
+    return itens;
+  }
+
+  private _linhaAberta(id: string): boolean {
+    return this.linhaAbertaId !== null && String(this.linhaAbertaId) === id;
+  }
+
+  private _alternarLinha(id: string) {
+    this.linhaAbertaId = this._linhaAberta(id) ? null : id;
+  }
+
+  /** O cabeçalho e os três números da linha, fechada ou aberta; o detalhe só com a linha aberta. */
+  private _renderLinha(item: ItemLinha, passos: Map<string, PassoEstrutura>): TemplateResult {
+    const o = item.o;
+    const aberta = this._linhaAberta(item.id);
+    let linha: LinhaFunding;
+    if (item.financiamento) {
+      const efetiva = operacaoComRascunho(o, this.draft[o.id], this.crono) as any;
+      linha = dadosDaLinhaFinanciamento({
+        operacao: efetiva,
+        serie: this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id)) ?? null,
+        dataInicio: this.dataInicio,
+        rotuloTipo: rotuloTipo(o.tipo),
+      });
+    } else {
+      const efetiva = operacaoComRascunho(o, this.draft[o.id], this.crono) as OperacaoFunding & { id: number };
+      linha = dadosDaLinha({
+        operacao: efetiva,
+        serie: this.funding?.operacoes.find((s) => String(s.operacao.id) === String(o.id)) ?? null,
+        passo: passos.get(item.id) ?? null,
+        vgvTotal: this.calc?.vgvTotal ?? 0,
+        dataInicio: this.dataInicio,
+        rotuloTipo: rotuloTipo(o.tipo),
+      });
+    }
+    return html`
+      <urbi-stack class="linha-funding" data-id=${item.id} data-aberta=${aberta ? 'sim' : 'nao'}>
+        <urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-linha alinhar="centro" quebrar>
+            <urbi-icone classe=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}></urbi-icone>
+            <urbi-prosa>${linha.nome}</urbi-prosa>
+            <urbi-badge cor=${linha.corBadge}>${linha.rotuloTipo}</urbi-badge>
+            ${item.financiamento ? nothing : html`<urbi-prosa papel="dica" inline>${linha.situacao}</urbi-prosa>`}
+          </urbi-linha>
+          ${item.financiamento ? this._renderLigaDesliga(o, o.ativo !== false) : nothing}
+        </urbi-linha>
+        <urbi-grid class="indicadores-linha" min="140px">${linha.indicadores.map((x) => this._kpi(x.rotulo, x.valor))}</urbi-grid>
+        ${aberta
+          ? (item.financiamento ? this._renderDetalheFinanciamento(o, o.ativo !== false) : this._renderDetalheOperacao(o, linha))
+          : nothing}
+      </urbi-stack>
     `;
   }
 
   /**
-   * A aba Estrutura de capital: os quatro totais, a torre por senioridade e a
-   * tabela da sequência, mais o texto de apoio. Só leitura — não tem ação de
-   * edição, e quem só lê vê a aba inteira.
-   *
-   * Nada é simulado aqui: a sequência e o funding são os que `_recalcular` já
-   * calculou para os cartões da aba Operações, e os textos saem dos mesmos
-   * formatadores do cartão (`dadosDaEstrutura`). Com rascunho, a aba reflete o
-   * rascunho como o resto da tela.
+   * Ao desenhar de novo: leva o foco ao alvo marcado em `focarAlvo` (o botão
+   * que abriu a janela, ou um alvo estável depois de remover). Os botões do
+   * detalhe moram no shadow da lista, daí o `_dentroDaLista`.
    */
-  private _renderAbaEstrutura(): TemplateResult {
-    if (!this.sequencia || !this.calcDaSequencia) {
-      return html`<urbi-estado-vazio icone="fa-solid fa-layer-group"
-        mensagem="A estrutura de capital aparece quando o Fluxo de Caixa do estudo estiver calculado."></urbi-estado-vazio>`;
+  protected updated(mudou: Map<string, unknown>) {
+    super.updated?.(mudou);
+    if (mudou.has('estudo') && this.estudo?.id && !this.carregado) {
+      this.carregado = true;
+      this._carregar();
     }
-    const d = dadosDaEstrutura({
+    if (this.focarAlvo !== null && !this.carregando && this.janela === null) {
+      const alvo = this.focarAlvo;
+      // Limpa já: este é o desenho em que o alvo deveria estar (a lista já
+      // carregou e a janela fechou). Guardado, ele roubaria o foco num desenho
+      // posterior qualquer em que o elemento voltasse a existir.
+      this.focarAlvo = null;
+      const botaoNova = alvo === 'editar' ? null : this.shadowRoot?.querySelector('urbi-botao.nova-operacao');
+      if (botaoNova) {
+        (botaoNova as HTMLElement).focus();
+      } else {
+        // O detalhe da linha é desenhado pela lista no próprio ciclo de
+        // atualização dela, que ainda não rodou: o foco espera por ele.
+        const lista = this.shadowRoot?.querySelector('urbi-lista.linhas-funding') as (HTMLElement & { updateComplete?: Promise<unknown> }) | null;
+        void Promise.resolve(lista?.updateComplete).then(() => {
+          const el = alvo === 'editar'
+            ? this._dentroDaLista('urbi-botao.editar')
+            : this._dentroDaLista('.linha-funding');
+          (el as HTMLElement | null | undefined)?.focus();
+        });
+      }
+    }
+  }
+
+  private _dentroDaLista(seletor: string): Element | null {
+    const lista = this.shadowRoot?.querySelector('urbi-lista.linhas-funding') as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
+    return lista?.shadowRoot?.querySelector(seletor) ?? null;
+  }
+
+  /**
+   * Operações de funding: uma linha por operação, na ordem da sequência, e o
+   * Financiamento à produção como a última. Abrir a linha (clique, Enter ou
+   * Espaço no item) mostra o detalhe ali mesmo; uma por vez.
+   *
+   * Os valores da linha saem da operação MESCLADA com o rascunho (a mesma de
+   * `_recalcular`), para a linha e o detalhe nunca contarem histórias
+   * diferentes.
+   */
+  private _renderOperacoes(): TemplateResult {
+    const itens = this._itensDaLista();
+    const semOperacao = operacoesDeCartao(this.operacoes).length === 0;
+    const fap = this._operacaoFinanciamento();
+    const fapLigado = !!fap && fap.ativo !== false;
+    const passos = new Map((this.sequencia?.passos ?? []).map((p) => [String(p.operacao.id), p]));
+    return html`
+      <urbi-card class="operacoes" titulo="Operações de funding">
+        <urbi-stack>
+          ${this.editavel ? html`
+            <urbi-linha justificar="fim">
+              <urbi-botao class="nova-operacao" variante="primario" pequeno icone="fa-solid fa-plus"
+                ?desabilitado=${this.criando}
+                @click=${() => this._abrirJanela('criar')}>Nova operação</urbi-botao>
+            </urbi-linha>` : nothing}
+          ${semOperacao ? html`<urbi-prosa papel="dica" class="sem-operacao">${fapLigado
+            ? 'Nenhuma operação além do Financiamento à produção.'
+            : 'Nenhuma operação de funding. O Fluxo de Caixa é igual ao Livre.'}</urbi-prosa>` : nothing}
+          <urbi-lista class="linhas-funding" separador clicavel
+            .itens=${itens}
+            .indicador=${(it: unknown) => corDoTipo((it as ItemLinha).o.tipo)}
+            .itemAtivo=${(it: unknown) => this._linhaAberta((it as ItemLinha).id)}
+            .render_item=${(it: unknown) => this._renderLinha(it as ItemLinha, passos)}
+            @urbi:lista-click=${(e: CustomEvent) => {
+              const it = e.detail?.item as ItemLinha | undefined;
+              if (it) this._alternarLinha(it.id);
+            }}
+          ></urbi-lista>
+        </urbi-stack>
+      </urbi-card>
+    `;
+  }
+
+  /** Os dados da estrutura de capital (totais, torre e tabela), ou null enquanto o fluxo do estudo não está calculado. */
+  private _dadosDaEstrutura() {
+    if (!this.sequencia || !this.calcDaSequencia) return null;
+    return dadosDaEstrutura({
       calc: this.calcDaSequencia,
       funding: this.funding,
       sequencia: this.sequencia,
       operacoes: this.operacoes.map((o) => operacaoComRascunho(o, this.draft[o.id], this.crono)),
       rotuloTipo,
     });
+  }
+
+  /** Os quatro totais, no topo da página. Só leitura; saem da MESMA simulação da torre. */
+  private _renderTotais(d: DadosEstrutura | null): TemplateResult {
+    if (!d) return html`${nothing}`;
+    return html`<urbi-grid class="totais" min="140px">
+      ${d.totais.map((t) => this._kpi(t.rotulo, t.valor))}
+    </urbi-grid>`;
+  }
+
+  /**
+   * Estrutura de capital: a torre por senioridade e a tabela da sequência,
+   * mais o texto de apoio. Só leitura. Nada é simulado aqui: a sequência e o
+   * funding são os que `_recalcular` já calculou para as linhas, e os textos
+   * saem dos mesmos formatadores da linha (`dadosDaEstrutura`). Com rascunho, o
+   * bloco reflete o rascunho como o resto da tela.
+   */
+  private _renderEstrutura(d: DadosEstrutura | null): TemplateResult {
+    if (!d) {
+      return html`<urbi-card class="estrutura" titulo="Estrutura de capital">
+        <urbi-estado-vazio icone="fa-solid fa-layer-group"
+          mensagem="A estrutura de capital aparece quando o Fluxo de Caixa do estudo estiver calculado."></urbi-estado-vazio>
+      </urbi-card>`;
+    }
     const celula = (v: ValorCartao) => html`<span title=${v.titulo ?? nothing}>${v.texto}</span>`;
     const colunas = [
       { id: 'passo', label: 'Passo', render: (l: LinhaSequencia) => html`<span>${l.passo}</span>` },
@@ -1113,87 +991,67 @@ export class ViabFunding extends LitElement {
       { id: 'exposicao', label: 'Exposição máxima', alinhamento: 'direita', render: (l: LinhaSequencia) => celula(l.exposicao) },
     ];
     return html`
-      <div class="estrutura">
-        <div class="totais">
-          ${d.totais.map((t) => html`
-            <div class="total"><div class="rot">${t.rotulo}</div><div class="val">${celula(t.valor)}</div></div>`)}
-        </div>
-        <section class="bloco-estrutura">
-          <h4>Camadas por senioridade</h4>
+      <urbi-card class="estrutura" titulo="Estrutura de capital">
+        <urbi-stack>
+          <urbi-prosa papel="secao">Camadas por senioridade</urbi-prosa>
           <viab-grafico-stack-capital .camadas=${d.camadas}></viab-grafico-stack-capital>
-        </section>
-        <section class="bloco-estrutura">
-          <h4>Sequência antes → depois</h4>
+          <urbi-prosa papel="secao">Sequência antes → depois</urbi-prosa>
           <urbi-tabela class="sequencia" responsivo="multiline" .colunas=${colunas} .linhas=${d.linhas}></urbi-tabela>
-        </section>
-        <ul class="apoio">
-          <li>Senioridade aqui é a ordem de pagamento e a ordem de entrada na comparação. O app paga
+          <urbi-prosa papel="dica">Senioridade aqui é a ordem de pagamento e a ordem de entrada na comparação. O app paga
             todo terceiro pelo contrato, e o incorporador cobre a falta de caixa: nenhuma operação
-            recebe menos do que o contrato dela prevê por estar abaixo de outra.</li>
-          <li>O restante dos usos é pago pelas vendas ao longo do projeto.</li>
-          <li>As camadas não acontecem no mesmo mês, então a soma delas não é um saldo numa data.</li>
-          <li>O tamanho de cada camada é o maior valor que aquela parte teve dentro do projeto. O
+            recebe menos do que o contrato dela prevê por estar abaixo de outra.</urbi-prosa>
+          <urbi-prosa papel="dica">O restante dos usos é pago pelas vendas ao longo do projeto.</urbi-prosa>
+          <urbi-prosa papel="dica">As camadas não acontecem no mesmo mês, então a soma delas não é um saldo numa data.</urbi-prosa>
+          <urbi-prosa papel="dica">O tamanho de cada camada é o maior valor que aquela parte teve dentro do projeto. O
             Financiamento à produção amortiza e libera de novo, por isso a camada dele não é o total
-            liberado.</li>
-          <li>A camada do Financiamento à produção é medida na estrutura completa, e o "depois" dele na
+            liberado.</urbi-prosa>
+          <urbi-prosa papel="dica">A camada do Financiamento à produção é medida na estrutura completa, e o "depois" dele na
             tabela é medido sozinho: os dois não se comparam, porque ele lê o caixa depois das outras
-            operações.</li>
-        </ul>
-      </div>
+            operações.</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>
     `;
   }
 
   render() {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     if (this.carregando) return html`<urbi-loading mensagem="Carregando funding..."></urbi-loading>`;
+    const estrutura = this._dadosDaEstrutura();
 
     return html`
-      <!-- §17 / #277: o app simula CONTRATOS PRIVADOS e não valida a legalidade
-           da captação. Aviso permanente e não fechável, FORA do ramo de lista
-           vazia: ele é sobre a ferramenta, não sobre o dado — quem ainda não
-           cadastrou operação nenhuma é exatamente quem mais precisa lê-lo.
-           Entregue na #277 (PR #296) em tela-capital-stack.ts e perdido quando
-           a #355 substituiu aquele arquivo por este; a §17 nunca foi
-           supersedida. -->
-      <urbi-banner class="aviso-regulatorio" variante="info">
-        Esta é uma <strong>simulação de contratos privados</strong>. O app não valida a legalidade da
-        captação nem substitui assessoria jurídica, tributária ou regulatória — e uma captação
-        oferecida ao público, ou com característica de contrato de investimento coletivo, pode ter
-        obrigações regulatórias próprias. Antes de usar esta estrutura numa oferta real, submeta-a
-        aos responsáveis jurídicos e financeiros.
-      </urbi-banner>
-
-      ${riscoTarifaDuplicada(this.operacoes, this.custos) ? html`
-        <!-- #478: mesma classe de defeito do EVI-008 — dedução contada duas
-             vezes. Aviso, não trava: as duas representações (linha de custo
-             do projeto × tarifa da operação) são legítimas isoladamente. -->
-        <urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">
-          Há tarifa configurada numa operação de <strong>Dívida</strong> ou de
-          <strong>Antecipação de recebíveis</strong> e, ao mesmo tempo, uma
-          linha de custo em "Taxas bancárias" ou "Estruturação de dívida" no grupo Financeiro.
-          Confira se não é a <strong>mesma</strong> tarifa lançada duas vezes — uma vez como custo
-          do projeto, outra como encargo da operação.
+      <urbi-stack class="pagina-funding">
+        <!-- §17 / #277: o app simula CONTRATOS PRIVADOS e não valida a legalidade
+             da captação. Aviso permanente e não fechável, FORA do ramo de lista
+             vazia: ele é sobre a ferramenta, não sobre o dado — quem ainda não
+             cadastrou operação nenhuma é exatamente quem mais precisa lê-lo.
+             Entregue na #277 (PR #296) em tela-capital-stack.ts e perdido quando
+             a #355 substituiu aquele arquivo por este; a §17 nunca foi
+             supersedida. -->
+        <urbi-banner class="aviso-regulatorio" variante="info">
+          Esta é uma <strong>simulação de contratos privados</strong>. O app não valida a legalidade da
+          captação nem substitui assessoria jurídica, tributária ou regulatória — e uma captação
+          oferecida ao público, ou com característica de contrato de investimento coletivo, pode ter
+          obrigações regulatórias próprias. Antes de usar esta estrutura numa oferta real, submeta-a
+          aos responsáveis jurídicos e financeiros.
         </urbi-banner>
-      ` : nothing}
 
-      <!-- #586: a barra de 3 urbi-botao que ficava aqui SAIU. Cada tipo passou a
-           ter o seu botão de criar dentro da própria aba, e a navegação virou
-           urbi-abas. Os dois avisos acima ficam FORA das abas de propósito: o
-           regulatório é sobre a ferramenta, não sobre o dado, e o de tarifa
-           duplicada cruza Dívida com linhas de custo — não pertence a uma aba
-           isolada. (Sem crase: comentário dentro de template literal.) -->
-      <urbi-abas
-        .abas=${ABAS.map((a) => ({ id: a.id, label: a.label, icone: a.icone }))}
-        .ativa=${this.abaAtiva}
-        @urbi:aba-selecionar=${(e: CustomEvent) => { this.abaAtiva = e.detail?.id || 'operacoes'; }}
-      >
-        ${ABAS.map((a) => html`
-          <urbi-hospedeiro slot=${a.id}>
-            ${a.id === 'financiamento_producao' ? this._renderAbaFinanciamentoProducao()
-              : a.id === 'estrutura' ? (this.abaAtiva !== 'estrutura' ? nothing : this._renderAbaEstrutura())
-              : this._renderAbaOperacoes()}
-          </urbi-hospedeiro>`)}
-      </urbi-abas>
+        ${riscoTarifaDuplicada(this.operacoes, this.custos) ? html`
+          <!-- #478: mesma classe de defeito do EVI-008 — dedução contada duas
+               vezes. Aviso, não trava: as duas representações (linha de custo
+               do projeto × tarifa da operação) são legítimas isoladamente. -->
+          <urbi-banner class="aviso-tarifa" variante="alerta" icone="fa-solid fa-triangle-exclamation">
+            Há tarifa configurada numa operação de <strong>Dívida</strong> ou de
+            <strong>Antecipação de recebíveis</strong> e, ao mesmo tempo, uma
+            linha de custo em "Taxas bancárias" ou "Estruturação de dívida" no grupo Financeiro.
+            Confira se não é a <strong>mesma</strong> tarifa lançada duas vezes — uma vez como custo
+            do projeto, outra como encargo da operação.
+          </urbi-banner>
+        ` : nothing}
+
+        ${this._renderTotais(estrutura)}
+        ${this._renderOperacoes()}
+        ${this._renderEstrutura(estrutura)}
+      </urbi-stack>
 
       ${this.janela && this.editavel ? html`<viab-funding-janela
         .modo=${this.janela.modo}
@@ -1212,10 +1070,10 @@ export class ViabFunding extends LitElement {
           @urbi-modal:close=${() => { this.removerId = null; }}>
           <p>Remover <strong>${this.operacoes.find((o) => o.id === this.removerId)?.nome ?? 'a operação'}</strong>?
             Ela sai do estudo e do Fluxo de Caixa.</p>
-          <div class="form-acoes">
+          <urbi-linha justificar="fim">
             <urbi-botao variante="fantasma" @click=${() => { this.removerId = null; }}>Cancelar</urbi-botao>
             <urbi-botao variante="perigo" @click=${() => this._remover(this.removerId as number)}>Remover</urbi-botao>
-          </div>
+          </urbi-linha>
         </urbi-modal>` : nothing}
     `;
   }

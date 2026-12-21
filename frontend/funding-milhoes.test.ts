@@ -10,10 +10,10 @@ import { fmtR$Mi } from './viab-format.js';
 // A QUARTA exceção ao contrato C7 é localizada, e este arquivo é a trava dela
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Decisão do dono para o Funding: os cartões de operação e a aba Estrutura de
-// capital mostram valores em R$ milhões, com uma casa ("R$ 20,1 mi"). A página
-// da operação, as tabelas, o Fluxo de Caixa e a exportação seguem em reais
-// cheios, com 2 casas (`CLAUDE.md` § Contratos inegociáveis).
+// Decisão do dono para o Funding: as linhas de operação e os totais e a torre da
+// Estrutura de capital mostram valores em R$ milhões, com uma casa ("R$ 20,1 mi"). O detalhe
+// aberto da linha (fora o resumo da operação, que repete o formato da linha), as tabelas, o Fluxo de Caixa e a exportação seguem em reais
+// cheios, e os painéis do detalhe, em R$ sem casas (`fmtR$Kpi`) (`CLAUDE.md` § Contratos inegociáveis).
 //
 // Mesmo desenho das travas de `kpi-casas-decimais.test.ts` e
 // `cascata-milhoes.test.ts`: o que precisa ser garantido é uma propriedade do
@@ -39,11 +39,11 @@ const chamadas = (texto: string) => semComentarios(texto).split('fmtR$Mi(').leng
 const mencoes = (texto: string) => (semComentarios(texto).match(/fmtR\$Mi(?![A-Za-z0-9_$])/g) ?? []).length;
 
 /**
- * Os consumidores da exceção, e quantas vezes cada um a chama. Os cartões de
+ * Os consumidores da exceção, e quantas vezes cada um a chama. As linhas de
  * operação montam todo valor em reais por um único ponto (`valorEmReais()`,
  * que põe o exato em 2 casas no título); os totais e a tabela da sequência da
- * aba Estrutura de capital usam o MESMO ponto (por `funding-estrutura-dados.ts`,
- * que não chama o formatador direto), e a torre da aba escreve o valor de
+ * Estrutura de capital usam o MESMO ponto (por `funding-estrutura-dados.ts`,
+ * que não chama o formatador direto), e a torre escreve o valor de
  * cada camada com uma chamada própria, com o exato no título e no nome
  * acessível.
  */
@@ -84,7 +84,7 @@ test('a exceção "R$ mi" NÃO vazou para nenhum outro arquivo do frontend', () 
   assert.deepEqual(
     vazamentos, [],
     'o valor em milhões com sufixo "mi" vale só nos consumidores declarados em CONSUMIDORES — '
-    + 'página da operação, tabelas, Fluxo de Caixa e exportação seguem em 2 casas (C7)',
+    + 'detalhe da linha, tabelas, Fluxo de Caixa e exportação seguem em 2 casas (C7)',
   );
 });
 

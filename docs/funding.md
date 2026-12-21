@@ -33,68 +33,75 @@ varredura do caixa disponível.
 
 ## Para usuários
 
-A página **Funding** tem três abas: **Operações**, **Financiamento à produção** e **Estrutura de
-capital**. Acima delas há um aviso permanente: o app simula contratos privados e não valida a
-legalidade da captação — uma oferta ao público pode ter obrigações regulatórias próprias.
+A página **Funding** é uma só, sem abas internas. De cima para baixo: o **aviso** permanente (o app
+simula contratos privados e não valida a legalidade da captação — uma oferta ao público pode ter
+obrigações regulatórias próprias, e, quando for o caso, o aviso de tarifa contada duas vezes), os
+**quatro totais**, as **operações de funding**, em linhas, e a **Estrutura de capital**. Abaixo, o
+rodapé do estudo leva de volta a Viabilidade ou adiante a Resultados.
 
 À direita da página fica a coluna **Resultado ao vivo** do estudo (ver [Estudo Avançado](avancado)).
 Ela muda quando uma operação é **salva**; o que está sendo preenchido na janela da operação, ainda
 sem salvar, não entra nela.
 
-### A aba Operações
+### A lista de operações
 
-Cada dívida, equity e antecipação de recebíveis do estudo é um **cartão**. Os cartões seguem a
-ordem de senioridade — primeiro as dívidas, depois as antecipações, por fim o equity; dentro do
-mesmo tipo, a posição que a operação tem (as setas da página da operação a mudam). O
-financiamento à produção não tem cartão: ele tem aba própria.
+Cada dívida, equity e antecipação de recebíveis do estudo é uma **linha**, e o financiamento à
+produção é a última. As linhas seguem a ordem de senioridade — primeiro as dívidas, depois as
+antecipações, por fim o equity; dentro do mesmo tipo, a posição que a operação tem (**Subir** e
+**Descer**, no detalhe da linha, a mudam).
 
-Cada cartão mostra:
+A linha fechada mostra:
 
-- **o tipo**, numa etiqueta com a cor do tipo, e **o nome** da operação;
-- **quatro termos** do contrato. Dívida: aporte (à vista ou em quantos meses), taxa ao ano, prazo
-  com a carência e a amortização (Price). Equity: aporte, retorno (o percentual e sobre o que
-  incide), quando o investidor recebe e o retorno total. Antecipação: carteira cedida, taxa de
-  desconto, mês da cessão e valor antecipado;
-- **quatro indicadores**. Dívida: LTV (principal liberado ÷ VGV potencial), custo efetivo (a taxa
-  anual do fluxo do credor, com as tarifas), TIR alavancada e exposição máxima. Equity: ROI do
-  investidor (lucro ÷ aporte; −100% quando nada volta), TIR do investidor, TIR alavancada e
-  exposição máxima. Antecipação: deságio (em percentual da face), custo efetivo, TIR alavancada e
-  exposição máxima.
+- o **nome** da operação, o **tipo**, numa etiqueta com a cor do tipo, e o **início** (o mês da
+  operação);
+- **três números**. Dívida: valor, taxa ao ano e prazo. Equity: valor, retorno (o percentual e sobre
+  o que incide) e ROI do investidor. Antecipação: valor antecipado, taxa de desconto e deságio.
+  Financiamento à produção: principal máximo previsto, taxa ao ano e mês da primeira liberação.
 
-**TIR alavancada** e **exposição máxima** aparecem como "antes → depois", com o "antes" riscado.
-As operações entram numa sequência, na ordem de senioridade, a partir do financiamento à produção
-(quando ligado): o "antes" de uma operação é o projeto com as operações anteriores na sequência, e
-o "depois" é com ela também; o "depois" de uma é o "antes" da seguinte. A ordem só muda a leitura —
-o resultado do estudo é o mesmo em qualquer ordem. A exceção é o empate de duas antecipações no
-mesmo mês e na mesma posição: a ordem em que o app simula as duas muda o resultado. Indicador sem base de cálculo mostra "—", nunca
-zero. Uma antecipação sem parcela a ceder mostra deságio e custo efetivo em "—" e, abaixo dos
-indicadores, o aviso de por que não há lastro.
+Valores em reais na linha aparecem em milhões, com uma casa ("R$ 20,1 mi"); passar o ponteiro sobre
+o valor mostra o número exato. Os percentuais digitados (taxa, retorno, carteira cedida) saem com
+duas casas; os indicadores em percentual, com uma. Indicador sem base de cálculo mostra "—", nunca
+zero.
 
-Valores em reais nos cartões aparecem em milhões, com uma casa ("R$ 20,1 mi"); passar o ponteiro
-sobre o valor mostra o número exato. Os percentuais digitados (taxa, retorno, carteira cedida) saem
-com duas casas; os indicadores em percentual, com uma.
+Clicar na linha — ou focá-la pelo teclado e apertar Enter ou Espaço — **abre o detalhe ali mesmo**;
+clicar de novo fecha. Só uma linha fica aberta por vez, e a lista anuncia qual. Os controles dentro
+da linha (o interruptor do financiamento à produção, os botões do detalhe) não abrem nem fecham a
+linha.
 
-Os cartões mostram a operação gravada. O que está sendo digitado aparece na prévia da janela de
+O detalhe de uma dívida, equity ou antecipação mostra a operação em leitura:
+
+- os **termos** agrupados pelas etapas da janela (os campos do tipo, abaixo, com os valores
+  gravados);
+- o **resumo da operação**: os termos do contrato e **quatro indicadores**. Dívida: LTV (principal
+  liberado ÷ VGV potencial), custo efetivo (a taxa anual do fluxo do credor, com as tarifas), TIR
+  alavancada e exposição máxima. Equity: ROI do investidor (lucro ÷ aporte; −100% quando nada
+  volta), TIR do investidor, TIR alavancada e exposição máxima. Antecipação: deságio (em percentual
+  da face), custo efetivo, TIR alavancada e exposição máxima. Uma antecipação sem parcela a ceder
+  mostra deságio e custo efetivo em "—" e o aviso de por que não há lastro;
+- o painel de indicadores — **Visão do investidor** na dívida e no equity, **Resultado da
+  antecipação** na antecipação;
+- o **gráfico da operação** (entradas, saídas e saldo, mês a mês; o mesmo gráfico da prévia da
+  janela, aqui com a operação gravada). Operação sem movimento não desenha o gráfico;
+- para quem edita, **Subir**, **Descer**, **Excluir** e **Editar**. Quem só lê vê o detalhe sem
+  esses botões. Excluir pede confirmação, e a operação excluída sai da lista e do Fluxo de Caixa.
+
+No detalhe, o **resumo da operação** segue o formato da linha (milhões, com o exato ao passar o ponteiro); o resto — termos por etapa, painéis de indicadores e gráfico — aparece em reais cheios.
+
+**TIR alavancada** e **exposição máxima** aparecem como "antes → depois". As operações entram numa
+sequência, na ordem de senioridade, a partir do financiamento à produção (quando ligado): o "antes"
+de uma operação é o projeto com as operações anteriores na sequência, e o "depois" é com ela também;
+o "depois" de uma é o "antes" da seguinte. A ordem só muda a leitura — o resultado do estudo é o
+mesmo em qualquer ordem. A exceção é o empate de duas antecipações no mesmo mês e na mesma posição:
+a ordem em que o app simula as duas muda o resultado. Mudar a posição de uma operação recalcula a
+sequência, a torre e os totais na hora.
+
+A lista mostra a operação gravada. O que está sendo digitado aparece na prévia da janela de
 operação, até ser gravado.
 
 Com permissão de edição, **Nova operação** abre a janela de operação (abaixo) em **Detalhes gerais**,
-com a escolha do tipo — Dívida / Capital de giro, Equity ou Antecipação de recebíveis. Sem nenhuma dívida, equity ou antecipação, a aba diz que não há operação de funding e que o
-Fluxo de Caixa é igual ao Livre; se o financiamento à produção estiver ligado, diz que não há
-operação além dele, que tem aba própria.
-
-### A página da operação
-
-Clicar num cartão — ou focá-lo pelo teclado e apertar Enter ou Espaço — abre a página da operação,
-no lugar da lista, com o foco nela (o próximo Tab vai ao botão de voltar). O botão **Operações**, no topo, volta para a lista, com o foco de volta no
-cartão de onde se saiu. A página mostra a operação em leitura: o nome e o tipo, os **termos**
-agrupados pelas etapas da janela (os campos do tipo, abaixo, com os valores gravados), o painel de
-indicadores — **Visão do investidor** na dívida e no equity, **Resultado da antecipação** na
-antecipação —, o **gráfico da operação** (entradas, saídas e saldo, mês a mês; o mesmo gráfico da
-prévia da janela, aqui com a operação gravada) e, para quem edita, as setas que mudam a posição da
-operação entre as do mesmo tipo, **Editar** e **Remover**. Operação sem movimento não desenha o
-gráfico. Quem só lê vê a página sem as setas, sem Editar e sem Remover. Remover a operação aberta
-volta para a lista, com o foco no primeiro cartão (ou em **Nova operação**, se não sobrar cartão).
-Na página, os valores aparecem em reais cheios.
+com a escolha do tipo — Dívida / Capital de giro, Equity ou Antecipação de recebíveis. Sem nenhuma
+dívida, equity ou antecipação, a lista diz que não há operação de funding e que o Fluxo de Caixa é
+igual ao Livre; se o financiamento à produção estiver ligado, diz que não há operação além dele.
 
 ### A janela de operação
 
@@ -124,7 +131,7 @@ Na janela os valores aparecem em reais cheios. Indicador sem base de cálculo mo
 depois de alguma mudança). Cancelar, o botão de
 fechar e a tecla Esc fecham a janela sem gravar; se algo foi alterado, o app pergunta antes de
 descartar. Clicar fora da janela não a fecha. Ao fechar, o foco volta ao botão que a abriu. Na
-criação, a operação criada abre em seguida na página dela. Enquanto a operação está sendo gravada,
+criação, a operação criada aparece na lista com a linha aberta. Enquanto a operação está sendo gravada,
 a janela fica travada até a resposta: os campos, Cancelar e Esc esperam.
 
 Antes de gravar, a janela aplica as mesmas regras do servidor e mostra a recusa na etapa do campo:
@@ -178,25 +185,26 @@ recusa antes de gravar, e o servidor também.
 
 ### Financiamento à produção
 
-Uma por estudo, editada na aba própria, não na janela de operação. No cabeçalho da aba ficam o
-nome, editável, e o liga/desliga. Informe a **Taxa** anual, a **Exposição mín. p/ liberação**, o
+Uma por estudo, a última linha da lista, editada no próprio detalhe e não na janela de operação. Na
+linha fechada ficam o nome, o tipo, os três números e o liga/desliga; ao abrir, o nome, editável, e
+os campos. Informe a **Taxa** anual, a **Exposição mín. p/ liberação**, o
 **% do custo financiado** e as linhas de custo elegíveis — o botão **Usar base padrão** seleciona o
 pagamento do terreno (sem as permutas), a construção, a outorga, os projetos e as licenças e
 aprovações — e se o **Caixa disponível amortiza antes das chaves**; esses campos e o nome são gravados pelo
-botão **Salvar** da aba. É a única operação que liga e desliga: o interruptor no cabeçalho da aba, com o estado escrito ao lado (**Ligado** ou
+botão **Salvar** do detalhe. É a única operação que liga e desliga: o interruptor na própria linha, com o estado escrito ao lado (**Ligado** ou
 **Desligado**), grava na hora. Desligada, ela fica cadastrada, com os parâmetros guardados, sai do
-fluxo e da aba Estrutura de capital, e um aviso na aba lembra que ela não entra no Fluxo de Caixa;
+fluxo e da Estrutura de capital, e um aviso no detalhe lembra que ela não entra no Fluxo de Caixa;
 religar volta a aplicá-la sem digitar de novo. Se o servidor recusar a mudança, o interruptor volta à
 posição gravada. Quem só lê o estudo vê o interruptor desabilitado. Se a instância não oferecer o
 interruptor, aparece no lugar a caixa de seleção **Ativo**, que funciona do mesmo jeito. A janela de
-liberação e o mês das chaves vêm do Cronograma. Ligado e com o que mostrar, a aba traz também o **resumo** do
+liberação e o mês das chaves vêm do Cronograma. Ligado e com o que mostrar, o detalhe traz também o **resumo** do
 financiamento (custo financiável total, percentual financiado, principal máximo previsto, primeiro
 mês e valor da primeira liberação, total liberado, total de juros, pico do saldo devedor e o mês
 dele, primeiro mês de amortização, último mês com dívida e total amortizado) e o gráfico
 **Alavancagem mês a mês**, com o custo financiável acumulado, o principal liberado acumulado, o saldo
 devedor e as amortizações. O gráfico só aparece quando há alguma liberação: se o banco não libera
-nada pelas regras abaixo, a aba fica sem ele. Quem só lê um estudo em que o financiamento à produção
-nunca foi criado encontra, ao abrir a aba, o aviso de que nenhum foi configurado.
+nada pelas regras abaixo, o detalhe fica sem ele. Quem só lê um estudo em que o financiamento à
+produção nunca foi criado não vê a linha dele.
 
 Como o banco libera: os custos elegíveis são reconhecidos quando incorridos; quando o percentual
 incorrido atinge a exposição mínima e a obra está ativa, a liberação daquele mês cobre tudo o que
@@ -235,7 +243,7 @@ O valor não é digitado: ele sai do lastro e da taxa.
 - **Tarifa contada duas vezes.** Como na Dívida, se uma tarifa da antecipação for informada e
   também houver uma linha de custo financeiro do mesmo tipo no Orçamento, a página avisa.
 
-A página da operação mostra, em **Resultado da antecipação**:
+O detalhe da linha mostra, em **Resultado da antecipação**:
 - as parcelas cedidas (face);
 - o valor presente;
 - o recebido líquido;
@@ -246,26 +254,26 @@ A página da operação mostra, em **Resultado da antecipação**:
 Quem compra assume o risco das parcelas. Como o app não modela inadimplência, a cessão com ou sem
 coobrigação dá os mesmos números, e não há campo para isso.
 
-### A aba Estrutura de capital
+### Totais e Estrutura de capital
 
-A aba **Estrutura de capital** mostra o capital stack do projeto: de onde vem o dinheiro que paga os
-usos, camada por camada, na ordem de senioridade. Ela só lê — não tem ação de edição, e quem só lê o
-estudo a vê inteira. Os números são os mesmos dos cartões da aba Operações, calculados juntos.
-A tela calcula o Fluxo de Caixa sozinha ao abrir; se esse cálculo não acontecer, a aba mostra só um
+Os **quatro totais** ficam no topo da página, e a **Estrutura de capital** é o último bloco. Os dois
+só leem — não têm ação de edição, e quem só lê o estudo os vê inteiros. Os números são os mesmos das
+linhas, calculados juntos: totais, torre e tabela saem da mesma simulação. A tela calcula o Fluxo de
+Caixa sozinha ao abrir; se esse cálculo não acontecer, os totais não aparecem e o bloco mostra só um
 aviso no lugar da estrutura.
 
-No topo, **quatro totais**: **usos totais** (a soma dos custos do projeto), **dívida** (as camadas
-de dívida e do financiamento à produção), **equity de terceiros** (os aportes) e **incorporador no
-pico** (a exposição máxima do incorporador com toda a estrutura). Os valores aparecem em milhões,
-com uma casa ("R$ 20,1 mi"); passar o ponteiro sobre o valor mostra o número exato.
+Os totais: **usos totais** (a soma dos custos do projeto), **dívida** (as camadas de dívida e do
+financiamento à produção), **equity de terceiros** (os aportes) e **incorporador no pico** (a
+exposição máxima do incorporador com toda a estrutura). Os valores aparecem em milhões, com uma casa
+("R$ 20,1 mi"); passar o ponteiro sobre o valor mostra o número exato.
 
-Abaixo, a **torre das camadas**: uma barra só, com a camada mais sênior embaixo e o incorporador no
-topo — financiamento à produção (quando ligado; desligado, não aparece), dívidas, antecipações,
-equity e, por último, o incorporador. Dentro do mesmo tipo vale a posição da operação. Ao lado, um
-eixo diz o sentido: "mais sênior" embaixo, "mais júnior" em cima. Cada camada tem a cor do tipo (a
-mesma da etiqueta do cartão; o incorporador tem cor própria) e a altura proporcional ao valor, e
-traz escritos dentro dela o nome, o nível, o valor e o percentual sobre o total das camadas. O nível
-é "sênior · base" no financiamento à produção, "dívida" na dívida, "cessão de recebíveis" na
+No bloco, primeiro a **torre das camadas**: uma barra só, com a camada mais sênior embaixo e o
+incorporador no topo — financiamento à produção (quando ligado; desligado, não aparece), dívidas,
+antecipações, equity e, por último, o incorporador. Dentro do mesmo tipo vale a posição da operação.
+Ao lado, um eixo diz o sentido: "mais sênior" embaixo, "mais júnior" em cima. Cada camada tem a cor
+do tipo (a mesma da etiqueta da linha; o incorporador tem cor própria) e a altura proporcional ao
+valor, e traz escritos dentro dela o nome, o nível, o valor e o percentual sobre o total das camadas.
+O nível é "sênior · base" no financiamento à produção, "dívida" na dívida, "cessão de recebíveis" na
 antecipação, "recebe sobre a receita" ou "participa do resultado" no equity (conforme o retorno
 incide sobre a receita líquida ou sobre o resultado final) e "recebe por último" no incorporador.
 Uma camada pequena tem uma altura mínima para o texto caber numa linha, e o percentual escrito
@@ -282,15 +290,15 @@ saldo devedor na dívida e no financiamento à produção, o valor antecipado na
 no equity e a exposição máxima no incorporador. O financiamento à produção amortiza e libera de
 novo, por isso a camada dele não é o total liberado.
 
-Por fim, a **tabela da sequência**: uma linha para o projeto sem funding e uma para cada operação,
-na ordem de senioridade, com a **TIR alavancada** e a **exposição máxima** depois daquele passo — os
-mesmos textos do "depois" de cada cartão. A última linha é a estrutura completa, e a exposição dela
-é o "incorporador no pico". A exceção é o empate de duas antecipações no mesmo mês e na mesma
-posição: a ordem em que o app simula as duas muda o resultado, e a última linha (calculada na ordem
-de senioridade) pode diferir do "incorporador no pico" e da torre (calculados na ordem em que as
-operações estão salvas).
+Depois da torre, a **tabela da sequência**: uma linha para o projeto sem funding e uma para cada
+operação, na ordem de senioridade, com a **TIR alavancada** e a **exposição máxima** depois daquele
+passo — os mesmos textos do "depois" no resumo de cada linha aberta. A última linha é a estrutura
+completa, e a exposição dela é o "incorporador no pico". A exceção é o empate de duas antecipações
+no mesmo mês e na mesma posição: a ordem em que o app simula as duas muda o resultado, e a última
+linha (calculada na ordem de senioridade) pode diferir do "incorporador no pico" e da torre
+(calculados na ordem em que as operações estão salvas).
 
-O texto de apoio, abaixo da tabela, lembra como ler a aba:
+O texto de apoio, abaixo da tabela, lembra como ler o bloco:
 
 - senioridade aqui é a ordem de pagamento e a ordem de entrada na comparação; o app paga todo
   terceiro pelo contrato, e o incorporador cobre a falta de caixa — nenhuma operação recebe menos do

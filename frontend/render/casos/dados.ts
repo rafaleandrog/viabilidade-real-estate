@@ -249,17 +249,85 @@ export function estadoFundingCarregado(ops: any[]) {
 }
 
 /**
- * Abre a página da operação como a pessoa faz: um CLIQUE no cartão dela, na aba
- * Operações. Passa pelo evento real do cartão e pela troca de estado da tela —
- * apagar qualquer um dos dois deixa a página fechada, e o caso que exige o
- * conteúdo dela fica vermelho.
+ * O stub de `urbi-lista` não chama `render_item`, então o conteúdo das linhas do
+ * Funding não existe no DOM da página. Este ajudante faz o que a lista real
+ * faz: chama o `render_item` de cada item e desenha o resultado num contêiner
+ * (`div.linhas-render`) DENTRO do shadow da lista — onde a lista real o põe,
+ * de modo que a tela o alcance como alcançaria (`_dentroDaLista`) e os
+ * seletores, os eventos e a geometria valham. Chamar de novo redesenha o mesmo contêiner —
+ * é o que o caso faz depois de cada mudança de estado da tela.
  */
-export async function abrirCartao(tela: any, id: number | string): Promise<void> {
-  const cartao = [...tela.shadowRoot.querySelectorAll('viab-funding-cartao')]
-    .find((c: any) => c.dataset.id === String(id)) as HTMLElement | undefined;
-  if (!cartao) throw new Error(`cartão da operação ${id} não está na tela`);
-  cartao.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+/** O contêiner das linhas já desenhadas (ver `desenharLinhas`), ou null. */
+export function linhasDe(tela: any): HTMLElement | null {
+  const lista = tela?.shadowRoot?.querySelector('urbi-lista.linhas-funding') as any;
+  return (lista?.shadowRoot?.querySelector('div.linhas-render') as HTMLElement | null) ?? null;
+}
+
+export async function desenharLinhas(tela: any): Promise<HTMLElement> {
+  await tela.updateComplete;
+  const lista = tela.shadowRoot.querySelector('urbi-lista.linhas-funding') as any;
+  if (!lista) throw new Error('a tela não montou a lista de operações');
+  await desenharNaLista(lista);
+  return linhasDe(tela)!;
+}
+
+async function desenharNaLista(lista: any): Promise<boolean> {
+  const alvo = lista.shadowRoot as ShadowRoot;
+  let cont = alvo.querySelector('div.linhas-render') as HTMLElement | null;
+  if (!cont) {
+    cont = document.createElement('div');
+    cont.className = 'linhas-render';
+    alvo.appendChild(cont);
+  }
+  if (!lista.itens || !lista.render_item) return true;
+  const { render, html } = await import('lit');
+  render(html`${(lista.itens as unknown[]).map((it, i) => lista.render_item(it, i))}`, cont);
+  // `true`, como o `updateComplete` do Lit: o laço de assentamento do harness só aceita resposta verdadeira.
+  return true;
+}
+
+/**
+ * Faz o stub de `urbi-lista` se comportar como a lista real num ponto que o
+ * foco depende: ao receber `itens` ou `render_item` ela se redesenha, e o
+ * `updateComplete` dela espera esse desenho. Sem isto o detalhe só existiria
+ * depois de o caso chamar `desenharLinhas`, e o foco que a tela leva a um botão
+ * do detalhe (`updated()` espera `updateComplete`) não acharia o botão. Chamar
+ * no `montar` de todo caso do Funding; é idempotente.
+ */
+export function listaDoStubRedesenha(): void {
+  const C = customElements.get('urbi-lista') as any;
+  if (!C || C.prototype.__redesenha) return;
+  C.prototype.__redesenha = true;
+  for (const prop of ['itens', 'render_item']) {
+    Object.defineProperty(C.prototype, prop, {
+      configurable: true,
+      get() { return this[`__${prop}`]; },
+      set(v) {
+        this[`__${prop}`] = v;
+        this.__desenho = Promise.resolve().then(() => desenharNaLista(this));
+      },
+    });
+  }
+  Object.defineProperty(C.prototype, 'updateComplete', {
+    configurable: true,
+    get() { return this.__desenho ?? Promise.resolve(true); },
+  });
+}
+
+/**
+ * Abre (ou fecha) a linha como a pessoa faz: o evento REAL da lista,
+ * `urbi:lista-click`, com o item. Passa pelo handler da tela e pela troca de
+ * estado — apagar qualquer um dos dois deixa a linha fechada, e o caso que
+ * exige o detalhe fica vermelho. Devolve o contêiner já redesenhado.
+ */
+export async function abrirLinha(tela: any, id: number | string): Promise<HTMLElement> {
+  const lista = tela.shadowRoot.querySelector('urbi-lista.linhas-funding') as any;
+  const indice = (lista?.itens ?? []).findIndex((x: any) => x.id === String(id));
+  if (indice < 0) throw new Error(`linha da operação ${id} não está na lista`);
+  lista.dispatchEvent(new CustomEvent('urbi:lista-click', {
+    detail: { item: lista.itens[indice], indice }, bubbles: true, composed: true,
+  }));
   await tela.updateComplete;
   await new Promise((r) => setTimeout(r, 0));
-  await tela.updateComplete;
+  return desenharLinhas(tela);
 }

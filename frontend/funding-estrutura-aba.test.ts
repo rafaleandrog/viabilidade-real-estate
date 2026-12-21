@@ -1,4 +1,4 @@
-// Aba Estrutura de capital do Funding — o rótulo de nível, os dados da aba,
+// Estrutura de capital do Funding (totais e bloco) — o rótulo de nível, os dados da aba,
 // a geometria da torre e a pureza dos módulos novos.
 //
 // ⚠️ O que este arquivo NÃO prova, e os casos de render provam: que a aba
@@ -315,12 +315,24 @@ test('o componente e os módulos da aba não simulam: sem funding do estudo, sem
   }
 });
 
-test('a aba lê a sequência do estado e monta a torre com as camadas da aba', () => {
+test('o bloco lê a sequência do estado e monta a torre com as camadas do bloco', () => {
   const t = fonte('tela-funding.ts');
-  const de = t.indexOf('private _renderAbaEstrutura(');
-  assert.notEqual(de, -1, 'a aba Estrutura de capital não tem render próprio');
-  const corpo = t.slice(de, t.indexOf('\n  render() {', de));
-  assert.ok(corpo.includes('sequencia: this.sequencia'), 'a aba não lê a sequência do @state');
+  // Os dados saem de UMA chamada a `dadosDaEstrutura`, sobre a sequência e o
+  // funding que `_recalcular` já calculou; os totais e o bloco leem o mesmo
+  // objeto, e é isso que mantém torre e totais na mesma simulação.
+  const de = t.indexOf('private _dadosDaEstrutura(');
+  assert.notEqual(de, -1, 'a página não tem o ponto único dos dados da estrutura');
+  const dados = t.slice(de, t.indexOf('\n  /** Os quatro totais', de));
+  assert.ok(dados.includes('sequencia: this.sequencia'), 'os dados não leem a sequência do @state');
+  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(dados), false, 'a estrutura simula por conta própria');
+  const r = t.indexOf('private _renderEstrutura(');
+  assert.notEqual(r, -1, 'o bloco Estrutura de capital não tem render próprio');
+  const corpo = t.slice(r, t.indexOf('\n  render() {', r));
   assert.ok(corpo.includes('<viab-grafico-stack-capital .camadas=${d.camadas}>'), 'a torre não recebe as camadas');
-  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(corpo), false, 'a aba simula por conta própria');
+  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(corpo), false, 'o bloco simula por conta própria');
+  // Totais e bloco recebem o MESMO objeto, calculado uma vez em `render()`.
+  const render = t.slice(t.indexOf('\n  render() {'));
+  assert.equal(render.split('this._dadosDaEstrutura()').length - 1, 1, 'os dados da estrutura são calculados mais de uma vez por desenho');
+  assert.ok(render.includes('this._renderTotais(estrutura)') && render.includes('this._renderEstrutura(estrutura)'),
+    'totais e estrutura não leem o mesmo objeto');
 });

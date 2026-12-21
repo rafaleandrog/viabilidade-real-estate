@@ -1,4 +1,4 @@
-// Render do Painel do investidor (Funding) com uma operação de 9 DÍGITOS
+// Render do painel Visão do investidor (Funding) com uma operação de 9 DÍGITOS
 // (#579 — "o VALOR salta para fora do quadro do KPI"). Ver o topo de
 // `casos/ind-funding.ts`.
 
@@ -14,7 +14,7 @@ const pular = await motivoParaPular();
 test('Funding: um indicador do investidor (9 dígitos) não salta da caixa (#579)', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'ind-funding' });
 
-  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'algum .ind-card estourou a track' + relato(a));
+  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'algum KPI estourou a grade' + relato(a));
   assert.equal(
     contar(a, 'transbordoDeTexto'), 0,
     'Um indicador do investidor (9 dígitos) saltou para fora do quadro — #579.' + relato(a),
