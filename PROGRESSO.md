@@ -33,6 +33,7 @@ Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`
   do cenário não anuncia aberto/fechado (`urbi-botao` não tem `aria-expanded`; dívida de superfície).
 - **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
   traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
+
 ## 2026-12-21 — Rodada 18, fase 9b: Funding em página única, com as operações em linhas (issue 1098)
 
 Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor (`funding-motor.ts`,

@@ -434,7 +434,7 @@ cenário** e **Gerar otimista, base e pessimista** ficam desabilitados.
 Salvar, gerar e remover cenário seguem a régua de escrita do estudo — `editor` em Rascunho e Em
 análise, só `aprovador` em Aprovado, Reprovado e Arquivado; para quem não pode, a simulação e a
 tabela continuam disponíveis, sem os botões **Salvar cenário**, **Gerar otimista, base e
-pessimista** e **Remover**.
+pessimista** e **Excluir**.
 
 ### Análise de mercado
 
