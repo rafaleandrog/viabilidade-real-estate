@@ -151,7 +151,8 @@ não casa com nenhuma regra cai em Outros. **Terreno**, **Jurídico** e **Financ
 avisando que ainda não há tipo de documento para elas.
 
 **Projeto** mostra um **checklist** do que já foi anexado (✓) e do que ainda está pendente.
-**Comercial** não tem checklist: no Avançado não há onde anexar fontes comerciais.
+**Comercial** não tem checklist aqui: as fontes comerciais (Anúncios, População e Mercado) se anexam em
+**Análise de mercado › Fontes do apelo**, e é lá que a etapa cobra as que faltam.
 
 O Data room **só lê**: imagem principal, renders e plantas se anexam e removem em
 **Empreendimento › Informações**, e a própria sub-aba traz o atalho para lá. O acesso do Data room para avaliadores externos ainda não existe.

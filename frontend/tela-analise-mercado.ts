@@ -139,8 +139,14 @@ export class ViabTelaAnaliseMercado extends LitElement {
   }
 
   private _aplicarApelo(res: any) {
-    this.apelo = res?.erro ? null : (res?.apelo ?? null);
-    this.documentosApelo = res?.erro ? [] : (res?.documentos ?? []);
+    // Falha de leitura não zera o que já estava na tela: avisa e mantém.
+    if (res?.erro) {
+      if (this.carregado) urbiVerso.notificar(res.mensagem || 'Não foi possível reler o apelo', 'erro');
+      if (this.apelo === null && this.documentosApelo.length === 0) { this.apelo = null; this.documentosApelo = []; }
+      return;
+    }
+    this.apelo = res?.apelo ?? null;
+    this.documentosApelo = res?.documentos ?? [];
   }
 
   /** Relê só o Apelo depois que um dos blocos gravou. */
