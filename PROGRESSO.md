@@ -19,8 +19,8 @@ Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`
 - **Fluxo do cenário** (KPIs do fluxo, controles Mensal/Anual e a tabela) num cartão que nasce fechado.
 - **Cenários salvos** em `urbi-tabela`: nome, três ajustes, Resultado, TIR, **Carregar** (novo: leva os
   ajustes aos controles, sem gravar) e Excluir. Saíram da tabela o VGV, a Margem, o VPL, o Payback e a
-  Exposição com os selos de variação; Margem, VPL, Payback e Exposição vivem nos KPIs. **O VGV deixou
-  de aparecer na aba** (a issue lista seis KPIs sem ele) — pergunta ao dono abaixo.
+  Exposição com os selos de variação; Margem, VPL, Payback e Exposição vivem nos KPIs. **O VGV não está
+  entre os seis KPIs de topo** (a issue os lista sem ele); segue no cartão do fluxo, fechado de início.
 - **Testes.** `cenarios-kpis.test.ts` (sentido da variação por KPI, referência do motor antes e depois
   para preço +5%/obra −3%/vendas +10%, Carregar e a fiação) e o caso de render `cenarios-efeito`
   (limites dos sliders, seis KPIs, fluxo fechado→aberto, Zerar). Apagar `kpisDoCenario` ou o clique do
@@ -28,8 +28,8 @@ Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`
   Excluir), `exposicao-sem-base` (o "n/d" da exposição agora é do KPI), `cenarios-heranca-fluxo`
   (`fluxoAberto: true` na fixture) e os casos de render de Cenários (declarações do stub, tabela
   `urbi-tabela`, `fluxoAberto`).
-- **Pergunta ao dono (não bloqueia):** o VGV (e a variação dele) saía na tabela de salvos e agora não
-  aparece em lugar nenhum de Cenários; devolver como sétimo KPI é uma linha. O botão que abre o fluxo
+- **Pergunta ao dono (não bloqueia):** o VGV (e a variação dele) saía na tabela de salvos e agora só aparece
+  dentro do cartão do fluxo, fechado de início; devolvê-lo como sétimo KPI de topo é uma linha. O botão que abre o fluxo
   do cenário não anuncia aberto/fechado (`urbi-botao` não tem `aria-expanded`; dívida de superfície).
 - **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
   traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
