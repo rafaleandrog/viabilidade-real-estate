@@ -4,6 +4,30 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 13: Painel, lista de Estudos com busca (issue 1094)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. Só `tela-dashboard.ts`
+(aba Estudos). As outras quatro abas e a regra de cada uma buscar só os seus dados ficam como estavam.
+
+- **Forma:** `urbi-tabela`, como o dono escolheu na fase 0 (números alinhados em colunas).
+- **Barra de cima:** `urbi-input` de busca por nome (`semAcento`, no navegador), os dois filtros de
+  hoje, a contagem ("N estudos") e, no cabeçalho, **Novo estudo** (era "Criar estudo"). Busca e filtros combinam.
+- **Colunas (inventário):** hoje 11 — miniatura, nome, status, nível, área do terreno, área líquida de
+  venda, VGV, margem, ROI, criador, ações. Entram o **tipo** (sob o nome, em `urbi-prosa`) e a coluna **Atualização** (`atualizado_em`, ou
+  `criado_em` se faltar). Nada sai: as ações por linha (transições, Duplicar, Remover), o clique que abre o
+  estudo, "—" sem base e "…" enquanto o Avançado calcula são os mesmos.
+- **Estado vazio:** `urbi-estado-vazio` com um texto para "nenhum estudo" e outro para "nenhum
+  resultado na busca" (a tabela sai de cena nos dois). O `mensagem-vazio` da tabela saiu.
+- **Testes existentes alterados (o merge é do dono):** `tela-dashboard.test.ts` (lista de colunas),
+  `acoes-estudo.test.ts` (rótulo "Novo estudo"); caso de render `painel-abas-lazy` (declara quatro props
+  do espelho e devolve um estudo, porque sem linha a aba mostra o aviso e não a tabela).
+- **Novo:** `painel-estudos-lista.render.test.ts` (0, 1 e 30 estudos, 1360 e 390 px; apagar a ligação
+  do `urbi-input` reprova os seis casos) e dois testes da busca em `tela-dashboard.test.ts`.
+- **Fica de fora:** o resumo "R$ … de VGV" do mock-up (somaria VGV Preliminar e Avançado, que têm
+  definições diferentes) e a seta "→" no fim da linha (não existe em nenhum primitivo).
+
+---
+
 ## 2026-12-21 — Rodada 18, fase 9b: Funding em página única, com as operações em linhas (issue 1098)
 
 Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor (`funding-motor.ts`,
