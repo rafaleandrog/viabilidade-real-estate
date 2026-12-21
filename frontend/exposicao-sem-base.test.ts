@@ -65,30 +65,19 @@ test('#910 n/d fiação: o card de exposição comparado a uma base sem exposiç
   assert.ok(!textosDoTemplate(kpisFluxo(comExposicao)).includes(TEXTO_VARIACAO_SEM_BASE));
 });
 
-test('#910 n/d fiação: a linha de cenário da tabela de Cenários publica "n/d" com base sem exposição', async () => {
-  const { ViabTelaCenarios } = await import('./tela-cenarios.js');
-  const tela = (config: FluxoConfig) => {
-    const el: any = new (ViabTelaCenarios as any)();
-    Object.assign(el, {
-      estudo: { id: 1, nivel_analise: 'avancado' }, carregando: false, baseConfig: config,
-      crono: CRONO, dataInicio: config.dataInicio ?? null, operacoes: [], cenarios: [],
-      colapso: {}, visao: 'mensal', precoPct: 0, custoPct: 0,
-    });
-    return el;
-  };
-  const cenario = { id: 9, nome: 'Preço -95%', preco_venda_pct: -95, custo_obra_pct: 0 };
-
-  // Base sem exposição (a venda paga o custo que vem depois); o CENÁRIO tem
-  // exposição (preço -95% não paga o custo). Assim o teste distingue ler a base
-  // de ler o cenário: só a base decide o "n/d".
-  const semExp = tela(cfg([receita(12)], [custo(1_000_000, 50, 3)]));
-  const baseSem = semExp._calc({ precoVendaPct: 0, custoObraPct: 0 });
-  assert.ok(Object.is(baseSem.exposicaoMaxima, 0));
-  assert.ok(semExp._calc({ precoVendaPct: -95, custoObraPct: 0 }).exposicaoMaxima < 0, 'o cenário tem de ter exposição');
-  assert.ok(textosDoTemplate(semExp._linhaCenario(cenario, baseSem)).includes(TEXTO_VARIACAO_SEM_BASE));
-
-  const comExp = tela(cfg([receita(20)], [custo(1_000_000, 0, 3)]));
-  const baseCom = comExp._calc({ precoVendaPct: 0, custoObraPct: 0 });
-  assert.ok(baseCom.exposicaoMaxima < 0);
-  assert.ok(!textosDoTemplate(comExp._linhaCenario(cenario, baseCom)).includes(TEXTO_VARIACAO_SEM_BASE));
+test('#910 n/d fiação: o KPI de exposição da aba Cenários publica "n/d" com base sem exposição', async () => {
+  // A tabela de cenários salvos não carrega mais variação (Rodada 18, fase 11):
+  // o "n/d" mora no `urbi-kpi` de Exposição máxima, montado por `kpisDoCenario`.
+  const { kpisDoCenario } = await import('./cenarios-kpis.js');
+  const semExp = calcularFluxo(cfg([receita(12)], [custo(1_000_000, 50, 3)]));
+  const cenarioComExp = calcularFluxo(cfg([receita(12)], [custo(1_000_000, 0, 3)]));
+  assert.ok(Object.is(semExp.exposicaoMaxima, 0));
+  assert.ok(cenarioComExp.exposicaoMaxima < 0, 'o cenário tem de ter exposição');
+  const exp = (c: any, b: any) => kpisDoCenario(c, b).find((k) => k.chave === 'exposicao')!;
+  const comBaseZero = exp(cenarioComExp, semExp);
+  assert.ok(comBaseZero.rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
+  assert.ok(comBaseZero.titulo.length > 0);
+  // Base com exposição: variação normal, sem "n/d". Sem base: nem variação nem "n/d".
+  assert.ok(!exp(semExp, cenarioComExp).rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
+  assert.ok(!exp(cenarioComExp, null).rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
 });

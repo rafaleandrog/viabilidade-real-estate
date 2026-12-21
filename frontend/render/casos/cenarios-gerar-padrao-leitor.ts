@@ -10,13 +10,20 @@ import { PARAMS_TELA, medirGerarPadrao } from './cenarios-gerar-padrao.js';
 export const caso = {
   nome: 'cenarios-gerar-padrao-leitor',
   exigir: [
-    { seletor: 'table.cen', minimo: 1 },
-    { seletor: 'table.cen tbody tr', minimo: 2 },
+    { seletor: 'urbi-slider', minimo: 3 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-badge.ativo',
-    'urbi-badge.interativo',
-    'urbi-badge.cor',
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
@@ -29,7 +36,6 @@ export const caso = {
     'urbi-grafico-linha.minY',
     'urbi-grafico-linha.maxY',
     'urbi-grafico-linha.series',
-    'urbi-icone.classe',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-tela-cenarios');

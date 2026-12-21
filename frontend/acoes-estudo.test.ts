@@ -142,7 +142,7 @@ test('fiação: Cenários do Avançado recebe editavel=_podeEscrever e esconde S
   assert.match(av, /<viab-tela-cenarios \.estudo=\$\{this\.estudo\} \.editavel=\$\{this\._podeEscrever\}><\/viab-tela-cenarios>/);
   const c = fonte('tela-cenarios.ts');
   assert.match(c, /\$\{this\.editavel \? html`\s*<div class="salvar">/);
-  assert.match(c, /\$\{this\.editavel \? html`\s*<urbi-botao variante="perigo"[^>]*icone="fa-solid fa-trash"/);
+  assert.match(c, /\$\{this\.editavel \? html`\s*<urbi-botao class="excluir" variante="perigo"[^>]*icone="fa-solid fa-trash"/);
   assert.equal((c.match(/Salvar cenário<\/urbi-botao>/g) ?? []).length, 1);
   assert.match(c, /if \(!this\.editavel \|\| this\.salvando/);
   assert.match(c, /if \(!this\.editavel \|\| id == null/);

@@ -40,6 +40,19 @@ export const caso = {
     { seletor: 'tr[data-linha="funding-saidas"] ~ tr[data-linha="fc-mensal"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
+    // Fase 11: os controles, os seis KPIs e a tabela de cenários salvos (primitivos que o stub não reproduz).
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-prosa.papel',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
     'urbi-badge.ativo',
     'urbi-badge.cor',
     'urbi-badge.interativo',
@@ -59,7 +72,6 @@ export const caso = {
     'urbi-botao.desabilitado',
     'urbi-estado-vazio.icone',
     'urbi-estado-vazio.mensagem',
-    'urbi-icone.classe',
     'urbi-input.label',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -89,6 +101,8 @@ export const caso = {
       operacoes: OPERACOES_FUNDING,
       cenarios: [],
       colapso: {},
+      // O cartão do fluxo nasce fechado (Rodada 18, fase 11); este caso mede a tabela.
+      fluxoAberto: true,
       visao: 'mensal',
       precoPct: 0,
       custoPct: 0,
