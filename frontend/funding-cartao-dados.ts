@@ -91,8 +91,8 @@ export interface EntradaCartao {
 }
 
 /**
- * O aviso de antecipação sem lastro — o mesmo texto no cartão e no painel
- * "Resultado da antecipação" da página da operação.
+ * O aviso de antecipação sem lastro — mostrado uma vez, no resumo da operação do
+ * detalhe da linha, abaixo dos KPIs.
  */
 export const AVISO_SEM_LASTRO = 'Nenhuma parcela a ceder. Ou não há, até o mês da cessão, venda com parcela a '
   + 'receber depois dele; ou o percentual cedido é zero; ou os Grupos de receita ainda estão com o plano de '
