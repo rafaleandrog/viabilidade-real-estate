@@ -16,6 +16,8 @@ export interface MedidaEtapasPreliminar {
   painel: { colunas: boolean; painel: boolean; modo: string | null; resultado: string | null; rodape: boolean; botaoSeguir: string | null };
   /** O "Resultado final" da faixa de KPIs de Gráficos. */
   resultadoGraficos: string | null;
+  /** Depois de Premissas avisar `viab:produtos-alterados` com o catálogo vazio: o painel ainda mostra o Resultado? */
+  painelAposCatalogoVazio: { resultado: boolean; texto: string };
   emitido: string | null;
   emitidoPeloRodape: string | null;
   emitidoPeloPainel: string | null;
@@ -107,9 +109,17 @@ export async function medirEtapasPreliminar(raiz: HTMLElement, idSelecionar: str
   sub?.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'custos' }, bubbles: true, composed: true }));
   const pelaSubAba = sub ? emitido : 'sem sub-abas';
   tela.removeEventListener('viab:aba-topo', ouvir);
+  // A fiação do evento: Premissas avisa que o catálogo ficou vazio e o painel tem de refletir.
+  premissasEl?.dispatchEvent(new CustomEvent('viab:produtos-alterados', { detail: { produtos: [] }, bubbles: true, composed: true }));
+  await esperar(() => !painelEl?.shadowRoot?.querySelector('urbi-kpi'));
+  const painelAposCatalogoVazio = {
+    resultado: !!painelEl?.shadowRoot?.querySelector('urbi-kpi'),
+    texto: (painelEl?.shadowRoot?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+  };
   tela.aba = abertaNaMontagem;
   await assentar();
   return {
+    painelAposCatalogoVazio,
     porPagina, listaLateral, rotulos, cartoes, painel, resultadoGraficos,
     emitido: pelaBarra, emitidoPeloRodape: peloRodape, emitidoPeloPainel: peloPainel, emitidoPorSubAba: pelaSubAba,
   };

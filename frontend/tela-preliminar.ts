@@ -258,7 +258,7 @@ export class ViabTelaPreliminar extends LitElement {
         label-centro="Premissas" label-direita="Resultado ao vivo"
         .colapsadaDireita=${this._painelRecolhido}
         @urbi:3-colunas-colapso=${this._aoColapsarPainel}>
-        <urbi-stack slot="centro">${conteudo}</urbi-stack>
+        <urbi-stack slot="centro" @viab:produtos-alterados=${this._aoAlterarProdutos}>${conteudo}</urbi-stack>
         <urbi-hospedeiro slot="direita">
           <viab-painel-ao-vivo modo="preliminar" .proforma=${this._proforma} .pendencias=${todas}
             @viab:painel-ver-resultados=${() => this._irPara('proforma')}></viab-painel-ao-vivo>
@@ -266,6 +266,11 @@ export class ViabTelaPreliminar extends LitElement {
       </urbi-3-colunas>
     `;
   }
+
+  /** Premissas avisa que o catálogo mudou: o painel e a barra passam a usar o catálogo novo. */
+  private _aoAlterarProdutos = (e: CustomEvent<{ produtos: any[] }>): void => {
+    if (Array.isArray(e.detail?.produtos)) this._produtos = e.detail.produtos;
+  };
 
   private _aoColapsarPainel = (e: CustomEvent<{ coluna: string; colapsada: boolean }>): void => {
     if (e.target !== e.currentTarget || e.detail?.coluna !== 'direita') return;

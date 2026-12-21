@@ -534,7 +534,8 @@ function premissasPreliminar(e: EntradaEtapasPreliminar): SituacaoEtapaPrelimina
     }
   }
   if (p.length > 0) return { estado: 'pendente', pendencias: p };
-  return { estado: lido ? 'concluida' : 'a_fazer', pendencias: [] };
+  // Catálogo lido e vazio: a etapa ainda não começou (o painel pede os produtos).
+  return { estado: lido && e.produtos!.length > 0 ? 'concluida' : 'a_fazer', pendencias: [] };
 }
 
 function mercadoPreliminar(e: EntradaEtapasPreliminar): SituacaoEtapaPreliminar {

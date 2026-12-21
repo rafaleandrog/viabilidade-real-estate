@@ -54,6 +54,12 @@ test('Preliminar: Premissas tem o painel Resultado ao vivo e o rodapé de passo,
     assert.ok(terreno, `${l}px: o grupo Terreno & Áreas não é um cartão recolhível (${JSON.stringify(m.cartoes)})`);
     assert.equal(terreno.fechado, false, `${l}px: Terreno & Áreas nasce recolhido`);
     assert.equal(m.cartoes.find((c: any) => c.titulo === 'Imagem principal')?.fechado, true, `${l}px: Imagem principal deveria nascer recolhida`);
+    // Cada cartão tem a sua chave: estado lembrado de um não vaza para os outros.
+    assert.equal(new Set(m.cartoes.map((c: any) => c.id)).size, m.cartoes.length, `${l}px: cartões com o mesmo id: ${JSON.stringify(m.cartoes)}`);
+    assert.ok(m.cartoes.every((c: any) => /^premissas-[a-z]+$/.test(c.id)), `${l}px: id de cartão inválido: ${JSON.stringify(m.cartoes)}`);
+    // O evento do catálogo chega à casca: sem produtos o painel deixa de mostrar o Resultado.
+    assert.equal(m.painelAposCatalogoVazio.resultado, false, `${l}px: o painel não reagiu a viab:produtos-alterados`);
+    assert.match(m.painelAposCatalogoVazio.texto, /Cadastre produtos/, `${l}px: ${m.painelAposCatalogoVazio.texto}`);
     assert.equal(m.painel.rodape, true, `${l}px: o rodapé de passo sumiu de Premissas`);
     assert.equal(m.painel.botaoSeguir, 'Seguir para Resultado', `${l}px: o botão do rodapé diz ${m.painel.botaoSeguir}`);
     assert.equal(m.emitidoPeloRodape, 'proforma', `${l}px: o rodapé emitiu ${m.emitidoPeloRodape}`);

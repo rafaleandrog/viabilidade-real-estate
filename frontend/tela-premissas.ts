@@ -877,15 +877,15 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       ${this.secao === 'terreno' ? html`
         ${!avancado ? html`
-          <urbi-card titulo="Imagem principal" data-recolhivel="premissas-<built-in function id>" data-padrao-fechado
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+          <urbi-card titulo="Imagem principal" data-recolhivel="premissas-imagem" data-padrao-fechado
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-imagem')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
             <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel}></viab-imagem-principal>
           </urbi-hospedeiro>
         </urbi-card>` : nothing}
 
-        <urbi-card titulo="Terreno & Áreas" data-recolhivel="premissas-<built-in function id>"
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+        <urbi-card titulo="Terreno & Áreas" data-recolhivel="premissas-terreno"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-terreno')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           ${!avancado ? html`
             <div class="secao grupo grupo-a">
@@ -916,8 +916,8 @@ export class ViabTelaPremissas extends LitElement {
       ` : nothing}
 
       ${this.secao === 'custos' ? html`
-        <urbi-card titulo="Custos" data-recolhivel="premissas-<built-in function id>"
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+        <urbi-card titulo="Custos" data-recolhivel="premissas-custos"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-custos')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Custos</h4>
@@ -965,8 +965,8 @@ export class ViabTelaPremissas extends LitElement {
       ` : nothing}
 
       ${this.secao === 'produtos' ? html`
-        <urbi-card titulo="Produtos" data-recolhivel="premissas-<built-in function id>"
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+        <urbi-card titulo="Produtos" data-recolhivel="premissas-produtos"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-produtos')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Produtos</h4>
@@ -983,8 +983,8 @@ export class ViabTelaPremissas extends LitElement {
       ` : nothing}
 
       ${this.secao === 'permutas' ? html`
-        <urbi-card titulo="Permutas" data-recolhivel="premissas-<built-in function id>"
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+        <urbi-card titulo="Permutas" data-recolhivel="premissas-permutas"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-permutas')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Permuta física</h4>
@@ -1750,8 +1750,8 @@ export class ViabTelaPremissas extends LitElement {
     const textoSug = textoPrecoSugerido({ catalogoCarregado: this._produtosLidos, semProdutos: p.semProdutos, precoSug });
 
     return html`
-      <urbi-card titulo="Resumo" data-recolhivel="premissas-<built-in function id>" data-padrao-fechado
-          @click=${(e: Event) => aoClicarCartao(e, 'premissas-<built-in function id>')}>
+      <urbi-card titulo="Resumo" data-recolhivel="premissas-resumo" data-padrao-fechado
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-resumo')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
         <div class="kpis">
           ${kpis.map((k) => html`

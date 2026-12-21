@@ -48,6 +48,8 @@ test('Premissas: catálogo não lido não conclui a etapa (a fazer), nem vira "v
   const e = estadoDasEtapasPreliminar({ estudo: ESTUDO });
   assert.equal(e.premissas.estado, 'a_fazer');
   assert.equal(estadoDasEtapasPreliminar({}).premissas.estado, 'a_fazer');
+  // Catálogo lido e vazio: a etapa ainda não começou (nunca ✓).
+  assert.equal(estadoDasEtapasPreliminar({ estudo: ESTUDO, proforma: proformaDe(ESTUDO, []), produtos: [] }).premissas.estado, 'a_fazer');
 });
 
 test('Análise de Mercado: não lida e nunca rodada são "a fazer"; rodada sem região é pendente', () => {
