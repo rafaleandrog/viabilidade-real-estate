@@ -29,7 +29,7 @@
 // Uso:
 //   pnpm build
 //   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
-//     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/1/premissas/terreno] [--fotos <pasta>]
+//     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/{av}/mercado] [--fotos <pasta>]
 //     [--painel recolhido|aba]
 //
 // `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
@@ -188,6 +188,41 @@ async function semear() {
       ? { ultima_coleta_status: 'ok', ultima_coleta_itens: 42, ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' }
       : { ultima_coleta_status: 'sem_fonte_externa', ultima_coleta_itens: 0, ultima_coleta_msg: 'Nenhuma fonte externa configurada para esta região' });
   }
+  // Análise de mercado do Avançado, com o Apelo dentro (Rodada 18, fase 12): sem
+  // retrato, Apelo e fontes a página só mostraria os estados vazios, e a tabela
+  // de fontes, a de coletas e os cartões do Apelo nunca seriam medidos. Entram
+  // direto no banco em memória, como as coletas: quem os grava é a IA e a rotina.
+  {
+    const regs = (await servidor.dados.listar('mercado_regioes', {})).dados;
+    const reg0 = regs.find((r) => r.nome.startsWith('Plano Piloto')) ?? regs[0];
+    await j('PATCH', `/estudos/${av.id}`, { regiao_mercado_id: reg0.id });
+    await servidor.dados.criar('analise_mercado', {
+      estudo_id: av.id, abrangencia: 'municipio', localidade: 'Brasília/DF', preco_medio_m2: 14200, custo_obra_m2: 5200, vso_pct: 4.5,
+      ipca_pct: 4.5, selic_pct: 13.75, riscos: [
+        { eixo: 'concorrencia', severidade: 'media', titulo: 'Concorrentes no mesmo raio', descricao: 'Três lançamentos anunciados nos últimos 60 dias.', origem: 'Coleta diária' },
+        { eixo: 'demanda', severidade: 'baixa', titulo: 'Velocidade dentro da faixa', descricao: 'A velocidade assumida está dentro da faixa observada.' }],
+      resultado: { indicadores: {
+        preco_medio_m2: { origem: 'Coleta da região', confianca: 'media', observacao: 'Média dos anúncios ativos.' },
+        ipca_pct: { origem: 'IBGE', confianca: 'alta', observacao: '' },
+        selic_pct: { origem: 'Banco Central', confianca: 'alta', observacao: '' } } },
+      gerado_em: '2026-12-10T10:00:00Z', data_referencia: '2026-12',
+    });
+    const apelo = await servidor.dados.criar('apelo_comercial', {
+      estudo_id: av.id, score_geral: 4.2,
+      resultado: { fatores: ['Localização', 'Infraestrutura', 'Vetor de crescimento', 'Concorrência', 'Demanda', 'Segurança jurídica']
+        .map((nome, i) => ({ nome, nota_consolidada: [4.6, 4.4, 4.1, 3.1, 4.0, 4.9][i] })) },
+    });
+    for (const d of [
+      { tipo_dado: 'anuncios', nome_arquivo: 'anuncios-da-regiao-dezembro.pdf' },
+      { tipo_dado: 'populacao', texto_adicional: 'População do bairro: 38 mil habitantes' },
+      { tipo_dado: 'mercado', nome_arquivo: 'estudo-de-mercado-da-consultoria.pdf' },
+    ]) await servidor.dados.criar('apelo_comercial_documentos', { apelo_id: apelo.id, ...d });
+    for (const c of [
+      { tipo: 'anuncio', titulo: 'Lançamento 2 e 3 quartos na Av. das Águas', url: 'https://exemplo.test/a', data_coleta: '2026-12-10' },
+      { tipo: 'anuncio', titulo: 'Apartamento 88 m² pronto na Quadra 107', url: 'https://exemplo.test/b', data_coleta: '2026-12-10' },
+      { tipo: 'noticia', titulo: 'Novo empreendimento anunciado na região', url: '', data_coleta: '2026-12-09' },
+    ]) await servidor.dados.criar('mercado_coletas', { regiao_id: reg0.id, resumo: '', ...c });
+  }
   return { inc: inc.id, lot: lot.id, av: av.id };
 }
 
@@ -292,7 +327,8 @@ let falhas = 0;
 try {
   await baixarShell();
   const ids = await semear();
-  const rotas = (opcao('--rotas')?.split(',')) ?? rotasPadrao(ids);
+  // `--rotas` aceita {inc}, {lot} e {av}: os ids saem da semeadura, que o chamador não conhece antes.
+  const rotas = (opcao('--rotas')?.split(',')?.map((r) => r.replace(/\{(inc|lot|av)\}/g, (_, k) => ids[k]))) ?? rotasPadrao(ids);
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
   const fotos = opcao('--fotos');

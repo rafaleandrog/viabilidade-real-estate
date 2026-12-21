@@ -423,12 +423,13 @@ pessimista** e **Remover**.
 
 ### Análise de mercado
 
-**Análise de mercado** compara os números do estudo com os do mercado da região monitorada —
-**Projeto × mercado** (preço de venda e custo de obra por m², velocidade de vendas), **Sinais de
-risco**, o que foi **Coletado sobre a região** e os **Indicadores macro** (IPCA, Selic, INCC e o
-Focus); o lado "projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)).
-O Avançado não tem a página Apelo Comercial: a avaliação qualitativa do imóvel por IA fica no
-Preliminar (ver [Apelo Comercial (IA)](apelo-comercial)).
+**Análise de mercado** abre com uma frase de leitura (preço do projeto por m², a diferença para o
+mercado da região e a nota do apelo) e traz **Projeto × mercado** (preço de venda e custo de obra
+por m², velocidade de vendas) ao lado dos **Sinais de risco**; o **Apelo comercial** (a nota geral
+e a de cada fator, com **Recalcular**) ao lado das **Fontes do apelo** (com **Adicionar fonte**); os
+**Indicadores macro** (IPCA, Selic, INCC e o Focus) e o que foi **Coletado sobre a região**. O lado
+"projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)). O Avançado não
+tem página própria para o Apelo: ele mora dentro desta (ver [Apelo Comercial (IA)](apelo-comercial)).
 
 ## Instruções para não humanos
 
