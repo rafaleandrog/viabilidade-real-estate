@@ -15,7 +15,7 @@
 
 import '../../tela-funding.js';
 import type { OperacaoFunding } from '../../funding-motor.js';
-import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirCartao, estadoFundingCarregado, forcarEstado } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirLinha, linhasDe, estadoFundingCarregado, forcarEstado, listaDoStubRedesenha } from './dados.js';
 
 const DIVIDA = {
   id: 1, ordem: 0, tipo: 'divida', nome: 'Capital de giro', cronograma_evento: 'customizado',
@@ -149,8 +149,7 @@ const descreverFoco = (e: Element | undefined) => {
   if (campo) return `campo:${campo}`;
   if (e.matches('urbi-botao.nova-operacao')) return 'nova-operacao';
   if (e.matches('urbi-botao.editar')) return 'editar';
-  if (e.matches('viab-funding-cartao')) return `cartao:${(e as HTMLElement).dataset.id}`;
-  if (e.matches('div.pagina-operacao')) return 'pagina-operacao';
+  if (e.matches('urbi-stack.linha-funding')) return `linha:${(e as HTMLElement).dataset.id}`;
   return e.tagName.toLowerCase();
 };
 const ultimoFoco = () => descreverFoco(focados[focados.length - 1]);
@@ -201,11 +200,10 @@ export const caso = {
     // com área zero. Quem confere o trilho é `medir()`, pela prop `secoes`.)
   ],
   aceitaNaoReproduzido: [
-    'urbi-abas.abas',
-    'urbi-abas.ativa',
+    // O interruptor da aba Financiamento à produção, montada junto (ver
+    // COMPORTAMENTOS em scripts/render-check.mjs).
     'urbi-badge.cor',
     'urbi-banner.variante',
-    'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
@@ -216,11 +214,29 @@ export const caso = {
     'urbi-nav.secoes',
     'urbi-select.label',
     'urbi-select.opcoes',
-    // O interruptor da aba Financiamento à produção, montada junto (ver
-    // COMPORTAMENTOS em scripts/render-check.mjs).
     'urbi-toggle.ariaLabel',
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-icone.classe',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-linha.alinhar',
+    'urbi-linha.justificar',
+    'urbi-linha.quebrar',
+    'urbi-lista.clicavel',
+    'urbi-lista.indicador',
+    'urbi-lista.itemAtivo',
+    'urbi-lista.itens',
+    'urbi-lista.render_item',
+    'urbi-lista.separador',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
+    listaDoStubRedesenha();
     espiarFoco();
     instalarApi();
     const el = await tela(raiz, [DIVIDA, FAP, EQUITY], true);
@@ -233,11 +249,10 @@ export const caso = {
     const montagem = document.createElement('div');
     raiz.appendChild(montagem);
 
-    // Edição, para a geometria: a página da dívida, botão Editar.
+    // Edição, para a geometria: a linha da dívida aberta, botão Editar.
     instalarApi();
     const ge = await tela(montagem, [DIVIDA, FAP, EQUITY], true);
-    await abrirCartao(ge, DIVIDA.id);
-    clicar(sr(ge).querySelector('div.pagina-operacao urbi-botao.editar'));
+    clicar((await abrirLinha(ge, DIVIDA.id)).querySelector('urbi-botao.editar'));
     await esperar(ge, 2);
     const geoEditar = await geometriaNosTemas(ge);
     ge.remove();
@@ -351,8 +366,8 @@ export const caso = {
       chamadas: posts.map((p) => p.metodo),
       corpo: posts[0]?.corpo ?? null,
       janelaFechada: !janelaDe(cr),
-      opAberta: cr.opAbertaId,
-      grafico: !!sr(cr).querySelector('div.pagina-operacao viab-funding-grafico-operacao'),
+      opAberta: cr.linhaAbertaId,
+      grafico: !!linhasDe(cr)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"] viab-funding-grafico-operacao'),
     };
     cr.remove();
 
@@ -387,7 +402,7 @@ export const caso = {
     liberar?.();
     liberar = null;
     await esperar(gc, 5);
-    const emCursoDepois = { fechada: !janelaDe(gc), escritas: escritas.length, valorGravado: escritas[0]?.corpo?.valor ?? null, opAberta: gc.opAbertaId };
+    const emCursoDepois = { fechada: !janelaDe(gc), escritas: escritas.length, valorGravado: escritas[0]?.corpo?.valor ?? null, opAberta: gc.linhaAbertaId };
     gc.remove();
 
     // ── Cancelar sem alteração: fecha, nada gravado, foco volta a "Nova operação" ──
@@ -422,14 +437,13 @@ export const caso = {
     instalarApi();
     focados = [];
     const ed = await tela(montagem, [DIVIDA, FAP, EQUITY], true);
-    await abrirCartao(ed, DIVIDA.id);
-    const pagina = sr(ed).querySelector('div.pagina-operacao')!;
+    const pagina = await abrirLinha(ed, DIVIDA.id);
     const paginaLeitura = {
       campos: pagina.querySelectorAll('viab-num, urbi-input, urbi-select, urbi-checkbox').length,
-      termos: pagina.querySelectorAll('dl div.termo').length,
-      indicadores: pagina.querySelectorAll('div.ind-card').length,
+      termos: pagina.querySelectorAll('urbi-stack.termos-grupo urbi-linha').length,
+      indicadores: pagina.querySelectorAll('urbi-grid.indicadores urbi-kpi').length,
       grafico: !!pagina.querySelector('viab-funding-grafico-operacao'),
-      botoes: botoes(pagina).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
+      botoes: botoes(pagina.querySelector('urbi-stack.detalhe-linha')!).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
     };
     clicar(pagina.querySelector('urbi-botao.editar'));
     await esperar(ed, 2);
@@ -463,28 +477,25 @@ export const caso = {
       foco: ultimoFoco(),
     };
 
-    // ── Remover a aberta: foco num alvo estável da lista (o primeiro cartão) ──
+    // ── Excluir a aberta: foco num alvo estável da lista ("Nova operação") ──
     focados = [];
-    clicar(botoes(sr(ed).querySelector('div.pagina-operacao')!).find((b) => b.getAttribute('icone') === 'fa-solid fa-trash'));
+    clicar(porTexto(linhasDe(ed)!, 'Excluir'));
     await esperar(ed);
     clicar(porTexto(sr(ed).querySelector('urbi-modal')!, 'Remover'));
     await esperar(ed, 5);
-    // O cartão é elemento da app, focável (`tabindex="0"`), então aqui o foco
-    // pousado é mensurável, além da chamada: `document.activeElement` é a tela
-    // (o foco está dentro do shadow root dela) e o `activeElement` desse shadow
-    // root é o cartão. A espia sozinha não distinguiria um `focus()` sem efeito.
+    // "Nova operação" é `urbi-botao`: o stub dele não é focável (o primitivo
+    // real depende de a plataforma delegar o foco ao botão de dentro), então
+    // aqui vale a chamada de `focus()`, que a espia registra.
     const remover = {
-      pagina: !!sr(ed).querySelector('div.pagina-operacao'),
+      pagina: !!linhasDe(ed)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"]'),
       foco: ultimoFoco(),
-      documento: document.activeElement === ed,
-      ativo: descreverFoco(sr(ed).activeElement ?? undefined),
     };
     ed.remove();
 
     // ── O alvo do foco que não existe no desenho é descartado, e não guardado ──
-    // "Editar" só existe com a página de uma operação aberta. Pedir o foco nele
-    // com a lista na tela não acha o botão; o alvo tem de ser limpo ali, senão
-    // ele rouba o foco quando a página abrir depois (o foco certo é a página).
+    // "Editar" só existe com o detalhe de uma linha aberto. Pedir o foco nele
+    // com a lista fechada não acha o botão; o alvo tem de ser limpo ali, senão
+    // ele rouba o foco quando a linha abrir depois.
     instalarApi();
     focados = [];
     const fa = await tela(montagem, [DIVIDA, FAP, EQUITY], true);
@@ -493,13 +504,11 @@ export const caso = {
     await esperar(fa);
     const alvoGuardado = fa.focarAlvo;
     focados = [];
-    await abrirCartao(fa, DIVIDA.id);
+    await abrirLinha(fa, DIVIDA.id);
     await esperar(fa, 2);
     const alvoFantasma = {
       guardado: alvoGuardado,
       foco: ultimoFoco(),
-      documento: document.activeElement === fa,
-      ativo: descreverFoco(sr(fa).activeElement ?? undefined),
     };
     fa.remove();
 
@@ -510,10 +519,10 @@ export const caso = {
     le._abrirJanela('criar');
     await esperar(le);
     const janelaLeitor = !!janelaDe(le);
-    await abrirCartao(le, DIVIDA.id);
+    const aberta = await abrirLinha(le, DIVIDA.id);
     const leitor = {
       nova: novaLeitor, janela: janelaLeitor,
-      botoesNaPagina: botoes(sr(le).querySelector('div.pagina-operacao')!).length,
+      botoesNaPagina: botoes(aberta.querySelector('urbi-stack.detalhe-linha')!).length,
     };
     le.remove();
     montagem.remove();

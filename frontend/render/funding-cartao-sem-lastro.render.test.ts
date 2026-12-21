@@ -1,4 +1,4 @@
-// Render do cartão de uma antecipação sem lastro. Ver o topo de
+// Render da linha de uma antecipação sem lastro. Ver o topo de
 // `casos/funding-cartao-sem-lastro.ts`.
 
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import { AVISO_SEM_LASTRO } from '../funding-cartao-dados.js';
 
 const pular = await motivoParaPular();
 
-test('Funding: o cartão de antecipação sem lastro mostra a grade de quatro KPIs com "—" e o aviso abaixo', { skip: pular ?? false }, async () => {
+test('Funding: a linha aberta de antecipação sem lastro mostra a grade de quatro KPIs com "—" e o aviso abaixo', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'funding-cartao-sem-lastro', larguras: [1280, 600] });
 
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
@@ -29,7 +29,7 @@ test('Funding: o cartão de antecipação sem lastro mostra a grade de quatro KP
     assert.equal(x.kpis[0].valor, '—', `${largura}px: deságio sem lastro`);
     assert.equal(x.kpis[1].valor, '—', `${largura}px: custo efetivo sem lastro`);
     for (const k of x.kpis) assert.doesNotMatch(k.valor, /NaN|undefined|^$/, `${largura}px: ${k.rotulo}`);
-    assert.equal(x.aviso, AVISO_SEM_LASTRO, `${largura}px: o aviso de sem lastro não apareceu`);
+    assert.equal(x.aviso, AVISO_SEM_LASTRO.replace(/\s+/g, ' ').trim(), `${largura}px: o aviso de sem lastro não apareceu`);
     assert.equal(x.avisoAbaixoDaGrade, true, `${largura}px: o aviso não está abaixo da grade`);
   }
 });

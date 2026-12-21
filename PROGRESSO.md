@@ -4,6 +4,43 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 9b: Funding em página única, com as operações em linhas (issue 1098)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor (`funding-motor.ts`,
+`funding-estrutura.ts`), os campos, as validações e a janela de operação não mudaram.
+
+- **Uma página, sem abas.** Avisos (regulatório e tarifa duplicada), os quatro totais da Estrutura de
+  capital em `urbi-kpi`, a lista "Operações de funding" e o bloco "Estrutura de capital" (torre e
+  tabela da sequência) embaixo. A casca (barra de etapas, painel ao vivo, rodapé) já era da fase 4/5.
+- **Linhas em `urbi-lista`.** Uma linha por operação na ordem de senioridade, o Financiamento à
+  produção por último, com o liga/desliga na própria linha. Clique, Enter ou Espaço abre o detalhe
+  ali mesmo (uma por vez, `itemAtivo` marca a aberta); os controles da linha e do detalhe cortam o
+  clique (`_parar`) para não recolhê-la. O detalhe é desenhado dentro do shadow da lista, então é só
+  primitivo `urbi-*`: o CSS da tela, inclusive o SVG à mão do Financiamento à produção (agora
+  `urbi-grafico-linha`), saiu. `funding-cartao.ts` saiu; `funding-cartao-dados.ts` virou o formatador
+  da linha (`dadosDaLinha`, `dadosDaLinhaFinanciamento`).
+- **Valores.** Linha em R$ milhões (4ª exceção); detalhe aberto em reais cheios. A contagem de
+  `fmtR$Mi` não mudou (uma em `funding-cartao-dados.ts`, uma na torre), porque a linha usa o mesmo
+  `valorEmReais`.
+- **Testes existentes alterados (o merge é do dono):** `funding-abas.test.ts` virou
+  `funding-pagina.test.ts` (ordem dos blocos, sem abas, lista clicável); `funding-estrutura-aba.test.ts`
+  (totais e bloco leem o mesmo objeto); `botoes-icone.test.ts` (os três botões só de ícone do Funding
+  ganharam texto: sai 3 da conta); `kpi-casas-decimais.test.ts` (`fmtPctEntrada` em
+  `funding-cartao-dados.ts` de 4 para 5: a taxa da linha do Financiamento à produção);
+  `funding-milhoes.test.ts` (só texto). Casos de render: `funding-abas`, `funding-sub-abas` e
+  `funding-pagina-operacao` viraram `funding-pagina`, `funding-ordem-linhas` e `funding-linha-aberta`;
+  adaptados `funding-estrutura`, `funding-cartao-sem-lastro`, `funding-antecipacao`,
+  `funding-ancora-rascunho`, `funding-fap-toggle`, `funding-janela` e `ind-funding`. O stub de
+  `urbi-lista` do harness não chama `render_item`: `dados.ts` ganhou `desenharLinhas`, `abrirLinha` e
+  `listaDoStubRedesenha` (só os casos do Funding o usam). Apagar `_renderOperacoes`, `_renderEstrutura`,
+  o `render_item` ou o `_parar` deixa casos vermelhos.
+- **Foco.** Abrir a linha não move o foco (fica no item). Depois de salvar uma edição o foco vai a
+  "Editar" do detalhe, esperando o `updateComplete` da lista, que desenha o detalhe no ciclo dela.
+- **Smoke de celular** (`scripts/celular/rodar.mjs`): as três rotas do Funding viraram `funding/operacoes`,
+  `funding/linha-operacao` e `funding/linha-financiamento` (abre a linha e confere o detalhe), com o
+  filtro novo `--so <trecho>`. Rodado só nelas, em 1360/900/390/360 e nos dois temas, contra o bundle
+  real da homologação: sem nenhum CORTADO. Capturas em `historico/rodada-18/fase-9b/`.
+
 ## 2026-12-20 — Rodada 18, fase 8: Custos com o consolidado do grupo (issue 1089)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.

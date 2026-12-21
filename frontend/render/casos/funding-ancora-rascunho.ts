@@ -30,7 +30,7 @@ import '../../tela-funding.js';
 import { receitaLiquidaComCorretagemMensal, type OperacaoFunding } from '../../funding-motor.js';
 import { calcularFluxo, type FluxoConfig } from '../../fluxo-caixa-motor.js';
 import { rotuloMesRelativo } from '../../fluxo-shared.js';
-import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirCartao, forcarEstado } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirLinha, desenharLinhas, forcarEstado, listaDoStubRedesenha } from './dados.js';
 
 const MES_GRAVADO = 5;
 const EVENTO_NOVO = 'lancamento';
@@ -86,6 +86,7 @@ export const caso = {
     'urbi-select.opcoes',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
+    listaDoStubRedesenha();
     (globalThis as any).__patchFunding = null;
     (globalThis as any).urbiVerso.api = async (rota: string, opts?: any) => {
       if (opts?.method === 'PATCH') {
@@ -142,9 +143,11 @@ export const caso = {
     janela().shadowRoot.querySelector('urbi-botao.confirmar')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     for (let i = 0; i < 4; i++) await esperar();
-    const termoMes = [...tela.shadowRoot.querySelectorAll('div.pagina-operacao dl div.termo')]
-      .find((t: any) => t.querySelector('dt')?.textContent?.trim() === 'Mês do aporte')
-      ?.querySelector('dd')?.textContent?.trim() ?? null;
+    // O mês gravado, lido no detalhe da linha (a linha continua aberta depois de salvar).
+    const cont = await desenharLinhas(tela);
+    const termoMes = [...cont.querySelectorAll('urbi-stack.linha-funding[data-id="1"] urbi-stack.termos-grupo urbi-linha')]
+      .find((t: any) => t.querySelector('urbi-prosa')?.textContent?.trim() === 'Mês do aporte')
+      ?.querySelectorAll('urbi-prosa')[1]?.textContent?.trim() ?? null;
     const salvo = {
       mes: termoMes,
       patch: (globalThis as any).__patchFunding,
@@ -183,10 +186,10 @@ async function montarTela(raiz: HTMLElement, ops: any[], editavel: boolean): Pro
   return el;
 }
 
-/** A página da dívida (pelo cartão) e o botão Editar dela, como a pessoa faz. */
+/** A linha da dívida (pelo clique da lista) e o botão Editar do detalhe dela, como a pessoa faz. */
 async function abrirEdicao(el: any) {
-  await abrirCartao(el, DIVIDA.id);
-  el.shadowRoot.querySelector('div.pagina-operacao urbi-botao.editar')!
+  const cont = await abrirLinha(el, DIVIDA.id);
+  cont.querySelector('urbi-stack.linha-funding[data-id="1"] urbi-botao.editar')!
     .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
   await el.updateComplete;
   await el.shadowRoot.querySelector('viab-funding-janela')?.updateComplete;

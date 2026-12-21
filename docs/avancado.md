@@ -284,12 +284,12 @@ percentual do resultado final ou como permuta financeira sobre a receita líquid
 produção não tem valor nem início digitados: a janela vem do Cronograma e o principal, da base
 financiável; é a única operação que liga e desliga, por um interruptor. A Antecipação de recebíveis cede, num
 mês escolhido, um percentual do que as vendas já feitas ainda vão pagar, e recebe à vista o valor
-presente dessas parcelas à taxa de desconto. Na aba **Operações**, cada dívida, equity e
-antecipação é um cartão com os termos, a leitura e os indicadores dela; clicar no cartão abre a
-página da operação, e **Editar** (ou **Nova operação**, na lista) abre a janela com etapas onde ela
-é criada ou editada. O Financiamento à produção tem aba própria, e a aba **Estrutura de capital**
-mostra as camadas do capital por senioridade. As regras de
-cada tipo estão em [Funding](funding).
+presente dessas parcelas à taxa de desconto. A página é uma só: os quatro totais no topo, as
+operações em linhas — cada dívida, equity e antecipação é uma linha, e o Financiamento à produção é a
+última, com o liga/desliga — e a **Estrutura de capital** embaixo, com as camadas do capital por
+senioridade. Clicar na linha abre o detalhe dela ali mesmo, e **Editar** (ou **Nova operação**) abre
+a janela com etapas onde a operação é criada ou editada. As regras de cada tipo estão em
+[Funding](funding).
 
 ### Resultados
 

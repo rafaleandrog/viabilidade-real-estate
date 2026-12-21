@@ -1,4 +1,4 @@
-// Render da aba Estrutura de capital do Funding e da torre do capital stack —
+// Render do bloco Estrutura de capital do Funding e da torre do capital stack —
 // a prova de FIAÇÃO e de GEOMETRIA que os testes de função pura não dão. Ver o
 // topo de `casos/funding-estrutura.ts` e `casos/grafico-stack-capital.ts`.
 
@@ -20,12 +20,10 @@ const LARGURAS = [1280, 900, 600];
 const CONTRASTE_MINIMO = 4.5;
 
 /**
- * Transbordo de texto, fora o rótulo de mês do eixo do gráfico do Financiamento
- * à produção. Aquele gráfico é da aba do FàP, que o stub de `urbi-abas` monta
- * junto (o stub não esconde aba inativa); o caso da tela precisa do FàP LIGADO
- * para medir a camada dele na base da torre, e o rótulo do eixo — texto SVG
- * medido contra uma caixa de 24px — não é desta aba. Só esse caminho é
- * dispensado; qualquer outro transbordo reprova.
+ * Transbordo de texto, fora o rótulo de mês do eixo de um gráfico SVG. O caso
+ * da tela precisa do FàP LIGADO para medir a camada dele na base da torre, e um
+ * rótulo de eixo — texto SVG medido contra uma caixa de 24px — não é deste
+ * bloco. Só esse caminho é dispensado; qualquer outro transbordo reprova.
  */
 function transbordosDeTexto(a: any): unknown[] {
   return Object.values(a.larguras as Record<string, any>)
@@ -95,7 +93,7 @@ test('torre sem camada com valor: o texto no lugar, sem torre', { skip: pular ??
   assert.equal(x?.torres, 0);
 });
 
-test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais, e a tabela com o texto dos cartões', { skip: pular ?? false }, async () => {
+test('bloco Estrutura de capital: torre na senioridade com o FàP na base, totais, e a tabela com o texto das linhas', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'funding-estrutura', larguras: LARGURAS });
   lentesLimpas(a);
   for (const l of LARGURAS) {
@@ -116,17 +114,17 @@ test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais,
     }
     assert.ok(x.larguraTotais && x.larguraTotais.scroll <= x.larguraTotais.client, `os totais transbordaram em ${l}px`);
     // A tabela: projeto sem funding, um passo por operação, na senioridade.
-    assert.equal(x.tabelas, 1, 'a tabela da sequência não está na aba');
+    assert.equal(x.tabelas, 1, 'a tabela da sequência não está no bloco');
     const passos = x.tabelaTexto.map((r: any) => r.passo);
     assert.equal(passos[0], 'Projeto sem funding');
     assert.equal(passos.length, 4);
     // As MESMAS strings dos cartões, por operação.
     for (const id of ['1', '3']) {
       const cartao = x.depoisDoCartao[id];
-      assert.ok(cartao && cartao.exposicao, `o cartão ${id} não mostrou a exposição`);
+      assert.ok(cartao && cartao.exposicao, `a linha ${id} não mostrou a exposição`);
       const linha = x.tabelaTexto[id === '1' ? 2 : 3];
-      assert.equal(linha.exposicao, cartao.exposicao, `exposição da tabela ≠ cartão (${id})`);
-      assert.equal(linha.tir, cartao.tir, `TIR da tabela ≠ cartão (${id})`);
+      assert.equal(linha.exposicao, cartao.exposicao, `exposição da tabela ≠ linha (${id})`);
+      assert.equal(linha.tir, cartao.tir, `TIR da tabela ≠ linha (${id})`);
     }
     // A última linha é a estrutura completa: o "incorporador no pico" (a
     // fixture não tem o empate de antecipações, único caso em que diferem).

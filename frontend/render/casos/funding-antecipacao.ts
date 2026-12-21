@@ -1,4 +1,4 @@
-// Render da aba Antecipação do Funding (#851), com uma cessão que tem lastro.
+// Render da linha aberta de Antecipação do Funding (#851), com uma cessão que tem lastro.
 //
 // O `fluxo()` de `dados.ts` usa um plano legado, que não tem recebimento por
 // safra — uma antecipação sobre ele não teria o que ceder e a tela mostraria só
@@ -12,7 +12,7 @@ import '../../tela-funding.js';
 import { calcularFluxo } from '../../fluxo-caixa-motor.js';
 import { fundingDoEstudo, type OperacaoFunding } from '../../funding-motor.js';
 import { mesRepasse } from '../../fluxo-shared.js';
-import { CRONO, DATA_INICIO, CUSTOS, abrirCartao, forcarEstado } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, abrirLinha, forcarEstado, listaDoStubRedesenha } from './dados.js';
 
 const LINHA = {
   id: 1, nome: 'Lotes', fase_label: 'lancamento',
@@ -36,23 +36,39 @@ const OPERACAO: OperacaoFunding & { id: number; ordem: number; cronograma_evento
 export const caso = {
   nome: 'funding-antecipacao',
   exigir: [
-    { seletor: 'urbi-abas', minimo: 1 },
-    // os seis cards do Resultado da antecipação — DENTRO do painel dela: o
-    // painel genérico "Visão do investidor" também tem 6 cards, e contar só
-    // `div.ind-card` deixava passar a troca de um pelo outro (achado de revisão).
-    { seletor: 'div.resultado-antecipacao div.ind-card', minimo: 6 },
+    // os seis KPIs do Resultado da antecipação — DENTRO do bloco dela: o
+    // painel genérico "Visão do investidor" também tem 6, e contar só
+    // `urbi-kpi` deixava passar a troca de um pelo outro (achado de revisão).
+    { seletor: 'div.linhas-render urbi-grid.resultado-antecipacao urbi-kpi', minimo: 6 },
     // Os termos da cessão, em leitura: mês da cessão, pct cedido, taxa de
-    // desconto e as três tarifas. Antes eram os seis campos do formulário na
-    // página; a edição foi para a janela (medida em `funding-janela`), e a
-    // página mostra os mesmos seis como termos.
-    { seletor: 'div.pagina-operacao dl div.termo', minimo: 6 },
+    // desconto e as três tarifas. A edição é pela janela (medida em
+    // `funding-janela`); o detalhe da linha mostra os mesmos seis como termos.
+    { seletor: 'div.linhas-render urbi-stack.termos-grupo urbi-linha', minimo: 6 },
   ],
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
-    'urbi-abas.abas',
-    'urbi-abas.ativa',
+    'urbi-badge.cor',
+    'urbi-card.titulo',
+    'urbi-estado-vazio.icone',
+    'urbi-estado-vazio.mensagem',
+    'urbi-grid.min',
+    'urbi-icone.classe',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-linha.alinhar',
+    'urbi-linha.justificar',
+    'urbi-linha.quebrar',
+    'urbi-lista.clicavel',
+    'urbi-lista.indicador',
+    'urbi-lista.itemAtivo',
+    'urbi-lista.itens',
+    'urbi-lista.render_item',
+    'urbi-lista.separador',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
+    listaDoStubRedesenha();
     const calc = calcularFluxo({
       dataInicio: DATA_INICIO, taxaDescontoAa: 12, jurosTabelaAaEstudo: 12, cronograma: CRONO,
       linhasReceita: [LINHA], linhasCusto: CUSTOS, curvas: [], areaTerreno: 4_800,
@@ -77,8 +93,8 @@ export const caso = {
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;
-    // A página da operação abre pelo clique no cartão, na aba Operações: é nela
-    // que o painel "Resultado da antecipação" mora.
-    await abrirCartao(el, OPERACAO.id);
+    // O detalhe abre pelo clique na linha: é nele que o bloco "Resultado da
+    // antecipação" mora.
+    await abrirLinha(el, OPERACAO.id);
   },
 };
