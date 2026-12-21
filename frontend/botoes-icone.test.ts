@@ -113,7 +113,6 @@ const FONTES = execFileSync('git', ['ls-files', 'frontend/*.ts'], { cwd: RAIZ, e
 // Inventário por CONTAGEM EXATA: botão só de ícone a mais ou a menos num arquivo
 // reprova, para que tela nova (ou botão removido) passe por aqui de propósito.
 const INVENTARIO: Record<string, number> = {
-  'frontend/tela-apelo.ts': 1,
   'frontend/tela-cenarios.ts': 1,
   'frontend/tela-dashboard.ts': 4,
   'frontend/tela-empreendimento-info.ts': 1,

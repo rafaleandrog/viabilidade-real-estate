@@ -26,6 +26,13 @@ export const caso = {
     { seletor: 'table.pf.sens thead urbi-badge', minimo: 6 },
   ],
   aceitaNaoReproduzido: [
+    // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
+    'urbi-grid.min',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
     'urbi-card.titulo',
     'urbi-badge.cor',
 
@@ -56,7 +63,7 @@ export const caso = {
     // o caso verde com o handler apagado.
     await new Promise((r) => setTimeout(r, 0));
     await (el as any).updateComplete;
-    const seletor = (el as any).shadowRoot.querySelector('div.sens-var urbi-select');
+    const seletor = (el as any).shadowRoot.querySelector('urbi-stack.sens-controles urbi-select');
     seletor.dispatchEvent(new CustomEvent('urbi:select-change', {
       detail: { valor: 'permuta_financeira' }, bubbles: true, composed: true,
     }));

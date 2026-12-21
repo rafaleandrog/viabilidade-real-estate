@@ -28,7 +28,7 @@ export const caso = {
     // As duas tabelas da sensibilidade (monetária e indicadores) e o seletor
     // de variável estressada — o único `urbi-select` da aba.
     { seletor: 'table.pf.sens', minimo: 2 },
-    { seletor: 'div.sens-var urbi-select', minimo: 1 },
+    { seletor: 'urbi-stack.sens-controles urbi-select', minimo: 1 },
     // 8 linhas monetárias × 3 cenários (2026-09-14: "Deduções sobre VGV" — a
     // MESMA linha da Proforma — entrou entre "Receita bruta" e "Receita
     // líquida", eram 7): as células com a cor do cenário. Se o `style` inline
@@ -63,6 +63,13 @@ export const caso = {
   // uma. O harness confronta nos dois sentidos (usada e não declarada → falha;
   // declarada e sem uso → falha), então a lista não envelhece em silêncio.
   aceitaNaoReproduzido: [
+    // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
+    'urbi-grid.min',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
     'urbi-card.titulo',
     // A cor do badge (perigo/sucesso/info por cenário) não é reproduzida pelo
     // stub — mesma declaração de medidores-resumo.ts e modal-absorcao.ts. O que

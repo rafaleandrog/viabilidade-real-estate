@@ -18,7 +18,7 @@ test('Barra de etapas: grupo sem Absorção acende Viabilidade, e gravar a Absor
   assert.ok(m, 'o caso não devolveu a medida' + relato(a));
   assert.equal(m.antes.dot, 'aviso', `Viabilidade não acendeu: ${JSON.stringify(m.antes)}`);
   assert.equal(m.antes.icone, 'fa-solid fa-circle-exclamation');
-  assert.match(m.antes.label, /^Viabilidade · \d+ pendências?$/);
+  assert.match(m.antes.label, /^Viabilidade · \d+$/);
   assert.ok(m.pendenciasAntes.includes('ABSORCAO_NAO_APLICADA'), `sem a pendência da Absorção: ${m.pendenciasAntes}`);
   assert.ok(!m.pendenciasDepois.includes('ABSORCAO_NAO_APLICADA'), `a pendência da Absorção ficou: ${m.pendenciasDepois}`);
   assert.notEqual(m.depois.label, m.antes.label, 'a barra não mudou depois da gravação');

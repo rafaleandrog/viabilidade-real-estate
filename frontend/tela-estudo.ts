@@ -5,6 +5,7 @@ import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, acoesDoEstudo } from './estudo-status.js';
 import { ViabFluxoVer } from './tela-fluxo-ver.js';
+import { ViabTelaProforma } from './tela-proforma.js';
 import './tela-preliminar.js';
 import './tela-avancado.js';
 import {
@@ -255,10 +256,8 @@ export class ViabTelaEstudo extends LitElement {
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-diagram-project"
             @click=${this._abrirDerivar}>Criar estudo Avançado a partir deste</urbi-botao>`
         : nothing}
-      ${this.estudo.nivel_analise === 'avancado'
-        ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-download"
-            @click=${this._exportar}>Exportar</urbi-botao>`
-        : nothing}
+      <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-download"
+        @click=${this._exportar}>Exportar</urbi-botao>
       ${acoesDoEstudo(st, funcaoEfetiva).duplicar
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-copy"
             ?desabilitado=${this.duplicando} @click=${this._duplicar}>Duplicar</urbi-botao>`
@@ -271,11 +270,12 @@ export class ViabTelaEstudo extends LitElement {
   /**
    * Rodada 18, fase 4 (D16): "Exportar" abre o mesmo Dossiê do projeto que
    * Resultados oferece, montado pela mesma tela (`ViabFluxoVer.exportarDossie`).
-   * Só no Avançado: o Dossiê do Preliminar vive na Proforma dele, e o
-   * cabeçalho do Preliminar o recebe com a fase do Preliminar.
+   * Fase 15 (D16): o Preliminar ganha o mesmo botão, e ele abre o Dossiê
+   * do Preliminar (o da Proforma dele, `ViabTelaProforma.exportarDossie`).
    */
   private _exportar = () => {
-    void ViabFluxoVer.exportarDossie(this.estudo);
+    if (this.estudo.nivel_analise === 'avancado') void ViabFluxoVer.exportarDossie(this.estudo);
+    else void ViabTelaProforma.exportarDossie(this.estudo);
   };
 
   /** "Duplicar": a mesma ação do Painel — duplica no servidor e abre a cópia. */

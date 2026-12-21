@@ -1,42 +1,127 @@
-// Apoio dos casos `paginas-celular-*` (#1035, decisão do dono: opção 2). No
-// celular (≤900px) a lista lateral de páginas do estudo (`urbi-nav`) sai e as
-// mesmas páginas viram a barra do `urbi-abas` (botões roláveis, como as
-// sub-abas). No desktop, o contrário. A medida tem duas partes:
-//   · qual das duas navegações está à vista em cada largura;
-//   · a FIAÇÃO: selecionar uma página na barra emite o mesmo `viab:aba-topo`
-//     que a lista lateral emite — sem ela, a barra seria decorativa.
+// Apoio dos casos `paginas-celular-*`. Rodada 18, fase 15 (D13/D14): no
+// Preliminar, como no Avançado, a lista lateral de páginas saiu em toda largura
+// e a navegação é UMA barra de etapas (`urbi-abas.etapas`) com o sinal do que
+// falta; Premissas ganha o painel "Resultado ao vivo" recolhível e o rodapé de
+// passo. A medida percorre as quatro páginas e confere a barra, a fiação do
+// painel e do rodapé, e que o painel mostra os MESMOS números da faixa de KPIs
+// da aba Gráficos (as duas leem `kpis-preliminar.ts`).
 
-/** Roda no navegador. `seletorTela` é a tela que contém as duas navegações. */
-export async function medirPaginas(
-  raiz: HTMLElement, seletorTela: string, idSelecionar: string,
-): Promise<{ listaVisivel: boolean; barraVisivel: boolean; paginas: string[]; ativa: string; emitido: string | null; barraOcupaLargura: boolean }> {
-  const achar = (no: ParentNode): any => {
-    const direto = no.querySelector(seletorTela);
-    if (direto) return direto;
-    for (const el of Array.from(no.querySelectorAll('*'))) {
-      const sr = (el as HTMLElement).shadowRoot;
-      if (sr) { const f = achar(sr); if (f) return f; }
-    }
-    return null;
+export interface MedidaEtapasPreliminar {
+  porPagina: { pagina: string; barra: boolean; visivel: boolean; ativa: string | null; abas: number; slot: string | null; conteudo: boolean; ocupaLargura: boolean }[];
+  listaLateral: number;
+  rotulos: string[];
+  /** Em Premissas: o painel, o rodapé e os números. */
+  /** Em Premissas: os cartões recolhíveis (título e se nascem fechados). */
+  cartoes: { titulo: string; id: string; fechado: boolean }[];
+  painel: { colunas: boolean; painel: boolean; modo: string | null; resultado: string | null; rodape: boolean; botaoSeguir: string | null };
+  /** O "Resultado final" da faixa de KPIs de Gráficos. */
+  resultadoGraficos: string | null;
+  /** Depois de Premissas avisar `viab:produtos-alterados` com o catálogo vazio: o painel ainda mostra o Resultado? */
+  painelAposCatalogoVazio: { resultado: boolean; texto: string };
+  emitido: string | null;
+  emitidoPeloRodape: string | null;
+  emitidoPeloPainel: string | null;
+  emitidoPorSubAba: string | null;
+}
+
+/** Roda no navegador. */
+export async function medirEtapasPreliminar(raiz: HTMLElement, idSelecionar: string): Promise<MedidaEtapasPreliminar> {
+  const tela = raiz.querySelector('viab-tela-preliminar') as any;
+  const sr = tela.shadowRoot as ShadowRoot;
+  const abertaNaMontagem = tela.aba;
+  const esperar = async (cond: () => boolean) => {
+    for (let i = 0; i < 300 && !cond(); i++) { await new Promise((r) => setTimeout(r, 10)); await tela.updateComplete; }
   };
-  const tela = achar(raiz);
-  const lista = tela.shadowRoot.querySelector('.nav-col') as HTMLElement;
-  const barra = tela.shadowRoot.querySelector('urbi-abas.paginas-celular') as any;
+  const assentar = async () => {
+    for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 0)); await tela.updateComplete; }
+    // Mesmo motivo de `medirEtapas`: o stub repinta o slot ao mudar `ativa`.
+    const b = sr.querySelector('urbi-abas.etapas') as any;
+    if (b) b.ativa = b.ativa;
+  };
+  // As leituras da casca (catálogo, mercado) chegam depois da montagem.
+  await esperar(() => !!tela._proforma);
+  await assentar();
+  const porPagina: MedidaEtapasPreliminar['porPagina'] = [];
+  for (const pagina of ['premissas', 'proforma', 'graficos', 'apelo']) {
+    tela.aba = pagina;
+    await assentar();
+    const barra = sr.querySelector('urbi-abas.etapas') as any;
+    const r = barra?.getBoundingClientRect();
+    porPagina.push({
+      pagina,
+      barra: !!barra,
+      visivel: !!barra && getComputedStyle(barra).display !== 'none' && r.width > 0,
+      ativa: barra?.ativa ?? null,
+      abas: (barra?.abas ?? []).length,
+      slot: barra?.querySelector(':scope > [slot]')?.getAttribute('slot') ?? null,
+      conteudo: !!(barra?.querySelector(':scope > [slot]') as HTMLElement | null)?.assignedSlot,
+      ocupaLargura: !!barra && Math.abs(r.width - tela.getBoundingClientRect().width) <= 1,
+    });
+  }
+  const listaLateral = sr.querySelectorAll('urbi-nav, .nav-col').length;
+  const rotulos = ((sr.querySelector('urbi-abas.etapas') as any)?.abas ?? []).map((a: { label: string }) => a.label);
+
+  // Gráficos: o "Resultado final" da faixa de KPIs.
+  tela.aba = 'graficos';
+  await assentar();
+  const graficos = sr.querySelector('viab-tela-graficos') as any;
+  await esperar(() => !!graficos?.shadowRoot?.querySelector('.kpi-card'));
+  const cartoesKpi = Array.from(graficos?.shadowRoot?.querySelectorAll('.kpi-card') ?? []) as HTMLElement[];
+  const cartaoResultado = cartoesKpi.find((c) => c.querySelector('.kpi-rotulo')?.textContent?.trim() === 'Resultado final');
+  const resultadoGraficos = cartaoResultado?.querySelector('.kpi-valor')?.textContent?.trim() ?? null;
+
+  // Premissas: painel, rodapé e os números.
+  tela.aba = 'premissas';
+  await assentar();
+  await esperar(() => !!sr.querySelector('viab-painel-ao-vivo')?.shadowRoot?.querySelector('urbi-kpi'));
+  const painelEl = sr.querySelector('viab-painel-ao-vivo') as any;
+  const rodape = sr.querySelector('.rodape-passo') as HTMLElement | null;
+  const botaoSeguir = rodape?.querySelector('urbi-botao[variante="primario"]') as HTMLElement | null;
+  const premissasEl = sr.querySelector('viab-tela-premissas') as any;
+  const cartoes = Array.from(premissasEl?.shadowRoot?.querySelectorAll('urbi-card[data-recolhivel]') ?? []).map((c: any) => ({
+    titulo: c.getAttribute('titulo') ?? '', id: c.getAttribute('data-recolhivel') ?? '', fechado: c.hasAttribute('data-padrao-fechado'),
+  }));
+  const painel = {
+    colunas: !!sr.querySelector('urbi-3-colunas'),
+    painel: !!painelEl,
+    modo: painelEl?.modo ?? null,
+    resultado: (painelEl?.shadowRoot?.querySelector('urbi-kpi') as any)?.valor ?? null,
+    rodape: !!rodape,
+    botaoSeguir: botaoSeguir?.textContent?.trim() ?? null,
+  };
+
   let emitido: string | null = null;
   const ouvir = (e: Event) => { emitido = (e as CustomEvent).detail?.id ?? null; };
   tela.addEventListener('viab:aba-topo', ouvir);
+  const barra = sr.querySelector('urbi-abas.etapas') as HTMLElement;
   barra.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: idSelecionar }, bubbles: true, composed: true }));
+  const pelaBarra = emitido;
+  emitido = null;
+  botaoSeguir?.click();
+  const peloRodape = emitido;
+  emitido = null;
+  painelEl?.dispatchEvent(new CustomEvent('viab:painel-ver-resultados', { bubbles: true, composed: true }));
+  const peloPainel = emitido;
+  // Uma sub-aba escolhida (o urbi-abas de dentro da página) borbulha até a barra
+  // e não pode trocar de página.
+  emitido = null;
+  const sub = barra.querySelector('urbi-abas') as HTMLElement | null;
+  sub?.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'custos' }, bubbles: true, composed: true }));
+  const pelaSubAba = sub ? emitido : 'sem sub-abas';
   tela.removeEventListener('viab:aba-topo', ouvir);
+  // A fiação do evento: Premissas avisa que o catálogo ficou vazio e o painel tem de refletir.
+  premissasEl?.dispatchEvent(new CustomEvent('viab:produtos-alterados', { detail: { produtos: [] }, bubbles: true, composed: true }));
+  await esperar(() => !painelEl?.shadowRoot?.querySelector('urbi-kpi'));
+  const painelAposCatalogoVazio = {
+    resultado: !!painelEl?.shadowRoot?.querySelector('urbi-kpi'),
+    texto: (painelEl?.shadowRoot?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+  };
+  tela.aba = abertaNaMontagem;
+  await assentar();
   return {
-    listaVisivel: getComputedStyle(lista).display !== 'none',
-    barraVisivel: getComputedStyle(barra).display !== 'none',
-    paginas: (barra.abas ?? []).map((a: { id: string }) => a.id),
-    // A barra destaca a página aberta — a mesma que a lista lateral marca.
-    ativa: barra.ativa,
-    // A barra tem a largura da coluna da página, não a do próprio conteúdo.
-    barraOcupaLargura: Math.abs(barra.getBoundingClientRect().width
-      - (tela.shadowRoot.querySelector('.layout') as HTMLElement).getBoundingClientRect().width) <= 1,
-    emitido,
+    painelAposCatalogoVazio,
+    porPagina, listaLateral, rotulos, cartoes, painel, resultadoGraficos,
+    emitido: pelaBarra, emitidoPeloRodape: peloRodape, emitidoPeloPainel: peloPainel, emitidoPorSubAba: pelaSubAba,
   };
 }
 

@@ -3,9 +3,10 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { estadoConsistenciaAlocacao } from './consistencia-alocacao.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
-import { fmtR$Kpi, fmtR$, fmtM2, fmtPctOuIndef } from './viab-format.js';
+import { fmtM2 } from './viab-format.js';
+import { kpisPreliminar } from './kpis-preliminar.js';
 import {
-  calcularProforma, eficienciaParaFaixa, roiParaFaixa, vgvBrutoDeProforma,
+  calcularProforma, eficienciaParaFaixa, roiParaFaixa,
   type Proforma, type ProformaInput,
 } from './proforma.js';
 import {
@@ -163,26 +164,13 @@ export class ViabTelaGraficos extends LitElement {
   // #176/#262/#326/#352) — `urbi-card` não tem esse risco
   // (`referencia/ui-urbiverso/primitivos.json`).
   //
-  // #1 e #2 usam `fmtR$Kpi` (sem casas decimais) — a exceção declarada de
+  // Os números vêm de `kpis-preliminar.ts` (fase 15: o painel de Premissas lê
+  // a mesma função). #1 e #2 usam `fmtR$Kpi` (sem casas decimais) — a exceção declarada de
   // card de KPI (#581, `frontend/viab-format.ts:52`); entram no inventário
   // fechado de `frontend/kpi-casas-decimais.test.ts`. #3–#5 são percentuais
   // (`fmtPctOuIndef`, 1 casa, "—" quando o denominador é ≤0 — nunca "0,0%").
   private _renderKpisPreliminar(p: Proforma): TemplateResult {
-    const vgvBruto = vgvBrutoDeProforma(p);
-    const margemVgvTabela = vgvBruto > 0 ? (p.resultado / vgvBruto) * 100 : null;
-    const margemReceitaLiquida = p.receitaLiquida > 0 ? (p.resultado / p.receitaLiquida) * 100 : null;
-    const obraSobreVgvTabela = vgvBruto > 0 ? (p.custoObras / vgvBruto) * 100 : null;
-    const kpis: { rotulo: string; valor: string; rodape: string }[] = [
-      { rotulo: 'VGV do incorporador', valor: fmtR$Kpi(p.vgv), rodape: `VGV de tabela: ${fmtR$(vgvBruto)}` },
-      { rotulo: 'Resultado final', valor: fmtR$Kpi(p.resultado), rodape: 'após indiretos' },
-      { rotulo: 'Margem sobre VGV de tabela', valor: fmtPctOuIndef(margemVgvTabela), rodape: 'base: VGV de tabela' },
-      { rotulo: 'Margem sobre receita líquida', valor: fmtPctOuIndef(margemReceitaLiquida), rodape: 'base: receita líquida' },
-      {
-        rotulo: 'Custo obras / VGV',
-        valor: fmtPctOuIndef(p.custoObrasVgvPct),
-        rodape: `sobre VGV de tabela: ${fmtPctOuIndef(obraSobreVgvTabela)}`,
-      },
-    ];
+    const kpis = kpisPreliminar(p);
     return html`
       <div class="kpis-preliminar">
         ${kpis.map((k) => html`

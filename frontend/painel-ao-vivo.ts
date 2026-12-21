@@ -33,6 +33,8 @@ import { rotuloMesRelativo } from './fluxo-shared.js';
 import type { EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import type { IndicadoresAoVivo } from './indicadores-ao-vivo.js';
 import type { Pendencia } from './etapas-estado.js';
+import type { Proforma } from './proforma.js';
+import { kpisPreliminar, roiPreliminar } from './kpis-preliminar.js';
 import { dataInicioDoEstado, resumoPendencias, valoresPainel } from './painel-ao-vivo-dados.js';
 
 export {
@@ -54,7 +56,15 @@ export class ViabPainelAoVivo extends LitElement {
   /** O contexto do estudo (fase 3). Trocar o contexto troca a inscrição. */
   @property({ attribute: false }) contexto: FonteAoVivo | null = null;
   /** As pendências do estudo inteiro, de `estadoDasEtapas` (fase 2). */
-  @property({ attribute: false }) pendencias: Pendencia[] = [];
+  @property({ attribute: false }) pendencias: readonly Pick<Pendencia, 'mensagem'>[] = [];
+  /**
+   * Fase 15: o estudo Preliminar usa o MESMO painel, alimentado pelo cálculo
+   * estático dele. Com `modo="preliminar"` o painel não lê o contexto do
+   * estudo Avançado: mostra Resultado, margem, VGV e ROI de `proforma`
+   * (`kpisPreliminar`, a mesma função da faixa de KPIs da aba Gráficos).
+   */
+  @property({ type: String }) modo: 'avancado' | 'preliminar' = 'avancado';
+  @property({ attribute: false }) proforma: Proforma | null = null;
 
   @state() private _estado: EstadoEstudoAvancado | null = null;
 
@@ -79,7 +89,7 @@ export class ViabPainelAoVivo extends LitElement {
     if (this._inscritoEm === this.contexto && this._cancelar) return;
     this._desinscrever();
     this._estado = null;
-    const ctx = this.contexto;
+    const ctx = this.modo === 'preliminar' ? null : this.contexto;
     if (!ctx) return;
     this._inscritoEm = ctx;
     this._cancelar = ctx.inscrever((estado) => { this._estado = estado; });
@@ -112,7 +122,37 @@ export class ViabPainelAoVivo extends LitElement {
         .series=${[{ rotulo: 'Fluxo acumulado', valores: ind.acumulado }]}></urbi-grafico-area>`;
   }
 
+  private _renderPreliminar() {
+    const resumo = resumoPendencias(this.pendencias);
+    const banner = resumo ? html`<urbi-banner variante="alerta">${resumo}</urbi-banner>` : nothing;
+    const botao = html`
+      <urbi-botao variante="primario" bloco @click=${this._verResultados}>Ver resultados</urbi-botao>`;
+    const p = this.proforma;
+    if (!p || p.semProdutos) {
+      return html`
+        <urbi-stack>
+          <urbi-prosa papel="secao">Resultado ao vivo</urbi-prosa>
+          <urbi-prosa papel="dica">${p ? 'Cadastre produtos com preço para ver o resultado.' : 'Calculando o resultado do estudo…'}</urbi-prosa>
+          ${banner}
+          ${botao}
+        </urbi-stack>`;
+    }
+    const k = Object.fromEntries(kpisPreliminar(p).map((x) => [x.chave, x]));
+    return html`
+      <urbi-stack>
+        <urbi-prosa papel="secao">Resultado ao vivo</urbi-prosa>
+        <urbi-kpi rotulo="Resultado final" formato="texto" .valor=${k.resultado.valor}
+          variante=${p.resultado >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
+        <urbi-prosa papel="dica">Margem sobre VGV de tabela ${k.margemVgvTabela.valor}</urbi-prosa>
+        ${this._termo('VGV do incorporador', k.vgv.valor)}
+        ${this._termo('ROI', roiPreliminar(p))}
+        ${banner}
+        ${botao}
+      </urbi-stack>`;
+  }
+
   render() {
+    if (this.modo === 'preliminar') return this._renderPreliminar();
     const resumo = resumoPendencias(this.pendencias);
     const banner = resumo ? html`<urbi-banner variante="alerta">${resumo}</urbi-banner>` : nothing;
     const botao = html`

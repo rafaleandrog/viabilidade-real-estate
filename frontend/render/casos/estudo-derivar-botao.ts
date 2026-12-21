@@ -28,6 +28,15 @@ export const SELETOR_BOTAO = 'urbi-botao[icone="fa-solid fa-diagram-project"]';
  * vazio) usa. Lista medida: o harness reprova tanto a que falta quanto a declarada à toa.
  */
 export const ACEITA_NAO_REPRODUZIDO = [
+  // Fase 15: Premissas do Preliminar sobe no `urbi-3-colunas` do painel ao vivo.
+  'urbi-3-colunas.colapsavelDireita',
+  'urbi-3-colunas.labelCentro',
+  'urbi-3-colunas.labelDireita',
+  'urbi-3-colunas.larguraDireita',
+  'urbi-3-colunas.larguraEsquerda',
+  'urbi-linha.justificar',
+  'urbi-prosa.papel',
+  'urbi-banner.variante',
   'urbi-botao.ariaLabel',
   'urbi-abas.abas',
   'urbi-abas.ativa',
@@ -36,8 +45,6 @@ export const ACEITA_NAO_REPRODUZIDO = [
   'urbi-botao.pequeno',
   'urbi-botao.variante',
   'urbi-card.titulo',
-  'urbi-nav.ativo',
-  'urbi-nav.secoes',
   'urbi-shell-page.subtitulo',
   'urbi-shell-page.titulo',
 ];

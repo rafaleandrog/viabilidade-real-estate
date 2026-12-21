@@ -9,7 +9,7 @@ import {
 } from './mercado-leitura.js';
 
 // Os dois blocos do Apelo Comercial dentro da Análise de mercado (Rodada 18,
-// fase 12), extraídos de `tela-apelo.ts` sem mudar rota nem tabela: as mesmas
+// fase 12), extraídos de da antiga tela do Apelo sem mudar rota nem tabela: as mesmas
 // chamadas de API, a mesma regra de quem pode escrever. Quem carrega o Apelo é
 // a página; os blocos recebem o que está gravado e avisam
 // (`viab:apelo-alterado`) quando gravaram algo, para a página reler.

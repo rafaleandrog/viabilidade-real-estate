@@ -69,7 +69,7 @@ export const PENDENCIAS_NOMEADAS = 3;
  * O resumo das pendências do estudo para o banner, ou `null` sem pendência.
  * Ex.: "2 pendências: Taxa de desconto sem valor; 12 unidades sem alocar."
  */
-export function resumoPendencias(pendencias: readonly Pendencia[] | null | undefined): string | null {
+export function resumoPendencias(pendencias: readonly { mensagem: string }[] | null | undefined): string | null {
   const lista = (pendencias ?? []).filter((p) => p && p.mensagem);
   if (lista.length === 0) return null;
   const cabeca = lista.length === 1 ? '1 pendência' : `${lista.length} pendências`;

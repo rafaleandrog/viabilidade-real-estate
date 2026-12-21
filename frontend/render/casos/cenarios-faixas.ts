@@ -29,6 +29,13 @@ export const caso = {
     { seletor: 'table.pf.sens', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
+    // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
+    'urbi-grid.min',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
     'urbi-card.titulo',
     'urbi-badge.cor',
 

@@ -75,7 +75,8 @@ export function aoClicarCartao(e: Event, id: string): void {
 
 /**
  * Aplica, uma vez por elemento, o estado inicial dos cartões da raiz:
- * `data-recolhivel="<id>"` usa o estado lembrado (aberto se não houver registro);
+ * `data-recolhivel="<id>"` usa o estado lembrado (aberto se não houver registro, ou
+ * fechado se o cartão leva `data-padrao-fechado` — Premissas do Preliminar, fase 15);
  * `data-nasce-aberto="sim|nao"` não lembra nada — o estado vem do que o cartão
  * mostra (a Reconciliação abre com divergência de erro e se reabre/recolhe se isso mudar).
  */
@@ -87,7 +88,7 @@ export function iniciarCartoes(raiz: ParentNode, feitos: WeakMap<object, string>
     // de fase), e deixa quieto enquanto não muda — o clique do usuário vale até lá.
     const chave = id !== null ? `r:${id}` : `n:${card.getAttribute('data-nasce-aberto')}`;
     if (feitos.get(card) === chave) return;
-    const aberto = id !== null ? lerCartaoAberto(id, true) : card.getAttribute('data-nasce-aberto') === 'sim';
+    const aberto = id !== null ? lerCartaoAberto(id, !card.hasAttribute('data-padrao-fechado')) : card.getAttribute('data-nasce-aberto') === 'sim';
     if (definirCartaoAberto(card, aberto)) feitos.set(card, chave);
   });
 }

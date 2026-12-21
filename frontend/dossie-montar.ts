@@ -49,7 +49,7 @@ const somenteComDado = (lista: (DossieSecao | null)[]): DossieSecao[] =>
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
- * O resultado da análise de Apelo Comercial, como `viab-tela-apelo` o desenha: o score geral, a
+ * O resultado da análise de Apelo Comercial, como a tela de Análise de Mercado o desenha: o score geral, a
  * nota consolidada de cada fator (+ a justificativa geral dele) e as quatro listas do relatório.
  * `apelo` é `res.apelo` de `GET /estudos/:id/apelo-comercial`; sem `resultado` (nenhuma análise
  * rodou) a tela mostra estado vazio e o dossiê omite a seção.

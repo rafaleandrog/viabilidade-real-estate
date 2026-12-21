@@ -2,6 +2,7 @@ import { motivoBloqueioTrocaModoArea, valorNoModoArea } from './cascata-modo-are
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
+import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
 import { textoPrecoSugerido } from './sem-produtos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2 } from './viab-format.js';
 import {
@@ -619,7 +620,18 @@ export class ViabTelaPremissas extends LitElement {
     super.connectedCallback();
     this._init();
   }
+  /** Cartões recolhíveis já iniciados (estado lembrado aplicado uma vez por elemento). */
+  private _cartoesIniciados = new WeakMap<object, string>();
+
   updated(ch: Map<string, unknown>) {
+    iniciarCartoes(this.renderRoot, this._cartoesIniciados);
+    // Fase 15: o catálogo mudou (lido ou editado) — a casca do Preliminar o usa
+    // para o painel ao vivo e para o sinal de Premissas na barra de etapas.
+    if (ch.has('produtos') && this._produtosLidos) {
+      this.dispatchEvent(new CustomEvent('viab:produtos-alterados', {
+        detail: { produtos: this.produtos }, bubbles: true, composed: true,
+      }));
+    }
     // Só recarrega (e refaz o fetch de benchmarks/config) quando muda o ESTUDO
     // de fato — não a cada tecla propagada de volta via viab:premissas-change (#6).
     if (ch.has('estudo') && this.estudo?.id !== this._idCarregado) this._init();
@@ -865,11 +877,16 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       ${this.secao === 'terreno' ? html`
         ${!avancado ? html`
-          <urbi-card titulo="Imagem principal">
+          <urbi-card titulo="Imagem principal" data-recolhivel="premissas-imagem" data-padrao-fechado
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-imagem')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
             <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel}></viab-imagem-principal>
-          </urbi-card>` : nothing}
+          </urbi-hospedeiro>
+        </urbi-card>` : nothing}
 
-        <urbi-card titulo="Terreno & Áreas">
+        <urbi-card titulo="Terreno & Áreas" data-recolhivel="premissas-terreno"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-terreno')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           ${!avancado ? html`
             <div class="secao grupo grupo-a">
               <h4>Terreno</h4>
@@ -894,11 +911,14 @@ export class ViabTelaPremissas extends LitElement {
           </div>
 
           ${this._renderRodapeForm()}
+        </urbi-hospedeiro>
         </urbi-card>
       ` : nothing}
 
       ${this.secao === 'custos' ? html`
-        <urbi-card titulo="Custos">
+        <urbi-card titulo="Custos" data-recolhivel="premissas-custos"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-custos')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Custos</h4>
             <div class="checks">
@@ -940,11 +960,14 @@ export class ViabTelaPremissas extends LitElement {
           </div>
 
           ${this._renderRodapeForm()}
+        </urbi-hospedeiro>
         </urbi-card>
       ` : nothing}
 
       ${this.secao === 'produtos' ? html`
-        <urbi-card titulo="Produtos">
+        <urbi-card titulo="Produtos" data-recolhivel="premissas-produtos"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-produtos')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Produtos</h4>
             ${this._renderTabelaProdutos(dis, lot)}
@@ -952,6 +975,7 @@ export class ViabTelaPremissas extends LitElement {
           ${this._renderAlocacaoAlv()}
 
           ${this._renderRodapeForm()}
+        </urbi-hospedeiro>
         </urbi-card>
         ${this.confirmRemoverProduto ? this._renderConfirmRemoverProduto() : nothing}
 
@@ -959,7 +983,9 @@ export class ViabTelaPremissas extends LitElement {
       ` : nothing}
 
       ${this.secao === 'permutas' ? html`
-        <urbi-card titulo="Permutas">
+        <urbi-card titulo="Permutas" data-recolhivel="premissas-permutas"
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-permutas')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Permuta física</h4>
             ${this._renderAvisoPermutaPorProduto(permutaProd, lot)}
@@ -980,6 +1006,7 @@ export class ViabTelaPremissas extends LitElement {
           </div>
 
           ${this._renderRodapeForm()}
+        </urbi-hospedeiro>
         </urbi-card>
       ` : nothing}
     `;
@@ -1723,7 +1750,9 @@ export class ViabTelaPremissas extends LitElement {
     const textoSug = textoPrecoSugerido({ catalogoCarregado: this._produtosLidos, semProdutos: p.semProdutos, precoSug });
 
     return html`
-      <urbi-card titulo="Resumo">
+      <urbi-card titulo="Resumo" data-recolhivel="premissas-resumo" data-padrao-fechado
+          @click=${(e: Event) => aoClicarCartao(e, 'premissas-resumo')}>
+          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
         <div class="kpis">
           ${kpis.map((k) => html`
             <urbi-kpi rotulo=${k.rot} .valor=${k.val} variante=${k.variante}></urbi-kpi>
@@ -1736,7 +1765,8 @@ export class ViabTelaPremissas extends LitElement {
               <strong>${textoSug ?? fmtR$(precoSug as number) + '/m²'}</strong>
             </urbi-banner>`
           : html`<p class="sec">Defina o benchmark “resultado_final” para calcular o preço sugerido/m².</p>`}
-      </urbi-card>
+      </urbi-hospedeiro>
+        </urbi-card>
     `;
   }
 

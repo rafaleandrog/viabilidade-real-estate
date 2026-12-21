@@ -4,6 +4,43 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 15: o Preliminar recebe tudo que é transferível (issue 1096)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor, os campos e a
+exportação do Preliminar saem idênticos; o painel e a faixa de KPIs leem a mesma função.
+
+- **Barra de etapas** (`urbi-abas.etapas`) no lugar da lista lateral, em toda largura, com o sinal do que
+  falta só onde já existe regra: Premissas (campo obrigatório, consistência de área, produto que não
+  forma VGV) e Análise de Mercado (rodada sem região). `estadoDasEtapasPreliminar` entra em
+  `etapas-estado.ts` (entrada própria) e `abasDasEtapasPreliminar` em `etapas-barra.ts`. Decisão do
+  dono de 2026-12-20, aplicada nas duas barras: a etapa pendente mostra **só o número** ("Premissas · 2").
+- **Painel Resultado ao vivo** em Premissas (`urbi-3-colunas`, recolhível, mesmo estado lembrado do
+  Avançado) e **rodapé de passo**. É o `viab-painel-ao-vivo` com `modo="preliminar"`: Resultado final,
+  margem sobre VGV de tabela, VGV do incorporador, ROI e as pendências. Os textos saem de
+  `kpis-preliminar.ts`, que a faixa de 5 KPIs de Gráficos também usa.
+- **Blocos recolhíveis** em Premissas (`urbi-card` com `detalhe`, estado lembrado em
+  `cartao-recolhivel.ts`). Leitura da issue: o grupo da sub-aba abre expandido; **Imagem principal** e
+  **Resumo** nascem recolhidos. **Cenários**: dois `urbi-slider` (variação do Bear e do Bull) ao lado
+  do seletor; sem tocá-los, os números são os de antes (variações do benchmark).
+- **Exportar** no cabeçalho do estudo Preliminar (D16): o Dossiê do Preliminar
+  (`ViabTelaProforma.exportarDossie`, o mesmo do botão da Proforma).
+- Evento novo `viab:produtos-alterados` (Premissas → casca), com o prefixo `viab:`.
+- **Exceção de exibição (contagem travada):** as duas chamadas de `fmtR$Kpi` da faixa saíram de
+  `tela-graficos.ts` para `kpis-preliminar.ts`; mesma contagem, mesmo texto.
+- **Testes existentes alterados (o merge é do dono):** `kpi-casas-decimais.test.ts` (o arquivo da
+  exceção), `rotulos-indicador.ts` (onde moram os rótulos da faixa), `etapas-barra.test.ts`,
+  `nav-avancado.test.ts`, `resumo-leitura.test.ts` e o caso `etapas-absorcao` (o rótulo sem a palavra
+  "pendências"), `paginas-celular.render.test.ts` (Preliminar: de lista lateral/barra no celular para a
+  barra de etapas) e as declarações de props do stub dos casos de Premissas do Preliminar;
+  `estudo-acoes-celular.render.test.ts` (entra "Exportar").
+- **Análise de Mercado (parte B).** A aba do Preliminar (slug `apelo`, que segue abrindo a aba) mostra
+  `viab-tela-analise-mercado`, a página da fase 12. As rotas de mercado aceitam Preliminar; as do
+  Avançado respondem `422 NIVEL_INVALIDO`, então no Preliminar a página não as chama: o lado
+  "projeto" vem de `calcularProforma` (preço = VGV de tabela ÷ área vendável; custo de obra = custo de
+  obras ÷ a mesma área; sem velocidade de vendas). `tela-apelo.ts` saiu do app, com o caso e o teste de
+  render `scores-apelo` (apagados junto) e as entradas dela em `botoes-icone.test.ts` e
+  `estudo-alterado.test.ts`. Tabelas, rotas e evento do Apelo ficam. Caso novo: `mercado-preliminar`.
+- Guia: `docs/preliminar.md` (barra, painel, rodapé, blocos, o que não se aplica) e `docs/avancado.md`.
 ## 2026-12-21 — Rodada 18, fase 12: Análise de mercado com o Apelo dentro (issue 1093)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tabelas, rotas e cálculo da nota do Apelo intactos; `viab-tela-apelo` segue de pé para o Preliminar (a troca é a fase 15).

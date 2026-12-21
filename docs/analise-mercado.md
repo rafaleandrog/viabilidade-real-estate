@@ -6,7 +6,7 @@ descricao: Como a página Análise de mercado do estudo Avançado compara os nú
 
 # Análise de Mercado
 
-> Uma página do estudo Avançado que põe lado a lado o preço, o custo de obra e a velocidade de vendas do projeto e os do mercado da região monitorada — o lado projeto derivado do próprio estudo, o lado mercado gerado por IA sobre o que a rotina diária coletou.
+> Uma página dos estudos Avançado e Preliminar que põe lado a lado o preço, o custo de obra e a velocidade de vendas do projeto e os do mercado da região monitorada — o lado projeto derivado do próprio estudo, o lado mercado gerado por IA sobre o que a rotina diária coletou.
 
 ## O que é
 
@@ -17,7 +17,7 @@ lados da comparação têm origens diferentes, e isso explica quase tudo o que a
 
 | Lado | De onde vem | Persistido? |
 |---|---|---|
-| **Projeto** | derivado do próprio estudo ao renderizar | não |
+| **Projeto** | derivado do próprio estudo ao renderizar (no Preliminar, das premissas e do catálogo: sem velocidade de vendas) | não |
 | **Mercado** | um retrato por estudo, gerado pela IA sob demanda e guardado em `analise_mercado` | sim |
 
 O lado projeto não é digitado nem salvo porque todos esses números já existem no estudo (preço nas
