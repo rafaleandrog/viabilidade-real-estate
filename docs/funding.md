@@ -85,7 +85,7 @@ O detalhe de uma dívida, equity ou antecipação mostra a operação em leitura
 - para quem edita, **Subir**, **Descer**, **Excluir** e **Editar**. Quem só lê vê o detalhe sem
   esses botões. Excluir pede confirmação, e a operação excluída sai da lista e do Fluxo de Caixa.
 
-No detalhe, os valores aparecem em reais cheios.
+No detalhe, o **resumo da operação** segue o formato da linha (milhões, com o exato ao passar o ponteiro); o resto — termos por etapa, painéis de indicadores e gráfico — aparece em reais cheios.
 
 **TIR alavancada** e **exposição máxima** aparecem como "antes → depois". As operações entram numa
 sequência, na ordem de senioridade, a partir do financiamento à produção (quando ligado): o "antes"

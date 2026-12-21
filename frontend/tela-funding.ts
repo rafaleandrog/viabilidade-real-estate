@@ -339,7 +339,7 @@ export class ViabFunding extends LitElement {
    * Só roda em modo edição: leitor sem permissão de escrita não pode criar
    * nada, e `criarFundingOperacao` devolveria 403 — a aba trata a ausência
    * como estado de leitura em vez de tentar escrever (ver
-   * `_renderAbaFinanciamentoProducao`).
+   * `_renderDetalheFinanciamento`).
    */
   private async _garantirFinanciamento(): Promise<void> {
     if (!this.editavel || this._temFinanciamento() || this.criandoFinanciamento) return;
@@ -403,8 +403,8 @@ export class ViabFunding extends LitElement {
       this.janela = null;
       urbiVerso.notificar(c.modo === 'criar' ? 'Operação criada.' : 'Operação salva.', 'sucesso');
       if (c.modo === 'criar') {
-        // A operação recém-criada abre na página dela; o foco vai para a página.
-        this.focarAlvo = null;
+        // A operação recém-criada abre na linha dela; o foco volta ao botão que abriu a janela.
+        this.focarAlvo = 'nova';
         await this._carregar();
         if (r?.id != null) this.linhaAbertaId = String(r.id);
       } else {
@@ -615,8 +615,8 @@ export class ViabFunding extends LitElement {
     if (!serie) return html`${nothing}`;
     const ind = indicadoresAntecipacao(serie);
     return html`
-      <urbi-prosa papel="secao">Resultado da antecipação</urbi-prosa>
       ${ind.valorFace > 0 ? html`
+        <urbi-prosa papel="secao">Resultado da antecipação</urbi-prosa>
         <urbi-grid min="140px" class="resultado-antecipacao">
           ${this._kpi('Parcelas cedidas (face)', fmtR$Kpi(ind.valorFace))}
           ${this._kpi('Valor presente', fmtR$Kpi(ind.valorPresente), 'sucesso')}
@@ -624,8 +624,8 @@ export class ViabFunding extends LitElement {
           ${this._kpi('Deságio', `${fmtR$Kpi(ind.desagio)} (${fmtPct(ind.desagioPct * 100)})`, 'erro')}
           ${this._kpi('Tarifas', fmtR$Kpi(ind.tarifas), ind.tarifas > 0 ? 'erro' : '')}
           ${this._kpi('Custo efetivo', ind.custoEfetivoAnual === null ? '—' : `${fmtPct(ind.custoEfetivoAnual * 100)} a.a.`)}
-        </urbi-grid>` : html`
-        <urbi-prosa papel="dica" class="resultado-antecipacao">${AVISO_SEM_LASTRO}</urbi-prosa>`}
+        </urbi-grid>` : nothing}
+      <!-- Sem lastro, o aviso mora uma vez só: no resumo da operação, abaixo dos KPIs. -->
     `;
   }
 

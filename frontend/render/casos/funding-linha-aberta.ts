@@ -168,6 +168,14 @@ export const caso = {
     // O FàP: o liga/desliga mora na linha FECHADA e o clique nele não abre nem fecha a linha.
     // (Por último: o clique grava e a tela recarrega.)
     await abrirLinha(nav, DIVIDA.id); // fecha a da dívida
+    // O detalhe do Financiamento à produção também não deixa o clique chegar ao item
+    // (senão "Salvar" ou uma caixa da base financiável recolheria a linha no meio da edição).
+    const cf = await abrirLinha(nav, 2);
+    eco.cliques = 0;
+    porTexto(cf.querySelector('urbi-stack.linha-funding[data-id="2"] urbi-stack.detalhe-linha')!, 'Salvar')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    const cliquesNoDetalheFap = eco.cliques;
+    await abrirLinha(nav, 2); // fecha a do Financiamento
     const c1 = await desenharLinhas(nav);
     eco.cliques = 0;
     const toggleFap = c1.querySelector('urbi-stack.linha-funding[data-id="2"] urbi-toggle') as HTMLElement | null;
@@ -272,7 +280,7 @@ export const caso = {
 
     return {
       editor, conteudo, ativos, mover, antes, abriu, trocou, fechou, fantasma,
-      cliquesNoToggle, cliquesNoDetalhe, cliquesNoNome, lista0,
+      cliquesNoToggle, cliquesNoDetalhe, cliquesNoDetalheFap, cliquesNoNome, lista0,
       leitorLista, leitorDetalhe, msgLigado, msgDesligado, janela, aposCriar, aposRemover,
     };
   },

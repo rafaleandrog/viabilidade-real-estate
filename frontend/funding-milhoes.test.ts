@@ -12,7 +12,7 @@ import { fmtR$Mi } from './viab-format.js';
 //
 // Decisão do dono para o Funding: as linhas de operação e os totais e a torre da
 // Estrutura de capital mostram valores em R$ milhões, com uma casa ("R$ 20,1 mi"). O detalhe
-// aberto da linha, as tabelas, o Fluxo de Caixa e a exportação seguem em reais
+// aberto da linha (fora o resumo da operação, que repete o formato da linha), as tabelas, o Fluxo de Caixa e a exportação seguem em reais
 // cheios, com 2 casas (`CLAUDE.md` § Contratos inegociáveis).
 //
 // Mesmo desenho das travas de `kpi-casas-decimais.test.ts` e

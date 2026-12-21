@@ -37,6 +37,7 @@ test('Funding: a linha abre o detalhe ali mesmo, uma por vez, e os controles del
 
   assert.equal(x.cliquesNoToggle, 0, 'o clique no liga/desliga chegou ao item e abriu a linha');
   assert.equal(x.cliquesNoDetalhe, 0, 'o clique num controle do detalhe chegou ao item e recolheria a linha');
+  assert.equal(x.cliquesNoDetalheFap, 0, 'o clique no detalhe do Financiamento à produção chegou ao item e recolheria a linha no meio da edição');
   assert.equal(x.cliquesNoNome, 1, 'o clique no nome da linha não chega ao item');
   assert.deepEqual(x.lista0, { clicavel: true, separador: true }, 'a lista não é clicável (o teclado depende disso)');
 

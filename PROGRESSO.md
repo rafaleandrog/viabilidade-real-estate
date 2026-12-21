@@ -19,7 +19,7 @@ Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. 
   primitivo `urbi-*`: o CSS da tela, inclusive o SVG à mão do Financiamento à produção (agora
   `urbi-grafico-linha`), saiu. `funding-cartao.ts` saiu; `funding-cartao-dados.ts` virou o formatador
   da linha (`dadosDaLinha`, `dadosDaLinhaFinanciamento`).
-- **Valores.** Linha em R$ milhões (4ª exceção); detalhe aberto em reais cheios. A contagem de
+- **Valores.** Linha em R$ milhões (4ª exceção); no detalhe aberto, o "Resumo da operação" repete o formato da linha (milhões) e o resto (termos por etapa, painéis, gráfico) fica em reais cheios — pergunta ao dono no PR. A contagem de
   `fmtR$Mi` não mudou (uma em `funding-cartao-dados.ts`, uma na torre), porque a linha usa o mesmo
   `valorEmReais`.
 - **Testes existentes alterados (o merge é do dono):** `funding-abas.test.ts` virou
