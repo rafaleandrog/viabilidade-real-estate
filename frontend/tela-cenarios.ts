@@ -457,6 +457,7 @@ export class ViabTelaCenarios extends LitElement {
     const kpis = kpisDoCenario(cenarioReal, alterado ? baseReal : null);
     return html`
       <urbi-stack>
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
       <div class="topo">
         ${this._renderControles()}
         <urbi-stack>
@@ -490,7 +491,6 @@ export class ViabTelaCenarios extends LitElement {
           ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
         </urbi-botao>
         ${this.fluxoAberto ? html`
-          ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
           ${kpisFluxo(cenarioReal, alterado ? baseReal : null, comFunding)}
           ${this._renderControlesFluxo()}
           ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}` : nothing}

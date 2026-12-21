@@ -127,3 +127,19 @@ test('fase 11: Carregar leva os três ajustes do cenário salvo para os controle
   el._carregarCenario(999); // id que não existe: não mexe nos controles
   assert.deepEqual([el.precoPct, el.custoPct, el.velPct], [-8, 6, -15]);
 });
+
+test('fase 11: o aviso de funding ilegível aparece com o cartão do fluxo FECHADO', async () => {
+  const { ViabTelaCenarios } = await import('./tela-cenarios.js');
+  const { AVISO_FUNDING_ILEGIVEL } = await import('./fluxo-real.js');
+  const el: any = new (ViabTelaCenarios as any)();
+  Object.assign(el, {
+    estudo: { id: 1 }, carregando: false, baseConfig: CFG, crono: CRONO, dataInicio: 'jan/2027', operacoes: [],
+    cenarios: [], fundingIlegivel: true, fluxoAberto: false,
+  });
+  const textos = (no: any, acc: unknown[] = []): unknown[] => {
+    if (Array.isArray(no)) { no.forEach((x) => textos(x, acc)); return acc; }
+    if (no && Array.isArray(no.values)) { no.values.forEach((x: unknown) => textos(x, acc)); return acc; }
+    acc.push(no); return acc;
+  };
+  assert.ok(textos(el.render()).includes(AVISO_FUNDING_ILEGIVEL));
+});
