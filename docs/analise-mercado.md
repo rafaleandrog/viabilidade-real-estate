@@ -11,9 +11,9 @@ descricao: Como a página Análise de mercado do estudo Avançado compara os nú
 ## O que é
 
 A análise de mercado responde "como este projeto se posiciona em relação ao mercado da região?".
-Ela **não** é o [Apelo Comercial (IA)](apelo-comercial), que pontua o ativo em seis fatores
-qualitativos e existe só no Preliminar: aqui a comparação é numérica. Os dois lados têm origens diferentes, e isso explica
-quase tudo o que a página faz:
+A comparação é numérica, e a página recebe dentro dela o essencial do
+[Apelo Comercial (IA)](apelo-comercial), que pontua o ativo em seis fatores qualitativos. Os dois
+lados da comparação têm origens diferentes, e isso explica quase tudo o que a página faz:
 
 | Lado | De onde vem | Persistido? |
 |---|---|---|
@@ -28,6 +28,8 @@ cópia envelheceria no instante em que qualquer outra página fosse editada.
 
 A página **Análise de mercado** do estudo Avançado mostra:
 
+- **Frase de leitura** — no topo: o preço do projeto por m², a diferença para o preço de mercado da
+  região e a nota do apelo. Só com o que está gravado; sem dado, a frase não aparece.
 - **Região monitorada** — o vínculo do estudo com uma das regiões cadastradas pelo administrador
   (**Não vinculada** enquanto não houver); as regiões estão descritas em
   [Administração](administracao).
@@ -35,11 +37,22 @@ A página **Análise de mercado** do estudo Avançado mostra:
   posição (acima, abaixo ou alinhado, com a magnitude): **Preço de venda (R$/m²)**, **Custo de
   obra (R$/m²)** e **Velocidade de vendas (%/mês)**. A página não diz se estar acima é bom ou
   ruim: preço acima pode ser produto premium ou preço irreal; quem interpreta é você.
-- **Sinais de risco** — os riscos que a IA apontou para a região, classificados nos mesmos seis
-  fatores do Apelo Comercial.
-- **Coletado sobre a região** — o material que a rotina diária guardou.
+- **Sinais de risco** — ao lado do Projeto × mercado: os riscos que a IA apontou para a região, como
+  avisos, classificados nos mesmos seis fatores do Apelo Comercial.
+- **Apelo comercial** — a nota geral (de 1 a 5) em medidor e a nota de cada fator, com **Recalcular**
+  (a mesma análise por IA do Preliminar, sobre as fontes anexadas; precisa de ao menos uma fonte). Fator
+  sem nota mostra `—`. Estudo sem análise de apelo mostra o estado vazio.
+- **Fontes do apelo** — ao lado do Apelo: a lista das fontes anexadas (fonte, tipo e arquivo; "Só
+  texto" quando não há arquivo) e **Adicionar fonte** (arquivo PDF, Word ou Excel com o tipo, ou
+  um texto adicional). Quem edita também remove uma fonte.
 - **Indicadores macro** — IPCA (12 meses), Selic, INCC (12 meses) e as projeções Focus para IPCA e
-  Selic, do retrato de mercado.
+  Selic, do retrato de mercado, com a fonte de cada um. O que não tem valor com fonte mostra `—`.
+- **Coletado sobre a região** — o material que a rotina diária guardou: item, tipo, preço por m² e
+  data da coleta. O preço por m² só aparece quando a coleta o traz; hoje a coleta não o grava e a
+  coluna mostra `—`.
+
+Quem só lê o estudo vê tudo isso, sem os botões **Analisar mercado**, **Recalcular**,
+**Adicionar fonte** e **Remover**.
 
 **Analisar mercado** gera o retrato (e **Refazer análise** o substitui). A análise é sempre sob
 demanda, nunca ao abrir a página, porque custa IA. Um aviso fixo lembra que a página não é

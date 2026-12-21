@@ -34,6 +34,79 @@ exportação do Preliminar saem idênticos; o painel e a faixa de KPIs leem a me
   barra de etapas) e as declarações de props do stub dos casos de Premissas do Preliminar;
   `estudo-acoes-celular.render.test.ts` (entra "Exportar").
 - Guia: `docs/preliminar.md` (barra, painel, rodapé, blocos, o que não se aplica) e `docs/avancado.md`.
+## 2026-12-21 — Rodada 18, fase 12: Análise de mercado com o Apelo dentro (issue 1093)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tabelas, rotas e cálculo da nota do Apelo intactos; `viab-tela-apelo` segue de pé para o Preliminar (a troca é a fase 15).
+
+- **Página**: frase de leitura no topo (só com o gravado); Projeto × mercado ao lado de Sinais de risco
+  (avisos); Apelo comercial (medidor da nota geral e um `urbi-kpi` por fator, **Recalcular**) ao lado de
+  Fontes do apelo (`urbi-tabela`, **Adicionar fonte**, **Remover**); Indicadores macro (sempre os cinco,
+  "—" sem valor com fonte); Coletado sobre a região (`urbi-tabela`). Quem só lê não vê nenhum botão de escrita.
+- **Código**: `frontend/apelo-blocos.ts` (`viab-apelo-nota`, `viab-apelo-fontes`, extraídos de
+  `tela-apelo.ts` sem mudar rota; avisam `viab:apelo-alterado` e a página relê o Apelo),
+  `frontend/mercado-leitura.ts` (leitura pura). A página ficou sem CSS próprio: o `css` antigo saiu.
+- **Desvios declarados**: (1) a nota do Apelo é de 1 a 5 no app (a proposta mostra 78/100); mantive a
+  escala gravada, sem converter. (2) Sem dado de faixa alta/baixa da região, o medidor de preço da proposta não
+  entra; ficam os três pares projeto × mercado de hoje. (3) **Coletar agora** não existe: não há rota que
+  dispare a coleta (só a rotina diária); não inventei botão. (4) A coleta não grava preço por m²: a coluna
+  mostra "—" e passa a mostrar o valor quando `preco_m2` vier na coleta.
+- **Testes**: casos de render `mercado-pagina` (com Apelo, só leitura, vazio) e `mercado-pagina.render.test.ts`;
+  `mercado-leitura.test.ts`. Existentes alterados: `comp-analise-mercado` (seletores do card, agora só
+  primitivos) e `estudo-alterado.test.ts` (+1 linha em `FORA_DO_CANAL`). `scripts/celular/rodar.mjs` semeia
+  análise, Apelo, fontes e coletas do Avançado e aceita `{inc}`, `{lot}`, `{av}` em `--rotas`.
+- **Capturas** em `historico/rodada-18/fase-12/` (1360 e 390 px, escuro e claro); smoke só em Mercado, sem "CORTADO".
+
+---
+
+## 2026-12-21 — Rodada 18, fase 11: Cenários no desenho E (issue 1092)
+
+Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`. O cálculo do cenário
+(`aplicarCenario`), o estado em 0% e o que é salvo continuam como eram.
+
+- **Controles em `urbi-slider`** (`label`, `sufixo="%"`, passo 1, os mesmos limites do benchmark e valor
+  inicial 0); nenhum `input type="range"` sobra. "Voltar à base" virou **Zerar**.
+- **Coluna de efeito:** sete `urbi-kpi` (VGV, Resultado, Margem, TIR, VPL, Exposição máxima, Payback) com a
+  variação contra a base no rótulo e a cor no valor. A conta é `frontend/cenarios-kpis.ts` (pura), com
+  `maiorMelhor` explícito em cada `calcularVariacao`; o Payback, que é data, mostra a data da base.
+  `fmtR$Kpi` entra aqui em 4 chamadas (VGV, Resultado, VPL, Exposição) e a trava de
+  `kpi-casas-decimais.test.ts` ganhou a linha do arquivo novo.
+- **Fluxo do cenário** (KPIs do fluxo, controles Mensal/Anual e a tabela) num cartão que nasce fechado.
+- **Cenários salvos** em `urbi-tabela`: nome, três ajustes, Resultado, TIR, **Carregar** (novo: leva os
+  ajustes aos controles, sem gravar) e Excluir. Saíram da tabela o VGV, a Margem, o VPL, o Payback e a
+  Exposição com os selos de variação; Margem, VPL, Payback e Exposição vivem nos KPIs. O VGV, que saía da tabela de salvos, volta como
+  sétimo KPI de topo (decisão do dono).
+- **Testes.** `cenarios-kpis.test.ts` (sentido da variação por KPI, referência do motor antes e depois
+  para preço +5%/obra −3%/vendas +10%, Carregar e a fiação) e o caso de render `cenarios-efeito`
+  (limites dos sliders, sete KPIs, fluxo fechado→aberto, Zerar). Apagar `kpisDoCenario` ou o clique do
+  cartão deixa o caso vermelho. **Testes existentes alterados:** `acoes-estudo` (regex do botão
+  Excluir), `exposicao-sem-base` (o "n/d" da exposição agora é do KPI), `cenarios-heranca-fluxo`
+  (`fluxoAberto: true` na fixture) e os casos de render de Cenários (declarações do stub, tabela
+  `urbi-tabela`, `fluxoAberto`).
+- **Pedido à plataforma:** o botão que abre o fluxo do cenário não anuncia aberto/fechado (`urbi-botao` não tem `aria-expanded`).
+- **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
+  traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
+
+## 2026-12-21 — Rodada 18, fase 13: Painel, lista de Estudos com busca (issue 1094)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. Só `tela-dashboard.ts`
+(aba Estudos). As outras quatro abas e a regra de cada uma buscar só os seus dados ficam como estavam.
+
+- **Forma:** `urbi-tabela`, como o dono escolheu na fase 0 (números alinhados em colunas).
+- **Barra de cima:** `urbi-input` de busca por nome (`semAcento`, no navegador), os dois filtros de
+  hoje, a contagem ("N estudos") e, no cabeçalho, **Novo estudo** (era "Criar estudo"). Busca e filtros combinam.
+- **Colunas (inventário):** hoje 11 — miniatura, nome, status, nível, área do terreno, área líquida de
+  venda, VGV, margem, ROI, criador, ações. Entram o **tipo** (sob o nome, em `urbi-prosa`) e a coluna **Atualização** (`atualizado_em`, ou
+  `criado_em` se faltar). Nada sai: as ações por linha (transições, Duplicar, Remover), o clique que abre o
+  estudo, "—" sem base e "…" enquanto o Avançado calcula são os mesmos.
+- **Estado vazio:** `urbi-estado-vazio` com um texto para "nenhum estudo" e outro para "nenhum
+  resultado na busca" (a tabela sai de cena nos dois). O `mensagem-vazio` da tabela saiu.
+- **Testes existentes alterados (o merge é do dono):** `tela-dashboard.test.ts` (lista de colunas),
+  `acoes-estudo.test.ts` (rótulo "Novo estudo"); caso de render `painel-abas-lazy` (declara quatro props
+  do espelho e devolve um estudo, porque sem linha a aba mostra o aviso e não a tabela).
+- **Novo:** `painel-estudos-lista.render.test.ts` (0, 1 e 30 estudos, 1360 e 390 px; apagar a ligação
+  do `urbi-input` reprova os seis casos) e dois testes da busca em `tela-dashboard.test.ts`.
+- **Fica de fora:** o resumo "R$ … de VGV" do mock-up (somaria VGV Preliminar e Avançado, que têm
+  definições diferentes) e a seta "→" no fim da linha (não existe em nenhum primitivo).
 
 ---
 
