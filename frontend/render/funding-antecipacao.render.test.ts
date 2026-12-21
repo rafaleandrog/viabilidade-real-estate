@@ -1,4 +1,4 @@
-// Render da aba Antecipação do Funding (#851) — o caso `funding-antecipacao`.
+// Render da linha de Antecipação do Funding (#851) — o caso `funding-antecipacao`.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ const pular = await motivoParaPular();
 test('Funding · Antecipação: o painel de resultado cabe e não estoura (#851)', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'funding-antecipacao' });
 
-  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'algum .ind-card estourou a track' + relato(a));
+  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'algum KPI estourou a grade' + relato(a));
   assert.equal(
     contar(a, 'transbordoDeTexto'), 0,
     'Um indicador do investidor (9 dígitos) saltou para fora do quadro — #579.' + relato(a),

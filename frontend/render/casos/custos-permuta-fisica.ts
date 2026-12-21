@@ -10,12 +10,12 @@
 //
 // ⚠️ A `urbi-tabela` NÃO é aferível pelo `exigir`: o stub recebe `colunas` e
 // `linhas` por propriedade e não desenha linha nenhuma (mesmo limite que
-// `casos/funding-abas.ts` documenta). Por isso `medir()` pega a coluna
+// `casos/funding-pagina.ts` documenta). Por isso `medir()` pega a coluna
 // Orçamento de `_colunas()` — a função de verdade que o template da tabela
 // chama por linha — e a renderiza com o `render` do Lit num nó próprio, em
 // Chromium. É o mesmo código que a tabela executa, sem o stub no meio.
 //
-// ⚠️ `estudo` SEM `id`, de propósito (mesmo padrão de `funding-abas.ts`):
+// ⚠️ `estudo` SEM `id`, de propósito (mesmo padrão de `funding-pagina.ts`):
 // `updated()` só chama `_carregar()` com `estudo.id` presente; aqui o estado
 // vem pronto por `forcarEstado`.
 

@@ -2,13 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OperacaoFunding, SerieOperacao } from './funding-motor.js';
 import type { IndicadoresEstrutura, PassoEstrutura } from './funding-estrutura.js';
-import { AVISO_SEM_LASTRO, dadosDoCartao, type DadosCartao, type EntradaCartao } from './funding-cartao-dados.js';
+import {
+  AVISO_SEM_LASTRO, dadosDaLinha, dadosDaLinhaFinanciamento, dadosDoCartao, type DadosCartao, type EntradaCartao,
+} from './funding-cartao-dados.js';
 import { COR_DO_TIPO, corDoTipo, numeroDaCor, varianteDoBadge } from './funding-cores.js';
 import { corCategorica } from './paleta-categorica.js';
 
-// O que o cartão de operação do Funding mostra. Função pura: a fiação (o
-// cartão chegar à tela, o clique abrir a página) é dos casos de render
-// `funding-abas` e `funding-pagina-operacao`.
+// O que a linha de operação do Funding mostra, e os termos e KPIs que o
+// detalhe dela traz inteiros. Função pura: a fiação (a linha chegar à tela, o
+// clique abrir o detalhe) é dos casos de render `funding-pagina` e
+// `funding-linha-aberta`.
 
 const DATA = 'jan/2027';
 const norm = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -187,4 +190,86 @@ test('antecipação com lastro: valor antecipado e deságio', () => {
   assert.equal(norm(d.termos[3].valor.texto), 'R$ 0,8 mi');
   assert.equal(d.kpis[0].valor.texto, '20,0%', 'deságio = 200 mil ÷ 1 mi');
   semLixo(d);
+});
+
+// ── A linha fechada: três números, escolhidos do que o detalhe traz inteiro ──
+
+test('linha: dívida mostra valor, taxa e prazo; o início sai do mês relativo da operação', () => {
+  const l = dadosDaLinha(entrada(DIVIDA, PASSO, { inicio_mes: 3 } as any));
+  assert.deepEqual(l.indicadores.map((i) => i.rotulo), ['Valor', 'Taxa', 'Prazo']);
+  assert.equal(norm(l.indicadores[0].valor.texto), 'R$ 2,0 mi à vista');
+  assert.equal(l.indicadores[1].valor.texto, '12,00% a.a.');
+  assert.equal(l.indicadores[2].valor.texto, '36 meses, 12 de carência');
+  assert.equal(l.situacao, 'Início: abr/27');
+  assert.equal(l.tipo, 'divida');
+  assert.equal(l.corBadge, varianteDoBadge('divida'));
+  // O detalhe traz o que o cartão de antes mostrava, inteiro: quatro termos e quatro KPIs.
+  assert.equal(l.cartao?.termos.length, 4);
+  assert.deepEqual(l.cartao?.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima']);
+});
+
+test('linha: equity mostra valor, retorno e ROI do investidor', () => {
+  const s = serie('equity', {
+    entradas: [3_000_000, 0, 0, 0, 0, 0], saidas: [0, 0, 2_000_000, 2_000_000, 0, 0],
+    fluxoInvestidor: [-3_000_000, 0, 2_000_000, 2_000_000, 0, 0],
+  }, { valor: 3_000_000, modo_retorno: 'permuta_financeira', pct_retorno: 15 } as any);
+  const l = dadosDaLinha(entrada(s, null));
+  assert.deepEqual(l.indicadores.map((i) => i.rotulo), ['Valor', 'Retorno', 'ROI do investidor']);
+  assert.equal(norm(l.indicadores[0].valor.texto), 'R$ 3,0 mi');
+  assert.equal(l.indicadores[1].valor.texto, '15,00% da receita líquida');
+  assert.equal(l.indicadores[2].valor.texto, '33,3%', 'ROI = (4 mi − 3 mi) ÷ 3 mi');
+});
+
+test('linha: antecipação mostra valor antecipado, taxa de desconto e deságio; sem lastro, "—"', () => {
+  const s = serie('antecipacao_recebiveis', {
+    entradas: [0, 800_000, 0, 0, 0, 0], saidas: [0, 0, 500_000, 500_000, 0, 0],
+    fluxoInvestidor: [0, -800_000, 500_000, 500_000, 0, 0],
+  }, { pct_carteira_cedida: 50, taxa_anual: 18, inicio_mes: 1 } as any);
+  const l = dadosDaLinha(entrada(s, null));
+  assert.deepEqual(l.indicadores.map((i) => i.rotulo), ['Valor antecipado', 'Taxa de desconto', 'Deságio']);
+  assert.equal(norm(l.indicadores[0].valor.texto), 'R$ 0,8 mi');
+  assert.equal(l.indicadores[1].valor.texto, '18,00% a.a.');
+  assert.equal(l.indicadores[2].valor.texto, '20,0%');
+  const vazia = serie('antecipacao_recebiveis', {}, { pct_carteira_cedida: 50, taxa_anual: 18, inicio_mes: 3 } as any);
+  const sem = dadosDaLinha(entrada(vazia, null));
+  assert.equal(sem.indicadores[0].valor.texto, '—');
+  assert.equal(sem.indicadores[2].valor.texto, '—');
+  assert.equal(sem.cartao?.semLastro, true, 'o aviso de sem lastro vai no detalhe');
+});
+
+test('linha: nenhum número da linha é NaN, "undefined" ou zero em milhões no lugar de "—"', () => {
+  for (const l of [
+    dadosDaLinha(entrada(null, null, { tipo: 'divida' })),
+    dadosDaLinha(entrada(null, null, { tipo: 'equity' })),
+    dadosDaLinha(entrada(null, null, { tipo: 'antecipacao_recebiveis' })),
+  ]) {
+    for (const i of l.indicadores) {
+      assert.ok(!/NaN|undefined|Infinity/.test(i.valor.texto), `texto inválido: ${i.valor.texto}`);
+      assert.ok(!norm(i.valor.texto).includes('R$ 0,0 mi'), `zero em vez de "—": ${i.rotulo}`);
+    }
+  }
+});
+
+test('linha do Financiamento à produção: ligada com principal e 1ª liberação; desligada, "—" e "Desligado"', () => {
+  const ligada = serie('financiamento_producao', {
+    entradas: [0, 0, 4_000_000, 2_000_000, 0, 0], saidas: [0, 0, 0, 0, 3_000_000, 3_000_000],
+    saldo: [0, 0, 4_000_000, 6_000_000, 3_000_000, 0],
+    diagnostico: {
+      custoElegivelAcumulado: [0, 0, 5_000_000, 8_000_000, 8_000_000, 8_000_000],
+      liberacaoAcumulada: [0, 0, 4_000_000, 6_000_000, 6_000_000, 6_000_000],
+      alvoAcumulado: [0, 0, 4_000_000, 6_400_000, 6_400_000, 6_400_000],
+    } as any,
+  }, { taxa_anual: 12.5, ativo: true } as any);
+  const l = dadosDaLinhaFinanciamento({ operacao: { ...ligada.operacao, nome: 'FàP', taxa_anual: 12.5, ativo: true } as any, serie: ligada, dataInicio: DATA, rotuloTipo: 'Financiamento à produção' });
+  assert.equal(l.situacao, 'Ligado');
+  assert.equal(l.cartao, null);
+  assert.deepEqual(l.indicadores.map((i) => i.rotulo), ['Principal máximo', 'Taxa', '1ª liberação']);
+  assert.equal(norm(l.indicadores[0].valor.texto), 'R$ 6,4 mi');
+  assert.equal(l.indicadores[1].valor.texto, '12,50% a.a.');
+  assert.equal(l.indicadores[2].valor.texto, 'mar/27');
+  const off = dadosDaLinhaFinanciamento({ operacao: { id: 2, nome: 'FàP', taxa_anual: 12.5, ativo: false }, serie: ligada, dataInicio: DATA, rotuloTipo: 'Financiamento à produção' });
+  assert.equal(off.situacao, 'Desligado');
+  assert.equal(off.indicadores[0].valor.texto, '—', 'desligado não publica principal');
+  assert.equal(off.indicadores[2].valor.texto, '—');
+  assert.equal(off.indicadores[1].valor.texto, '12,50% a.a.', 'a taxa guardada continua visível');
 });

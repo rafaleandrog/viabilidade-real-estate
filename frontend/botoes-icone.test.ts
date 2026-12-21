@@ -122,7 +122,6 @@ const INVENTARIO: Record<string, number> = {
   'frontend/tela-fluxo-cronograma.ts': 1,
   'frontend/tela-fluxo-custos.ts': 1,
   'frontend/tela-fluxo-receitas.ts': 4,
-  'frontend/tela-funding.ts': 3,
   'frontend/tela-premissas.ts': 1,
   'frontend/viab-imagem-principal.ts': 1,
   'frontend/viabilidade-config-benchmarks.ts': 1,

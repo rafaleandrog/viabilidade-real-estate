@@ -786,8 +786,8 @@ export class ViabTelaDashboard extends LitElement {
         // TABELA rolar dentro do primitivo antes de a fila conseguir esticar
         // o documento. Nenhum caso de render mede esta célula (colunas/linhas
         // chegam por propriedade; o stub do espelho não desenha o conteúdo da
-        // tabela — mesma limitação de `frontend/render/casos/funding-abas.ts`
-        // para a aba Operações); quem confirma a geometria é o autor, na
+        // tabela — mesma limitação de `frontend/render/casos/funding-pagina.ts`
+        // para a lista de operações do Funding); quem confirma a geometria é o autor, na
         // instância intermediária.
         //
         // Todo botão só-ícone da fila declara `.ariaLabel` — é property

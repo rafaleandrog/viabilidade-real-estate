@@ -284,20 +284,22 @@ percentual do resultado final ou como permuta financeira sobre a receita líquid
 produção não tem valor nem início digitados: a janela vem do Cronograma e o principal, da base
 financiável; é a única operação que liga e desliga, por um interruptor. A Antecipação de recebíveis cede, num
 mês escolhido, um percentual do que as vendas já feitas ainda vão pagar, e recebe à vista o valor
-presente dessas parcelas à taxa de desconto. Na aba **Operações**, cada dívida, equity e
-antecipação é um cartão com os termos, a leitura e os indicadores dela; clicar no cartão abre a
-página da operação, e **Editar** (ou **Nova operação**, na lista) abre a janela com etapas onde ela
-é criada ou editada. O Financiamento à produção tem aba própria, e a aba **Estrutura de capital**
-mostra as camadas do capital por senioridade. As regras de
-cada tipo estão em [Funding](funding).
+presente dessas parcelas à taxa de desconto. A página é uma só: os quatro totais no topo, as
+operações em linhas — cada dívida, equity e antecipação é uma linha, e o Financiamento à produção é a
+última, com o liga/desliga — e a **Estrutura de capital** embaixo, com as camadas do capital por
+senioridade. Clicar na linha abre o detalhe dela ali mesmo, e **Editar** (ou **Nova operação**) abre
+a janela com etapas onde a operação é criada ou editada. As regras de cada tipo estão em
+[Funding](funding).
 
 ### Resultados
 
 | Sub-aba | O que mostra |
 |---|---|
-| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, uma nota acima dos cards diz isso) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a reconciliação com os avisos de consistência e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "após funding" quando o estudo tem funding). |
-| **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. |
+| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, uma nota acima dos cards diz isso) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a **Reconciliação do estudo** (recolhida, com o resumo sempre à vista; ela se abre sozinha quando há divergência de erro) e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "após funding" quando o estudo tem funding). |
+| **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. Abaixo da tabela, dois cartões recolhíveis — **Fluxo de caixa mensal** e **Fluxo de caixa acumulado** — mostram os mesmos gráficos e a mesma série da Análise Financeira (o Fluxo de Caixa Livre, antes do funding). Nascem abertos; cada usuário tem o seu estado aberto ou fechado lembrado neste navegador. O PDF e o CSV da Proforma não levam os gráficos. |
 | **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
+
+Resultados não tem o painel "Resultado ao vivo": o painel acompanha só as páginas de preenchimento, e a página Resultados já é o resultado.
 
 **Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). Veja também [Funding](funding).
 

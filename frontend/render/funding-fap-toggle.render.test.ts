@@ -11,20 +11,20 @@ import { NOME_ACESSIVEL_LIGA_DESLIGA } from '../funding-liga-desliga.js';
 
 const pular = await motivoParaPular();
 
-/** O cabeçalho do cartão cabe nele: cada peça dentro, sem rolagem, estado ao lado do interruptor. */
+/** O cabeçalho da linha cabe nela: cada peça dentro, sem rolagem, estado depois do interruptor. */
 function conferirGeometria(geo: any, onde: string, comToggle: boolean) {
-  assert.ok(geo, `${onde}: o cartão do Financiamento à produção não foi achado`);
-  assert.equal(geo.dentro, true, `${onde}: uma peça do cabeçalho saiu do cartão: ${JSON.stringify(geo)}`);
+  assert.ok(geo, `${onde}: a linha do Financiamento à produção não foi achada`);
+  assert.equal(geo.dentro, true, `${onde}: uma peça do cabeçalho saiu da linha: ${JSON.stringify(geo)}`);
   assert.equal(geo.semRolagem, true, `${onde}: o cabeçalho rola para o lado: ${JSON.stringify(geo)}`);
   assert.ok(geo.pecas.controle, `${onde}: o controle não está no cabeçalho: ${JSON.stringify(geo)}`);
   if (comToggle) {
     assert.ok(geo.pecas.controle.largura > 0, `${onde}: o controle não tem largura: ${JSON.stringify(geo)}`);
     assert.ok(geo.pecas.interruptor?.largura > 0, `${onde}: o interruptor não tem largura: ${JSON.stringify(geo)}`);
-    assert.equal(geo.estadoAoLado, true, `${onde}: o texto do estado não está ao lado do interruptor: ${JSON.stringify(geo)}`);
+    assert.equal(geo.estadoAoLado, true, `${onde}: o texto do estado não vem depois do interruptor: ${JSON.stringify(geo)}`);
   } else {
     // O stub do `urbi-checkbox` não desenha a caixa (só pinta `rotulo`/`valor`, e
     // a prop real é `label`): a caixa sai com área zero, o mesmo limite do caso
-    // antigo. Aqui se confere só que nada do cabeçalho sai do cartão.
+    // antigo. Aqui se confere só que nada do cabeçalho sai da linha.
     assert.equal(geo.pecas.interruptor, undefined, `${onde}: a queda desenhou um interruptor`);
     assert.equal(geo.pecas.estado, undefined, `${onde}: a queda desenhou o texto do estado`);
   }

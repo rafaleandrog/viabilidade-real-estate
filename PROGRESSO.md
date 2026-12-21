@@ -33,6 +33,61 @@ Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`
   do cenário não anuncia aberto/fechado (`urbi-botao` não tem `aria-expanded`; dívida de superfície).
 - **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
   traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
+## 2026-12-21 — Rodada 18, fase 9b: Funding em página única, com as operações em linhas (issue 1098)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor (`funding-motor.ts`,
+`funding-estrutura.ts`), os campos, as validações e a janela de operação não mudaram.
+
+- **Uma página, sem abas.** Avisos (regulatório e tarifa duplicada), os quatro totais da Estrutura de
+  capital em `urbi-kpi`, a lista "Operações de funding" e o bloco "Estrutura de capital" (torre e
+  tabela da sequência) embaixo. A casca (barra de etapas, painel ao vivo, rodapé) já era da fase 4/5.
+- **Linhas em `urbi-lista`.** Uma linha por operação na ordem de senioridade, o Financiamento à
+  produção por último, com o liga/desliga na própria linha. Clique, Enter ou Espaço abre o detalhe
+  ali mesmo (uma por vez, `itemAtivo` marca a aberta); os controles da linha e do detalhe cortam o
+  clique (`_parar`) para não recolhê-la. O detalhe é desenhado dentro do shadow da lista, então é só
+  primitivo `urbi-*`: o CSS da tela, inclusive o SVG à mão do Financiamento à produção (agora
+  `urbi-grafico-linha`), saiu. `funding-cartao.ts` saiu; `funding-cartao-dados.ts` virou o formatador
+  da linha (`dadosDaLinha`, `dadosDaLinhaFinanciamento`).
+- **Valores.** Linha em R$ milhões (4ª exceção); no detalhe aberto, o "Resumo da operação" repete o formato da linha (milhões) e o resto (termos por etapa, painéis, gráfico) fica em reais cheios — pergunta ao dono no PR. A contagem de
+  `fmtR$Mi` não mudou (uma em `funding-cartao-dados.ts`, uma na torre), porque a linha usa o mesmo
+  `valorEmReais`.
+- **Testes existentes alterados (o merge é do dono):** `funding-abas.test.ts` virou
+  `funding-pagina.test.ts` (ordem dos blocos, sem abas, lista clicável); `funding-estrutura-aba.test.ts`
+  (totais e bloco leem o mesmo objeto); `botoes-icone.test.ts` (os três botões só de ícone do Funding
+  ganharam texto: sai 3 da conta); `kpi-casas-decimais.test.ts` (`fmtPctEntrada` em
+  `funding-cartao-dados.ts` de 4 para 5: a taxa da linha do Financiamento à produção);
+  `funding-milhoes.test.ts` (só texto). Casos de render: `funding-abas`, `funding-sub-abas` e
+  `funding-pagina-operacao` viraram `funding-pagina`, `funding-ordem-linhas` e `funding-linha-aberta`;
+  adaptados `funding-estrutura`, `funding-cartao-sem-lastro`, `funding-antecipacao`,
+  `funding-ancora-rascunho`, `funding-fap-toggle`, `funding-janela` e `ind-funding`. O stub de
+  `urbi-lista` do harness não chama `render_item`: `dados.ts` ganhou `desenharLinhas`, `abrirLinha` e
+  `listaDoStubRedesenha` (só os casos do Funding o usam). Apagar `_renderOperacoes`, `_renderEstrutura`,
+  o `render_item` ou o `_parar` deixa casos vermelhos.
+- **Foco.** Abrir a linha não move o foco (fica no item). Depois de salvar uma edição o foco vai a
+  "Editar" do detalhe, esperando o `updateComplete` da lista, que desenha o detalhe no ciclo dela.
+- **Smoke de celular** (`scripts/celular/rodar.mjs`): as três rotas do Funding viraram `funding/operacoes`,
+  `funding/linha-operacao` e `funding/linha-financiamento` (abre a linha e confere o detalhe), com o
+  filtro novo `--so <trecho>`. Rodado só nelas, em 1360/900/390/360 e nos dois temas, contra o bundle
+  real da homologação: sem nenhum CORTADO. Capturas em `historico/rodada-18/fase-9b/`.
+## 2026-12-21 — Rodada 18, fase 10: Resultados com gráficos recolhíveis (issue 1091)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Exportação (CSV/PDF) intacta.
+
+- **Proforma**: abaixo da tabela, dois `urbi-card` recolhíveis ("Fluxo de caixa mensal" e "Fluxo de
+  caixa acumulado") com `graficoFluxoMensal`/`graficoFluxoAcumulado` no `detalhe`, na mesma série da
+  Análise Financeira (`_argsGraficos` monta os argumentos para as duas telas). Nascem abertos; o
+  estado é lembrado em `viab:resultados-aberto:<id>` (`frontend/cartao-recolhivel.ts`). O primitivo
+  não tem prop `aberto` nem evento de mudança de estado (só `urbi:card-click`, com `clicavel`): o estado inicial e o que o clique deixou usam o `_expandido`
+  interno, como `tela-fluxo-receitas.ts` já fazia. Pedido à plataforma: P9.
+- **Reconciliação** passa a recolhível: resumo à vista, lista no `detalhe`; nasce aberta só com
+  divergência de erro (não lembra estado). Sem painel "Resultado ao vivo" em Resultados (já era assim
+  desde a fase de casca; agora há caso de render).
+- **Os gráficos da Análise Financeira ficam** (segunda leitura). **Divergência com o texto da
+  issue**: ela diz "depois do funding", mas o critério 2 exige a mesma série da Análise, que é o Fluxo
+  de Caixa Livre (antes do funding) — segui o critério. Pergunta ao dono na PR.
+- **Testes.** Caso de render `resultados-graficos` (fiação do estado inicial, lembrar, clique, mesma
+  série em SVG byte a byte, Reconciliação, sem painel): apagar `iniciarCartoes` ou o `aoClicarCartao`
+  deixa o caso vermelho. Nenhum teste existente alterado.
 
 ## 2026-12-20 — Rodada 18, fase 8: Custos com o consolidado do grupo (issue 1089)
 
