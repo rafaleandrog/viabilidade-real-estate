@@ -1023,10 +1023,21 @@ export class ViabTelaProforma extends LitElement {
   // Dossiê do projeto (PDF para investidor): a MESMA entrada que a tela dá a `calcularProforma`,
   // mais o Apelo Comercial, lido pela rota da própria aba. A janela abre ANTES de a rota responder
   // (`exportarDossiePDF`), para o pop-up não ser bloqueado.
+  /** Leituras do `_init` em andamento quando o Dossiê sai do cabeçalho (`exportarDossie`): o botão da página não tem. */
+  private _pronto: Promise<void> | null = null;
+
+  private async _apeloDepoisDoInit() {
+    await this._pronto;
+    return carregarApelo(this.estudo.id);
+  }
+
   private _dossie = async () => {
     try {
       const ok = await exportarDossiePDF(async () => dossiePreliminar({
-        estudo: this.estudo, entrada: this._entrada(), benchmarks: this.benchmarks, apelo: await carregarApelo(this.estudo.id),
+        // `apelo` primeiro: é o `await` que espera o `_init` do cabeçalho, e `entrada` e
+        // `benchmarks` só podem ser lidos depois dele (o botão da página não espera nada).
+        apelo: await this._apeloDepoisDoInit(),
+        estudo: this.estudo, entrada: this._entrada(), benchmarks: this.benchmarks,
       }), `${this.estudo.id}:preliminar`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
     } catch (e: any) {
@@ -1044,7 +1055,9 @@ export class ViabTelaProforma extends LitElement {
   static async exportarDossie(estudo: any): Promise<void> {
     const v = document.createElement('viab-tela-proforma') as ViabTelaProforma;
     v.estudo = estudo;
-    await v._init();
+    // A janela do PDF abre NA HORA do clique (dentro de `_dossie`, antes das leituras):
+    // `_init` roda por baixo e o Dossiê o espera depois de a janela existir.
+    v._pronto = v._init();
     await v._dossie();
   }
 }

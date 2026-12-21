@@ -27,8 +27,8 @@ fica marcada. A barra também mostra o que falta, só onde o app já tem regra p
 - **Premissas** leva um **!** com o número de pendências no nome (por exemplo, "Premissas · 2")
   quando falta um campo obrigatório (a área do terreno ou o custo de obras), quando as áreas dos
   produtos passam da base do catálogo ou ainda deixam área por alocar, ou quando um produto não forma
-  VGV (sem preço de venda, sem unidades ou sem área). Com tudo em ordem aparece um **✓**; enquanto o catálogo estiver vazio ou o
-  não tiver sido lido, a etapa fica sem sinal.
+  VGV (sem preço de venda, sem unidades ou sem área). Com tudo em ordem aparece um **✓**; sem pendência e com o catálogo vazio, ou
+  enquanto ele não foi lido, a etapa fica sem sinal.
 - **Análise de Mercado** leva o **✓** quando a análise já rodou e tem região escolhida, e o **!** quando
   rodou e falta a região. Antes da primeira análise não leva sinal.
 - **Resultado** e **Gráficos** só leem o cálculo e não levam sinal.
