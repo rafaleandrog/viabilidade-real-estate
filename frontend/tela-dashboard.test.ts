@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resumoListagem, nivelExibicao, linhasEstudosFiltradas, type ResumoListagem } from './tela-dashboard.js';
+import { resumoListagem, nivelExibicao, linhasEstudosFiltradas, semAcento, type ResumoListagem } from './tela-dashboard.js';
 import { COR_NIVEL } from './viab-shared.js';
 import { calcularCascata, CASCATA_LOTEAMENTO, estadosCascataLoteamentoDoEstudo } from './areas-cascata.js';
 
@@ -458,7 +458,7 @@ test('#676: a tabela de Estudos tem exatamente as colunas esperadas, sem Cidade'
     [
       // #677: 'area_privativa' + 'area_construida' viraram 'area_liquida_venda'.
       'imagem', 'nome', 'status', 'nivel_analise', 'area_terreno', 'area_liquida_venda',
-      'vgv', 'margem', 'roi', 'criador', 'acoes',
+      'vgv', 'margem', 'roi', 'atualizado_em', 'criador', 'acoes',
     ],
     'a lista de colunas mudou — se foi para tirar/pôr uma coluna de propósito, atualize esta lista '
       + 'junto; "cidade" nunca deve reaparecer aqui',
@@ -582,4 +582,24 @@ test('#680: o estilo da fila é INLINE (não classe) e não quebra linha — mes
     !/\.acoes-linha\s*\{/.test(FONTE_DASHBOARD),
     'regra de classe para .acoes-linha em static styles é INERTE aqui — mesmo motivo de .miniatura na #679',
   );
+});
+
+// ── R18 · fase 13: busca por nome ────────────────────────────────────────────
+
+
+const ESTUDOS_BUSCA = [
+  { id: 1, nome: 'Calliandra', status: 'rascunho', tipo_empreendimento: 'loteamento' },
+  { id: 2, nome: 'x', nome_exibicao: 'Água Branca', status: 'aprovado', tipo_empreendimento: 'incorporacao' },
+];
+
+test('R18 f13: "call" acha Calliandra; "agua" acha Água Branca, sem acento e sem maiúscula', () => {
+  assert.deepEqual(linhasEstudosFiltradas(ESTUDOS_BUSCA, { busca: 'call' }, false).map((e) => e.id), [1]);
+  assert.deepEqual(linhasEstudosFiltradas(ESTUDOS_BUSCA, { busca: 'AGUA' }, false).map((e) => e.id), [2]);
+  assert.equal(semAcento('Água Ção'), 'agua cao');
+});
+
+test('R18 f13: busca vazia devolve a lista; busca e filtros combinam', () => {
+  assert.equal(linhasEstudosFiltradas(ESTUDOS_BUSCA, { busca: '  ' }, false).length, 2);
+  assert.equal(linhasEstudosFiltradas(ESTUDOS_BUSCA, { busca: 'a', tipo: 'loteamento' }, false).length, 1);
+  assert.equal(linhasEstudosFiltradas(ESTUDOS_BUSCA, { busca: 'call', status: 'aprovado' }, false).length, 0);
 });
