@@ -126,7 +126,6 @@ const FORA_DO_CANAL: Record<string, string> = {
   'tela-dashboard.ts': 'Painel de estudos, fora do estudo aberto',
   'tela-cenarios.ts': 'cenários salvos não entram no contexto nem nos indicadores',
   'tela-analise-mercado.ts': 'região e análise de mercado não entram no cálculo do estudo',
-  'tela-apelo.ts': 'Apelo Comercial (IA e documentos), fora do cálculo',
   'apelo-blocos.ts': 'blocos do Apelo na Análise de mercado (fontes e nota por IA), fora do cálculo',
   'viab-imagem-principal.ts': 'imagem principal: documento do empreendimento, que o contexto não carrega',
   'viabilidade-config-benchmarks.ts': 'cadastro global do Painel, editado fora do estudo',

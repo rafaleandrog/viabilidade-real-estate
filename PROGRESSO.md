@@ -33,6 +33,13 @@ exportação do Preliminar saem idênticos; o painel e a faixa de KPIs leem a me
   "pendências"), `paginas-celular.render.test.ts` (Preliminar: de lista lateral/barra no celular para a
   barra de etapas) e as declarações de props do stub dos casos de Premissas do Preliminar;
   `estudo-acoes-celular.render.test.ts` (entra "Exportar").
+- **Análise de Mercado (parte B).** A aba do Preliminar (slug `apelo`, que segue abrindo a aba) mostra
+  `viab-tela-analise-mercado`, a página da fase 12. As rotas de mercado aceitam Preliminar; as do
+  Avançado respondem `422 NIVEL_INVALIDO`, então no Preliminar a página não as chama: o lado
+  "projeto" vem de `calcularProforma` (preço = VGV de tabela ÷ área vendável; custo de obra = custo de
+  obras ÷ a mesma área; sem velocidade de vendas). `tela-apelo.ts` saiu do app, com o caso e o teste de
+  render `scores-apelo` (apagados junto) e as entradas dela em `botoes-icone.test.ts` e
+  `estudo-alterado.test.ts`. Tabelas, rotas e evento do Apelo ficam. Caso novo: `mercado-preliminar`.
 - Guia: `docs/preliminar.md` (barra, painel, rodapé, blocos, o que não se aplica) e `docs/avancado.md`.
 ## 2026-12-21 — Rodada 18, fase 12: Análise de mercado com o Apelo dentro (issue 1093)
 

@@ -80,7 +80,7 @@ export function fluxoValoresLongos(): FluxoCalc {
   const negativo = -12_345_678.90; // negativo — nos cards vira "-R$ …" sem
                                    // centavos (fmtR$Kpi, exceção da #581); a
                                    // forma entre parênteses é exercida em
-                                   // `scores-apelo.ts` (campo passthrough)
+                                   // o caso de render do Apelo (campo passthrough)
   return {
     ...c,
     vpl: negativo,

@@ -4,7 +4,7 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import './tela-premissas.js';
 import './tela-proforma.js';
 import './tela-graficos.js';
-import './tela-apelo.js';
+import './tela-analise-mercado.js';
 import './painel-ao-vivo.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
 import { buscarConfig, buscarAnaliseMercado, listarProdutosPreliminar } from './viabilidade-api.js';
@@ -299,10 +299,11 @@ export class ViabTelaPreliminar extends LitElement {
       case 'graficos':
         return html`<viab-tela-graficos .estudo=${this.estudo}></viab-tela-graficos>`;
       case 'apelo':
-        // BUG7-13: só o rótulo do Preliminar virou "Análise de Mercado" (D2) — o
-        // Avançado já tem uma aba homônima (mercado_regioes) e ficaria ambíguo.
-        // Slug 'apelo', elemento, evento e tabelas apelo_comercial* ficam intactos.
-        return html`<viab-tela-apelo .estudo=${this.estudo} .editavel=${this._podeEscrever} titulo="Análise de Mercado do Imóvel (IA)"></viab-tela-apelo>`;
+        // Rodada 18, fase 15 (D10): a aba segue chamada "Análise de Mercado" e o
+        // slug segue `apelo` (link antigo abre a aba), mas a página é a mesma do
+        // Avançado, com o Apelo dentro. No Preliminar o lado "projeto" vem do
+        // cálculo estático; nenhuma rota do Avançado é chamada.
+        return html`<viab-tela-analise-mercado .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-analise-mercado>`;
       default:
         return html`${nothing}`;
     }

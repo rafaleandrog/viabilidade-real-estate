@@ -223,9 +223,14 @@ estado vazio, com a orientação de preencher as três colunas em Premissas → 
 
 ### Análise de Mercado
 
-A avaliação qualitativa do imóvel por IA, a partir dos documentos anexados ao estudo (anúncios,
-dados de população, de mercado ou outros) e de um texto adicional: seis fatores pontuados, um
-**Score geral** e um relatório. Ver [Apelo Comercial (IA)](apelo-comercial).
+A mesma página de [Análise de Mercado](analise-mercado) do Avançado, com o Apelo Comercial dentro:
+a região monitorada, o **Projeto × mercado**, os sinais de risco, a nota geral e a de cada fator do
+apelo (com **Recalcular**) e as **Fontes do apelo** (com **Adicionar fonte**). A aba continua com o
+nome **Análise de Mercado**, e um link antigo com `apelo` no endereço continua abrindo a aba. No
+Preliminar o lado do projeto sai das premissas e do catálogo de produtos: o **Preço de venda** é o VGV
+de tabela sobre a área vendável e o **Custo de obra**, o custo de obras sobre a mesma área; não há
+**Velocidade de vendas**, porque o Preliminar não tem cronograma. Ver também
+[Apelo Comercial (IA)](apelo-comercial).
 
 ## Instruções para não humanos
 

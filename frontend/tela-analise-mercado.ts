@@ -6,6 +6,7 @@ import './apelo-blocos.js';
 import {
   fraseDeLeitura, linhasDeColetas, numeroOuNulo, type LinhaColeta,
 } from './mercado-leitura.js';
+import { calcularProforma, vgvBrutoDeProforma, type ProformaInput } from './proforma.js';
 import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
@@ -17,6 +18,7 @@ import {
   urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
+  buscarConfig, listarProdutosPreliminar,
   buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
 
@@ -70,6 +72,15 @@ export class ViabTelaAnaliseMercado extends LitElement {
   // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
   @state() private apelo: any = null;
   @state() private documentosApelo: any[] = [];
+  /**
+   * Estudo Preliminar (Rodada 18, fase 15): as rotas do Avançado respondem 422
+   * `NIVEL_INVALIDO` e o Preliminar não tem cronograma nem fluxo. O lado
+   * "projeto" vem do cálculo estático (`calcularProforma`): preço = VGV de
+   * tabela ÷ área vendável, custo de obra = custo de obras ÷ a mesma área;
+   * sem velocidade de vendas. Nenhuma rota do Avançado é chamada.
+   */
+  private _preliminar: { preco: number | null; custo: number | null } | null = null;
+  private get _ehPreliminar(): boolean { return this.estudo?.nivel_analise === 'preliminar'; }
   private receitas: any[] = [];
   private crono: EventoCrono[] = [];
   private areaPrivativaTotal = 0;
@@ -87,9 +98,46 @@ export class ViabTelaAnaliseMercado extends LitElement {
     }
   }
 
+  /** O lado "projeto" do Preliminar, só do estudo e do catálogo de Produtos. */
+  private async _carregarPreliminar() {
+    const [mercado, regioes, apelo, prod, cfg] = await Promise.all([
+      buscarAnaliseMercado(this.estudo.id),
+      listarRegioesMercado(),
+      buscarApelo(this.estudo.id).catch(() => null),
+      listarProdutosPreliminar(this.estudo.id),
+      buscarConfig(),
+    ]);
+    this._aplicarApelo(apelo);
+    this.regioes = regioes?.erro ? [] : (regioes.dados || []);
+    this.receitas = [];
+    this.crono = [];
+    this.calc = null;
+    this._preliminar = null;
+    if (!prod?.erro) {
+      const p = calcularProforma({
+        ...this.estudo, aliquota_ret_pct: Number(cfg?.parametros?.aliquota_ret_pct) || 4, produtos: prod?.dados || [],
+      } as ProformaInput);
+      if (!p.semProdutos && p.areaVendavel > 0) {
+        const preco = vgvBrutoDeProforma(p) / p.areaVendavel;
+        const custo = p.custoObras / p.areaVendavel;
+        this._preliminar = { preco: preco > 0 ? preco : null, custo: custo > 0 ? custo : null };
+        this.areaPrivativaTotal = p.areaVendavel;
+        this.unidades = p.numUnidades;
+      }
+    }
+    this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
+    this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
+    this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
+  }
+
   private async _carregar() {
     this.carregando = true;
     try {
+      if (this._ehPreliminar) {
+        await this._carregarPreliminar();
+        this.carregando = false;
+        return;
+      }
       const [receitas, custos, curvas, crono, params, mercado, regioes, apelo] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
         listarCustosAvancado(this.estudo.id),
@@ -159,9 +207,11 @@ export class ViabTelaAnaliseMercado extends LitElement {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando análise de mercado..."></urbi-loading>`;
 
     const m = this.analise;
-    const precoProjeto = precoMedioM2Projeto(this.receitas);
-    const custoProjeto = custoObraM2Projeto(this.calc?.linhasCusto ?? [], this.areaPrivativaTotal);
-    const vsoProjeto = vsoProjetoPct(this.receitas, this.crono);
+    const precoProjeto = this._ehPreliminar ? (this._preliminar?.preco ?? null) : precoMedioM2Projeto(this.receitas);
+    const custoProjeto = this._ehPreliminar
+      ? (this._preliminar?.custo ?? null)
+      : custoObraM2Projeto(this.calc?.linhasCusto ?? [], this.areaPrivativaTotal);
+    const vsoProjeto = this._ehPreliminar ? null : vsoProjetoPct(this.receitas, this.crono);
 
     // Sem NENHUM lado: o estudo ainda não tem dados para comparar nada.
     // O Apelo não depende dos dados do projeto: com Apelo gravado, ou para quem pode anexar
@@ -191,9 +241,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
           ${this._comparacao('Custo de obra (R$/m²)', custoProjeto, lerIndicador(m, 'custo_obra_m2'), fmtR$)}
           ${this._comparacao('Velocidade de vendas (%/mês)', vsoProjeto, lerIndicador(m, 'vso_pct'), fmtPct)}
           <urbi-prosa papel="dica">
-            Os números do projeto são derivados deste estudo: preço é o VGV sobre a área privativa,
-            custo de obra é o total do grupo Obra sobre a mesma área, e a velocidade é a premissa de
-            absorção lida como VSO. Não há nada a digitar aqui.
+            ${this._ehPreliminar
+              ? 'Os números do projeto são derivados deste estudo: preço é o VGV de tabela sobre a área vendável e o custo de obra é o custo de obras sobre a mesma área. O estudo Preliminar não tem velocidade de vendas. Não há nada a digitar aqui.'
+              : 'Os números do projeto são derivados deste estudo: preço é o VGV sobre a área privativa, custo de obra é o total do grupo Obra sobre a mesma área, e a velocidade é a premissa de absorção lida como VSO. Não há nada a digitar aqui.'}
           </urbi-prosa>
         </urbi-card>
         ${this._renderRiscos()}
