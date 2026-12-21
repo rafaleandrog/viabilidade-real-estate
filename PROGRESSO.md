@@ -4,6 +4,32 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 11: Cenários no desenho E (issue 1092)
+
+Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`. O cálculo do cenário
+(`aplicarCenario`), o estado em 0% e o que é salvo continuam como eram.
+
+- **Controles em `urbi-slider`** (`label`, `sufixo="%"`, passo 1, os mesmos limites do benchmark e valor
+  inicial 0); nenhum `input type="range"` sobra. "Voltar à base" virou **Zerar**.
+- **Coluna de efeito:** seis `urbi-kpi` (Resultado, Margem, TIR, VPL, Exposição máxima, Payback) com a
+  variação contra a base no rótulo e a cor no valor. A conta é `frontend/cenarios-kpis.ts` (pura), com
+  `maiorMelhor` explícito em cada `calcularVariacao`; o Payback, que é data, mostra a data da base.
+  `fmtR$Kpi` entra aqui em 3 chamadas (Resultado, VPL, Exposição) e a trava de
+  `kpi-casas-decimais.test.ts` ganhou a linha do arquivo novo.
+- **Fluxo do cenário** (KPIs do fluxo, controles Mensal/Anual e a tabela) num cartão que nasce fechado.
+- **Cenários salvos** em `urbi-tabela`: nome, três ajustes, Resultado, TIR, **Carregar** (novo: leva os
+  ajustes aos controles, sem gravar) e Excluir. Saíram da tabela o VGV, a Margem, o VPL, o Payback e a
+  Exposição com os selos de variação, que agora vivem nos KPIs.
+- **Testes.** `cenarios-kpis.test.ts` (sentido da variação por KPI, referência do motor antes e depois
+  para preço +5%/obra −3%/vendas +10%, Carregar e a fiação) e o caso de render `cenarios-efeito`
+  (limites dos sliders, seis KPIs, fluxo fechado→aberto, Zerar). Apagar `kpisDoCenario` ou o clique do
+  cartão deixa o caso vermelho. **Testes existentes alterados:** `acoes-estudo` (regex do botão
+  Excluir), `exposicao-sem-base` (o "n/d" da exposição agora é do KPI), `cenarios-heranca-fluxo`
+  (`fluxoAberto: true` na fixture) e os casos de render de Cenários (declarações do stub, tabela
+  `urbi-tabela`, `fluxoAberto`).
+- **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
+  traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
+
 ## 2026-12-20 — Rodada 18, fase 8: Custos com o consolidado do grupo (issue 1089)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`.

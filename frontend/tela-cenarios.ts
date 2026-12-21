@@ -16,7 +16,7 @@ import {
   estiloFluxoTabela, fluxoCalcAposFunding, kpisFluxo, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
 } from './fluxo-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
-import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
+import { kpisDoCenario } from './cenarios-kpis.js';
 import { faixaDoBenchmark, faixaDaVelocidade, cenariosPadrao, indicadoresCenario, ordemDaTentativa, gravarCenariosPadrao, FAIXA_PADRAO_PCT, type Faixa, type CenarioPadrao } from './cenarios-padrao.js';
 import {
   fundingDoEstudo, receitaLiquidaComCorretagemMensal, agregarFundingPorPeriodos,
@@ -34,7 +34,7 @@ import {
 // Aba CENÁRIOS do Avançado (Etapa 8 · #56) — exclusiva do nível Avançado.
 //
 // Simula variações de dois parâmetros sobre o estudo inteiro — preço de venda
-// (R$/m²) e custo de obra (R$/m²) — via range sliders cujos limites vêm dos
+// (R$/m²) e custo de obra (R$/m²) — via `urbi-slider` cujos limites vêm dos
 // benchmarks de sensibilidade (`preco` / `custo_obras`). Arrastar reaplica os
 // deltas ao motor (aplicarCenario) e recalcula o fluxo em tempo real:
 //  · esquerda: sliders + salvar/nomear cenário;
@@ -48,6 +48,11 @@ import {
 // ─────────────────────────────────────────────────────────────────────────
 
 const n = (v: any): number => Number(v) || 0;
+
+/** Uma linha da tabela de cenários salvos; `id` nulo é a linha do cenário real. */
+interface LinhaCenarioSalvo {
+  id: number | null; nome: string; preco: string; custo: string; velocidade: string; resultado: string; tir: string;
+}
 
 @customElement('viab-tela-cenarios')
 export class ViabTelaCenarios extends LitElement {
@@ -64,6 +69,8 @@ export class ViabTelaCenarios extends LitElement {
   /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
   @state() private fundingIlegivel = false;
   @state() private carregando = true;
+  /** O cartão do fluxo do cenário nasce fechado. */
+  @state() private fluxoAberto = false;
   @state() private precoPct = 0;
   @state() private custoPct = 0;
   @state() private nomeNovo = '';
@@ -156,48 +163,14 @@ export class ViabTelaCenarios extends LitElement {
     .marcos-lista { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 0.78rem; color: var(--cor-texto-sec); }
     .marcos-lista strong { color: var(--cor-texto); font-weight: 600; }
 
-    .slider { margin: 14px 0; }
-    .slider-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-    .slider-topo .rot { font-weight: 600; }
-    /* #633 — mesmo diagnóstico do bloco --urbi-grafico-cor-2 acima (#595): */
-    /* --cor-primaria é um GRADIENTE nas 4 variantes de tema, inválido em */
-    /* contexto de cor (color/accent-color) — invalid-at-computed-value-time. */
-    /* --cor-primaria-solida é a variante pensada para isto. */
-    .slider-topo .val { font-variant-numeric: tabular-nums; color: var(--cor-primaria-solida); font-weight: 700; }
-    .slider input[type="range"] { width: 100%; accent-color: var(--cor-primaria-solida); }
-    .slider-lim { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--cor-texto-sec); margin-top: 2px; }
+    .reset { margin-top: 8px; }
     .salvar { display: flex; gap: 8px; align-items: flex-end; margin-top: 18px; flex-wrap: wrap; }
     .salvar urbi-input { flex: 1; min-width: 140px; }
-    .reset { margin-top: 8px; }
 
     .secao-fluxo { margin-top: 20px; }
     .secao-fluxo h3, .secao-cenarios h3 { margin: 0 0 10px; }
     .secao-cenarios { margin-top: 24px; }
 
-    /* #265: reversão consciente da #187 (PROGRESSO §547-551). A #187 pôs
-       width:auto para a tabela não esticar e as colunas não ficarem largas
-       demais para o dado; o efeito colateral foi a tabela encolher e "flutuar"
-       à esquerda do card. Volta a ocupar 100% da largura, mas a folga é
-       absorvida SÓ pela coluna do nome (width:100% na 1ª coluna abaixo) — as
-       numéricas seguem no seu min-content e as estreitas/var no tamanho fixo,
-       então nada se espalha. */
-    table.cen { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-    table.cen th, table.cen td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--cor-borda-sutil); font-size: 0.82rem; white-space: nowrap; }
-    table.cen th { color: var(--cor-texto-sec); font-weight: 600; }
-    /* Coluna do nome do cenário absorve a folga da largura total. */
-    table.cen th:first-child, table.cen td:first-child { text-align: left; width: 100%; }
-    table.cen td.pos { color: var(--cor-sucesso); }
-    table.cen td.neg { color: var(--cor-erro); }
-    table.cen tr.linha-real td { font-weight: 700; background: var(--cor-primaria-fundo); }
-    table.cen tr.linha-real td:first-child urbi-icone { margin-right: 6px; color: var(--cor-texto-sec); }
-    /* #187/#265: Preço venda/Custo obra estreitas (só "±NN%") — largura fixa. */
-    table.cen th.cen-estreita, table.cen td.cen-estreita { width: 84px; }
-    /* #187: coluna própria para a variação (badge) de VPL/TIR/Exposição máx.,
-       separada do valor — cabeçalho vazio (rótulo só em aria-label). */
-    table.cen th.cen-var, table.cen td.cen-var { width: 68px; padding-left: 2px; }
-    table.cen td urbi-badge { vertical-align: middle; }
-    table.cen td .cen-nd { color: var(--cor-texto-sec); font-size: 0.8rem; }
-    .cen-wrap { overflow-x: auto; }
     /* #889: título da tabela e o botão de gerar os três cenários na mesma linha. */
     .cen-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .cen-topo h3 { margin: 0; }
@@ -481,32 +454,46 @@ export class ViabTelaCenarios extends LitElement {
     // Sem `min-y`/`max-y` o primitivo refaz o domínio a cada pixel do slider,
     // e o que anda na tela é o eixo, não o dado.
     const dominio = dominioYEstatico(this._envelopeCenarios(baseReal));
+    const kpis = kpisDoCenario(cenarioReal, alterado ? baseReal : null);
     return html`
       <div class="topo">
         ${this._renderControles()}
-        <urbi-card titulo="Fluxo acumulado — cenário real × cenário simulado (R$ milhões)">
-          <div class="graf-wrap"><div class="graf">
-            <urbi-grafico-linha
-              formato="numero"
-              legenda="sempre"
-              marcadores
-              min-y=${dominio.minY}
-              max-y=${dominio.maxY}
-              .categorias=${comparacao.categorias}
-              .series=${comparacao.series}
-            ></urbi-grafico-linha>
-          </div></div>
-          ${this._renderMarcos(cenarioReal)}
-        </urbi-card>
+        <urbi-stack>
+          ${comFunding ? html`<urbi-prosa papel="dica">Resultado, margem, TIR, VPL, payback e exposição do fluxo de caixa após funding.</urbi-prosa>` : nothing}
+          <urbi-grid class="efeito-kpis" min="200px">
+            ${kpis.map((k) => html`
+              <urbi-kpi data-kpi=${k.chave} rotulo=${k.rotulo} formato="texto" .valor=${k.valor}
+                variante=${k.variante} title=${k.titulo || nothing}></urbi-kpi>`)}
+          </urbi-grid>
+          <urbi-card titulo="Fluxo acumulado — cenário real × cenário simulado (R$ milhões)">
+            <div class="graf-wrap"><div class="graf">
+              <urbi-grafico-linha
+                formato="numero"
+                legenda="sempre"
+                marcadores
+                min-y=${dominio.minY}
+                max-y=${dominio.maxY}
+                .categorias=${comparacao.categorias}
+                .series=${comparacao.series}
+              ></urbi-grafico-linha>
+            </div></div>
+            ${this._renderMarcos(cenarioReal)}
+          </urbi-card>
+        </urbi-stack>
       </div>
 
-      <section class="secao-fluxo">
-        <h3>${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}</h3>
-        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
-        ${kpisFluxo(cenarioReal, alterado ? baseReal : null, comFunding)}
-        ${this._renderControlesFluxo()}
-        ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}
-      </section>
+      <urbi-card class="secao-fluxo" titulo=${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}>
+        <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
+          icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
+          @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
+          ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
+        </urbi-botao>
+        ${this.fluxoAberto ? html`
+          ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+          ${kpisFluxo(cenarioReal, alterado ? baseReal : null, comFunding)}
+          ${this._renderControlesFluxo()}
+          ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}` : nothing}
+      </urbi-card>
 
       ${this._renderCenariosSalvos(baseReal)}
     `;
@@ -542,9 +529,9 @@ export class ViabTelaCenarios extends LitElement {
         ${this._slider('Custo de obra (R$/m²)', this.custoPct, this.faixaCusto, (v) => this.custoPct = v)}
         ${this._slider('Velocidade de vendas', this.velPct, this.faixaVelocidade, (v) => this.velPct = v)}
         <div class="reset">
-          <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-rotate-left"
+          <urbi-botao class="zerar" variante="fantasma" pequeno icone="fa-solid fa-rotate-left"
             ?desabilitado=${!alterado} @click=${() => { this.precoPct = 0; this.custoPct = 0; this.velPct = 0; }}>
-            Voltar à base
+            Zerar
           </urbi-botao>
         </div>
         ${this.editavel ? html`
@@ -561,18 +548,12 @@ export class ViabTelaCenarios extends LitElement {
     `;
   }
 
+  /** `urbi-slider`: mesmos limites (da faixa do benchmark), passo 1 e valor inicial 0 de sempre. */
   private _slider(rotulo: string, valor: number, faixa: Faixa, set: (v: number) => void): TemplateResult {
-    const sinal = valor > 0 ? '+' : '';
+    const ler = (e: CustomEvent) => set(Number(e.detail.valor));
     return html`
-      <div class="slider">
-        <div class="slider-topo">
-          <span class="rot">${rotulo}</span>
-          <span class="val">${sinal}${valor}%</span>
-        </div>
-        <input type="range" min=${faixa.min} max=${faixa.max} step="1" .value=${String(valor)}
-          @input=${(e: Event) => set(Number((e.target as HTMLInputElement).value))} />
-        <div class="slider-lim"><span>${faixa.min}%</span><span>${faixa.max}%</span></div>
-      </div>
+      <urbi-slider label=${rotulo} sufixo="%" step="1" .min=${faixa.min} .max=${faixa.max} .valor=${valor}
+        @urbi:slider-input=${ler} @urbi:slider-change=${ler}></urbi-slider>
     `;
   }
 
@@ -616,14 +597,64 @@ export class ViabTelaCenarios extends LitElement {
     }
   };
 
+  /**
+   * As linhas da tabela de cenários salvos: a do cenário real, sempre
+   * primeira e sem ações, e uma por cenário salvo. Resultado e TIR são os do
+   * fluxo REAL (depois do funding), como nos KPIs.
+   */
+  private _linhasSalvos(base: FluxoCalc): LinhaCenarioSalvo[] {
+    const pctTxt = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
+    const de = (calc: FluxoCalc) => ({
+      resultado: fmtR$(indicadoresCenario(calc).resultado),
+      tir: calc.tir === null ? '—' : fmtPct(calc.tir),
+    });
+    return [
+      { id: null, nome: 'Cenário real', preco: '—', custo: '—', velocidade: '—', ...de(base) },
+      ...this.cenarios.map((c) => {
+        const calc = this._real(this._calc({
+          precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct),
+        }));
+        return {
+          id: Number(c.id), nome: c.nome || 'Cenário',
+          preco: pctTxt(n(c.preco_venda_pct)), custo: pctTxt(n(c.custo_obra_pct)), velocidade: pctTxt(n(c.velocidade_vendas_pct)),
+          ...de(calc),
+        };
+      }),
+    ];
+  }
+
+  /** Carregar: leva os três ajustes do cenário salvo para os controles. Não grava nada. */
+  private _carregarCenario(id: number) {
+    const c = this.cenarios.find((x) => Number(x.id) === id);
+    if (!c) return;
+    this.precoPct = n(c.preco_venda_pct);
+    this.custoPct = n(c.custo_obra_pct);
+    this.velPct = n(c.velocidade_vendas_pct);
+  }
+
+  private _colunasSalvos() {
+    return [
+      { id: 'nome', label: 'Cenário', render: (l: LinhaCenarioSalvo) => html`<strong>${l.nome}</strong>` },
+      { id: 'preco', label: 'Preço de venda', alinhamento: 'direita', render: (l: LinhaCenarioSalvo) => html`<span>${l.preco}</span>` },
+      { id: 'custo', label: 'Custo de obra', alinhamento: 'direita', render: (l: LinhaCenarioSalvo) => html`<span>${l.custo}</span>` },
+      { id: 'velocidade', label: 'Velocidade', alinhamento: 'direita', render: (l: LinhaCenarioSalvo) => html`<span>${l.velocidade}</span>` },
+      { id: 'resultado', label: 'Resultado', alinhamento: 'direita', render: (l: LinhaCenarioSalvo) => html`<span>${l.resultado}</span>` },
+      { id: 'tir', label: 'TIR', alinhamento: 'direita', render: (l: LinhaCenarioSalvo) => html`<span>${l.tir}</span>` },
+      {
+        id: 'acoes', label: 'Ações', alinhamento: 'direita',
+        render: (l: LinhaCenarioSalvo) => l.id === null ? html`<span></span>` : html`
+          <urbi-linha class="cen-acoes" justificar="fim" quebrar>
+            <urbi-botao class="carregar" variante="secundario" pequeno icone="fa-solid fa-arrow-up-from-bracket"
+              .ariaLabel=${`Carregar ${l.nome} nos controles`} @click=${() => this._carregarCenario(l.id!)}>Carregar</urbi-botao>
+            ${this.editavel ? html`
+              <urbi-botao class="excluir" variante="perigo" pequeno icone="fa-solid fa-trash"
+                .ariaLabel=${`Excluir ${l.nome}`} title="Excluir cenário" @click=${() => { this.removerId = l.id; }}></urbi-botao>` : nothing}
+          </urbi-linha>`,
+      },
+    ];
+  }
+
   private _renderCenariosSalvos(base: FluxoCalc): TemplateResult {
-    // ⚠️ #596: esta tabela já teve uma coluna extra condicional ("Resultado
-    // após custo financ.", só com operação de Funding). Ela saiu — a tabela
-    // não ramifica mais por presença de funding.
-    // A coluna "Resultado" (e VPL, TIR, Payback e Exposição) é a do fluxo de
-    // caixa REAL, depois do funding: quem chama passa `this._real(...)` —
-    // decisão do dono. Ela continua não sendo o "Resultado após custo
-    // financ." que a #596 tirou: este é a última linha da tabela.
     return html`
       <section class="secao-cenarios">
         <div class="cen-topo">
@@ -634,36 +665,7 @@ export class ViabTelaCenarios extends LitElement {
               Gerar otimista, base e pessimista
             </urbi-botao>` : nothing}
         </div>
-        <div class="cen-wrap">
-          <table class="cen">
-            <thead>
-              <tr>
-                <th>Cenário</th>
-                <th class="cen-estreita">Preço venda</th>
-                <th class="cen-estreita">Custo obra</th>
-                <th class="cen-estreita">Velocidade</th>
-                <th>VGV</th>
-                <th class="cen-var" aria-label="Variação de VGV vs. cenário real" scope="col"></th>
-                <th>Resultado</th>
-                <th class="cen-var" aria-label="Variação de Resultado vs. cenário real" scope="col"></th>
-                <th>Margem</th>
-                <th class="cen-var" aria-label="Variação de Margem vs. cenário real" scope="col"></th>
-                <th>VPL</th>
-                <th class="cen-var" aria-label="Variação de VPL vs. cenário real" scope="col"></th>
-                <th>TIR</th>
-                <th class="cen-var" aria-label="Variação de TIR vs. cenário real" scope="col"></th>
-                <th>Payback</th>
-                <th>Exposição máx.</th>
-                <th class="cen-var" aria-label="Variação de Exposição máxima vs. cenário real" scope="col"></th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              ${this._linhaReal(base)}
-              ${this.cenarios.map((c) => this._linhaCenario(c, base))}
-            </tbody>
-          </table>
-        </div>
+        <urbi-tabela class="cen" responsivo="multiline" .colunas=${this._colunasSalvos()} .linhas=${this._linhasSalvos(base)}></urbi-tabela>
         ${this.cenarios.length === 0
           ? html`<urbi-estado-vazio icone="fa-solid fa-layer-group"
               mensagem=${this.editavel
@@ -673,102 +675,6 @@ export class ViabTelaCenarios extends LitElement {
       </section>
       ${this.removerId != null ? this._renderConfirmRemover() : nothing}
       ${this.rascunhoPadrao ? this._renderGerarPadrao() : nothing}
-    `;
-  }
-
-  // Linha travada, sempre primeira: o cenário real (sem alterações dos sliders),
-  // referência de comparação para os cenários salvos pelo usuário.
-  private _linhaReal(base: FluxoCalc): TemplateResult {
-    const tir = base.tir === null ? '—' : fmtPct(base.tir);
-    return html`
-      <tr class="linha-real">
-        <td><urbi-icone classe="fa-solid fa-lock"></urbi-icone>Cenário real</td>
-        <td class="cen-estreita">—</td>
-        <td class="cen-estreita">—</td>
-        <td class="cen-estreita">—</td>
-        ${this._celulasIndicadores(base, null)}
-        <td class=${base.vpl >= 0 ? 'pos' : 'neg'}>${fmtR$(base.vpl)}</td>
-        <td class="cen-var"></td>
-        <td>${tir}</td>
-        <td class="cen-var"></td>
-        <td>${base.paybackData ?? '—'}</td>
-        <td class=${base.exposicaoMaxima < 0 ? 'neg' : ''}>${fmtR$(Math.abs(base.exposicaoMaxima))}</td>
-        <td class="cen-var"></td>
-        <td></td>
-      </tr>
-    `;
-  }
-
-  /**
-   * Badge de variação do indicador contra o cenário real (#132). VPL e TIR
-   * são "maior é melhor" (`maiorMelhor = true`, o default). A Exposição
-   * máxima (#491) é lida por MAGNITUDE, não por sinal — o chamador passa os
-   * dois valores em módulo e `maiorMelhor = false`, a mesma convenção do KPI
-   * de `frontend/fluxo-tabela.ts` (`varKpi`).
-   */
-  // #491 (auditoria de 2026-08-24): `maiorMelhor` NÃO tem default, de
-  // propósito. O commit da #491 afirmava que já era assim e estava errado — a
-  // obrigatoriedade valia só para `calcularVariacao` (cenario-variacao.ts), a
-  // função pura; este wrapper, que é quem o template de fato chama, tinha
-  // `= true`. Medido: apagar o `false` da chamada da Exposição máxima
-  // compilava LIMPO e reintroduzia o bug que a #491 existe para consertar —
-  // o badge voltava a ler por sinal em vez de por magnitude, em silêncio.
-  //
-  // Teste de função pura não alcança este ponto: a chamada mora dentro de um
-  // template `html` do Lit. Com o parâmetro obrigatório, a omissão vira
-  // TS2554 — é a defesa que o `CLAUDE.md` prescreve para a classe de defeito
-  // nº 1, aplicada onde ela de fato precisava estar.
-  private _badgeVar(novo: number | null, base: number | null, maiorMelhor: boolean) {
-    const v = calcularVariacao(novo, base, maiorMelhor);
-    if (!v) return nothing;
-    return html`<urbi-badge cor=${v.melhor ? 'sucesso' : 'perigo'}>${v.texto}</urbi-badge>`;
-  }
-
-  private _linhaCenario(c: any, base: FluxoCalc): TemplateResult {
-    const calc = this._real(this._calc({ precoVendaPct: n(c.preco_venda_pct), custoObraPct: n(c.custo_obra_pct), velocidadeVendasPct: n(c.velocidade_vendas_pct) }));
-    const pctTxt = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
-    const tir = calc.tir === null ? '—' : `${fmtPct(calc.tir)}`;
-    return html`
-      <tr>
-        <td>${c.nome || 'Cenário'}</td>
-        <td class="cen-estreita">${pctTxt(n(c.preco_venda_pct))}</td>
-        <td class="cen-estreita">${pctTxt(n(c.custo_obra_pct))}</td>
-        <td class="cen-estreita">${pctTxt(n(c.velocidade_vendas_pct))}</td>
-        ${this._celulasIndicadores(calc, base)}
-        <td class=${calc.vpl >= 0 ? 'pos' : 'neg'}>${fmtR$(calc.vpl)}</td>
-        <td class="cen-var">${this._badgeVar(calc.vpl, base.vpl, true)}</td>
-        <td>${tir}</td>
-        <td class="cen-var">${this._badgeVar(calc.tir, base.tir, true)}</td>
-        <td>${calc.paybackData ?? '—'}</td>
-        <td class=${calc.exposicaoMaxima < 0 ? 'neg' : ''}>${fmtR$(Math.abs(calc.exposicaoMaxima))}</td>
-        <td class="cen-var">${exposicaoSemBase(base.exposicaoMaxima)
-          ? html`<span class="cen-nd" title=${MOTIVO_SEM_BASE} aria-label=${MOTIVO_SEM_BASE}>${TEXTO_VARIACAO_SEM_BASE}</span>`
-          : this._badgeVar(Math.abs(calc.exposicaoMaxima), Math.abs(base.exposicaoMaxima), false)}</td>
-        <td>
-          ${this.editavel ? html`
-            <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover cenário'} title="Remover cenário"
-              @click=${() => this.removerId = Number(c.id)}></urbi-botao>` : nothing}
-        </td>
-      </tr>
-    `;
-  }
-
-  /**
-   * #889: as células de VGV, Resultado e Margem (valor + variação contra o
-   * cenário real). `base = null` é a própria linha do cenário real, sem
-   * variação. Os três são "maior é melhor". VPL, TIR e Exposição seguem nas
-   * colunas que já existiam, desenhadas pelo chamador.
-   */
-  private _celulasIndicadores(calc: FluxoCalc, base: FluxoCalc | null): TemplateResult {
-    const i = indicadoresCenario(calc);
-    const b = base ? indicadoresCenario(base) : null;
-    return html`
-      <td>${fmtR$(i.vgv)}</td>
-      <td class="cen-var">${b ? this._badgeVar(i.vgv, b.vgv, true) : nothing}</td>
-      <td class=${i.resultado >= 0 ? 'pos' : 'neg'}>${fmtR$(i.resultado)}</td>
-      <td class="cen-var">${b ? this._badgeVar(i.resultado, b.resultado, true) : nothing}</td>
-      <td>${i.margemPct === null ? '—' : fmtPct(i.margemPct)}</td>
-      <td class="cen-var">${b ? this._badgeVar(i.margemPct, b.margemPct, true) : nothing}</td>
     `;
   }
 

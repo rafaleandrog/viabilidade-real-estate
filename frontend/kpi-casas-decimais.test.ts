@@ -70,6 +70,11 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
     quais: 'o painel "Resultado ao vivo" do Avançado (Rodada 18, fase 5): o cartão do Resultado e os termos '
       + 'VGV potencial, VPL e Exposição máxima (TIR, margem e payback não são monetários)',
   },
+  {
+    arquivo: 'cenarios-kpis.ts', chamadas: 3,
+    quais: 'os seis `urbi-kpi` da coluna de efeito da aba Cenários (Rodada 18, fase 11): Resultado, VPL e Exposição máxima '
+      + '(Margem e TIR são %, Payback é data)',
+  },
 ];
 
 /**

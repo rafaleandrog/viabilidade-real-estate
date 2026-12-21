@@ -369,16 +369,35 @@ mantém as suas:
 
 ### Cenários
 
-Cenários simulados sobre o estudo real: dê um nome, altere os **parâmetros do cenário** (preço de
-venda, custo de obra e velocidade de vendas, em %) e compare o cenário com o real, com o gráfico
-**Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**. O eixo vertical do gráfico é
-fixo: ele cobre o fluxo acumulado da base e o de todas as posições dos três controles, então mover um controle move
-a curva, não a escala, e a ordem de grandeza da variação fica visível. A aba inteira lê o **fluxo de
-caixa real** do estudo — o Fluxo de Caixa depois das despesas financeiras e do funding, a última
-linha da tabela —: o gráfico, os marcos de payback e exposição, os KPIs (com uma nota que diz isso
-quando há funding) e a tabela de cenários salvos. Quando o cenário real não tem
-exposição (exposição máxima 0), a variação da exposição aparece como **n/d**. Os cenários ficam salvos no
-estudo.
+Cenários simulados sobre o estudo real. A página tem os controles à esquerda e o efeito à direita; no
+celular, os controles ficam acima e o efeito embaixo.
+
+- **Parâmetros do cenário:** três controles deslizantes — preço de venda, custo de obra e velocidade
+  de vendas, em % —, cada um com o valor ao lado. Os limites vêm da faixa de sensibilidade dos
+  benchmarks (passo de 1%) e os três começam em 0. **Zerar** leva os três de volta a 0. Quem pode
+  escrever dá um nome e usa **Salvar cenário**.
+- **Efeito:** seis números — Resultado, Margem, TIR, VPL, Exposição máxima e Payback — com a variação
+  contra o cenário real no rótulo (por exemplo "Resultado · +5,0% vs. base"). Verde é melhora e
+  vermelho é piora, pelo sentido do indicador: custo de obra subindo piora o Resultado, e exposição
+  maior piora a Exposição máxima. O Payback é uma data: no lugar da variação, o rótulo mostra a data
+  da base quando ela muda. Com os controles em 0% o cenário é o real e não há variação. Quando o
+  cenário real não tem exposição (exposição máxima 0), a variação da exposição aparece como **n/d**.
+- **Gráfico:** **Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**, as duas curvas em
+  cores diferentes. O eixo vertical é fixo: ele cobre o fluxo acumulado da base e o de todas as
+  posições dos três controles, então mover um controle move a curva, não a escala. Abaixo do gráfico
+  ficam os marcos do cronograma, o Payback e a Exposição máxima.
+- **Fluxo de caixa do cenário:** a tabela completa do fluxo do cenário, com os mesmos controles do
+  Fluxo de Caixa, num cartão **recolhido** ao abrir a página. **Mostrar o fluxo do cenário** abre o
+  cartão.
+- **Cenários salvos:** tabela com o nome, os três ajustes, o Resultado e a TIR de cada cenário,
+  começando pela linha travada do cenário real. **Carregar** leva os ajustes do cenário para os
+  controles (não grava nada, e vale também para quem só lê); **Excluir** remove o cenário e só
+  aparece para quem pode escrever.
+
+A página inteira lê o **fluxo de caixa real** do estudo — o Fluxo de Caixa depois das despesas
+financeiras e do funding, a última linha da tabela —, com uma nota que diz isso quando há funding.
+Esta página não tem o painel "Resultado ao vivo": ela já é o resultado ao vivo do cenário. Os cenários
+ficam salvos no estudo.
 
 A **velocidade de vendas** encolhe ou alonga a curva de vendas de cada receita sem mudar a forma
 dela nem o mês da primeira venda: com velocidade **+v**, vende-se `(1 + v)` vezes mais por mês e o
@@ -389,12 +408,8 @@ acompanham as vendas). Alongada, a venda pode passar do fim da janela de vendas 
 cenário ela continua valendo, e o fluxo se estende até a última venda. A velocidade aceita de −90%
 (prazo dez vezes maior) a +500%.
 
-A tabela **Cenários salvos** mostra as três alavancas de cada cenário (preço, custo de obra e
-velocidade), começa pela linha travada do cenário real e compara cada cenário salvo com ela em seis
-indicadores: VGV, Resultado, Margem, VPL, TIR e Exposição máxima, cada um com a
-variação em relação ao real (o Payback aparece ao lado, sem variação). Resultado é o fluxo de caixa
-real acumulado no fim do horizonte (depois do funding), VGV é o potencial e Margem é Resultado ÷ o
-VGV do incorporador (sem a permuta física).
+Na tabela **Cenários salvos**, Resultado é o fluxo de caixa real acumulado no fim do horizonte
+(depois do funding).
 
 O botão **Gerar otimista, base e pessimista** cria de uma vez os três cenários clássicos. Ele abre
 um diálogo com os três já preenchidos, editáveis antes de salvar:

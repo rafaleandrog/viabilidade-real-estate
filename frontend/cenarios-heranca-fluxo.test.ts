@@ -124,6 +124,8 @@ function telaCenarios(cfg: FluxoConfig, precoPct = 0, custoPct = 0) {
     operacoes: OPERACOES,
     cenarios: [],
     colapso: {},
+    // O cartão do fluxo do cenário nasce fechado (Rodada 18, fase 11): a tabela só entra no render aberto.
+    fluxoAberto: true,
     visao: 'mensal',
     precoPct,
     custoPct,

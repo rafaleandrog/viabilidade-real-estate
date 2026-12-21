@@ -10,11 +10,10 @@ import type { MedidaGerarPadrao } from './casos/cenarios-gerar-padrao.js';
 const pular = await motivoParaPular();
 
 const COLUNAS = [
-  'Cenário', 'Preço venda', 'Custo obra', 'Velocidade', 'VGV', 'Resultado', 'Margem',
-  'VPL', 'TIR', 'Payback', 'Exposição máx.',
+  'Cenário', 'Preço de venda', 'Custo de obra', 'Velocidade', 'Resultado', 'TIR', 'Ações',
 ];
 
-test('Cenários do Avançado: quem escreve gera os três cenários pré-preenchidos, e a tabela compara seis indicadores', { skip: pular ?? false }, async () => {
+test('Cenários do Avançado: quem escreve gera os três cenários pré-preenchidos, e a tabela de salvos mostra os três ajustes, Resultado e TIR', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'cenarios-gerar-padrao', larguras: [1280] });
 
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
