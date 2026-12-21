@@ -12,7 +12,7 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Expo
   caixa acumulado") com `graficoFluxoMensal`/`graficoFluxoAcumulado` no `detalhe`, na mesma série da
   Análise Financeira (`_argsGraficos` monta os argumentos para as duas telas). Nascem abertos; o
   estado é lembrado em `viab:resultados-aberto:<id>` (`frontend/cartao-recolhivel.ts`). O primitivo
-  não tem prop `aberto` nem evento: o estado inicial e o que o clique deixou usam o `_expandido`
+  não tem prop `aberto` nem evento de mudança de estado (só `urbi:card-click`, com `clicavel`): o estado inicial e o que o clique deixou usam o `_expandido`
   interno, como `tela-fluxo-receitas.ts` já fazia. Pedido à plataforma: P9.
 - **Reconciliação** passa a recolhível: resumo à vista, lista no `detalhe`; nasce aberta só com
   divergência de erro (não lembra estado). Sem painel "Resultado ao vivo" em Resultados (já era assim
