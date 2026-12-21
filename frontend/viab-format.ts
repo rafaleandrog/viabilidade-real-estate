@@ -111,8 +111,9 @@ export function fmtR$Milhoes(v: number): string {
  *
  * ⚠️ É a QUARTA exceção declarada ao contrato C7 ("todo valor monetário
  * resultado de fórmula tem 2 casas"). Decisão do dono para o Funding: os
- * cartões de operação e a aba Estrutura de capital mostram valores sempre em
- * milhões, com uma casa. Vale **só** ali: a página da operação, as tabelas, o
+ * linhas de operação e os totais e a torre da Estrutura de capital mostram
+ * valores sempre em milhões, com uma casa. Vale **só** ali: o detalhe aberto da
+ * linha, as tabelas, o
  * Fluxo de Caixa e a exportação seguem em reais cheios, com 2 casas. É
  * arredondamento de EXIBIÇÃO; persistência, entrada e motor não mudam.
  *

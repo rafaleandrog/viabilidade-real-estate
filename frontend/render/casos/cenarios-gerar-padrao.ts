@@ -55,8 +55,9 @@ export interface MedidaGerarPadrao {
 export async function medirGerarPadrao(raiz: HTMLElement): Promise<MedidaGerarPadrao> {
   const tela = raiz.querySelector('viab-tela-cenarios')! as any;
   const sr: ShadowRoot = tela.shadowRoot;
-  const colunas = [...sr.querySelectorAll('table.cen thead th')]
-    .map((th) => (th.textContent ?? '').trim()).filter(Boolean);
+  // A `urbi-tabela` do stub não desenha linha: as colunas vêm da propriedade que a tela entrega a ela.
+  const tab = sr.querySelector('urbi-tabela.cen') as any;
+  const colunas: string[] = (tab?.colunas ?? []).map((c: { label: string }) => String(c.label)).filter(Boolean);
   const botao = sr.querySelector('urbi-botao.gerar-padrao') as HTMLElement | null;
   let dialogo: MedidaGerarPadrao['dialogo'] = [];
   if (botao) {
@@ -78,17 +79,22 @@ export async function medirGerarPadrao(raiz: HTMLElement): Promise<MedidaGerarPa
 export const caso = {
   nome: 'cenarios-gerar-padrao',
   exigir: [
-    { seletor: 'table.cen', minimo: 1 },
     { seletor: 'urbi-botao.gerar-padrao', minimo: 1 },
-    // A linha do cenário real e a do cenário salvo.
-    { seletor: 'table.cen tbody tr', minimo: 2 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-botao.ariaLabel',
-    'urbi-badge.ativo',
-    'urbi-badge.interativo',
+    // Fase 11: os controles, os seis KPIs e a tabela de cenários salvos (primitivos que o stub não reproduz).
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-slider.label',
+    'urbi-slider.max',
+    'urbi-slider.min',
+    'urbi-slider.step',
+    'urbi-slider.sufixo',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
     'urbi-modal.title',
-    'urbi-badge.cor',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
@@ -101,7 +107,6 @@ export const caso = {
     'urbi-grafico-linha.minY',
     'urbi-grafico-linha.maxY',
     'urbi-grafico-linha.series',
-    'urbi-icone.classe',
     'urbi-input.label',
   ],
   async montar(raiz: HTMLElement): Promise<void> {

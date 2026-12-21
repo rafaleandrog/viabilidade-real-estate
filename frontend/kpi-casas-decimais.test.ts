@@ -70,6 +70,11 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
     quais: 'o painel "Resultado ao vivo" do Avançado (Rodada 18, fase 5): o cartão do Resultado e os termos '
       + 'VGV potencial, VPL e Exposição máxima (TIR, margem e payback não são monetários)',
   },
+  {
+    arquivo: 'cenarios-kpis.ts', chamadas: 4,
+    quais: 'os sete `urbi-kpi` da coluna de efeito da aba Cenários (Rodada 18, fase 11): VGV, Resultado, VPL e Exposição máxima '
+      + '(Margem e TIR são %, Payback é data)',
+  },
 ];
 
 /**
@@ -153,9 +158,11 @@ const PCT_ENTRADA: { arquivo: string; chamadas: number; motivo: string }[] = [
   },
   {
     // A tabela de Operações do Funding (#586) saiu; os mesmos percentuais
-    // digitados passaram para os TERMOS do cartão de operação.
-    arquivo: 'funding-cartao-dados.ts', chamadas: 4,
-    motivo: 'os TERMOS do cartão de operação do Funding, não os KPIs dele: a taxa da Dívida, o % de retorno do Equity, e a carteira cedida e a taxa de desconto da Antecipação. Os quatro são % DIGITADA pelo usuário, que o cartão repete como termo do contrato, e por isso em 2 casas. Os quatro KPIs do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
+    // digitados passaram para os TERMOS do cartão de operação e, na Rodada 18
+    // (fase 9b), para os termos do detalhe da linha. A quinta chamada é a taxa
+    // do Financiamento à produção na linha dele.
+    arquivo: 'funding-cartao-dados.ts', chamadas: 5,
+    motivo: 'os TERMOS do cartão de operação do Funding, não os KPIs dele: a taxa da Dívida, o % de retorno do Equity, e a carteira cedida e a taxa de desconto da Antecipação. Os quatro, mais a taxa do Financiamento à produção na linha dele, são % DIGITADA pelo usuário, que a tela repete como termo do contrato, e por isso em 2 casas. Os quatro KPIs do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
   },
 ];
 

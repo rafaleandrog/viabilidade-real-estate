@@ -28,6 +28,94 @@ Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tabe
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 11: Cenários no desenho E (issue 1092)
+
+Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`. O cálculo do cenário
+(`aplicarCenario`), o estado em 0% e o que é salvo continuam como eram.
+
+- **Controles em `urbi-slider`** (`label`, `sufixo="%"`, passo 1, os mesmos limites do benchmark e valor
+  inicial 0); nenhum `input type="range"` sobra. "Voltar à base" virou **Zerar**.
+- **Coluna de efeito:** sete `urbi-kpi` (VGV, Resultado, Margem, TIR, VPL, Exposição máxima, Payback) com a
+  variação contra a base no rótulo e a cor no valor. A conta é `frontend/cenarios-kpis.ts` (pura), com
+  `maiorMelhor` explícito em cada `calcularVariacao`; o Payback, que é data, mostra a data da base.
+  `fmtR$Kpi` entra aqui em 4 chamadas (VGV, Resultado, VPL, Exposição) e a trava de
+  `kpi-casas-decimais.test.ts` ganhou a linha do arquivo novo.
+- **Fluxo do cenário** (KPIs do fluxo, controles Mensal/Anual e a tabela) num cartão que nasce fechado.
+- **Cenários salvos** em `urbi-tabela`: nome, três ajustes, Resultado, TIR, **Carregar** (novo: leva os
+  ajustes aos controles, sem gravar) e Excluir. Saíram da tabela o VGV, a Margem, o VPL, o Payback e a
+  Exposição com os selos de variação; Margem, VPL, Payback e Exposição vivem nos KPIs. O VGV, que saía da tabela de salvos, volta como
+  sétimo KPI de topo (decisão do dono).
+- **Testes.** `cenarios-kpis.test.ts` (sentido da variação por KPI, referência do motor antes e depois
+  para preço +5%/obra −3%/vendas +10%, Carregar e a fiação) e o caso de render `cenarios-efeito`
+  (limites dos sliders, sete KPIs, fluxo fechado→aberto, Zerar). Apagar `kpisDoCenario` ou o clique do
+  cartão deixa o caso vermelho. **Testes existentes alterados:** `acoes-estudo` (regex do botão
+  Excluir), `exposicao-sem-base` (o "n/d" da exposição agora é do KPI), `cenarios-heranca-fluxo`
+  (`fluxoAberto: true` na fixture) e os casos de render de Cenários (declarações do stub, tabela
+  `urbi-tabela`, `fluxoAberto`).
+- **Pedido à plataforma:** o botão que abre o fluxo do cenário não anuncia aberto/fechado (`urbi-botao` não tem `aria-expanded`).
+- **O que ficou de fora:** o traço tracejado da série simulada — `urbi-grafico-linha` não tem prop de
+  traço, só cor por série (a Fase 0 já registrou: P8). Sem painel "Resultado ao vivo", como pede a issue.
+
+## 2026-12-21 — Rodada 18, fase 13: Painel, lista de Estudos com busca (issue 1094)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. Só `tela-dashboard.ts`
+(aba Estudos). As outras quatro abas e a regra de cada uma buscar só os seus dados ficam como estavam.
+
+- **Forma:** `urbi-tabela`, como o dono escolheu na fase 0 (números alinhados em colunas).
+- **Barra de cima:** `urbi-input` de busca por nome (`semAcento`, no navegador), os dois filtros de
+  hoje, a contagem ("N estudos") e, no cabeçalho, **Novo estudo** (era "Criar estudo"). Busca e filtros combinam.
+- **Colunas (inventário):** hoje 11 — miniatura, nome, status, nível, área do terreno, área líquida de
+  venda, VGV, margem, ROI, criador, ações. Entram o **tipo** (sob o nome, em `urbi-prosa`) e a coluna **Atualização** (`atualizado_em`, ou
+  `criado_em` se faltar). Nada sai: as ações por linha (transições, Duplicar, Remover), o clique que abre o
+  estudo, "—" sem base e "…" enquanto o Avançado calcula são os mesmos.
+- **Estado vazio:** `urbi-estado-vazio` com um texto para "nenhum estudo" e outro para "nenhum
+  resultado na busca" (a tabela sai de cena nos dois). O `mensagem-vazio` da tabela saiu.
+- **Testes existentes alterados (o merge é do dono):** `tela-dashboard.test.ts` (lista de colunas),
+  `acoes-estudo.test.ts` (rótulo "Novo estudo"); caso de render `painel-abas-lazy` (declara quatro props
+  do espelho e devolve um estudo, porque sem linha a aba mostra o aviso e não a tabela).
+- **Novo:** `painel-estudos-lista.render.test.ts` (0, 1 e 30 estudos, 1360 e 390 px; apagar a ligação
+  do `urbi-input` reprova os seis casos) e dois testes da busca em `tela-dashboard.test.ts`.
+- **Fica de fora:** o resumo "R$ … de VGV" do mock-up (somaria VGV Preliminar e Avançado, que têm
+  definições diferentes) e a seta "→" no fim da linha (não existe em nenhum primitivo).
+
+---
+
+## 2026-12-21 — Rodada 18, fase 9b: Funding em página única, com as operações em linhas (issue 1098)
+
+Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor (`funding-motor.ts`,
+`funding-estrutura.ts`), os campos, as validações e a janela de operação não mudaram.
+
+- **Uma página, sem abas.** Avisos (regulatório e tarifa duplicada), os quatro totais da Estrutura de
+  capital em `urbi-kpi`, a lista "Operações de funding" e o bloco "Estrutura de capital" (torre e
+  tabela da sequência) embaixo. A casca (barra de etapas, painel ao vivo, rodapé) já era da fase 4/5.
+- **Linhas em `urbi-lista`.** Uma linha por operação na ordem de senioridade, o Financiamento à
+  produção por último, com o liga/desliga na própria linha. Clique, Enter ou Espaço abre o detalhe
+  ali mesmo (uma por vez, `itemAtivo` marca a aberta); os controles da linha e do detalhe cortam o
+  clique (`_parar`) para não recolhê-la. O detalhe é desenhado dentro do shadow da lista, então é só
+  primitivo `urbi-*`: o CSS da tela, inclusive o SVG à mão do Financiamento à produção (agora
+  `urbi-grafico-linha`), saiu. `funding-cartao.ts` saiu; `funding-cartao-dados.ts` virou o formatador
+  da linha (`dadosDaLinha`, `dadosDaLinhaFinanciamento`).
+- **Valores.** Linha em R$ milhões (4ª exceção); no detalhe aberto, o "Resumo da operação" repete o formato da linha (milhões) e o resto (termos por etapa, painéis, gráfico) fica em reais cheios — pergunta ao dono no PR. A contagem de
+  `fmtR$Mi` não mudou (uma em `funding-cartao-dados.ts`, uma na torre), porque a linha usa o mesmo
+  `valorEmReais`.
+- **Testes existentes alterados (o merge é do dono):** `funding-abas.test.ts` virou
+  `funding-pagina.test.ts` (ordem dos blocos, sem abas, lista clicável); `funding-estrutura-aba.test.ts`
+  (totais e bloco leem o mesmo objeto); `botoes-icone.test.ts` (os três botões só de ícone do Funding
+  ganharam texto: sai 3 da conta); `kpi-casas-decimais.test.ts` (`fmtPctEntrada` em
+  `funding-cartao-dados.ts` de 4 para 5: a taxa da linha do Financiamento à produção);
+  `funding-milhoes.test.ts` (só texto). Casos de render: `funding-abas`, `funding-sub-abas` e
+  `funding-pagina-operacao` viraram `funding-pagina`, `funding-ordem-linhas` e `funding-linha-aberta`;
+  adaptados `funding-estrutura`, `funding-cartao-sem-lastro`, `funding-antecipacao`,
+  `funding-ancora-rascunho`, `funding-fap-toggle`, `funding-janela` e `ind-funding`. O stub de
+  `urbi-lista` do harness não chama `render_item`: `dados.ts` ganhou `desenharLinhas`, `abrirLinha` e
+  `listaDoStubRedesenha` (só os casos do Funding o usam). Apagar `_renderOperacoes`, `_renderEstrutura`,
+  o `render_item` ou o `_parar` deixa casos vermelhos.
+- **Foco.** Abrir a linha não move o foco (fica no item). Depois de salvar uma edição o foco vai a
+  "Editar" do detalhe, esperando o `updateComplete` da lista, que desenha o detalhe no ciclo dela.
+- **Smoke de celular** (`scripts/celular/rodar.mjs`): as três rotas do Funding viraram `funding/operacoes`,
+  `funding/linha-operacao` e `funding/linha-financiamento` (abre a linha e confere o detalhe), com o
+  filtro novo `--so <trecho>`. Rodado só nelas, em 1360/900/390/360 e nos dois temas, contra o bundle
+  real da homologação: sem nenhum CORTADO. Capturas em `historico/rodada-18/fase-9b/`.
 ## 2026-12-21 — Rodada 18, fase 10: Resultados com gráficos recolhíveis (issue 1091)
 
 Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Exportação (CSV/PDF) intacta.

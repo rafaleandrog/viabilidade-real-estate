@@ -96,13 +96,13 @@ test('Funding: a janela de operação cria e edita só ao confirmar, com resumo 
     aporte_meses: 1, periodo_amortizacao_meses: 36, periodo_carencia_meses: 6, taxa_anual: 12,
   });
   assert.equal(x.criar.janelaFechada, true);
-  assert.equal(x.criar.opAberta, 99, 'a operação criada não abriu na página dela');
+  assert.equal(x.criar.opAberta, '99', 'a operação criada não abriu na linha dela');
   assert.equal(x.criar.grafico, true, 'a página da criada não desenhou o gráfico da operação');
 
   // ── Gravação em curso: a janela congela; Cancelar, Esc e digitar esperam ──
   assert.deepEqual(x.emCurso, { aberta: true, perguntas: 0, escritas: 1, valor: 5_000_000, inerte: true, cancelarDesabilitado: true },
     'com a gravação em curso a janela fechou, perguntou ou aceitou edição');
-  assert.deepEqual(x.emCursoDepois, { fechada: true, escritas: 1, valorGravado: 5_000_000, opAberta: 99 });
+  assert.deepEqual(x.emCursoDepois, { fechada: true, escritas: 1, valorGravado: 5_000_000, opAberta: '99' });
 
   // ── Cancelar e Esc ──
   assert.deepEqual(x.cancelar, { fechada: true, escritas: 0, perguntas: 0, foco: 'nova-operacao' });
@@ -110,11 +110,11 @@ test('Funding: a janela de operação cria e edita só ao confirmar, com resumo 
   assert.deepEqual(x.escSim, { fechada: true, perguntas: 2, escritas: 0, foco: 'nova-operacao' });
 
   // ── A página em leitura ──
-  assert.equal(x.paginaLeitura.campos, 0, 'a página da operação ainda tem campo editável');
+  assert.equal(x.paginaLeitura.campos, 0, 'o detalhe da linha ainda tem campo editável');
   assert.ok(x.paginaLeitura.termos >= 8, `termos da dívida: ${x.paginaLeitura.termos}`);
   assert.equal(x.paginaLeitura.indicadores, 8, 'a "Visão do investidor" da dívida tem oito indicadores');
-  assert.equal(x.paginaLeitura.grafico, true, 'a página não desenhou o gráfico da operação');
-  assert.deepEqual(x.paginaLeitura.botoes, ['fa-solid fa-arrow-up', 'fa-solid fa-arrow-down', 'Editar', 'fa-solid fa-trash']);
+  assert.equal(x.paginaLeitura.grafico, true, 'o detalhe não desenhou o gráfico da operação');
+  assert.deepEqual(x.paginaLeitura.botoes, ['Subir', 'Descer', 'Excluir', 'Editar']);
 
   // ── Editar: tipo travado, foco no nome, PATCH só com o que mudou ──
   assert.deepEqual(x.editar, {
@@ -125,12 +125,13 @@ test('Funding: a janela de operação cria e edita só ao confirmar, com resumo 
     'nome vazio na edição não foi recusado na janela');
   assert.deepEqual(x.salvar, { chamadas: ['PATCH /funding/1'], corpo: { taxa_anual: 22 }, fechada: true, foco: 'editar' });
 
-  // ── Remover: o foco vai a um alvo estável da lista ──
-  assert.deepEqual(x.remover, { pagina: false, foco: 'cartao:3', documento: true, ativo: 'cartao:3' }, 'depois de remover, o foco não pousou no primeiro cartão');
+  // ── Excluir: o foco vai a um alvo estável da lista ──
+  assert.deepEqual(x.remover, { pagina: false, foco: 'nova-operacao' }, 'depois de excluir, o foco não pousou em "Nova operação"');
 
   // ── Alvo de foco que não existe no desenho: descartado, não rouba o foco depois ──
-  assert.deepEqual(x.alvoFantasma, { guardado: null, foco: 'pagina-operacao', documento: true, ativo: 'pagina-operacao' },
-    'o alvo "editar" pedido sem a página aberta ficou guardado e roubou o foco quando a página abriu');
+  // Abrir a linha não move o foco (ele fica no item da lista): quem o levasse a "Editar" o roubaria.
+  assert.deepEqual(x.alvoFantasma, { guardado: null, foco: null },
+    'o alvo "editar" pedido sem a linha aberta ficou guardado e roubou o foco quando a linha abriu');
 
   // ── Leitor ──
   assert.deepEqual(x.leitor, { nova: false, janela: false, botoesNaPagina: 0 });

@@ -76,6 +76,11 @@ export function nivelExibicao(l: any): 'preliminar' | 'avancado' {
   return l?.nivel_analise === 'avancado' ? 'avancado' : 'preliminar';
 }
 
+/** Busca do Painel: sem acento e sem maiúscula ("agua" acha "Água Branca"). */
+export function semAcento(t: string): string {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 /**
  * #578: filtro da listagem de Estudos, SEM segmentação por autor. Até este PR
  * a tabela escondia estudo de outros membros da equipe atrás do chip "Meus
@@ -93,10 +98,12 @@ export function nivelExibicao(l: any): 'preliminar' | 'avancado' {
  */
 export function linhasEstudosFiltradas(
   estudos: any[],
-  filtros: { tipo?: string; status?: string },
+  filtros: { tipo?: string; status?: string; busca?: string },
   mostrarArquivados: boolean,
 ): any[] {
+  const termo = semAcento(filtros.busca ?? '').trim();
   return estudos.filter((e) =>
+    (!termo || semAcento(String(e.nome_exibicao || e.nome || '')).includes(termo)) &&
     (!filtros.tipo || e.tipo_empreendimento === filtros.tipo) &&
     (!filtros.status || e.status === filtros.status) &&
     // Arquivado é o estado "fora do radar": some da lista a menos que o botão
@@ -575,7 +582,7 @@ export class ViabTelaDashboard extends LitElement {
                   pequeno
                   icone="fa-solid fa-plus"
                   @click=${this._abrirForm}
-                >Criar estudo</urbi-botao>` : nothing}`
+                >Novo estudo</urbi-botao>` : nothing}`
           : nothing}
 
         <urbi-abas
@@ -711,7 +718,9 @@ export class ViabTelaDashboard extends LitElement {
         // #1032: no celular (≤600px, `responsivo="multiline"`) o nome ocupa a
         // linha inteira; as demais colunas dividem as linhas de baixo.
         colapsarMobile: true,
-        render: (l: any) => html`<span class="cel-nome">${l.nome_exibicao || l.nome}</span>`,
+        // O tipo do empreendimento mora sob o nome (como no desenho aprovado), não numa coluna à parte.
+        render: (l: any) => html`<span class="cel-nome">${l.nome_exibicao || l.nome}</span>
+          <urbi-prosa papel="dica">${TIPO_LABEL[l.tipo_empreendimento] || '—'}</urbi-prosa>`,
       },
       {
         id: 'status', label: 'Status', alinhamento: 'centro',
@@ -756,6 +765,10 @@ export class ViabTelaDashboard extends LitElement {
       // — ver comentário de `ResumoListagem` acima), então não precisa de title.
       { id: 'roi', label: 'ROI', alinhamento: 'direita', valor: numero((p) => fmtPctOuIndef(p.roiPct)) },
       {
+        id: 'atualizado_em', label: 'Atualização', alinhamento: 'direita',
+        valor: (l: any) => formatarData(l.atualizado_em || l.criado_em),
+      },
+      {
         id: 'criador', label: 'Criador', alinhamento: 'centro',
         // `autor_nome`/`autor_avatar_url` já vinham na listagem (junção declarada
         // no schema) e nunca eram exibidos. Zero custo de backend.
@@ -786,8 +799,8 @@ export class ViabTelaDashboard extends LitElement {
         // TABELA rolar dentro do primitivo antes de a fila conseguir esticar
         // o documento. Nenhum caso de render mede esta célula (colunas/linhas
         // chegam por propriedade; o stub do espelho não desenha o conteúdo da
-        // tabela — mesma limitação de `frontend/render/casos/funding-abas.ts`
-        // para a aba Operações); quem confirma a geometria é o autor, na
+        // tabela — mesma limitação de `frontend/render/casos/funding-pagina.ts`
+        // para a lista de operações do Funding); quem confirma a geometria é o autor, na
         // instância intermediária.
         //
         // Todo botão só-ícone da fila declara `.ariaLabel` — é property
@@ -882,8 +895,18 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderEstudos(): TemplateResult {
+    const linhas = this._linhasFiltradas();
+    const vazio = !this.carregando && linhas.length === 0;
+    const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
     return html`
-      <div class="filtros-bar">
+      <urbi-input
+          icone="fa-solid fa-magnifying-glass"
+          placeholder="Buscar estudo"
+          label="Buscar estudo"
+          .valor=${this.filtros.busca ?? ''}
+          @urbi:input-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, busca: String(e.detail.valor ?? '') }; }}
+        ></urbi-input>
+      <urbi-linha quebrar justificar="entre">
         <urbi-select
           label="Tipo de empreendimento"
           .valor=${this.filtros.tipo ?? ''}
@@ -903,19 +926,29 @@ export class ViabTelaDashboard extends LitElement {
           ]}
           @urbi:select-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, status: e.detail.valor }; }}
         ></urbi-select>
-      </div>
+        ${this.carregando ? nothing : html`
+          <urbi-prosa papel="dica" inline>${linhas.length === 1 ? '1 estudo' : `${linhas.length} estudos`}</urbi-prosa>`}
+      </urbi-linha>
+      ${vazio
+        ? (buscando
+          ? html`<urbi-estado-vazio icone="fa-solid fa-magnifying-glass"
+              mensagem="Nenhum estudo encontrado"
+              submensagem="Nenhum estudo bate com a busca e os filtros. Limpe-os para ver a lista inteira."></urbi-estado-vazio>`
+          : html`<urbi-estado-vazio icone="fa-solid fa-chart-line"
+              mensagem=${this._podeCriar ? 'Nenhum estudo ainda' : 'Nenhum estudo disponível para você'}
+              submensagem=${this._podeCriar ? 'Clique em “Novo estudo” para criar o primeiro.' : ''}></urbi-estado-vazio>`)
+        : html`
       <urbi-tabela
         expandir
         clicavel
         responsivo="multiline"
         .colunas=${this._colunas()}
-        .linhas=${this._linhasFiltradas()}
+        .linhas=${linhas}
         ?carregando=${this.carregando}
-        mensagem-vazio=${this._podeCriar ? 'Nenhum estudo ainda. Clique em “Criar estudo”.' : 'Nenhum estudo disponível para você.'}
         @urbi:tabela-click=${(e: CustomEvent) => {
           const l = e.detail?.linha; if (l?.id) urbiVerso.navegarSub(`/detalhe/${l.id}`);
         }}
-      ></urbi-tabela>
+      ></urbi-tabela>`}
     `;
   }
 

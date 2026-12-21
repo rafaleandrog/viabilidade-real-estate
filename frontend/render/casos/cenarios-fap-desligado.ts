@@ -15,6 +15,8 @@ const SO_FAP_DESLIGADO = [{
 export const caso = {
   ...base,
   nome: 'cenarios-fap-desligado',
+  // Sem funding efetivo não há a nota do topo (`urbi-prosa.papel`).
+  aceitaNaoReproduzido: base.aceitaNaoReproduzido.filter((p) => p !== 'urbi-prosa.papel'),
   exigir: [
     { seletor: 'div.fx-kpis', minimo: 1 },
     { seletor: 'table.fx', minimo: 1 },
@@ -30,7 +32,7 @@ export const caso = {
         ret: { ativo: true, pct: 4 }, operacoesFunding: SO_FAP_DESLIGADO,
       },
       crono: CRONO, dataInicio: DATA_INICIO, operacoes: SO_FAP_DESLIGADO,
-      cenarios: [], colapso: {}, visao: 'mensal', precoPct: 0, custoPct: 0,
+      cenarios: [], colapso: {}, fluxoAberto: true, visao: 'mensal', precoPct: 0, custoPct: 0,
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;

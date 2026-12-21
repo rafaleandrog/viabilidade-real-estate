@@ -19,6 +19,9 @@
 import '../../tela-dashboard.js';
 import { forcarEstado } from './dados.js';
 
+// Um estudo só, para a aba Estudos desenhar a tabela (sem linha ela mostra o estado vazio).
+const ESTUDO_MINIMO = { id: 1, nome: 'Estudo', nome_exibicao: 'Estudo', status: 'rascunho', nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao' };
+
 export const caso = {
   nome: 'painel-abas-lazy',
   // `urbi-hospedeiro[slot="estudos"]` prova que o SLOT CERTO (o da aba
@@ -47,6 +50,10 @@ export const caso = {
   // entram nem como reproduzidas nem como não-reproduzidas.
   aceitaNaoReproduzido: [
     'urbi-botao.ariaLabel',
+    'urbi-linha.justificar',
+    'urbi-linha.quebrar',
+    'urbi-prosa.inline',
+    'urbi-prosa.papel',
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-abas.expandir',
@@ -62,7 +69,7 @@ export const caso = {
     // estar montado ANTES do `appendChild`: `connectedCallback` chama
     // `_carregar()` de forma síncrona no momento da conexão.
     (globalThis as any).__chamadasPainel = [];
-    const registrar = (rota: string) => { (globalThis as any).__chamadasPainel.push(rota); return { dados: [] }; };
+    const registrar = (rota: string) => { (globalThis as any).__chamadasPainel.push(rota); return { dados: rota.startsWith('/estudos') ? [ESTUDO_MINIMO] : [] }; };
     (globalThis as any).urbiVerso.api = async (rota: string) => registrar(rota);
     // Registra ANTES de recusar o slug: este caso é a asserção NEGATIVA ("nenhuma
     // rota de terreno"), e um mock que lançasse primeiro deixaria a chamada indevida

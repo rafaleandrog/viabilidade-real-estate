@@ -30,7 +30,7 @@
 //   pnpm build
 //   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
 //     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/{av}/mercado] [--fotos <pasta>]
-//     [--painel recolhido|aba]
+//     [--painel recolhido|aba] [--so <trecho da rota>]
 //
 // `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
 // (toque, viewport móvel, 844px de altura); acima, de desktop (900px de altura).
@@ -72,7 +72,7 @@ const temas = (opcao('--tema') ?? 'escuro,claro').split(',');
 const modoPainel = opcao('--painel');
 if (modoPainel && modoPainel !== 'recolhido' && modoPainel !== 'aba') { console.error(`--painel aceita recolhido ou aba (veio: ${modoPainel})`); process.exit(2); }
 if (!instancia) {
-  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--painel recolhido|aba]');
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--painel recolhido|aba] [--so <trecho da rota>]');
   process.exit(2);
 }
 if (larguras.some((l) => !Number.isInteger(l) || l < 200)) { console.error(`--larguras inválido: ${opcao('--larguras')}`); process.exit(2); }
@@ -231,8 +231,8 @@ function rotasPadrao({ inc, lot, av }) {
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
   const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
-    'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/financiamento_producao',
-    'funding/estrutura', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
+    'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
+    'funding/linha-financiamento', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -327,8 +327,9 @@ let falhas = 0;
 try {
   await baixarShell();
   const ids = await semear();
+  const soTrecho = opcao('--so');
   // `--rotas` aceita {inc}, {lot} e {av}: os ids saem da semeadura, que o chamador não conhece antes.
-  const rotas = (opcao('--rotas')?.split(',')?.map((r) => r.replace(/\{(inc|lot|av)\}/g, (_, k) => ids[k]))) ?? rotasPadrao(ids);
+  const rotas = (opcao('--rotas')?.split(',')?.map((r) => r.replace(/\{(inc|lot|av)\}/g, (_, k) => ids[k]))) ?? rotasPadrao(ids).filter((r) => !soTrecho || r.includes(soTrecho));
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
   const fotos = opcao('--fotos');
@@ -357,24 +358,28 @@ try {
       const erro = await pag.evaluate(() => window.__erro);
       if (erro) throw new Error(erro);
       await esperarConteudo(pag, rota);
-      // As abas internas do Funding não vêm da URL (estado próprio de
-      // viab-funding): seleciona a aba pedida pelo mesmo evento da barra.
-      const abaFunding = /\/funding\/(financiamento_producao|estrutura)$/.exec(rota)?.[1];
-      if (abaFunding) {
-        const ok = await pag.evaluate((id) => {
+      // Rodada 18, fase 9b: o Funding é uma página só, com as operações em linhas.
+      // A linha aberta não vem da URL (estado próprio de viab-funding): as rotas
+      // `funding/linha-operacao` e `funding/linha-financiamento` abrem a primeira
+      // operação e a linha do Financiamento à produção, e a sonda mede o detalhe.
+      const linhaFunding = /\/funding\/linha-(operacao|financiamento)$/.exec(rota)?.[1];
+      if (linhaFunding) {
+        const aberta = await pag.evaluate(async (qual) => {
           const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
-          const abas = achar(document)?.shadowRoot?.querySelector('urbi-abas');
-          if (!abas) return false;
-          abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
-          return true;
-        }, abaFunding);
-        if (!ok) throw new Error(`não achei as abas do Funding em ${rota}`);
-        await esperarConteudo(pag, rota);
-        const ativa = await pag.evaluate(() => {
-          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
-          return achar(document)?.abaAtiva;
-        });
-        if (ativa !== abaFunding) throw new Error(`a aba ${abaFunding} do Funding não abriu em ${rota} (ativa: ${ativa})`);
+          const tela = achar(document);
+          const lista = tela?.shadowRoot?.querySelector('urbi-lista.linhas-funding');
+          if (!lista) return { erro: 'a lista de operações não está na página' };
+          const item = (lista.itens ?? []).find((i) => (qual === 'financiamento') === !!i.financiamento);
+          if (!item) return { erro: `a lista não tem a linha pedida (${qual})` };
+          tela.linhaAbertaId = item.id;
+          await tela.updateComplete;
+          await lista.updateComplete;
+          await new Promise((r) => setTimeout(r, 400));
+          const tem = (no) => { for (const el of no.querySelectorAll('*')) { if (el.classList?.contains('detalhe-linha')) return true; if (el.shadowRoot && tem(el.shadowRoot)) return true; } return false; };
+          return { id: item.id, detalhe: tem(lista.shadowRoot ?? lista) || tem(tela.shadowRoot) };
+        }, linhaFunding);
+        if (aberta.erro) throw new Error(`${aberta.erro} em ${rota}`);
+        if (!aberta.detalhe) throw new Error(`o detalhe da linha ${aberta.id} do Funding não apareceu em ${rota}`);
       }
       // Rodada 18, fase 4: toda página do Avançado tem a barra de etapas, e a
       // lista lateral de páginas não volta — conferido com os primitivos reais.

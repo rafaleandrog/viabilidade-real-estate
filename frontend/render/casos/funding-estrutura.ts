@@ -1,24 +1,23 @@
-// Caso de render: a aba Estrutura de capital do Funding, montada pela TELA.
+// Caso de render: o bloco Estrutura de capital e os totais do Funding, montados pela TELA.
 //
 // ⚠️ O que este caso existe para pegar, e o teste de unidade não pega — a
 // FIAÇÃO (classe de defeito nº 1 do `CLAUDE.md`):
-//   · a aba monta `viab-grafico-stack-capital` (apagar a montagem tira
+//   · o bloco monta `viab-grafico-stack-capital` (apagar a montagem tira
 //     `viab-grafico-stack-capital` e as camadas, e o `exigir` reprova);
-//   · a torre recebe as camadas da aba (apagar `.camadas=` deixa a torre vazia:
+//   · a torre recebe as camadas do bloco (apagar `.camadas=` deixa a torre vazia:
 //     "Nenhuma camada com valor." e nenhuma `div.camada`);
 //   · as camadas saem na ordem de senioridade, com o Financiamento à produção
 //     na BASE — `medir()` devolve a ordem do DOM e a vertical, e o teste exige
 //     as duas;
-//   · a tabela da sequência repete, LETRA POR LETRA, o "depois" que cada cartão
-//     da aba Operações mostra (o stub de `urbi-abas` monta as abas juntas, então
-//     os cartões e a tabela estão no mesmo DOM). O stub de `urbi-tabela` não
-//     desenha célula: `medir()` desenha as células com as próprias colunas que
+//   · a tabela da sequência repete, LETRA POR LETRA, o "depois" que o resumo de
+//     cada linha aberta mostra (o caso abre uma linha por vez, pelo clique real
+//     da lista). O stub de `urbi-tabela` não desenha célula: `medir()` desenha as células com as próprias colunas que
 //     a tela passou, sobre as linhas que ela passou.
 
 import { render } from 'lit';
 import '../../tela-funding.js';
 import type { OperacaoFunding } from '../../funding-motor.js';
-import { estadoFundingCarregado, forcarEstado } from './dados.js';
+import { desenharLinhas, estadoFundingCarregado, forcarEstado, listaDoStubRedesenha } from './dados.js';
 import { medirStack } from './medir-stack.js';
 
 const OPERACOES: (OperacaoFunding & { id: number; ordem: number })[] = [
@@ -47,40 +46,54 @@ export const caso = {
     // A seção da tabela da sequência. O stub de `urbi-tabela` não desenha
     // linha (caixa de altura zero, e a prova de montagem só conta nó visível):
     // a presença da tabela e o texto dela são exigidos em `medir()`.
-    { seletor: 'section.bloco-estrutura', minimo: 2 },
-    { seletor: 'div.total', minimo: 4 },
-    { seletor: 'ul.apoio', minimo: 1 },
-    // Os cartões da aba Operações, para a comparação de texto.
-    { seletor: 'viab-funding-cartao', minimo: 2 },
+    { seletor: 'urbi-card.estrutura', minimo: 1 },
+    { seletor: 'urbi-grid.totais urbi-kpi', minimo: 4 },
+    // As linhas desenhadas, para a comparação de texto.
+    { seletor: 'div.linhas-render urbi-stack.linha-funding', minimo: 3 },
   ],
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
-    'urbi-abas.abas',
-    'urbi-abas.ativa',
     'urbi-badge.cor',
-    'urbi-input.desabilitado',
-    // O interruptor da aba Financiamento à produção, montada junto (ver
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-icone.classe',
+    'urbi-kpi.variante',
+    'urbi-kpi.formato',
+    'urbi-linha.alinhar',
+    'urbi-linha.justificar',
+    'urbi-linha.quebrar',
+    'urbi-lista.itens',
+    'urbi-lista.render_item',
+    'urbi-lista.clicavel',
+    'urbi-lista.separador',
+    'urbi-lista.indicador',
+    'urbi-lista.itemAtivo',
+    'urbi-prosa.papel',
+    'urbi-prosa.inline',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
+    // O interruptor do Financiamento à produção, na linha dele (ver
     // COMPORTAMENTOS em scripts/render-check.mjs).
     'urbi-toggle.ariaLabel',
     'urbi-toggle.checked',
     'urbi-toggle.disabled',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
+    listaDoStubRedesenha();
     const el = document.createElement('viab-funding') as any;
     forcarEstado(el, {
       estudo: { nivel_analise: 'avancado' }, // sem `id` — impede o fetch real em updated()
       carregando: false,
       ...estadoFundingCarregado(OPERACOES),
       editavel: false,
-      abaAtiva: 'estrutura',
     });
     raiz.appendChild(el);
     await el.updateComplete;
     el._recalcular();
     await el.updateComplete;
-    for (const c of el.shadowRoot.querySelectorAll('viab-funding-cartao, viab-grafico-stack-capital')) {
-      await (c as any).updateComplete;
-    }
+    for (const c of el.shadowRoot.querySelectorAll('viab-grafico-stack-capital')) await (c as any).updateComplete;
+    await desenharLinhas(el);
   },
   async medir(raiz: HTMLElement) {
     const tela = raiz.querySelector('viab-funding') as any;
@@ -102,32 +115,33 @@ export const caso = {
     };
     const tabelaTexto = linhas.map((l, i) => Object.fromEntries(colunas.map((c) => [c.id, celula(c, l, i)])));
 
-    // O "depois" de cada cartão: o texto do valor, sem o "antes" riscado nem a seta.
-    const cartoes = [...sr.querySelectorAll('viab-funding-cartao')] as any[];
-    const depoisDoCartao = Object.fromEntries(cartoes.map((c) => {
-      const kpis = [...c.shadowRoot.querySelectorAll('.kpi')] as HTMLElement[];
+    // O "depois" do resumo de cada linha aberta (uma por vez): o valor depois da seta, sem o "antes".
+    const depoisDoCartao: Record<string, { tir: string; exposicao: string }> = {};
+    for (const id of [1, 3]) {
+      tela.linhaAbertaId = String(id);
+      await tela.updateComplete;
+      const cont = await desenharLinhas(tela);
+      const kpis = [...cont.querySelectorAll(`urbi-stack.linha-funding[data-id="${id}"] urbi-grid.resumo-kpis urbi-kpi`)] as any[];
       const val = (rotulo: string) => {
-        const k = kpis.find((x) => x.querySelector('.rot')?.textContent?.trim() === rotulo);
-        const v = k?.querySelector('.val');
-        const ultimo = v?.lastElementChild;
-        return (ultimo?.textContent ?? '').replace(/\s+/g, ' ').trim();
+        const k = kpis.find((x) => x.getAttribute('rotulo') === rotulo);
+        return String(k?.valor ?? '').split('→').pop()!.replace(/\s+/g, ' ').trim();
       };
-      return [c.dataset.id, { tir: val('TIR alavancada'), exposicao: val('Exposição máxima') }];
-    }));
+      depoisDoCartao[String(id)] = { tir: val('TIR alavancada'), exposicao: val('Exposição máxima') };
+    }
 
     return {
       stack,
       tabelas: sr.querySelectorAll('urbi-tabela.sequencia').length,
       tabelaTexto,
       depoisDoCartao,
-      totais: [...sr.querySelectorAll('div.total')].map((t) => ({
-        rotulo: t.querySelector('.rot')?.textContent?.trim() ?? '',
-        valor: (t.querySelector('.val')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-        titulo: t.querySelector('.val span')?.getAttribute('title') ?? null,
+      totais: [...sr.querySelectorAll('urbi-grid.totais urbi-kpi')].map((t: any) => ({
+        rotulo: t.getAttribute('rotulo') ?? '',
+        valor: String(t.valor ?? '').replace(/\s+/g, ' ').trim(),
+        titulo: t.getAttribute('title'),
       })),
-      apoio: (sr.querySelector('ul.apoio')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      apoio: [...sr.querySelectorAll('urbi-card.estrutura urbi-prosa')].map((p) => p.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim(),
       larguraTotais: (() => {
-        const g = sr.querySelector('div.totais') as HTMLElement | null;
+        const g = sr.querySelector('urbi-grid.totais') as HTMLElement | null;
         return g ? { scroll: g.scrollWidth, client: g.clientWidth } : null;
       })(),
     };
