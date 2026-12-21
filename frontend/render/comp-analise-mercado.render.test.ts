@@ -14,7 +14,7 @@ const pular = await motivoParaPular();
 test('Análise de Mercado: um R$/m² de 9 dígitos (Projeto e Mercado) não salta da caixa (#579)', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'comp-analise-mercado' });
 
-  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'o card .comp estourou a caixa' + relato(a));
+  assert.equal(contar(a, 'transbordoDeCaixa'), 0, 'o card Projeto × mercado estourou a caixa' + relato(a));
   assert.equal(
     contar(a, 'transbordoDeTexto'), 0,
     'Um valor de R$/m² (9 dígitos) saltou para fora do quadro — #579.' + relato(a),

@@ -85,7 +85,7 @@ das unidades e a permuta financeira conforme a receita entra); **Viabilidade** (
 absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívida, equity, financiamento
 à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa, Proforma e Análise Financeira); **Cenários**; e **Análise
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
-**Apelo Comercial**, fica no Preliminar. Em Empreendimento, Custos, Viabilidade e Funding, a coluna
+**Apelo Comercial**, fica no Preliminar, em aba própria, e no Avançado, dentro da Análise de mercado. Em Empreendimento, Custos, Viabilidade e Funding, a coluna
 recolhível **Resultado ao vivo** mostra o resultado, a margem, a curva do caixa acumulado e as
 pendências do estudo, e muda a cada gravação. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).

@@ -1,7 +1,11 @@
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct } from './viab-format.js';
+import './apelo-blocos.js';
+import {
+  fraseDeLeitura, linhasDeColetas, numeroOuNulo, type LinhaColeta,
+} from './mercado-leitura.js';
 import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
@@ -13,7 +17,7 @@ import {
   urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
-  buscarAnaliseMercado, rodarAnaliseMercado, listarRegioesMercado, definirRegiaoMercado,
+  buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -63,101 +67,18 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @state() private coletas: any[] = [];
   @state() private regioes: any[] = [];
   @state() private analisando = false;
+  // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
+  @state() private apelo: any = null;
+  @state() private documentosApelo: any[] = [];
   private receitas: any[] = [];
   private crono: EventoCrono[] = [];
   private areaPrivativaTotal = 0;
   private unidades = 0;
   private carregado = false;
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    .secao { margin-bottom: 18px; }
-    .secao h3 {
-      margin: 0 0 10px; font-size: var(--texto-rotulo, 0.75rem); font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.05em;
-      color: var(--cor-texto-sec);
-    }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-
-    /* Card de comparação: urbi-kpi declara só rotulo/valor/variante/formato —
-       sem slot para o par projeto×mercado — então o card é markup próprio,
-       usando os mesmos tokens do design system. */
-    .comp {
-      border: 1px solid var(--cor-borda);
-      border-radius: 10px; padding: 12px 14px;
-      background: var(--cor-superficie-elevada);
-      min-width: 0;
-    }
-    .comp-rot {
-      font-size: var(--texto-rotulo, 0.75rem); text-transform: uppercase; letter-spacing: 0.04em;
-      color: var(--cor-texto-sec); font-weight: 700;
-    }
-    /* #579: min-width:0 (o item flex do .comp-linha por padrão recusa
-       encolher abaixo do conteúdo) + overflow-wrap (a defesa que funciona de
-       verdade em markup próprio — mesmo mecanismo de fluxo-tabela.ts
-       .kpi-card .valor, contra o ESPAÇO NÃO-QUEBRÁVEL que fmtR$ intercala
-       entre R$ e o número, Intl.NumberFormat pt-BR/BRL U+00A0).
-       ⚠️ MEDIDO (frontend/render/comp-analise-mercado.render.test.ts,
-       #579): ao contrário de fluxo-tabela.ts/tela-funding.ts, aqui a
-       track de 260px (.cards) já dá folga suficiente para um R$/m² de 9
-       dígitos mesmo SEM esta regra — a mutação que apaga estas duas linhas
-       não deixa o teste vermelho. Fica por consistência com o resto do
-       inventário da #579 e como defesa se a track encolher no futuro; a
-       nota está aqui para não virar defesa fantasma citada como prova do
-       que ela não prova (classe de defeito nº 1 do CLAUDE.md). */
-    .comp-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
-    .comp-linha .lado { font-size: 0.72rem; color: var(--cor-texto-sec); text-transform: uppercase; letter-spacing: 0.04em; }
-    .comp-linha .val {
-      font-variant-numeric: tabular-nums; font-weight: 700;
-      min-width: 0; overflow-wrap: anywhere; word-break: break-word;
-    }
-    .comp-linha .val.projeto { font-size: 1.15rem; }
-    .comp-delta { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--cor-borda-sutil); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-    .comp-delta.acima { color: var(--cor-alerta); }
-    .comp-delta.abaixo { color: var(--cor-info); }
-    .comp-delta.alinhado { color: var(--cor-sucesso); }
-    .sem-dado { color: var(--cor-texto-fraco); font-style: italic; }
-    .nota { font-size: 0.78rem; color: var(--cor-texto-sec); margin-top: 8px; }
-
-    /* #200 — barra de ações, riscos e material coletado. */
-    .acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-    .acoes .espaco { flex: 1; }
-    .acoes urbi-select { min-width: 200px; }
-    .acoes-rot {
-      font-size: var(--texto-rotulo, 0.75rem); text-transform: uppercase; letter-spacing: 0.04em;
-      color: var(--cor-texto-sec); font-weight: 700;
-    }
-    .riscos, .coletas { display: flex; flex-direction: column; gap: 10px; }
-    .risco, .coleta {
-      border: 1px solid var(--cor-borda);
-      border-left-width: 3px; border-radius: 8px; padding: 10px 12px;
-      background: var(--cor-superficie-elevada);
-    }
-    .risco.sev-alta { border-left-color: var(--cor-erro); }
-    .risco.sev-media { border-left-color: var(--cor-alerta); }
-    .risco.sev-baixa { border-left-color: var(--cor-info); }
-    .risco-cab, .coleta-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
-    .risco p, .coleta p { margin: 4px 0 0; font-size: 0.85rem; }
-    /* #633 — --cor-primaria é um GRADIENTE nas 4 variantes de tema do */
-    /* espelho, inválido em contexto de cor (invalid-at-computed-value-time). */
-    /* --cor-primaria-solida é a variante pensada para isto. */
-    .coleta a { color: var(--cor-primaria-solida); }
-
-    /* #201 — cabeçalho com a localidade, procedência por indicador e insight. */
-    .cabecalho { margin-bottom: 10px; }
-    .cab-local { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1rem; }
-    .cab-local .nota { margin-top: 0; }
-    .comp-proc {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin-top: 8px; font-size: 0.74rem;
-      color: var(--cor-texto-sec);
-    }
-    .comp-insight {
-      display: flex; gap: 6px; align-items: flex-start;
-      margin-top: 8px; padding-top: 8px;
-      border-top: 1px dashed var(--cor-borda-sutil);
-      font-size: 0.8rem; color: var(--cor-texto-sec);
-    }
-  `];
+  // Sem CSS próprio (Rodada 18, fase 12): a página é composta só de primitivos
+  // `urbi-*` (grid, linha, prosa, card, kpi, medidor, tabela, banner).
+  static styles = [estiloPrimitivo, estiloConteudo];
 
   updated() {
     if (this.estudo?.id && !this.carregado) {
@@ -169,7 +90,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const [receitas, custos, curvas, crono, params, mercado, regioes] = await Promise.all([
+      const [receitas, custos, curvas, crono, params, mercado, regioes, apelo] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
         listarCustosAvancado(this.estudo.id),
         listarCurvas(),
@@ -177,7 +98,10 @@ export class ViabTelaAnaliseMercado extends LitElement {
         buscarParametrosAvancado(this.estudo.id),
         buscarAnaliseMercado(this.estudo.id),
         listarRegioesMercado(),
+        // O Apelo não derruba a página: sem ele, o bloco mostra o estado vazio.
+        buscarApelo(this.estudo.id).catch(() => null),
       ]);
+      this._aplicarApelo(apelo);
       this.regioes = regioes?.erro ? [] : (regioes.dados || []);
       this.receitas = receitas?.erro ? [] : (receitas.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
@@ -214,6 +138,23 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this.carregando = false;
   }
 
+  private _aplicarApelo(res: any) {
+    // Falha de leitura não zera o que já estava na tela: avisa e mantém.
+    if (res?.erro) {
+      if (this.carregado) urbiVerso.notificar(res.mensagem || 'Não foi possível reler o apelo', 'erro');
+      if (this.apelo === null && this.documentosApelo.length === 0) { this.apelo = null; this.documentosApelo = []; }
+      return;
+    }
+    this.apelo = res?.apelo ?? null;
+    this.documentosApelo = res?.documentos ?? [];
+  }
+
+  /** Relê só o Apelo depois que um dos blocos gravou. */
+  private async _recarregarApelo() {
+    try { this._aplicarApelo(await buscarApelo(this.estudo.id)); }
+    catch (e: any) { urbiVerso.notificar(e?.message || 'Erro ao recarregar o apelo', 'erro'); }
+  }
+
   render(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando análise de mercado..."></urbi-loading>`;
 
@@ -223,36 +164,51 @@ export class ViabTelaAnaliseMercado extends LitElement {
     const vsoProjeto = vsoProjetoPct(this.receitas, this.crono);
 
     // Sem NENHUM lado: o estudo ainda não tem dados para comparar nada.
-    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m) {
+    // O Apelo não depende dos dados do projeto: com Apelo gravado, ou para quem pode anexar
+    // a primeira fonte, a página aparece mesmo sem tipologia, custo ou retrato.
+    const temApelo = this.apelo !== null || this.documentosApelo.length > 0 || this.editavel;
+    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m && !temApelo) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-chart-simple"
           mensagem="Defina as tipologias, os custos e o cronograma nas outras abas para comparar o projeto com o mercado."></urbi-estado-vazio>`;
     }
 
-    // #201: ordem da referência visual — cabeçalho com a localidade e o aviso,
-    // sinais de risco LOGO ABAIXO (não no rodapé), depois os indicadores.
+    // Ordem da proposta (Rodada 18, fase 12): aviso, frase de leitura, projeto ×
+    // mercado ao lado dos sinais de risco, apelo ao lado das fontes, macro e coletas.
+    const frase = fraseDeLeitura(
+      precoProjeto, lerIndicador(m, 'preco_medio_m2').valor, numeroOuNulo(this.apelo?.score_geral));
     return html`
+      <urbi-stack>
       ${this._renderCabecalho()}
       ${this._renderAcoes(precoProjeto, custoProjeto, vsoProjeto)}
       ${this._renderLimitacao()}
-      ${this._renderRiscos()}
+      ${frase ? html`
+        <urbi-prosa>${frase.map((t) => t.negrito ? html`<b>${t.texto}</b>` : t.texto)}</urbi-prosa>` : nothing}
 
-      <div class="secao">
-        <h3>Projeto × mercado</h3>
-        <div class="cards">
-          ${this._cardComparacao('Preço de venda (R$/m²)', precoProjeto, lerIndicador(m, 'preco_medio_m2'), fmtR$)}
-          ${this._cardComparacao('Custo de obra (R$/m²)', custoProjeto, lerIndicador(m, 'custo_obra_m2'), fmtR$)}
-          ${this._cardComparacao('Velocidade de vendas (%/mês)', vsoProjeto, lerIndicador(m, 'vso_pct'), fmtPct)}
-        </div>
-        <p class="nota">
-          Os números do projeto são derivados deste estudo — preço é o VGV sobre a área privativa,
-          custo de obra é o total do grupo Obra sobre a mesma área, e a velocidade é a premissa de
-          absorção lida como VSO. Não há nada a digitar aqui.
-        </p>
-      </div>
+      <urbi-grid min="420px">
+        <urbi-card titulo="Projeto × mercado">
+          ${this._comparacao('Preço de venda (R$/m²)', precoProjeto, lerIndicador(m, 'preco_medio_m2'), fmtR$)}
+          ${this._comparacao('Custo de obra (R$/m²)', custoProjeto, lerIndicador(m, 'custo_obra_m2'), fmtR$)}
+          ${this._comparacao('Velocidade de vendas (%/mês)', vsoProjeto, lerIndicador(m, 'vso_pct'), fmtPct)}
+          <urbi-prosa papel="dica">
+            Os números do projeto são derivados deste estudo: preço é o VGV sobre a área privativa,
+            custo de obra é o total do grupo Obra sobre a mesma área, e a velocidade é a premissa de
+            absorção lida como VSO. Não há nada a digitar aqui.
+          </urbi-prosa>
+        </urbi-card>
+        ${this._renderRiscos()}
+      </urbi-grid>
+
+      <urbi-grid min="420px" @viab:apelo-alterado=${() => this._recarregarApelo()}>
+        <viab-apelo-nota .estudo=${this.estudo} .apelo=${this.apelo} .documentos=${this.documentosApelo}
+          .editavel=${this.editavel}></viab-apelo-nota>
+        <viab-apelo-fontes .estudo=${this.estudo} .documentos=${this.documentosApelo}
+          .editavel=${this.editavel}></viab-apelo-fontes>
+      </urbi-grid>
 
       ${this._renderMacro()}
       ${this._renderColetas()}
+      </urbi-stack>
     `;
   }
 
@@ -263,28 +219,26 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private _renderAcoes(preco: number | null, custo: number | null, vso: number | null): TemplateResult {
     if (!this.editavel) return html`${nothing}`;
     return html`
-      <div class="acoes">
-        <span class="acoes-rot">Região monitorada</span>
+      <urbi-linha alinhar="centro" quebrar>
+        <urbi-prosa papel="secundario" inline>Região monitorada</urbi-prosa>
         <urbi-select
           .valor=${this.regiao ? String(this.regiao.id) : ''}
           .opcoes=${[{ valor: '', rotulo: 'Não vinculada' },
             ...this.regioes.map((r: any) => ({ valor: String(r.id), rotulo: `${r.nome}${r.uf ? `/${r.uf}` : ''}` }))]}
           @urbi:select-change=${(e: CustomEvent) => this._trocarRegiao(e.detail.valor)}
         ></urbi-select>
-        <span class="espaco"></span>
         <urbi-botao variante="primario" icone="fa-solid fa-wand-magic-sparkles"
           ?carregando=${this.analisando}
           @click=${() => this._analisar(preco, custo, vso)}>
           ${this.analise ? 'Refazer análise' : 'Analisar mercado'}
         </urbi-botao>
-      </div>
+      </urbi-linha>
       ${this.regioes.length === 0 ? html`
-        <p class="nota">
+        <urbi-prosa papel="dica">
           Nenhuma região monitorada cadastrada. Um administrador pode cadastrá-las na aba
-          <strong>Regiões monitoradas</strong> do Painel (ou em
-          <strong>Admin → Apps → viabilidade → Regiões monitoradas</strong>); a coleta diária passa
-          a varrer notícias e anúncios dessas regiões automaticamente.
-        </p>` : nothing}
+          Regiões monitoradas do Painel (ou em Admin → Apps → viabilidade → Regiões monitoradas);
+          a coleta diária passa a varrer notícias e anúncios dessas regiões automaticamente.
+        </urbi-prosa>` : nothing}
     `;
   }
 
@@ -325,55 +279,45 @@ export class ViabTelaAnaliseMercado extends LitElement {
     }
   }
 
-  /** Sinais de risco devolvidos pela IA (#200/#201). */
+  /** Sinais de risco devolvidos pela IA (#200/#201), como avisos. */
   private _renderRiscos(): TemplateResult {
     const riscos = Array.isArray(this.analise?.riscos) ? this.analise.riscos : [];
-    if (riscos.length === 0) return html`${nothing}`;
     return html`
-      <div class="secao">
-        <h3>Sinais de risco</h3>
-        <div class="riscos">
-          ${riscos.map((r: any) => html`
-            <div class="risco sev-${r.severidade || 'baixa'}">
-              <div class="risco-cab">
-                <urbi-badge cor=${r.severidade === 'alta' ? 'perigo' : r.severidade === 'media' ? 'alerta' : 'info'}>
-                  ${ROTULO_EIXO[r.eixo] ?? r.eixo}
-                </urbi-badge>
-                <strong>${r.titulo}</strong>
-              </div>
-              <p>${r.descricao}</p>
-              ${r.origem ? html`<p class="nota">Fonte: ${r.origem}</p>` : nothing}
-            </div>`)}
-        </div>
-      </div>
+      <urbi-card titulo="Sinais de risco">
+        ${riscos.length === 0 ? html`
+          <urbi-prosa papel="dica">${this.analise
+            ? 'A análise não apontou sinais de risco.'
+            : 'Os sinais de risco aparecem quando a análise de mercado for gerada.'}</urbi-prosa>` : nothing}
+        ${riscos.map((r: any) => html`
+          <urbi-banner variante=${r.severidade === 'alta' ? 'erro' : r.severidade === 'media' ? 'alerta' : 'info'}>
+            <b>${ROTULO_EIXO[r.eixo] ?? r.eixo}</b> · ${r.titulo}. ${r.descricao}
+            ${r.origem ? html` (Fonte: ${r.origem})` : nothing}
+          </urbi-banner>`)}
+      </urbi-card>
     `;
   }
 
   /** Material coletado pela rotina diária para a região do estudo. */
   private _renderColetas(): TemplateResult {
-    if (this.coletas.length === 0) return html`${nothing}`;
+    const linhas = linhasDeColetas(this.coletas);
+    const colunas: any[] = [
+      { id: 'item', label: 'Item', valor: (l: LinhaColeta) => l.item,
+        render: (l: LinhaColeta) => l.url
+          ? html`<urbi-botao variante="texto" compacto @click=${() => window.open(l.url, '_blank', 'noopener,noreferrer')}>${l.item}</urbi-botao>`
+          : html`<urbi-prosa>${l.item}</urbi-prosa>` },
+      { id: 'tipo', label: 'Tipo', valor: (l: LinhaColeta) => l.tipo,
+        render: (l: LinhaColeta) => html`<urbi-badge cor=${l.tipo === 'Anúncio' ? 'sucesso' : 'info'}>${l.tipo}</urbi-badge>` },
+      { id: 'preco', label: 'Preço/m²', alinhamento: 'direita',
+        valor: (l: LinhaColeta) => l.precoM2 === null ? '—' : fmtR$(l.precoM2) },
+      { id: 'coleta', label: 'Coleta', valor: (l: LinhaColeta) => l.coleta || '—' },
+    ];
     return html`
-      <div class="secao">
-        <h3>Coletado sobre a região</h3>
-        <div class="coletas">
-          ${this.coletas.map((c: any) => html`
-            <div class="coleta">
-              <div class="coleta-cab">
-                <urbi-badge cor=${c.tipo === 'anuncio' ? 'sucesso' : 'info'}>
-                  ${c.tipo === 'anuncio' ? 'Anúncio' : 'Notícia'}
-                </urbi-badge>
-                ${c.url
-                  ? html`<a href=${c.url} target="_blank" rel="noopener noreferrer">${c.titulo}</a>`
-                  : html`<strong>${c.titulo}</strong>`}
-              </div>
-              <p>${c.resumo}</p>
-              <p class="nota">
-                ${[c.fonte, c.publicado_em, c.data_coleta ? `coletado em ${c.data_coleta}` : '']
-                  .filter(Boolean).join(' · ')}
-              </p>
-            </div>`)}
-        </div>
-      </div>
+      <urbi-card titulo="Coletado sobre a região">
+        <urbi-tabela .colunas=${colunas} .linhas=${linhas} responsivo="multiline"
+          mensagem-vazio=${this.regiao
+            ? 'Nada coletado ainda para esta região.'
+            : 'Vincule o estudo a uma região monitorada para ver o que foi coletado.'}></urbi-tabela>
+      </urbi-card>
     `;
   }
 
@@ -388,14 +332,12 @@ export class ViabTelaAnaliseMercado extends LitElement {
       || String(this.estudo?.uf || '').trim();
     const quando = String(m?.gerado_em || '').slice(0, 10);
     return html`
-      <div class="cabecalho">
-        <div class="cab-local">
-          <urbi-icone classe="fa-solid fa-location-dot"></urbi-icone>
-          <strong>${local || 'Localidade não definida'}</strong>
-          ${m?.data_referencia ? html`<span class="nota">referência ${m.data_referencia}</span>` : nothing}
-          ${quando ? html`<span class="nota">· análise de ${quando}</span>` : nothing}
-        </div>
-      </div>
+      <urbi-linha alinhar="centro" quebrar>
+        <urbi-icone classe="fa-solid fa-location-dot"></urbi-icone>
+        <urbi-prosa papel="secao" inline>${local || 'Localidade não definida'}</urbi-prosa>
+        ${m?.data_referencia ? html`<urbi-prosa papel="dica" inline>referência ${m.data_referencia}</urbi-prosa>` : nothing}
+        ${quando ? html`<urbi-prosa papel="dica" inline>· análise de ${quando}</urbi-prosa>` : nothing}
+      </urbi-linha>
       <urbi-banner variante="info" icone="fa-solid fa-circle-info">
         Dados de mercado externos, apenas para referência — não é recomendação de investimento.
       </urbi-banner>
@@ -429,13 +371,12 @@ export class ViabTelaAnaliseMercado extends LitElement {
   }
 
   /**
-   * #201 — card de comparação com PROCEDÊNCIA. Todo número de mercado exibido
-   * carrega origem e confiança visíveis; sem origem, `lerIndicador` já devolve
-   * `valor: null` e o card mostra "sem dado" em vez do número. O insight da IA
-   * sobre aquele indicador aparece aqui, junto do que ele explica — não num
-   * bloco solto no rodapé.
+   * #201 — comparação com PROCEDÊNCIA. Todo número de mercado exibido carrega
+   * origem e confiança visíveis; sem origem, `lerIndicador` já devolve
+   * `valor: null` e a linha mostra "—" em vez do número. O insight da IA sobre
+   * o indicador aparece junto do que ele explica.
    */
-  private _cardComparacao(
+  private _comparacao(
     rotulo: string,
     projeto: number | null,
     mercado: ProcedenciaIndicador,
@@ -443,42 +384,39 @@ export class ViabTelaAnaliseMercado extends LitElement {
   ): TemplateResult {
     const cmp: Comparacao | null = compararProjetoMercado(projeto, mercado.valor);
     return html`
-      <div class="comp">
-        <div class="comp-rot">${rotulo}</div>
-        <div class="comp-linha">
-          <span class="lado">Projeto</span>
-          <span class="val projeto">${projeto === null ? html`<span class="sem-dado">—</span>` : fmt(projeto)}</span>
-        </div>
-        <div class="comp-linha">
-          <span class="lado">Mercado</span>
-          <span class="val">${mercado.valor === null ? html`<span class="sem-dado">—</span>` : fmt(mercado.valor)}</span>
-        </div>
-        ${mercado.valor === null
-          ? html`<div class="comp-proc sem-dado">Sem dado de mercado para este indicador.</div>`
-          : html`
-            <div class="comp-proc">
-              <urbi-badge cor=${mercado.confianca === 'alta' ? 'sucesso' : mercado.confianca === 'media' ? 'info' : 'alerta'}>
-                ${ROTULO_CONFIANCA[mercado.confianca] ?? mercado.confianca}
-              </urbi-badge>
-              <span>${mercado.origem}</span>
-            </div>`}
-        ${cmp ? html`
-          <div class="comp-delta ${cmp.posicao}">
-            ${cmp.posicao === 'alinhado'
-              ? 'Alinhado com o mercado'
-              : html`${fmtPct(Math.abs(cmp.deltaPct))} ${cmp.posicao} do mercado (${fmt(Math.abs(cmp.delta))})`}
-          </div>` : nothing}
-        ${mercado.observacao
-          ? html`<div class="comp-insight"><urbi-icone classe="fa-solid fa-lightbulb"></urbi-icone>${mercado.observacao}</div>`
-          : nothing}
-      </div>
+      <urbi-prosa papel="secao">${rotulo}</urbi-prosa>
+      ${this._termo('Projeto', projeto === null ? '—' : fmt(projeto))}
+      ${this._termo('Mercado', mercado.valor === null ? '—' : fmt(mercado.valor))}
+      ${mercado.valor === null
+        ? html`<urbi-prosa papel="dica">Sem dado de mercado para este indicador.</urbi-prosa>`
+        : html`
+          <urbi-linha alinhar="centro" quebrar>
+            <urbi-badge cor=${mercado.confianca === 'alta' ? 'sucesso' : mercado.confianca === 'media' ? 'info' : 'alerta'}>
+              ${ROTULO_CONFIANCA[mercado.confianca] ?? mercado.confianca}
+            </urbi-badge>
+            <urbi-prosa papel="dica" inline>${mercado.origem}</urbi-prosa>
+          </urbi-linha>`}
+      ${cmp ? html`
+        <urbi-prosa papel="secundario">
+          ${cmp.posicao === 'alinhado'
+            ? 'Alinhado com o mercado'
+            : `${fmtPct(Math.abs(cmp.deltaPct))} ${cmp.posicao} do mercado (${fmt(Math.abs(cmp.delta))})`}
+        </urbi-prosa>` : nothing}
+      ${mercado.observacao ? html`<urbi-prosa papel="dica">${mercado.observacao}</urbi-prosa>` : nothing}
     `;
   }
 
+  private _termo(rotulo: string, valor: string): TemplateResult {
+    return html`
+      <urbi-linha justificar="entre">
+        <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
+        <urbi-prosa inline>${valor}</urbi-prosa>
+      </urbi-linha>`;
+  }
+
+  /** Indicadores macro: sempre os cinco, com "—" onde falta valor com fonte — nunca zero. */
   private _renderMacro(): TemplateResult {
     const m = this.analise;
-    if (!m) return html`${nothing}`;
-    // #201: mesmo critério dos cards — macro só aparece COM procedência.
     const macros = [
       { rotulo: 'IPCA (12m)', campo: 'ipca_pct' },
       { rotulo: 'Selic', campo: 'selic_pct' },
@@ -487,37 +425,22 @@ export class ViabTelaAnaliseMercado extends LitElement {
       { rotulo: 'Focus · Selic', campo: 'focus_selic_pct' },
     ].map((x) => ({ ...x, ind: lerIndicador(m, x.campo) }));
     const comDado = macros.filter((x) => x.ind.valor !== null);
-    if (comDado.length === 0) {
-      return html`
-        <div class="secao">
-          <h3>Indicadores macro</h3>
-          <urbi-estado-vazio icone="fa-solid fa-chart-line"
-            mensagem="A análise não trouxe indicadores macro com fonte identificada."></urbi-estado-vazio>
-        </div>`;
-    }
     return html`
-      <div class="secao">
-        <h3>Indicadores macro</h3>
-        <div class="cards">
-          ${comDado.map((x) => html`
-            <div class="comp">
-              <div class="comp-rot">${x.rotulo}</div>
-              <div class="comp-linha">
-                <span class="lado">Mercado</span>
-                <span class="val projeto">${fmtPct(x.ind.valor as number)}</span>
-              </div>
-              <div class="comp-proc">
-                <urbi-badge cor=${x.ind.confianca === 'alta' ? 'sucesso' : x.ind.confianca === 'media' ? 'info' : 'alerta'}>
-                  ${ROTULO_CONFIANCA[x.ind.confianca] ?? x.ind.confianca}
-                </urbi-badge>
-                <span>${x.ind.origem}</span>
-              </div>
-              ${x.ind.observacao
-                ? html`<div class="comp-insight"><urbi-icone classe="fa-solid fa-lightbulb"></urbi-icone>${x.ind.observacao}</div>`
-                : nothing}
-            </div>`)}
-        </div>
-      </div>
+      <urbi-card titulo="Indicadores macro">
+        <urbi-grid min="140px">
+          ${macros.map((x) => html`
+            <urbi-kpi rotulo=${x.rotulo} formato="texto"
+              .valor=${x.ind.valor === null ? '—' : fmtPct(x.ind.valor)}></urbi-kpi>`)}
+        </urbi-grid>
+        ${comDado.length === 0
+          ? html`<urbi-prosa papel="dica">${m
+              ? 'A análise não trouxe indicadores macro com fonte identificada.'
+              : 'Os indicadores aparecem quando a análise de mercado for gerada.'}</urbi-prosa>`
+          : comDado.map((x) => html`
+              <urbi-prosa papel="dica">
+                ${x.rotulo}: ${x.ind.origem} (${ROTULO_CONFIANCA[x.ind.confianca] ?? x.ind.confianca})${x.ind.observacao ? ` — ${x.ind.observacao}` : ''}
+              </urbi-prosa>`)}
+      </urbi-card>
     `;
   }
 }

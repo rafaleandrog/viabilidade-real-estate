@@ -151,7 +151,8 @@ não casa com nenhuma regra cai em Outros. **Terreno**, **Jurídico** e **Financ
 avisando que ainda não há tipo de documento para elas.
 
 **Projeto** mostra um **checklist** do que já foi anexado (✓) e do que ainda está pendente.
-**Comercial** não tem checklist: no Avançado não há onde anexar fontes comerciais.
+**Comercial** não tem checklist aqui: as fontes comerciais (Anúncios, População e Mercado) se anexam em
+**Análise de mercado › Fontes do apelo**, e é lá que a etapa cobra as que faltam.
 
 O Data room **só lê**: imagem principal, renders e plantas se anexam e removem em
 **Empreendimento › Informações**, e a própria sub-aba traz o atalho para lá. O acesso do Data room para avaliadores externos ainda não existe.
@@ -438,12 +439,13 @@ pessimista** e **Excluir**.
 
 ### Análise de mercado
 
-**Análise de mercado** compara os números do estudo com os do mercado da região monitorada —
-**Projeto × mercado** (preço de venda e custo de obra por m², velocidade de vendas), **Sinais de
-risco**, o que foi **Coletado sobre a região** e os **Indicadores macro** (IPCA, Selic, INCC e o
-Focus); o lado "projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)).
-O Avançado não tem a página Apelo Comercial: a avaliação qualitativa do imóvel por IA fica no
-Preliminar (ver [Apelo Comercial (IA)](apelo-comercial)).
+**Análise de mercado** abre com uma frase de leitura (preço do projeto por m², a diferença para o
+mercado da região e a nota do apelo) e traz **Projeto × mercado** (preço de venda e custo de obra
+por m², velocidade de vendas) ao lado dos **Sinais de risco**; o **Apelo comercial** (a nota geral
+e a de cada fator, com **Recalcular**) ao lado das **Fontes do apelo** (com **Adicionar fonte**); os
+**Indicadores macro** (IPCA, Selic, INCC e o Focus) e o que foi **Coletado sobre a região**. O lado
+"projeto" é derivado do próprio estudo (ver [Análise de Mercado](analise-mercado)). O Avançado não
+tem página própria para o Apelo: ele mora dentro desta (ver [Apelo Comercial (IA)](apelo-comercial)).
 
 ## Instruções para não humanos
 

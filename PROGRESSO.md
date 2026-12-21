@@ -4,6 +4,30 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18, fase 12: Análise de mercado com o Apelo dentro (issue 1093)
+
+Nenhum número muda; sem `schema.json`, migração, rota nova nem `versao`. Tabelas, rotas e cálculo da nota do Apelo intactos; `viab-tela-apelo` segue de pé para o Preliminar (a troca é a fase 15).
+
+- **Página**: frase de leitura no topo (só com o gravado); Projeto × mercado ao lado de Sinais de risco
+  (avisos); Apelo comercial (medidor da nota geral e um `urbi-kpi` por fator, **Recalcular**) ao lado de
+  Fontes do apelo (`urbi-tabela`, **Adicionar fonte**, **Remover**); Indicadores macro (sempre os cinco,
+  "—" sem valor com fonte); Coletado sobre a região (`urbi-tabela`). Quem só lê não vê nenhum botão de escrita.
+- **Código**: `frontend/apelo-blocos.ts` (`viab-apelo-nota`, `viab-apelo-fontes`, extraídos de
+  `tela-apelo.ts` sem mudar rota; avisam `viab:apelo-alterado` e a página relê o Apelo),
+  `frontend/mercado-leitura.ts` (leitura pura). A página ficou sem CSS próprio: o `css` antigo saiu.
+- **Desvios declarados**: (1) a nota do Apelo é de 1 a 5 no app (a proposta mostra 78/100); mantive a
+  escala gravada, sem converter. (2) Sem dado de faixa alta/baixa da região, o medidor de preço da proposta não
+  entra; ficam os três pares projeto × mercado de hoje. (3) **Coletar agora** não existe: não há rota que
+  dispare a coleta (só a rotina diária); não inventei botão. (4) A coleta não grava preço por m²: a coluna
+  mostra "—" e passa a mostrar o valor quando `preco_m2` vier na coleta.
+- **Testes**: casos de render `mercado-pagina` (com Apelo, só leitura, vazio) e `mercado-pagina.render.test.ts`;
+  `mercado-leitura.test.ts`. Existentes alterados: `comp-analise-mercado` (seletores do card, agora só
+  primitivos) e `estudo-alterado.test.ts` (+1 linha em `FORA_DO_CANAL`). `scripts/celular/rodar.mjs` semeia
+  análise, Apelo, fontes e coletas do Avançado e aceita `{inc}`, `{lot}`, `{av}` em `--rotas`.
+- **Capturas** em `historico/rodada-18/fase-12/` (1360 e 390 px, escuro e claro); smoke só em Mercado, sem "CORTADO".
+
+---
+
 ## 2026-12-21 — Rodada 18, fase 11: Cenários no desenho E (issue 1092)
 
 Nenhum número muda; sem `schema.json`, migração, rota, manifesto nem `versao`. O cálculo do cenário

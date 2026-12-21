@@ -1,0 +1,67 @@
+// Render da página Análise de mercado com o Apelo dentro (Rodada 18, fase 12).
+// Prova a fiação até a tela, o que `frontend/mercado-leitura.test.ts` (função
+// pura) não alcança: a página monta os dois blocos do Apelo com o que está
+// gravado, e os botões de escrita só existem para quem edita.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { verificarRender } from '../../scripts/render-check.mjs';
+import { naoDeclaradas, declaracoesOciosas, motivoParaPular, relato } from './apoio.js';
+
+const pular = await motivoParaPular();
+
+interface Medida {
+  frase: string | null; notaGeral: number | null; fatores: string[]; vazioApelo: boolean;
+  botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
+  macro: string[]; coletas: number[];
+}
+
+async function medir(caso: string): Promise<{ m: Medida; a: any }> {
+  const a = await verificarRender({ caso, larguras: [900] });
+  assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
+  assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
+  assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
+  assert.deepEqual(declaracoesOciosas(a), [], 'declaração ociosa em aceitaNaoReproduzido' + relato(a));
+  const m = a.extra?.['900'] as Medida | undefined;
+  assert.ok(m, 'o caso não devolveu a medida extra' + relato(a));
+  return { m: m!, a };
+}
+
+test('Mercado: estudo com Apelo mostra a nota, os fatores e as fontes gravadas', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina');
+  assert.equal(m.notaGeral, 4.2, 'a nota geral gravada' + relato(a));
+  assert.deepEqual(m.fatores, ['Localização=4,6 de 5', 'Concorrência=3,1 de 5', 'Demanda=—'],
+    'um KPI por fator; nota ausente é "—", nunca zero' + relato(a));
+  assert.deepEqual(m.fontes, ['estudo.pdf|Mercado|estudo.pdf', 'Anúncios da região|Anúncios|Só texto'],
+    'as fontes anexadas, a de só texto incluída' + relato(a));
+  assert.ok(m.frase?.includes('apelo comercial de 4,2 de 5'), 'a frase de leitura cita o apelo' + relato(a));
+  assert.ok(m.frase?.includes('acima'), 'a frase compara com o preço de mercado gravado' + relato(a));
+  assert.deepEqual(m.macro, ['IPCA (12m)=4,5%', 'Selic=—', 'INCC (12m)=—', 'Focus · IPCA=—', 'Focus · Selic=—'],
+    'macro com valor e fonte aparece; o resto é "—"' + relato(a));
+  assert.deepEqual(m.coletas, [2], 'a tabela de coletas tem as linhas' + relato(a));
+});
+
+test('Mercado: quem edita vê Recalcular e Adicionar fonte', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina');
+  assert.deepEqual(m.botoesApelo, ['Recalcular'], a && relato(a));
+  assert.ok(m.botoesFontes.includes('Adicionar fonte'), 'Adicionar fonte' + relato(a));
+  assert.ok(m.botoesPagina.some((t) => t.includes('Refazer')), 'Refazer análise' + relato(a));
+});
+
+test('Mercado: quem só lê vê tudo e nenhum botão de escrita', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-leitura');
+  assert.equal(m.notaGeral, 4.2, 'a nota aparece' + relato(a));
+  assert.equal(m.fontes.length, 2, 'as fontes aparecem' + relato(a));
+  assert.deepEqual(m.botoesApelo, [], 'sem Recalcular' + relato(a));
+  assert.deepEqual(m.botoesFontes, [], 'sem Adicionar fonte nem Remover' + relato(a));
+  assert.deepEqual(m.botoesPagina, [], 'sem Analisar nem Coletar' + relato(a));
+});
+
+test('Mercado: estudo sem Apelo e sem análise mostra o estado vazio, sem zero', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-vazio');
+  assert.equal(m.vazioApelo, true, 'estado vazio do Apelo' + relato(a));
+  assert.equal(m.notaGeral, null, 'nenhuma nota inventada' + relato(a));
+  assert.deepEqual(m.fatores, [], 'nenhum fator' + relato(a));
+  assert.deepEqual(m.fontes, [], 'nenhuma fonte' + relato(a));
+  assert.ok(m.macro.every((t) => t.endsWith('=—')), 'macro só com "—"' + relato(a));
+});
