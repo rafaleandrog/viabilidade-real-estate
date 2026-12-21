@@ -1,10 +1,10 @@
 // Caso de render: a aba Cenários no desenho E (Rodada 18, fase 11) — controles
-// à esquerda em `urbi-slider`, o efeito à direita em seis `urbi-kpi`, o fluxo do
+// à esquerda em `urbi-slider`, o efeito à direita em sete `urbi-kpi`, o fluxo do
 // cenário num cartão que nasce FECHADO.
 //
 // O que só esta camada enxerga: que a tela chama `_slider` três vezes com os
 // limites do benchmark, que `kpisDoCenario` chega ao DOM (apagar a chamada
-// zera os seis KPIs), e que o fluxo só monta depois do clique. As regras de
+// zera os sete KPIs), e que o fluxo só monta depois do clique. As regras de
 // sentido da variação têm teste de função pura (`cenarios-kpis.test.ts`).
 
 import '../../tela-cenarios.js';
