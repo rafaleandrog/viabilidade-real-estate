@@ -26,6 +26,7 @@ export const caso = {
     { seletor: '[data-ok-clique="sim"]', minimo: 1 },
     { seletor: '[data-ok-mesma-serie="sim"]', minimo: 1 },
     { seletor: '[data-ok-reconciliacao="sim"]', minimo: 1 },
+    { seletor: '[data-ok-reconciliacao-muda="sim"]', minimo: 1 },
     { seletor: '[data-ok-sem-painel="sim"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
@@ -92,6 +93,12 @@ export const caso = {
     const soAlerta = await montarVista('fluxo-caixa', [ALERTA]);
     const rec = (el: HTMLElement) => raizDe(el).querySelector('urbi-card.reconciliacao') as any;
     marcar('reconciliacao', rec(comErro)?._expandido === true && rec(soAlerta)?._expandido === false);
+
+    // 5b · O erro surge depois do primeiro render (filtro de fase): a Reconciliação abre.
+    (soAlerta as any).divergencias = [ERRO, ALERTA];
+    await (soAlerta as any).updateComplete;
+    await (soAlerta as any).updateComplete;
+    marcar('reconciliacao-muda', rec(soAlerta)?._expandido === true);
 
     // 6 · Resultados não tem o painel "Resultado ao vivo".
     const semPainel = !raiz.querySelector('viab-painel-ao-vivo') && ![proforma, analise, comErro].some((e) => raizDe(e).querySelector('viab-painel-ao-vivo, urbi-3-colunas'));

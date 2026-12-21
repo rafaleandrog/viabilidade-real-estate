@@ -77,13 +77,17 @@ export function aoClicarCartao(e: Event, id: string): void {
  * Aplica, uma vez por elemento, o estado inicial dos cartões da raiz:
  * `data-recolhivel="<id>"` usa o estado lembrado (aberto se não houver registro);
  * `data-nasce-aberto="sim|nao"` não lembra nada — o estado vem do que o cartão
- * mostra (a Reconciliação nasce aberta só com divergência de erro).
+ * mostra (a Reconciliação abre com divergência de erro e se reabre/recolhe se isso mudar).
  */
-export function iniciarCartoes(raiz: ParentNode, feitos: WeakSet<object>): void {
+export function iniciarCartoes(raiz: ParentNode, feitos: WeakMap<object, string>): void {
   raiz.querySelectorAll('urbi-card[data-recolhivel], urbi-card[data-nasce-aberto]').forEach((card) => {
-    if (feitos.has(card)) return;
     const id = card.getAttribute('data-recolhivel');
+    // Cartão lembrado: aplica uma vez. Cartão derivado do conteúdo: reaplica quando
+    // o que ele mostra muda (a Reconciliação abre se um erro surge ao trocar o filtro
+    // de fase), e deixa quieto enquanto não muda — o clique do usuário vale até lá.
+    const chave = id !== null ? `r:${id}` : `n:${card.getAttribute('data-nasce-aberto')}`;
+    if (feitos.get(card) === chave) return;
     const aberto = id !== null ? lerCartaoAberto(id, true) : card.getAttribute('data-nasce-aberto') === 'sim';
-    if (definirCartaoAberto(card, aberto)) feitos.add(card);
+    if (definirCartaoAberto(card, aberto)) feitos.set(card, chave);
   });
 }

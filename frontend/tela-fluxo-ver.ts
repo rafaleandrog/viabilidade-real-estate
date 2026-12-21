@@ -360,7 +360,7 @@ export class ViabFluxoVer extends LitElement {
     iniciarCartoes(this.renderRoot, this._cartoesIniciados);
   }
 
-  private _cartoesIniciados = new WeakSet<object>();
+  private _cartoesIniciados = new WeakMap<object, string>();
 
   private async _carregar() {
     this.carregando = true;
@@ -722,7 +722,7 @@ export class ViabFluxoVer extends LitElement {
    */
   private _cartaoGrafico(id: string, titulo: string, grafico: TemplateResult): TemplateResult {
     return html`
-      <urbi-card class="cartao-grafico" titulo=${titulo} data-recolhivel=${`grafico-${id}`}
+      <urbi-card titulo=${titulo} data-recolhivel=${`grafico-${id}`}
         @click=${(e: Event) => aoClicarCartao(e, `grafico-${id}`)}>
         <div slot="detalhe" class="graf-wrap" @click=${(e: Event) => e.stopPropagation()}>
           <div class="graf">${grafico}</div>
