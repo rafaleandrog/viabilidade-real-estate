@@ -33,14 +33,16 @@ import {
 // ─────────────────────────────────────────────────────────────────────────
 // Aba CENÁRIOS do Avançado (Etapa 8 · #56) — exclusiva do nível Avançado.
 //
-// Simula variações de dois parâmetros sobre o estudo inteiro — preço de venda
-// (R$/m²) e custo de obra (R$/m²) — via `urbi-slider` cujos limites vêm dos
-// benchmarks de sensibilidade (`preco` / `custo_obras`). Arrastar reaplica os
-// deltas ao motor (aplicarCenario) e recalcula o fluxo em tempo real:
-//  · esquerda: sliders + salvar/nomear cenário;
-//  · direita: fluxo acumulado (base cheia + cenário tracejado);
-//  · abaixo: o fluxo de caixa completo do cenário (mesmos campos da aba Fluxo);
-//  · fim: tabela dos cenários salvos (persistem no estudo) com botão remover.
+// Simula variações de três parâmetros sobre o estudo inteiro — preço de venda
+// (R$/m²), custo de obra (R$/m²) e velocidade de vendas — via `urbi-slider`,
+// cujos limites vêm dos benchmarks de sensibilidade (`preco` / `custo_obras` /
+// `velocidade`). Mover um controle reaplica os deltas ao motor (aplicarCenario)
+// e recalcula o fluxo em tempo real (Rodada 18, fase 11 — desenho E):
+//  · esquerda: os três controles + Zerar + salvar/nomear cenário;
+//  · direita: seis `urbi-kpi` com a variação contra o cenário real e o gráfico
+//    do fluxo acumulado (cenário real × simulado, distintos por cor);
+//  · abaixo: o fluxo de caixa completo do cenário, num cartão recolhido de início;
+//  · fim: tabela dos cenários salvos (persistem no estudo) com Carregar e Excluir.
 //
 // Reuso: a tabela/KPIs vêm de fluxo-tabela (idênticos à aba Fluxo de Caixa) e o
 // gráfico de fluxo-graficos. O Preliminar NÃO usa esta tela (segue em
@@ -167,9 +169,7 @@ export class ViabTelaCenarios extends LitElement {
     .salvar { display: flex; gap: 8px; align-items: flex-end; margin-top: 18px; flex-wrap: wrap; }
     .salvar urbi-input { flex: 1; min-width: 140px; }
 
-    .secao-fluxo { margin-top: 20px; }
-    .secao-fluxo h3, .secao-cenarios h3 { margin: 0 0 10px; }
-    .secao-cenarios { margin-top: 24px; }
+    .secao-cenarios h3 { margin: 0 0 10px; }
 
     /* #889: título da tabela e o botão de gerar os três cenários na mesma linha. */
     .cen-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -456,11 +456,12 @@ export class ViabTelaCenarios extends LitElement {
     const dominio = dominioYEstatico(this._envelopeCenarios(baseReal));
     const kpis = kpisDoCenario(cenarioReal, alterado ? baseReal : null);
     return html`
+      <urbi-stack>
       <div class="topo">
         ${this._renderControles()}
         <urbi-stack>
           ${comFunding ? html`<urbi-prosa papel="dica">Resultado, margem, TIR, VPL, payback e exposição do fluxo de caixa após funding.</urbi-prosa>` : nothing}
-          <urbi-grid class="efeito-kpis" min="200px">
+          <urbi-grid min="200px">
             ${kpis.map((k) => html`
               <urbi-kpi data-kpi=${k.chave} rotulo=${k.rotulo} formato="texto" .valor=${k.valor}
                 variante=${k.variante} title=${k.titulo || nothing}></urbi-kpi>`)}
@@ -482,7 +483,7 @@ export class ViabTelaCenarios extends LitElement {
         </urbi-stack>
       </div>
 
-      <urbi-card class="secao-fluxo" titulo=${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}>
+      <urbi-card titulo=${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}>
         <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
           icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
           @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
@@ -496,6 +497,7 @@ export class ViabTelaCenarios extends LitElement {
       </urbi-card>
 
       ${this._renderCenariosSalvos(baseReal)}
+      </urbi-stack>
     `;
   }
 
