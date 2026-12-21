@@ -51,8 +51,8 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + '(Payback e TIR não são monetários)',
   },
   {
-    arquivo: 'tela-graficos.ts', chamadas: 2,
-    quais: 'os cards "VGV do incorporador" e "Resultado final" da faixa de 5 KPIs (Rodada 12) — o urbi-kpi "Resultado" saiu junto com a pizza/barras que a cascata substituiu',
+    arquivo: 'kpis-preliminar.ts', chamadas: 2,
+    quais: 'os cards "VGV do incorporador" e "Resultado final" da faixa de 5 KPIs da aba Gráficos (Rodada 12). Rodada 18, fase 15: as duas chamadas saíram de `tela-graficos.ts` para este módulo, que o painel "Resultado ao vivo" do Preliminar também lê — mesmas duas chamadas, mesmo texto',
   },
   {
     arquivo: 'tela-premissas.ts', chamadas: 2,

@@ -19,13 +19,13 @@ const PAGINAS = ETAPAS.map((e) => ({ id: e.pagina, label: e.rotulo }));
 
 // ── rótulo e ícone ─────────────────────────────────────────────────────────
 
-test('rótulo: pendente leva a contagem e a palavra; concluída e a fazer, só o nome', () => {
+test('rótulo: pendente leva só a contagem; concluída e a fazer, só o nome', () => {
   const p = (n: number): SituacaoEtapa => ({
     estado: 'pendente',
     pendencias: Array.from({ length: n }, (_, i) => ({ etapa: 'viabilidade', codigo: `X${i}`, mensagem: `m${i}` })),
   });
-  assert.equal(rotuloDaEtapa('Viabilidade', p(1)), 'Viabilidade · 1 pendência');
-  assert.equal(rotuloDaEtapa('Viabilidade', p(3)), 'Viabilidade · 3 pendências');
+  assert.equal(rotuloDaEtapa('Viabilidade', p(1)), 'Viabilidade · 1');
+  assert.equal(rotuloDaEtapa('Viabilidade', p(3)), 'Viabilidade · 3');
   assert.equal(rotuloDaEtapa('Custos', { estado: 'concluida', pendencias: [] }), 'Custos');
   assert.equal(rotuloDaEtapa('Cenários', { estado: 'a_fazer', pendencias: [] }), 'Cenários');
   assert.equal(rotuloDaEtapa('Resumo'), 'Resumo');
@@ -45,7 +45,7 @@ test('abas: ✓ na concluída, ! e ponto de aviso na pendente, nada na a fazer',
     viabilidade: { estado: 'pendente', pendencias: [{ etapa: 'viabilidade', codigo: 'A', mensagem: 'a' }] },
   });
   assert.deepEqual(comPendencia.find((a) => a.id === 'viabilidade'), {
-    id: 'viabilidade', label: 'Viabilidade · 1 pendência', icone: ICONE_ETAPA.pendente, dot: 'aviso',
+    id: 'viabilidade', label: 'Viabilidade · 1', icone: ICONE_ETAPA.pendente, dot: 'aviso',
   });
 });
 

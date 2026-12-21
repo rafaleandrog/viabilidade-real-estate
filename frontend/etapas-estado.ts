@@ -33,7 +33,12 @@ import { type Divergencia, unidadesNaoAlocadasPorTipologia } from './fluxo-invar
 import {
   type EventoCrono, parseMesAno, problemaJanelaDuranteObra, ramoLegadoDeRecebiveis,
 } from './fluxo-shared.js';
-import { fmtNum } from './viab-format.js';
+import { fmtNum, fmtM2 } from './viab-format.js';
+import { validarObrigatorios } from './premissas-validacao.js';
+import { estadoConsistenciaAlocacao } from './consistencia-alocacao.js';
+import { produtosSemVgv, descreverProdutosSemVgv } from './produtos-submissao.js';
+import { rotuloBaseProdutos } from './produtos-alv.js';
+import type { Proforma } from './proforma.js';
 
 // ── Etapas ────────────────────────────────────────────────────────────────
 
@@ -458,5 +463,102 @@ export function estadoDasEtapas(entrada: EntradaEtapas): Record<EtapaId, Situaca
     resultados: resultados(e),
     cenarios: cenarios(e),
     mercado: mercado(e),
+  };
+}
+
+
+// ── Estudo PRELIMINAR (Rodada 18, fase 15) ────────────────────────────────
+//
+// O Preliminar ganha a mesma barra de etapas, com o mesmo contrato de estados.
+// Os sinais existem só onde já há regra hoje: Premissas (campos obrigatórios,
+// consistência da área alocada, produto que não forma VGV) e Análise de
+// mercado (a análise nunca rodou). Resultado e Gráficos são leitura do cálculo
+// e não têm o que faltar; não levam sinal.
+
+/** As etapas do Preliminar. `pagina` é o id da aba na URL (o de Análise de mercado segue `apelo`). */
+export type EtapaPreliminarId = 'premissas' | 'proforma' | 'graficos' | 'mercado';
+
+export const ETAPAS_PRELIMINAR: readonly { id: EtapaPreliminarId; rotulo: string; pagina: string }[] = [
+  { id: 'premissas', rotulo: 'Premissas',          pagina: 'premissas' },
+  { id: 'proforma',  rotulo: 'Resultado',          pagina: 'proforma' },
+  { id: 'graficos',  rotulo: 'Gráficos',           pagina: 'graficos' },
+  { id: 'mercado',   rotulo: 'Análise de Mercado', pagina: 'apelo' },
+];
+
+export interface PendenciaPreliminar extends Omit<Pendencia, 'etapa'> { etapa: EtapaPreliminarId }
+export interface SituacaoEtapaPreliminar { estado: EstadoEtapa; pendencias: PendenciaPreliminar[] }
+
+/**
+ * O que a barra do Preliminar lê. `undefined` = não carregou.
+ *
+ * - `estudo`: o estudo com as Premissas em edição (a mesma fonte do cálculo).
+ * - `proforma`: `calcularProforma` sobre ele e o catálogo, calculado por quem chama.
+ * - `produtos`: o catálogo de Produtos lido.
+ * - `analiseMercado`: a resposta de `GET /estudos/:id/analise-mercado`.
+ */
+export interface EntradaEtapasPreliminar {
+  estudo?: any;
+  proforma?: Proforma | null;
+  produtos?: any[];
+  analiseMercado?: { analise: any; regiao: any } | null;
+}
+
+const pend = (codigo: string, mensagem: string, subAba?: string): PendenciaPreliminar => ({
+  etapa: 'premissas', codigo, mensagem, ...(subAba ? { subAba } : {}),
+});
+
+function premissasPreliminar(e: EntradaEtapasPreliminar): SituacaoEtapaPreliminar {
+  if (e.estudo == null) return { estado: 'a_fazer', pendencias: [] };
+  const tipo = e.estudo.tipo_empreendimento;
+  const p: PendenciaPreliminar[] = [];
+  // Campos obrigatórios: a mesma regra do botão Salvar das Premissas.
+  for (const rotulo of validarObrigatorios(e.estudo, tipo).faltando) {
+    p.push(pend('CAMPO_OBRIGATORIO', `Falta preencher: ${rotulo}`, 'terreno'));
+  }
+  const lido = Array.isArray(e.produtos) && e.proforma != null;
+  if (lido && e.produtos!.length > 0) {
+    const calc = e.proforma!;
+    // Consistência: a MESMA checagem da faixa da aba Gráficos.
+    const estado = estadoConsistenciaAlocacao(calc.pctAreaAlocada, calc.diferencaAreaAlocada);
+    const base = rotuloBaseProdutos(tipo);
+    if (estado === 'excesso') {
+      p.push(pend('AREA_ACIMA_DA_BASE',
+        `Áreas dos produtos (${fmtM2(calc.areaProdutosAlocada)}) acima da ${base} (${fmtM2(calc.areaVendavel)})`, 'produtos'));
+    } else if (estado === 'falta') {
+      p.push(pend('AREA_FALTA_ALOCAR', `Faltam ${fmtM2(Math.abs(calc.diferencaAreaAlocada))} para alocar nos produtos`, 'produtos'));
+    }
+    // Produto sem preço (ou sem unidades, sem área): o que o motor descarta em silêncio.
+    const sem = produtosSemVgv(e.produtos!, calc.areaVendavel, base);
+    for (const s of sem) {
+      p.push(pend('PRODUTO_SEM_VGV', descreverProdutosSemVgv([s]).replace(/\.$/, ''), 'produtos'));
+    }
+  }
+  if (p.length > 0) return { estado: 'pendente', pendencias: p };
+  return { estado: lido ? 'concluida' : 'a_fazer', pendencias: [] };
+}
+
+function mercadoPreliminar(e: EntradaEtapasPreliminar): SituacaoEtapaPreliminar {
+  const am = e.analiseMercado;
+  if (am === undefined) return { estado: 'a_fazer', pendencias: [] };
+  const nuncaRodou = am === null || am.analise == null;
+  if (nuncaRodou) return { estado: 'a_fazer', pendencias: [] };
+  if (am!.regiao == null) {
+    return { estado: 'pendente', pendencias: [{ etapa: 'mercado', codigo: 'REGIAO_NAO_ESCOLHIDA',
+      mensagem: 'Falta escolher a região monitorada do estudo' }] };
+  }
+  return { estado: 'concluida', pendencias: [] };
+}
+
+/**
+ * O estado das quatro etapas do Preliminar. Resultado e Gráficos são leitura
+ * do cálculo: sempre `concluida`, sem sinal na barra (ver `abasDasEtapasPreliminar`).
+ */
+export function estadoDasEtapasPreliminar(entrada: EntradaEtapasPreliminar): Record<EtapaPreliminarId, SituacaoEtapaPreliminar> {
+  const e = entrada ?? {};
+  return {
+    premissas: premissasPreliminar(e),
+    proforma: { estado: 'concluida', pendencias: [] },
+    graficos: { estado: 'concluida', pendencias: [] },
+    mercado: mercadoPreliminar(e),
   };
 }

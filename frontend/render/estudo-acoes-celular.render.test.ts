@@ -22,9 +22,10 @@ test('Cabeçalho do estudo: cada botão de ação é filho direto do urbi-shell-
     assert.ok(x, `o caso não devolveu a medida extra em ${l}px` + relato(a));
     assert.deepEqual(x.foraDaPagina, [], `em ${l}px há filho do slot actions que não é filho direto do urbi-shell-page`);
     assert.ok(x.noSlot.every((t: string) => t === 'urbi-botao'), `em ${l}px o slot actions recebe algo além de urbi-botao: ${x.noSlot}`);
-    // Rodada 18, fase 4: entra "Duplicar" (D16), a mesma ação do Painel; os
-    // botões de ciclo de vida não mudaram de rótulo nem de condição.
-    assert.deepEqual(x.rotulos, ['Aprovar', 'Reprovar', 'Devolver ao rascunho', 'Criar estudo Avançado a partir deste', 'Duplicar', 'Membros'], `botões do aprovador em ${l}px`);
+    // Rodada 18, fase 4: entra "Duplicar" (D16), a mesma ação do Painel; fase 15:
+    // entra "Exportar" (D16), o mesmo botão do Avançado. Os botões de ciclo de
+    // vida não mudaram de rótulo nem de condição.
+    assert.deepEqual(x.rotulos, ['Aprovar', 'Reprovar', 'Devolver ao rascunho', 'Criar estudo Avançado a partir deste', 'Exportar', 'Duplicar', 'Membros'], `botões do aprovador em ${l}px`);
     // O status ao lado do título, e o lápis de renomear com ele.
     assert.deepEqual(x.status.map((s: any) => s.tag), ['urbi-badge', 'urbi-botao'], `header-extra em ${l}px`);
     assert.equal(x.status[0].texto, 'Em análise');

@@ -19,7 +19,8 @@
 // `estadoDasEtapas` não conclui a etapa que dependia dele (fica "a fazer").
 
 import {
-  estadoDasEtapas, ETAPAS,
+  estadoDasEtapas, ETAPAS, estadoDasEtapasPreliminar, ETAPAS_PRELIMINAR,
+  type EntradaEtapasPreliminar, type EtapaPreliminarId, type SituacaoEtapaPreliminar,
   type ChecklistDataRoom, type EntradaEtapas, type EtapaId, type SituacaoEtapa,
 } from './etapas-estado.js';
 import { fluxoAoVivo, type DadosEstudoAvancado } from './indicadores-ao-vivo.js';
@@ -97,16 +98,16 @@ export const ICONE_ETAPA: Readonly<Record<'concluida' | 'pendente', string>> = {
 };
 
 /**
- * O rótulo da etapa na barra. Pendente leva a contagem no nome (escolha 5 da
- * Fase 0: o número diferencia uma pendência de três) e a palavra
- * "pendência": o `urbi-abas` da plataforma não aceita nome acessível por aba,
- * e o rótulo é a única coisa que o leitor de tela ouve — o ícone e o ponto
- * ficam mudos. Concluída e a fazer levam só o nome.
+ * O rótulo da etapa na barra. Pendente leva só a contagem no nome ("Viabilidade
+ * · 2"): decisão do dono em 2026-12-20, sem a palavra "pendências". O número
+ * diferencia uma pendência de três; o ícone e o ponto ficam mudos para o leitor
+ * de tela (o `urbi-abas` da plataforma não aceita nome acessível por aba), e o
+ * painel "Resultado ao vivo" nomeia o que falta em texto. Concluída e a fazer
+ * levam só o nome.
  */
-export function rotuloDaEtapa(rotulo: string, situacao?: SituacaoEtapa): string {
+export function rotuloDaEtapa(rotulo: string, situacao?: { estado: string; pendencias: readonly unknown[] }): string {
   if (situacao?.estado !== 'pendente') return rotulo;
-  const n = situacao.pendencias.length;
-  return `${rotulo} · ${n} ${n === 1 ? 'pendência' : 'pendências'}`;
+  return `${rotulo} · ${situacao.pendencias.length}`;
 }
 
 /** Uma aba da barra, no formato do `urbi-abas` (`UrbiAba` do SDK). */
@@ -131,6 +132,33 @@ export function abasDasEtapas(
   });
 }
 
+/**
+ * A barra do Preliminar: o mesmo `urbi-abas` e o mesmo desenho. Só Premissas e
+ * Análise de Mercado levam sinal (as únicas com regra); Resultado e Gráficos
+ * saem só com o nome. Etapa "a fazer" também sai só com o nome.
+ */
+export function abasDasEtapasPreliminar(
+  paginas: readonly { id: string; label: string }[],
+  situacoes: Record<EtapaPreliminarId, SituacaoEtapaPreliminar> | null,
+): AbaEtapa[] {
+  return paginas.map((p) => {
+    const etapa = ETAPAS_PRELIMINAR.find((e) => e.pagina === p.id);
+    const s = etapa && etapa.id !== 'proforma' && etapa.id !== 'graficos' && situacoes ? situacoes[etapa.id] : undefined;
+    const aba: AbaEtapa = { id: p.id, label: rotuloDaEtapa(p.label, s) };
+    if (s?.estado === 'concluida') aba.icone = ICONE_ETAPA.concluida;
+    if (s?.estado === 'pendente') { aba.icone = ICONE_ETAPA.pendente; aba.dot = 'aviso'; }
+    return aba;
+  });
+}
+
+/** As quatro etapas do Preliminar, ou `null` se nada foi lido. */
+export function situacoesDasEtapasPreliminar(
+  entrada: EntradaEtapasPreliminar | null,
+): Record<EtapaPreliminarId, SituacaoEtapaPreliminar> | null {
+  if (!entrada || (entrada.estudo == null && entrada.analiseMercado === undefined)) return null;
+  return estadoDasEtapasPreliminar(entrada);
+}
+
 /** A situação das oito etapas, ou `null` se nada foi lido ainda. */
 export function situacoesDasEtapas(
   dados: DadosEstudoAvancado | null, extras: ExtrasEtapas | null,
@@ -143,6 +171,9 @@ export function situacoesDasEtapas(
 
 /** As páginas de preenchimento, que levam o rodapé "anterior / seguir para". */
 export const PAGINAS_COM_RODAPE: readonly string[] = ['empreendimento', 'obra', 'viabilidade', 'funding'];
+
+/** No Preliminar só Premissas, a página de preenchimento, leva o rodapé de passo. */
+export const PAGINAS_COM_RODAPE_PRELIMINAR: readonly string[] = ['premissas'];
 
 /** A etapa anterior e a seguinte de uma página, pela ordem da barra. */
 export function vizinhasDaPagina(

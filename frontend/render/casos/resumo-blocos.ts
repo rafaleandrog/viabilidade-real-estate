@@ -167,7 +167,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
         };
       });
       const abas = (sr().querySelector('urbi-abas.etapas') as any).abas as { id: string; label: string }[];
-      const totalDaBarra = abas.reduce((t, a) => t + Number(/ · (\d+) pendências?$/.exec(a.label)?.[1] ?? 0), 0);
+      const totalDaBarra = abas.reduce((t, a) => t + Number(/ · (\d+)$/.exec(a.label)?.[1] ?? 0), 0);
 
       // ── Cliques ────────────────────────────────────────────────────────
       const eventos: any[] = [];

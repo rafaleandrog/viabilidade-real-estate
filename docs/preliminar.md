@@ -21,6 +21,33 @@ já pré-preenchido.
 ## Para usuários
 
 O estudo abre em quatro abas: **Premissas**, **Resultado**, **Gráficos** e **Análise de Mercado**.
+A barra das abas é a mesma do [Estudo Avançado](avancado), em qualquer largura, e a página aberta
+fica marcada. A barra também mostra o que falta, só onde o app já tem regra para isso:
+
+- **Premissas** leva um **!** com o número de pendências no nome (por exemplo, "Premissas · 2")
+  quando falta um campo obrigatório (a área do terreno ou o custo de obras), quando as áreas dos
+  produtos passam da base do catálogo ou ainda deixam área por alocar, ou quando um produto não forma
+  VGV (sem preço de venda, sem unidades ou sem área). Com tudo em ordem aparece um **✓**; enquanto o
+  catálogo de produtos não foi lido, a etapa fica sem sinal.
+- **Análise de Mercado** leva o **✓** quando a análise já rodou e tem região escolhida, e o **!** quando
+  rodou e falta a região. Antes da primeira análise não leva sinal.
+- **Resultado** e **Gráficos** só leem o cálculo e não levam sinal.
+
+Em **Premissas** o painel **Resultado ao vivo**, à direita, mostra o **Resultado final**, a margem sobre
+o VGV de tabela, o **VGV do incorporador**, o **ROI** (— quando não há investimento) e um resumo das
+pendências, com o botão **Ver resultados**. Os números são os da faixa de cinco indicadores da aba
+Gráficos. O painel se recolhe num trilho fino (no celular vira uma aba) e o app lembra a escolha, a
+mesma do Avançado. Abaixo da página, o rodapé tem o botão **Seguir para Resultado**. Cada grupo de
+Premissas (**Terreno & Áreas**, **Custos**, **Permutas**, **Produtos**, **Resumo** e a **Imagem
+principal**) é um cartão que se recolhe pela seta; o grupo da sub-aba abre expandido, **Resumo** e
+**Imagem principal** nascem recolhidos, e o app lembra o que cada pessoa deixou aberto.
+
+O que existe no Avançado e **não se aplica** ao Preliminar: não há **Funding**, **Cronograma** nem
+fluxo de caixa mensal (então não há gráfico mensal ou acumulado sob a Proforma), nem **Custos por
+grupo**, **Absorção** ou **Fluxo de pagamento**, e por isso não há uma página de **Resumo** — o que
+falta aparece na barra e no painel. O botão **Exportar** do cabeçalho gera o Dossiê do projeto, o
+mesmo do botão **Dossiê do projeto** da Proforma.
+
 As Premissas são editáveis em Rascunho e Em análise por `editor` e `aprovador`. Num estudo
 Aprovado ou Reprovado as quatro sub-abas de Premissas ficam em modo de leitura para todos; num
 Arquivado a tela deixa digitar, mas só o `aprovador` consegue salvar (ver
@@ -155,7 +182,9 @@ juros de tabela (não há tempo) e o resultado não deduz despesas financeiras (
 áreas abertas ficam fora da base do catálogo, como descrito em Produtos.
 
 **Cenários.** A aba responde "o que acontece com o resultado se esta premissa errar?". No topo,
-o seletor **Variável estressada** escolhe a premissa — **Preço de venda** (**Preço/m² de venda** no
+o seletor **Variável estressada** escolhe a premissa, e dois controles deslizantes — **Variação do
+cenário Bear** e **Variação do cenário Bull**, em % — ajustam o tamanho do estresse de cada lado (nascem
+com as variações do benchmark da variável; trocar a variável volta a elas) — **Preço de venda** (**Preço/m² de venda** no
 Loteamento), **Custo de obra** (**Custo de infraestrutura** no Loteamento), **Custo indireto**,
 **Custo do terreno**, **Permuta física** ou **Permuta financeira** — e o próprio rótulo diz a variação
 aplicada. Na Incorporação, **Custo de obra** estressa construção e decoração, e a gestão da

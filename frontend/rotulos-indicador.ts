@@ -106,22 +106,22 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   // ── Faixa de 5 KPIs do Preliminar (Rodada 12, handoff de KPIs/gráficos §3.1) ──
   {
     rotulo: 'VGV do incorporador',
-    arquivos: ['frontend/tela-graficos.ts'],
+    arquivos: ['frontend/kpis-preliminar.ts'],
     fonte: 'p.vgv — proforma.ts (VGV líquido de permuta física, Preliminar)',
   },
   {
     rotulo: 'Resultado final',
-    arquivos: ['frontend/tela-graficos.ts'],
+    arquivos: ['frontend/kpis-preliminar.ts'],
     fonte: 'p.resultado — proforma.ts (Preliminar)',
   },
   {
     rotulo: 'Margem sobre VGV de tabela',
-    arquivos: ['frontend/tela-graficos.ts'],
+    arquivos: ['frontend/kpis-preliminar.ts'],
     fonte: 'resultado / vgvBrutoDeProforma(p) — proforma.ts (Preliminar)',
   },
   {
     rotulo: 'Margem sobre receita líquida',
-    arquivos: ['frontend/tela-graficos.ts'],
+    arquivos: ['frontend/kpis-preliminar.ts'],
     fonte: 'resultado / receitaLiquida — proforma.ts (Preliminar)',
   },
 

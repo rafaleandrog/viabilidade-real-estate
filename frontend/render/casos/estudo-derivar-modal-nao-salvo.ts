@@ -11,7 +11,7 @@ export const caso = {
     { seletor: 'urbi-modal', minimo: 1 },
     { seletor: 'urbi-banner.derivar-nao-salvo', minimo: 1 },
   ],
-  aceitaNaoReproduzido: [...ACEITA_NAO_REPRODUZIDO, 'urbi-modal.title', 'urbi-banner.variante', 'urbi-botao.desabilitado'],
+  aceitaNaoReproduzido: [...ACEITA_NAO_REPRODUZIDO, 'urbi-modal.title', 'urbi-botao.desabilitado'],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = await montarEstudo(raiz, {
       derivarAberto: true,

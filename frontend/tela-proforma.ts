@@ -263,6 +263,14 @@ export class ViabTelaProforma extends LitElement {
   // composto da Rodada 13 saíram da tela por decisão do autor (2026-10-26):
   // a aba voltou a ser o seletor de uma variável + a tabela e as faixas.
   @state() private varSens: VarSens = 'preco';
+  /**
+   * Fase 15: as variações −/+ do estresse (em %) que o usuário ajusta nos
+   * `urbi-slider` de Cenários. `null` = as do benchmark (ou 10%), que é o que a
+   * tela sempre usou: sem tocar nos controles os números são os de antes.
+   * Trocar a variável estressada volta aos valores do benchmark dela.
+   */
+  @state() private _varNegAjustada: number | null = null;
+  @state() private _varPosAjustada: number | null = null;
   /** #730: a coluna Amplitude é ordenável — `true` = |amplitude| decrescente; `false` = ordem do proforma. */
   @state() private _sensPorAmplitude = false;
   // #9: grupos consolidados colapsados (default: expandido). O total é o header.
@@ -296,7 +304,6 @@ export class ViabTelaProforma extends LitElement {
     /* Mesmo respiro do estado vazio do catálogo em Premissas → Produtos. */
     .pf-vazio { padding: 8px 0; }
     .barra-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; justify-content: flex-end; }
-    .sens-var { max-width: 320px; margin-bottom: 12px; }
     urbi-card + urbi-card { margin-top: 16px; }
     strong.total { color: var(--cor-texto-forte); }
 
@@ -504,6 +511,8 @@ export class ViabTelaProforma extends LitElement {
     // custo_obras) sem resetar deixaria uma variável inexistente presa no
     // novo estudo, estressando uma linha sempre zero em silêncio.
     this.varSens = 'preco';
+    this._varNegAjustada = null;
+    this._varPosAjustada = null;
     try {
       const [bm, cfg, prod] = await Promise.all([
         listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
@@ -815,8 +824,10 @@ export class ViabTelaProforma extends LitElement {
     // A variação +/- vem do indicador de sensibilidade do benchmark (por variável),
     // não mais de um par único do estudo. Sem benchmark → fallback 10%.
     const bmSens = this.benchmarks.find((b) => b.campo === this._campoSensibilidade(varSensAtual));
-    const varPos = Number(bmSens?.variacao_positiva_pct) || 10;
-    const varNeg = Number(bmSens?.variacao_negativa_pct) || 10;
+    const varPosBase = Number(bmSens?.variacao_positiva_pct) || 10;
+    const varNegBase = Number(bmSens?.variacao_negativa_pct) || 10;
+    const varPos = this._varPosAjustada ?? varPosBase;
+    const varNeg = this._varNegAjustada ?? varNegBase;
     // Bull = cenário otimista (melhor resultado); Bear = pessimista. Para o
     // PREÇO, otimista é preço maior. Para variáveis de CUSTO/permuta (que pioram
     // o resultado quando sobem), o Bull é uma REDUÇÃO — a conta é invertida
@@ -960,14 +971,26 @@ export class ViabTelaProforma extends LitElement {
       </tr>`;
     return html`
       <urbi-card titulo="Análise de sensibilidade">
-        <div class="sens-var">
+        <urbi-stack class="sens-controles">
           <urbi-select
             label="Variável estressada (−${varNeg}% / +${varPos}%)"
             .valor=${varSensAtual}
             .opcoes=${opcoesVar.map((v) => ({ valor: v, rotulo: rotuloAlavanca(v, lot) }))}
-            @urbi:select-change=${(e: CustomEvent) => { this.varSens = e.detail.valor as VarSens; }}
+            @urbi:select-change=${(e: CustomEvent) => {
+              this.varSens = e.detail.valor as VarSens;
+              this._varNegAjustada = null;
+              this._varPosAjustada = null;
+            }}
           ></urbi-select>
-        </div>
+          <urbi-grid min="220px">
+            <urbi-slider label="Variação do cenário Bear" sufixo="%" step="1" min="0" .max=${Math.max(50, varNegBase)} .valor=${varNeg}
+              @urbi:slider-input=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}
+              @urbi:slider-change=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}></urbi-slider>
+            <urbi-slider label="Variação do cenário Bull" sufixo="%" step="1" min="0" .max=${Math.max(50, varPosBase)} .valor=${varPos}
+              @urbi:slider-input=${(e: CustomEvent) => { this._varPosAjustada = Number(e.detail?.valor); }}
+              @urbi:slider-change=${(e: CustomEvent) => { this._varPosAjustada = Number(e.detail?.valor); }}></urbi-slider>
+          </urbi-grid>
+        </urbi-stack>
         <div class="pf-wrap">
           <table class="pf sens">
             ${colgroup}
@@ -1010,4 +1033,18 @@ export class ViabTelaProforma extends LitElement {
       urbiVerso.notificar(e?.message || 'Erro ao gerar o dossiê do projeto', 'erro');
     }
   };
+
+  /**
+   * "Exportar" do cabeçalho do estudo Preliminar (Rodada 18, fase 15, D16): o
+   * MESMO Dossiê do projeto do botão desta página: um elemento solto, sem entrar
+   * na página, lê o que `_init` lê (benchmarks, alíquota do RET e catálogo de
+   * Produtos) e chama o `_dossie` do botão — a mesma entrada, a mesma trava de
+   * reentrada. Mesmo desenho de `ViabFluxoVer.exportarDossie` no Avançado.
+   */
+  static async exportarDossie(estudo: any): Promise<void> {
+    const v = document.createElement('viab-tela-proforma') as ViabTelaProforma;
+    v.estudo = estudo;
+    await v._init();
+    await v._dossie();
+  }
 }

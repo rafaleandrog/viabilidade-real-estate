@@ -43,7 +43,7 @@ Cada etapa mostra o que falta nela:
 
 - **✓ (concluída)** — nada pendente, e tudo o que a etapa precisa foi lido. O Resumo é leitura e
   aparece sempre assim; o Funding, sem nenhuma operação, também (funding é opcional).
-- **! com um ponto de aviso e a contagem no nome** (por exemplo, "Viabilidade · 2 pendências") —
+- **! com um ponto de aviso e a contagem no nome** (por exemplo, "Viabilidade · 2") —
   há coisa a resolver ali. São os mesmos avisos que o app já mostra em cada tela, contados na
   etapa onde se consertam. Por exemplo: data de início ausente ou inválida, falta de janela
   "Durante a obra" e itens do checklist do data room, em Empreendimento; grupo sem a Absorção de

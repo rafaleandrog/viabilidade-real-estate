@@ -283,7 +283,7 @@ test('fase 4: a barra recebe o estado do contexto — grupo sem Absorção acend
   });
   el._estadoContexto = { estudoId: 7, dados: dados(false), indicadores: {}, versao: 1 };
   const viab = barra(el).find((a) => a.id === 'viabilidade')!;
-  assert.match(viab.label, /^Viabilidade · \d+ pendências?$/, viab.label);
+  assert.match(viab.label, /^Viabilidade · \d+$/, viab.label);
   assert.equal(viab.dot, 'aviso');
   assert.equal(viab.icone, 'fa-solid fa-circle-exclamation');
   // Aplicada a Absorção (uma recarga do contexto depois de salvar), o sinal da

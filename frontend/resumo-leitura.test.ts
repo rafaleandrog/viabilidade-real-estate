@@ -51,7 +51,7 @@ test('linhasOQueFalta: as oito etapas na ordem da barra, com a primeira pendênc
 test('linhasOQueFalta: o total é o que a barra de etapas soma nos rótulos', () => {
   const paginas = ETAPAS.map((e) => ({ id: e.pagina, label: e.rotulo }));
   const daBarra = abasDasEtapas(paginas, SITUACOES)
-    .reduce((t, a) => t + Number(/ · (\d+) pendências?$/.exec(a.label)?.[1] ?? 0), 0);
+    .reduce((t, a) => t + Number(/ · (\d+)$/.exec(a.label)?.[1] ?? 0), 0);
   assert.equal(linhasOQueFalta(SITUACOES).total, daBarra);
 });
 
