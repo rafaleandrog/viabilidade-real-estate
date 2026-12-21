@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { calcularFluxo, aplicarCenario, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { kpisDoCenario } from './cenarios-kpis.js';
 
-// Rodada 18, fase 11 — a coluna de efeito da aba Cenários: seis `urbi-kpi`, cada
+// Rodada 18, fase 11 — a coluna de efeito da aba Cenários: sete `urbi-kpi`, cada
 // um com a variação contra o cenário real e o SENTIDO certo (custo subindo é
 // ruim; exposição subindo é ruim). Estes testes ficam na função pura; a fiação
 // da tela (que ela chama `kpisDoCenario` e desenha `urbi-slider`) é o último
@@ -38,16 +38,16 @@ const base = calc(0, 0, 0);
 const kpi = (cenario: ReturnType<typeof calc>, chave: string) =>
   kpisDoCenario(cenario, base).find((k) => k.chave === chave)!;
 
-test('fase 11: sem alteração (base = null) os seis KPIs saem sem variação', () => {
+test('fase 11: sem alteração (base = null) os sete KPIs saem sem variação', () => {
   const ks = kpisDoCenario(base, null);
-  assert.deepEqual(ks.map((k) => k.chave), ['resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback']);
+  assert.deepEqual(ks.map((k) => k.chave), ['vgv', 'resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback']);
   for (const k of ks) assert.equal(k.variacao, null, k.chave);
-  assert.equal(ks[0].rotulo, 'Resultado');
+  assert.equal(ks[1].rotulo, 'Resultado');
 });
 
-test('fase 11: preço subindo melhora Resultado, Margem, TIR e VPL — cada um com variação positiva e verde', () => {
+test('fase 11: preço subindo melhora VGV, Resultado, Margem, TIR e VPL — cada um com variação positiva e verde', () => {
   const c = calc(10, 0, 0);
-  for (const chave of ['resultado', 'margem', 'tir', 'vpl']) {
+  for (const chave of ['vgv', 'resultado', 'margem', 'tir', 'vpl']) {
     const k = kpi(c, chave);
     assert.ok(k.variacao && k.variacao.pct > 0, `${chave}: a variação devia ser positiva`);
     assert.equal(k.variacao!.melhor, true, chave);
@@ -56,7 +56,9 @@ test('fase 11: preço subindo melhora Resultado, Margem, TIR e VPL — cada um c
   }
 });
 
-test('fase 11: custo de obra subindo é RUIM — Resultado, Margem, TIR e VPL caem e ficam vermelhos', () => {
+test('fase 11: o VGV não varia com o custo de obra',() => { assert.equal(kpi(calc(0, 10, 0), 'vgv').variacao, null); });
+
+test('fase 11: custo de obra subindo é RUIM (e o VGV não se mexe) — Resultado, Margem, TIR e VPL caem e ficam vermelhos', () => {
   const c = calc(0, 10, 0);
   for (const chave of ['resultado', 'margem', 'tir', 'vpl']) {
     const k = kpi(c, chave);

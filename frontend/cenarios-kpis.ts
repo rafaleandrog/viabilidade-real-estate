@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Os seis números da coluna de efeito da aba Cenários (Rodada 18, fase 11):
-// Resultado, Margem, TIR, VPL, Exposição máxima e Payback do cenário simulado,
+// Os sete números da coluna de efeito da aba Cenários (Rodada 18, fase 11):
+// VGV, Resultado, Margem, TIR, VPL, Exposição máxima e Payback do cenário simulado,
 // cada um com a variação contra o cenário real.
 //
 // Módulo PURO (sem Lit): o sentido da variação — custo subindo é ruim,
@@ -23,7 +23,7 @@ export type VarianteKpi = '' | 'sucesso' | 'erro';
 
 export interface KpiCenario {
   /** Chave estável, usada pelos testes e como `data-kpi`. */
-  chave: 'resultado' | 'margem' | 'tir' | 'vpl' | 'exposicao' | 'payback';
+  chave: 'vgv' | 'resultado' | 'margem' | 'tir' | 'vpl' | 'exposicao' | 'payback';
   /** Rótulo já com a variação ("Resultado · +5,0% vs. base"). */
   rotulo: string;
   valor: string;
@@ -79,6 +79,7 @@ export function kpisDoCenario(cenario: FluxoCalc, base: FluxoCalc | null): KpiCe
   );
 
   return [
+    montar('vgv', 'VGV', fmtR$Kpi(i.vgv), b ? calcularVariacao(i.vgv, b.vgv, true) : null, ''),
     montar('resultado', 'Resultado', fmtR$Kpi(i.resultado), b ? calcularVariacao(i.resultado, b.resultado, true) : null, pelaSinal(i.resultado)),
     montar('margem', 'Margem', i.margemPct === null ? '—' : fmtPct(i.margemPct), b ? calcularVariacao(i.margemPct, b.margemPct, true) : null, pelaSinal(i.margemPct)),
     montar('tir', 'TIR', cenario.tir === null ? '—' : `${fmtPct(cenario.tir)} a.a.`, b ? calcularVariacao(i.tir, b.tir, true) : null, pelaSinal(cenario.tir)),

@@ -71,8 +71,8 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'VGV potencial, VPL e Exposição máxima (TIR, margem e payback não são monetários)',
   },
   {
-    arquivo: 'cenarios-kpis.ts', chamadas: 3,
-    quais: 'os seis `urbi-kpi` da coluna de efeito da aba Cenários (Rodada 18, fase 11): Resultado, VPL e Exposição máxima '
+    arquivo: 'cenarios-kpis.ts', chamadas: 4,
+    quais: 'os sete `urbi-kpi` da coluna de efeito da aba Cenários (Rodada 18, fase 11): VGV, Resultado, VPL e Exposição máxima '
       + '(Margem e TIR são %, Payback é data)',
   },
 ];

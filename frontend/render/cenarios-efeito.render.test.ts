@@ -11,7 +11,7 @@ import type { MedidaEfeito } from './casos/cenarios-efeito.js';
 
 const pular = await motivoParaPular();
 
-test('Cenários: controles em urbi-slider, seis KPIs com variação e o fluxo do cenário fechado de início', { skip: pular ?? false }, async () => {
+test('Cenários: controles em urbi-slider, sete KPIs com variação e o fluxo do cenário fechado de início', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'cenarios-efeito', larguras: [1280, 390] });
 
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
@@ -29,8 +29,8 @@ test('Cenários: controles em urbi-slider, seis KPIs com variação e o fluxo do
       { label: 'Custo de obra (R$/m²)', min: -5, max: 8, valor: -3, step: 1, sufixo: '%' },
       { label: 'Velocidade de vendas', min: -30, max: 25, valor: 10, step: 1, sufixo: '%' },
     ], relato(a));
-    assert.deepEqual(m!.kpis.map((k) => k.chave), ['resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback'], relato(a));
-    for (const k of m!.kpis.filter((x) => ['resultado', 'margem', 'tir', 'vpl'].includes(x.chave))) {
+    assert.deepEqual(m!.kpis.map((k) => k.chave), ['vgv', 'resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback'], relato(a));
+    for (const k of m!.kpis.filter((x) => ['vgv', 'resultado', 'margem', 'tir', 'vpl'].includes(x.chave))) {
       assert.match(k.rotulo, /vs\. base$/, `${k.chave}: sem a variação no rótulo` + relato(a));
     }
     assert.equal(m!.graficoLinhas, 1, relato(a));

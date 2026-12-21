@@ -39,7 +39,7 @@ import {
 // `velocidade`). Mover um controle reaplica os deltas ao motor (aplicarCenario)
 // e recalcula o fluxo em tempo real (Rodada 18, fase 11 — desenho E):
 //  · esquerda: os três controles + Zerar + salvar/nomear cenário;
-//  · direita: seis `urbi-kpi` com a variação contra o cenário real e o gráfico
+//  · direita: sete `urbi-kpi` com a variação contra o cenário real e o gráfico
 //    do fluxo acumulado (cenário real × simulado, distintos por cor);
 //  · abaixo: o fluxo de caixa completo do cenário, num cartão recolhido de início;
 //  · fim: tabela dos cenários salvos (persistem no estudo) com Carregar e Excluir.

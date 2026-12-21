@@ -54,7 +54,7 @@ export const caso = {
   nome: 'cenarios-efeito',
   exigir: [
     { seletor: 'urbi-slider', minimo: 3 },
-    { seletor: 'urbi-kpi[data-kpi]', minimo: 6 },
+    { seletor: 'urbi-kpi[data-kpi]', minimo: 7 },
     { seletor: 'urbi-grafico-linha', minimo: 1 },
     { seletor: 'urbi-botao.fluxo-alternar', minimo: 1 },
   ],

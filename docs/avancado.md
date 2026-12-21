@@ -378,7 +378,7 @@ celular, os controles ficam acima e o efeito embaixo.
   de vendas, em % —, cada um com o valor ao lado. Os limites vêm da faixa de sensibilidade dos
   benchmarks (passo de 1%) e os três começam em 0. **Zerar** leva os três de volta a 0. Quem pode
   escrever dá um nome e usa **Salvar cenário**.
-- **Efeito:** seis números — Resultado, Margem, TIR, VPL, Exposição máxima e Payback — com a variação
+- **Efeito:** sete números — VGV, Resultado, Margem, TIR, VPL, Exposição máxima e Payback — com a variação
   contra o cenário real no rótulo (por exemplo "Resultado · +5,0% vs. base"). Verde é melhora e
   vermelho é piora, pelo sentido do indicador: custo de obra subindo piora o Resultado, e exposição
   maior piora a Exposição máxima. O Payback é uma data: no lugar da variação, o rótulo mostra a data
