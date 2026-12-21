@@ -32,22 +32,24 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 ### O Painel
 
 A tela inicial tem cinco abas: **Estudos**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
-monitoradas**. A aba **Estudos** lista os estudos aos quais você tem acesso, com filtros por tipo e
-status e as colunas Nome, Status, Nível, Área do terreno, Área líquida de venda, VGV, Margem, ROI e
-Criador. No estudo Avançado, a Área líquida de venda já sai sem a área das unidades da permuta
+monitoradas**. A aba **Estudos** lista os estudos aos quais você tem acesso, com uma **busca por
+nome** (sem acento e sem maiúscula: "agua" acha "Água Branca"), filtros por tipo e status — a busca e
+os filtros combinam — e as colunas Nome (com o tipo embaixo), Status, Nível, Área do terreno, Área líquida de venda,
+VGV, Margem, ROI, Atualização e Criador. Sem estudos, ou sem resultado para a busca, a aba mostra um
+aviso, cada caso com o seu texto. No estudo Avançado, a Área líquida de venda já sai sem a área das unidades da permuta
 física, e Resultado, Margem e ROI são os depois do funding: o resultado da Proforma mais o efeito
 líquido das operações de funding. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
 de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
-aberto que se **renomeia**. O botão **Criar estudo** só aparece para quem tem nível de escrita ou
+aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou
 admin no app. A aba **Terrenos** mostra as glebas do Núcleo e os lotes que não são de regularização fundiária. Para cada lote ela mostra os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de aproveitamento mínimo e máximo e gabarito máximo —, a **área máxima construída** (área do lote × coeficiente máximo) e o status do vínculo com o lote do módulo; clicar num lote abre a edição, e quem tem nível de escrita também **importa os coeficientes de uma planilha CSV**. As outras três são telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 (curvas de distribuição de custos no tempo, usadas pelo estudo Avançado) e **Regiões monitoradas**
 ([Análise de Mercado](analise-mercado)).
 
 ### Criar um estudo
 
-1. Em **Estudos**, clique em **Criar estudo**.
+1. Em **Estudos**, clique em **Novo estudo**.
 2. Informe o nome, a UF, o **tipo de empreendimento** e o **nível de análise**. O nível não muda
    depois; o tipo também não muda; para outro tipo, cria-se um estudo novo.
 3. Escolha a origem do terreno: **Buscar terreno** (Núcleo) ou **Inserir novo** (manual). Se a
