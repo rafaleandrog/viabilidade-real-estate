@@ -33,6 +33,7 @@ function linha(id: number, grupo: string, categoria: string, extra: Record<strin
 const VARIANTES = [
   { nome: 'preco', grupo: 'terreno', linha: linha(1, 'terreno', 'Preço'), colunas: ['categoria', 'subcategoria', 'distribuicao', 'cronograma'] },
   { nome: 'permuta-fisica', grupo: 'terreno', linha: linha(2, 'terreno', 'Preço', { subcategoria: 'Permuta física' }), colunas: ['categoria', 'subcategoria', 'orcamento'] },
+  { nome: 'permuta-financeira', grupo: 'terreno', linha: linha(4, 'terreno', 'Preço', { subcategoria: 'Permuta financeira', orcamento_unidade: 'pct_vgv' }), colunas: ['categoria', 'subcategoria', 'distribuicao'] },
   { nome: 'generica', grupo: 'diretos', linha: linha(3, 'diretos', 'Marketing & Publicidade'), colunas: ['categoria', 'distribuicao', 'cronograma'] },
 ];
 
@@ -108,6 +109,12 @@ export const caso = {
           colher(`${v.nome}:${id}`, alvo);
         }
       }
+      // O seletor de regime do imposto vive fora da tabela, só no grupo Financeiro.
+      tela.grupo = 'financeiro';
+      await tela.updateComplete;
+      colher('financeiro:imposto', tela.shadowRoot.querySelector('.ret-box'));
+      tela.grupo = 'terreno';
+      await tela.updateComplete;
       return achadas;
     };
     const leitura = await medirCom(false);

@@ -24,7 +24,11 @@ test('#1144 só leitura: nenhuma caixa de seleção de Tipologias e Custos fica 
     'tipologias:tipo',
     'preco:categoria', 'preco:subcategoria', 'preco:distribuicao', 'preco:cronograma',
     'permuta-fisica:categoria', 'permuta-fisica:subcategoria', 'permuta-fisica:orcamento',
+    // A permuta financeira tem os dois checkboxes de dedução na coluna Distribuição.
+    'permuta-financeira:categoria', 'permuta-financeira:subcategoria',
+    'permuta-financeira:distribuicao', 'permuta-financeira:distribuicao',
     'generica:categoria', 'generica:distribuicao', 'generica:cronograma',
+    'financeiro:imposto',
   ];
   assert.deepEqual(m!.leitura.map((c) => c.onde), esperadas, 'faltou ou sobrou caixa medida' + relato(a));
   assert.deepEqual(m!.leitura.filter((c) => !c.desabilitado), [], 'caixa ativa em estudo só leitura' + relato(a));
