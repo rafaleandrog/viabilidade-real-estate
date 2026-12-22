@@ -812,7 +812,7 @@ export class ViabFluxoCustos extends LitElement {
         // categoria repetida no mesmo grupo vira alerta na Reconciliação
         // (validarCustosDuplicados, fluxo-invariantes.ts), não bloqueio.
         render: (c: any) => html`
-          <urbi-select placeholder="Selecione…"
+          <urbi-select ?desabilitado=${dis} placeholder="Selecione…"
             .valor=${c.categoria || ''}
             .opcoes=${cats.map((x) => ({ valor: x.nome, rotulo: x.nome }))}
             @urbi:select-change=${(e: CustomEvent) => this._salvarCategoria(c, g.id, e.detail.valor)}
@@ -830,7 +830,7 @@ export class ViabFluxoCustos extends LitElement {
           }
           if (!cat || cat.subs.length === 0) return html`<span class="sec">—</span>`;
           return html`
-            <urbi-select placeholder="Selecione…"
+            <urbi-select ?desabilitado=${dis} placeholder="Selecione…"
               .valor=${c.subcategoria || ''}
               .opcoes=${cat.subs.map((s) => ({ valor: s, rotulo: s }))}
               @urbi:select-change=${(e: CustomEvent) => this._salvar(c, { subcategoria: e.detail.valor })}
@@ -950,7 +950,7 @@ export class ViabFluxoCustos extends LitElement {
               { valor: 'sales_revenue', rotulo: 'Sales Revenue' },
             ];
             return html`
-              <urbi-select .valor=${valorAtual} .opcoes=${opcoes}
+              <urbi-select ?desabilitado=${dis} .valor=${valorAtual} .opcoes=${opcoes}
                 @urbi:select-change=${(e: CustomEvent) => {
                   const v = String(e.detail.valor);
                   if (v.startsWith('curva:')) {
@@ -964,7 +964,7 @@ export class ViabFluxoCustos extends LitElement {
               ></urbi-select>`;
           }
           return html`
-            <urbi-select
+            <urbi-select ?desabilitado=${dis}
               .valor=${c.curva_id ? String(c.curva_id) : ''}
               .opcoes=${[{ valor: '', rotulo: 'Linear' },
                 ...this.curvas.map((k) => ({ valor: String(k.id), rotulo: k.nome }))]}
@@ -1000,7 +1000,7 @@ export class ViabFluxoCustos extends LitElement {
             valor: `fase:${f.id}`, rotulo: f.nome || 'Fase',
           }))];
           return html`
-            <urbi-select .valor=${valorAtual} .opcoes=${opcoes}
+            <urbi-select ?desabilitado=${dis} .valor=${valorAtual} .opcoes=${opcoes}
               @urbi:select-change=${(e: CustomEvent) => {
                 const v = String(e.detail.valor);
                 if (v.startsWith('fase:')) {
