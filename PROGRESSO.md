@@ -23,6 +23,17 @@ rodada. Nenhuma mudança no motor de cálculo do estudo; sem release nem tag.
 - **Fica valendo**: a rotina segue sem fonte externa configurada, então nenhuma instância grava item ainda; a faixa
   aparece quando houver fonte. A confirmar na instância: sincronização do `schema.json` e a coleta real com IA.
 - Guias: `docs/analise-mercado.md` e `docs/modelo-de-dados.md`. Capturas em `historico/rodada-18/mercado-preco/`.
+## 2026-12-22 — Rodada 18: notificação do Apelo de 0 a 100 (issue 1131)
+
+O evento `apelo_comercial_concluido` ganhou o campo `nota_geral` (a nota convertida por
+`notaApeloExibida`, a mesma da tela; nota fora de 1 a 5 vai como "—", porque o shell interpola `null`
+como texto vazio), e o texto do `manifesto.json` passou a usá-lo. `score_geral` continua no evento.
+Sem `schema.json`, migração nem `versao`.
+
+- O backend importa a função de `frontend/mercado-leitura.ts`; não há segunda conversão.
+- Vale para publicações novas: notificações já gravadas mantêm o texto antigo. Template
+  personalizado pelo administrador que use `{score_geral}` continua funcionando, na escala de 1 a 5.
+- A conferir na instância depois de publicar: o texto da notificação no inbox.
 
 ---
 

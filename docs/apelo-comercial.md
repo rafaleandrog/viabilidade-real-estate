@@ -27,8 +27,8 @@ uma grava a outra lê. As fontes anexadas também aparecem no Data room.
    consulta o modelo com um esquema de resposta estruturado.
 3. O card **Resultado** mostra o **Score geral**, o score de cada fator e o relatório; o evento
    `apelo_comercial_concluido` é publicado, e os editores e aprovadores do estudo o recebem (os
-   leitores são inscritos só nas mudanças de status). A notificação traz o score na escala em que ele
-   é gravado, de 1 a 5.
+   leitores são inscritos só nas mudanças de status). A notificação traz o score de 0 a 100, a
+   mesma escala da aba.
 4. Se a IA não devolver **nenhuma** nota utilizável, a análise não é dada como concluída: aparece a
    mensagem "A IA não devolveu notas utilizáveis; tente de novo", o resultado anterior continua na
    tela e nenhum evento é publicado. Basta analisar de novo.
@@ -80,8 +80,9 @@ resposta. A resposta é casada com os seis fatores pela chave exata; se ela não
 pelo nome sem acento, maiúsculas e pontuação ("Infraestrutura no Entorno" casa com
 `infraestrutura`); e, só quando vierem exatamente seis fatores sem nenhum casado, pela posição. Nota
 fora de 1 a 5, ou que não seja número, conta como ausente. O evento
-`apelo_comercial_concluido` leva o `score_geral` calculado, na escala gravada (1 a 5), nunca um zero
-no lugar de score ausente.
+`apelo_comercial_concluido` leva o `score_geral` calculado, na escala gravada (1 a 5), e o
+`nota_geral`, o mesmo score de 0 a 100, que é o que o texto da notificação usa (nota fora de 1 a 5
+vai como "—"). Nunca um zero no lugar de score ausente.
 
 ## Veja também
 
