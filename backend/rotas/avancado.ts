@@ -725,12 +725,33 @@ async function semearCurvaS(req: Request): Promise<boolean> {
   }
 }
 
+/**
+ * Em quantos estudos cada curva está numa linha de custo: estudos DISTINTOS e não excluídos (a
+ * leitura padrão já omite os removidos pelo soft delete; arquivado conta). Só o número sai daqui —
+ * a aba Curvas não precisa saber quais, e quem lê o catálogo não tem acesso a todos eles.
+ */
+async function estudosPorCurva(req: Request): Promise<Map<number, number>> {
+  const linhas = await req.dados!.varrerTudo('avancado_linhas_custo', { filtros: { 'curva_id[nulo]': 'false' } });
+  const ids = [...new Set((linhas as any[]).map((l) => Number(l.estudo_id)))];
+  if (ids.length === 0) return new Map();
+  const vivos = new Set(((await req.dados!.varrerTudo('estudos', { filtros: { id: ids } })) as any[]).map((e) => Number(e.id)));
+  const porCurva = new Map<number, Set<number>>();
+  for (const l of linhas as any[]) {
+    const estudo = Number(l.estudo_id);
+    if (!vivos.has(estudo)) continue;
+    const curva = Number(l.curva_id);
+    porCurva.set(curva, (porCurva.get(curva) ?? new Set()).add(estudo));
+  }
+  return new Map([...porCurva].map(([curva, estudos]) => [curva, estudos.size]));
+}
+
 rotasAvancado.get('/avancado/curvas', async (req: Request, res: Response) => {
   try {
     // Criação lazy da Curva S na primeira leitura (idempotente).
     await semearCurvaS(req);
     const r = await req.dados!.listar('avancado_curvas', { ordenar: 'nome', ordem: 'asc', por_pagina: 200 });
-    res.json(r);
+    const emUso = await estudosPorCurva(req);
+    res.json({ ...r, dados: (r.dados as any[]).map((c) => ({ ...c, estudos_em_uso: emUso.get(Number(c.id)) ?? 0 })) });
   } catch (e: any) {
     console.error('Erro em GET /avancado/curvas:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);

@@ -176,6 +176,17 @@ async function semear() {
       grupo: 'terreno', categoria: 'Preço', subcategoria: 'Permuta física', permuta_tipologia_id: t0.id, permuta_quantidade: 3,
     });
   }
+  // Curvas: além da Curva S padrão, uma de nome longo, com 36 meses, em uso num estudo — sem ela a
+  // aba /curvas só mediria uma curva curta, e o "em uso em N estudos" sempre em zero.
+  {
+    const curva = await j('POST', '/avancado/curvas', {
+      nome: 'Curva de desembolso da obra com mobilização e desmobilização',
+      valores: Array.from({ length: 36 }, (_, i) => ({ mes: i + 1, pct: i === 35 ? 30 : 2 })),
+    });
+    await j('POST', `/estudos/${av.id}/avancado/custos`, {
+      grupo: 'obra', categoria: 'Construção', orcamento_valor: 1_000_000, orcamento_unidade: 'rs', distribuicao_modo: 'fixo', curva_id: curva.id,
+    });
+  }
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
   // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
   // a rotina diária), então o resultado dela entra direto no banco em memória.
