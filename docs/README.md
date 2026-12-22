@@ -42,7 +42,7 @@ líquido das operações de funding. Na linha de cada estudo ficam as ações qu
 de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
-aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou
+aberto que se **renomeia**. O botão **Criar estudo** só aparece para quem tem nível de escrita ou
 admin no app.
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
@@ -68,7 +68,7 @@ telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 
 ### Criar um estudo
 
-1. Em **Estudos**, clique em **Novo estudo**.
+1. Em **Estudos**, clique em **Criar estudo**.
 2. Informe o nome, a UF, o **tipo de empreendimento** e o **nível de análise**. O nível não muda
    depois; o tipo também não muda; para outro tipo, cria-se um estudo novo.
 3. Escolha a origem do terreno: **Buscar terreno** (Núcleo) ou **Inserir novo** (manual). Se a

@@ -49,6 +49,11 @@ export function criarCaso(nome: string, n: number) {
         busca: !!raiz.querySelector('urbi-input[icone]'),
       });
       const antes = ler();
+      // O rótulo de criação: botão do cabeçalho e a dica do estado vazio.
+      const rotulos = {
+        cabecalho: raiz.querySelector('urbi-botao[slot="actions"][variante="primario"]')?.textContent?.trim() ?? null,
+        dica: raiz.querySelector('urbi-estado-vazio')?.getAttribute('submensagem') ?? null,
+      };
       const digitar = async (valor: string) => {
         raiz.querySelector('urbi-input[icone]')!.dispatchEvent(
           new CustomEvent('urbi:input-change', { detail: { valor }, bubbles: true, composed: true }));
@@ -62,7 +67,7 @@ export function criarCaso(nome: string, n: number) {
       const semResultado = ler();
       await digitar('');
       const limpa = ler();
-      return { antes, semAcento, maiuscula, semResultado, limpa };
+      return { antes, rotulos, semAcento, maiuscula, semResultado, limpa };
     },
   };
 }
