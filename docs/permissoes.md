@@ -69,8 +69,9 @@ Arquivado ──(aprovador reabre)──▶ Rascunho
   arquivados pela manutenção que o administrador dispara ou agenda; ver [Administração](administracao).
 
 Na tela, a coluna **Status** do Painel é informativa (uma badge), e as transições são botões
-dedicados na coluna de ações — um por transição válida, filtrados pela sua função no estudo — para
-não oferecer o que o servidor recusaria.
+dedicados na coluna de ações e no cabeçalho do estudo aberto — um por transição válida, filtrados
+pela sua função no estudo — para não oferecer o que o servidor recusaria. A exceção é
+**Arquivar**, que fica só na coluna de ações do Painel.
 
 ### Editar Premissas por status
 
