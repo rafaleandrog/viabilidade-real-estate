@@ -32,6 +32,7 @@ import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -404,7 +405,7 @@ export class ViabFluxoReceitas extends LitElement {
         </div>
         </div>
 
-        <urbi-grid slot="detalhe" min="300px" class="leituras-grupo" @click=${(e: Event) => e.stopPropagation()}>
+        <urbi-grid slot="detalhe" min=${minDaFileira('300px', 2)} class="leituras-grupo" @click=${(e: Event) => e.stopPropagation()}>
           ${this._renderLeituraAbsorcao(f)}
           ${this._renderLeituraPagamento(f)}
         </urbi-grid>
@@ -457,7 +458,7 @@ export class ViabFluxoReceitas extends LitElement {
             <urbi-badge cor="info" class="curva-propria">
               Curva própria (${l.curvaPropria.modo}${l.curvaPropria.pontos ? `, ${l.curvaPropria.pontos} meses` : ''})
             </urbi-badge>` : html`
-            <urbi-grid min="120px" class="faixas-absorcao">
+            <urbi-grid min=${minDaFileira('120px', l.faixas.length)} class="faixas-absorcao">
               ${l.faixas.map((fx) => html`
                 <urbi-kpi rotulo=${fx.rotulo} .valor=${fmtPct(fx.pct)} formato="texto"
                   title=${fx.derivado ? `${fx.periodo} — o que resta para fechar 100%` : fx.periodo}></urbi-kpi>`)}
@@ -486,7 +487,7 @@ export class ViabFluxoReceitas extends LitElement {
             <urbi-badge cor="alerta">Plano antigo</urbi-badge>
             <urbi-prosa papel="dica" inline>Plano antigo, reabra${this.editavel ? '' : ' (com permissão de edição)'} e aplique: enquanto estiver assim o cálculo usa o modelo antigo, sem os juros de tabela do estudo.</urbi-prosa>
           </urbi-linha>` : html`
-          <urbi-grid min="120px" class="partes-pagamento">
+          <urbi-grid min=${minDaFileira('120px', l.partes.length)} class="partes-pagamento">
             ${l.partes.map((p) => html`
               <urbi-kpi rotulo=${p.rotulo} .valor=${fmtPct(p.pct)} formato="texto"
                 title=${p.detalhes.join(' · ')}></urbi-kpi>`)}

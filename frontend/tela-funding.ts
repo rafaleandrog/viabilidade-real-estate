@@ -38,6 +38,7 @@ import {
   NOME_ACESSIVEL_LIGA_DESLIGA, controleLigaDesliga, rotuloDoEstado,
   type ControleLigaDesliga, type RegistroDeElementos,
 } from './funding-liga-desliga.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Sub-aba "Viabilidade → Funding" (#355, item 48 da Rodada 7).
@@ -617,7 +618,7 @@ export class ViabFunding extends LitElement {
     return html`
       ${ind.valorFace > 0 ? html`
         <urbi-prosa papel="secao">Resultado da antecipação</urbi-prosa>
-        <urbi-grid min="140px" class="resultado-antecipacao">
+        <urbi-grid min=${minDaFileira('140px', 2)} class="resultado-antecipacao">
           ${this._kpi('Parcelas cedidas (face)', fmtR$Kpi(ind.valorFace))}
           ${this._kpi('Valor presente', fmtR$Kpi(ind.valorPresente), 'sucesso')}
           ${this._kpi('Recebido líquido', fmtR$Kpi(ind.valorLiquido), 'sucesso')}
@@ -636,7 +637,7 @@ export class ViabFunding extends LitElement {
     const ind = indicadoresOperacao(serie, this.taxaDescontoAa);
     return html`
       <urbi-prosa papel="secao">Visão do investidor</urbi-prosa>
-      <urbi-grid class="indicadores" min="140px">
+      <urbi-grid class="indicadores" min=${minDaFileira('140px', 2)}>
         ${this._kpi('Investimento', fmtR$Kpi(ind.investimentoTotal), 'erro')}
         ${this._kpi('Retorno total', fmtR$Kpi(ind.retornoTotal), 'sucesso')}
         ${this._kpi('Lucro', fmtR$Kpi(ind.lucro), ind.lucro >= 0 ? 'sucesso' : 'erro')}
@@ -719,7 +720,7 @@ export class ViabFunding extends LitElement {
     const cartao = linha.cartao;
     return html`
       <urbi-stack class="detalhe-linha" @click=${this._parar}>
-        <urbi-grid min="300px">
+        <urbi-grid min=${minDaFileira('300px', 2)}>
           <urbi-stack>
             ${termosDaOperacao(o, this.dataInicio).map((g) => html`
               <urbi-stack class="termos-grupo" data-etapa=${g.etapa}>
@@ -729,7 +730,7 @@ export class ViabFunding extends LitElement {
             ${cartao ? html`
               <urbi-prosa papel="secao">Resumo da operação</urbi-prosa>
               ${cartao.termos.map((t) => this._termo(t.rotulo, t.valor))}
-              <urbi-grid class="resumo-kpis" min="140px">${cartao.kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
+              <urbi-grid class="resumo-kpis" min=${minDaFileira('140px', 2)}>${cartao.kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
               ${cartao.semLastro ? html`<urbi-prosa papel="dica">${AVISO_SEM_LASTRO}</urbi-prosa>` : nothing}` : nothing}
           </urbi-stack>
           <urbi-stack>
@@ -861,7 +862,7 @@ export class ViabFunding extends LitElement {
           </urbi-linha>
           ${item.financiamento ? this._renderLigaDesliga(o, o.ativo !== false) : nothing}
         </urbi-linha>
-        <urbi-grid class="indicadores-linha" min="140px">${linha.indicadores.map((x) => this._kpi(x.rotulo, x.valor))}</urbi-grid>
+        <urbi-grid class="indicadores-linha" min=${minDaFileira('140px', linha.indicadores.length)}>${linha.indicadores.map((x) => this._kpi(x.rotulo, x.valor))}</urbi-grid>
         ${aberta
           ? (item.financiamento ? this._renderDetalheFinanciamento(o, o.ativo !== false) : this._renderDetalheOperacao(o, linha))
           : nothing}
@@ -965,7 +966,7 @@ export class ViabFunding extends LitElement {
   /** Os quatro totais, no topo da página. Só leitura; saem da MESMA simulação da torre. */
   private _renderTotais(d: DadosEstrutura | null): TemplateResult {
     if (!d) return html`${nothing}`;
-    return html`<urbi-grid class="totais" min="140px">
+    return html`<urbi-grid class="totais" min=${minDaFileira('140px', d.totais.length)}>
       ${d.totais.map((t) => this._kpi(t.rotulo, t.valor))}
     </urbi-grid>`;
   }

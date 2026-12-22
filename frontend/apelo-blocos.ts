@@ -7,6 +7,7 @@ import {
   fatoresDoApelo, linhasDeFontes, notaApeloExibida, NOTA_MAXIMA_APELO, NOTA_ALERTA_APELO, NOTA_CRITICA_APELO,
   OPCOES_TIPO_FONTE, type LinhaFonte,
 } from './mercado-leitura.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // Os dois blocos do Apelo Comercial dentro da Análise de mercado (Rodada 18,
 // fase 12), extraídos de da antiga tela do Apelo sem mudar rota nem tabela: as mesmas
@@ -57,7 +58,7 @@ export class ViabApeloNota extends LitElement {
                 { ate: NOTA_MAXIMA_APELO, cor: 'var(--cor-sucesso)' },
               ]}></urbi-grafico-medidor>
           </urbi-grid>
-          <urbi-grid min="140px">
+          <urbi-grid min=${minDaFileira('140px', Math.min(3, fatores.length))}>
             ${fatores.map((f) => html`
               <urbi-kpi rotulo=${f.nome} formato="texto" .valor=${f.nota}
                 variante=${f.alerta ? 'alerta' : ''}></urbi-kpi>`)}

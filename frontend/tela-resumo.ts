@@ -21,6 +21,7 @@ import {
   type CartoesLeitura, type DestinoResumo, type LinhaOQueFalta,
 } from './resumo-leitura.js';
 import './viab-imagem-principal.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Página RESUMO do Avançado (Lote 8 · #23; desenho da Rodada 18, fase 6).
@@ -224,13 +225,13 @@ export class ViabTelaResumo extends LitElement {
       <urbi-stack>
         ${this._renderKpis(c, k)}
         ${this._renderLeitura()}
-        <urbi-grid min="440px">
+        <urbi-grid min=${minDaFileira('440px', 2)}>
           <urbi-card titulo="Fluxo de Caixa Acumulado">
             <div class="graf-wrap"><div class="graf">${graficoFluxoAcumulado(c, dataInicio, crono)}</div></div>
           </urbi-card>
           ${this._renderOQueFalta()}
         </urbi-grid>
-        <urbi-grid min="440px">
+        <urbi-grid min=${minDaFileira('440px', 2)}>
           <urbi-card titulo="Fluxo de Caixa Mensal">
             <div class="graf-wrap"><div class="graf">${graficoFluxoMensal(c, dataInicio, crono)}</div></div>
           </urbi-card>
@@ -285,12 +286,12 @@ export class ViabTelaResumo extends LitElement {
 
   // Largura mínima das colunas: o `urbi-grid` real distribui
   // `repeat(auto-fill, minmax(min, 1fr))`, então `min` decide QUANTAS colunas
-  // cabem, e as que sobram ficam vazias. 290px dá quatro colunas a 1360px e
-  // duas a 900px (com 260px eram três, e um selo ficava sozinho na linha), e é
-  // a folga que o valor de 9 dígitos de um KPI precisa
-  // (#579: a 180px ele saltava da caixa; com o `min` de 140px da tabela da
-  // Rodada 18, o valor quebrava no meio, medido no smoke). Os blocos lado a
-  // lado usam 440px: duas colunas a 1360px, uma a 900px.
+  // cabem; `minDaFileira` impede que passem do número de cartões, senão as que
+  // sobram ficam vazias. 290px dá quatro colunas a 1360px e duas a 900px (com
+  // 260px eram três, e um selo ficava sozinho na linha), e é a folga que o valor
+  // de 9 dígitos de um KPI precisa (#579: a 180px ele saltava da caixa; com o
+  // `min` de 140px da tabela da Rodada 18, o valor quebrava no meio, medido no
+  // smoke). Os blocos lado a lado usam 440px: duas colunas a 1360px, uma a 900px.
   private _renderKpis(c: FluxoCalc, k: ReturnType<ViabTelaResumo['_kpisAvancado']>): TemplateResult {
     const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
     const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
@@ -301,7 +302,7 @@ export class ViabTelaResumo extends LitElement {
     return html`
       ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
       ${this.aposFunding ? html`<urbi-prosa class="kpis-nota" papel="dica">Indicadores e gráficos do <strong>Fluxo de Caixa após funding</strong> — o resultado do estudo depois das despesas financeiras e do funding.</urbi-prosa>` : nothing}
-      <urbi-grid class="selos" min="290px">
+      <urbi-grid class="selos" min=${minDaFileira('290px', 4)}>
         <urbi-kpi rotulo="VGV potencial" .valor=${fmtR$Kpi(k.vgv)}></urbi-kpi>
         <urbi-kpi rotulo=${rotuloResultado} .valor=${fmtR$Kpi(k.resultado)} variante=${k.resultado >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
         <urbi-kpi rotulo="TIR" .valor=${tirTxt} variante=${tirVar}></urbi-kpi>
@@ -310,7 +311,7 @@ export class ViabTelaResumo extends LitElement {
              zero do motor, R$ 0 (projeto sempre positivo) sai neutro. -->
         <urbi-kpi rotulo="Exposição máxima" .valor=${fmtR$Kpi(Math.abs(c.exposicaoMaxima))} variante=${c.exposicaoMaxima < 0 ? "erro" : ""}></urbi-kpi>
       </urbi-grid>
-      <urbi-grid class="selos-mais" min="290px">
+      <urbi-grid class="selos-mais" min=${minDaFileira('290px', 3)}>
         <urbi-kpi rotulo="VPL" .valor=${fmtR$Kpi(c.vpl)} variante=${c.vpl >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
         <urbi-kpi rotulo="Margem de caixa" .valor=${fmtPctOuIndef(k.margemLiquidaPct)}
           variante=${k.margemLiquidaPct === null ? '' : (k.margemLiquidaPct >= 0 ? 'sucesso' : 'erro')}></urbi-kpi>
@@ -343,7 +344,7 @@ export class ViabTelaResumo extends LitElement {
         <urbi-prosa papel="dica">${detalhe}</urbi-prosa>
       </urbi-card>`;
     return html`
-      <urbi-grid class="cartoes-leitura" min="290px">
+      <urbi-grid class="cartoes-leitura" min=${minDaFileira('290px', 4)}>
         ${cartao('terreno', 'Terreno', fmtR$Kpi(l.terreno.custo),
           l.terreno.pctDoCusto === null ? 'Sem custo lançado' : `${fmtPct(l.terreno.pctDoCusto)} do custo`)}
         ${cartao('obra', 'Obra', fmtR$Kpi(l.obra.custo), obraDetalhe)}
@@ -514,7 +515,7 @@ export class ViabTelaResumo extends LitElement {
     if (medidores.length === 0) return html`${nothing}`;
     return html`
       <urbi-card titulo="Indicadores vs. benchmark">
-        <urbi-grid min="220px">${medidores}</urbi-grid>
+        <urbi-grid min=${minDaFileira('220px', 2)}>${medidores}</urbi-grid>
       </urbi-card>
     `;
   }
