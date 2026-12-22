@@ -22,6 +22,7 @@ import {
   buscarConfig, listarProdutosPreliminar,
   buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, coletarMercadoAgora, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Aba ANÁLISE DE MERCADO do Avançado (#199) — projeto × mercado.
@@ -243,7 +244,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       ${frase ? html`
         <urbi-prosa>${frase.map((t) => t.negrito ? html`<b>${t.texto}</b>` : t.texto)}</urbi-prosa>` : nothing}
 
-      <urbi-grid min="420px">
+      <urbi-grid min=${minDaFileira('420px', 2)}>
         <urbi-card titulo="Projeto × mercado">
           ${this._comparacao('Preço de venda (R$/m²)', precoProjeto, lerIndicador(m, 'preco_medio_m2'), fmtR$)}
           ${this._medidorPreco(precoProjeto)}
@@ -258,7 +259,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
         ${this._renderRiscos()}
       </urbi-grid>
 
-      <urbi-grid min="420px" @viab:apelo-alterado=${() => this._recarregarApelo()}>
+      <urbi-grid min=${minDaFileira('420px', 2)} @viab:apelo-alterado=${() => this._recarregarApelo()}>
         <viab-apelo-nota .estudo=${this.estudo} .apelo=${this.apelo} .documentos=${this.documentosApelo}
           .editavel=${this.editavel}></viab-apelo-nota>
         <viab-apelo-fontes .estudo=${this.estudo} .documentos=${this.documentosApelo}
@@ -559,7 +560,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     const comDado = macros.filter((x) => x.ind.valor !== null);
     return html`
       <urbi-card titulo="Indicadores macro">
-        <urbi-grid min="140px">
+        <urbi-grid min=${minDaFileira('140px', macros.length)}>
           ${macros.map((x) => html`
             <urbi-kpi rotulo=${x.rotulo} formato="texto"
               .valor=${x.ind.valor === null ? '—' : fmtPct(x.ind.valor)}></urbi-kpi>`)}

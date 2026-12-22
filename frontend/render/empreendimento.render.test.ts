@@ -30,7 +30,7 @@ test('Empreendimento › Informações: os quatro cartões numa grade responsiva
     // 440px: duas colunas cabem na coluna do centro do desktop (com o painel ao vivo aberto) e
     // nenhuma cabe em 390px, onde a grade vira uma coluna. O número de colunas em si é do
     // primitivo real: conferido pelo smoke de `scripts/celular`, não pelo stub do harness.
-    assert.equal(m!.min, '440px', 'largura mínima da célula da grade' + relato(a));
+    assert.equal(m!.min, 'max(440px, 100% / 3)', 'largura mínima da célula da grade' + relato(a));
     assert.equal(m!.botaoDentroDaGrade, false, 'o botão de salvar não entra na grade' + relato(a));
     assert.equal(m!.botaoDepoisDaGrade, true, `"Salvar informações" fica depois da grade em ${l}px` + relato(a));
   }

@@ -9,6 +9,7 @@ import {
 import {
   coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type JanelaColetas, type SerieRegiao,
 } from './regioes-resumo.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
 // `telas_config.mercado_regioes`. Injetada pelo shell na área de config, sem
@@ -117,7 +118,7 @@ export class ViabConfigMercado extends LitElement {
         : html`
           <urbi-stack>
             ${this._renderResumo()}
-            <urbi-grid min="260px">
+            <urbi-grid min=${minDaFileira('260px', this.regioes.length)}>
               ${this.regioes.map((r) => this._cartao(r))}
             </urbi-grid>
           </urbi-stack>`}
@@ -132,7 +133,7 @@ export class ViabConfigMercado extends LitElement {
     const resumo = resumoRegioes(this.regioes);
     const recentes = coletasRecentes(this.regioes, this.recentes);
     return html`
-      <urbi-grid min="140px">
+      <urbi-grid min=${minDaFileira('140px', 5)}>
         <urbi-kpi rotulo="Regiões monitoradas" .valor=${resumo.total}></urbi-kpi>
         <urbi-kpi rotulo="Na coleta diária" .valor=${resumo.naColetaDiaria}></urbi-kpi>
         <urbi-kpi rotulo="Itens coletados em 30 dias" formato=${recentes === null ? 'texto' : 'numero'}

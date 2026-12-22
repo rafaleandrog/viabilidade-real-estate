@@ -18,6 +18,28 @@ estudos lia "Nenhum estudo ainda" e era convidado a cadastrar de novo.
 
 Nada de `schema.json`, migração ou `versao`; nenhum número muda.
 
+## 2026-12-22 — Rodada 18, QA: fileiras de `urbi-grid` sem coluna vazia em tela larga
+
+Achado da QA (issue #1143). Só interface; nenhum número, `schema.json`, migração ou `versao`.
+
+- **Causa:** `urbi-grid` monta `repeat(auto-fill, …)` e reserva todas as colunas que cabem, com ou
+  sem item. Em 1440 e 1920 px sobravam até seis colunas vazias.
+- **Conserto:** `minDaFileira(minimo, colunas)` (`frontend/grade-fileira.ts`) escreve
+  `max(<minimo>, 100% / (colunas + 1))` na prop `min`, que aceita qualquer comprimento CSS. É o
+  mesmo recurso que a aba Benchmark já usava. Sem prop nova e sem `style=`.
+- **Onde:** as telas da issue, mais três com o mesmo vazio: os controles de Cenários do Preliminar,
+  as faixas e partes dentro das leituras de Receitas e os quatro cartões de Informações, que em
+  1920 px ficavam em 3 + 1. Medidores do Resumo, fatores do Apelo e indicadores da operação aberta
+  no Funding ganharam teto, porque o cartão que os contém ficou mais largo. Os sete indicadores de
+  Cenários do Avançado também ganharam: neles o vazio só aparece acima de 1920 px.
+- **Fica como está:** o medidor sozinho em Mercado e no Apelo. Ali a grade só limita a largura do
+  arco; sem ela o arco cresceria até a largura do cartão.
+- **Prova:** `frontend/render/grades-sem-coluna-vazia.render.test.ts` lê o `min` que cada tela
+  escreveu e conta no Chromium as colunas da regra documentada pelo SDK. Trocar qualquer uma das
+  chamadas por um comprimento fixo reprova. Smoke com os primitivos da instância de homologação sem
+  corte em 1920, 1440, 1360, 900, 390 e 360 px; em 390 e 360 px nenhuma grade mudou.
+
+---
 ## 2026-12-22 — Caixas de seleção ativas em estudo só leitura (issue 1144)
 
 Sem mudança em backend, `schema.json`, migração ou `versao`.

@@ -25,6 +25,7 @@ import {
 } from './imposto-regime.js';
 import { converterUnidade, dadosDaTrocaDeUnidade, numeroDaColuna, type ConvUnidade, type CtxConversao } from './premissas-conversao.js';
 import './viab-num.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // Sub-tela "Custos" do nível Avançado (Viabilidade › Custos): cinco seções
 // fixas (Terreno / Obra / Diretos / Indiretos / Financeiro) com linhas de custo
@@ -581,7 +582,7 @@ export class ViabFluxoCustos extends LitElement {
           <span><span class="total-rotulo">Total ${g.titulo}</span><span class="total-valor">${fmtR$(total)}</span></span>
         </div>
       </urbi-card>
-      <urbi-grid min="320px">
+      <urbi-grid min=${minDaFileira('320px', g.id === 'obra' ? 2 : 1)}>
         ${this._renderConsolidado(g, ctx)}
         ${g.id === 'obra' ? this._renderAvancoObra() : nothing}
       </urbi-grid>
