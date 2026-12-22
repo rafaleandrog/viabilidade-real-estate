@@ -49,7 +49,8 @@ critério numérico rígido.
 
 **Scores.** O score de cada fator é a média das quatro notas; o **Score geral** é a média de todas
 as notas válidas. A tela e o [Dossiê do projeto](exportacao) mostram essas notas **de 0 a 100**, em
-número inteiro: `(nota − 1) × 25`, ou seja, 1 aparece como 0, 3 como 50 e 5 como 100. No medidor, a
+número inteiro: `(nota − 1) × 25`, ou seja, 1 aparece como 0, 3 como 50 e 5 como 100. Nota ausente ou
+fora de 1 a 5 aparece como `—`. No medidor, a
 nota até 38 fica na faixa vermelha, até 63 na de alerta e acima disso na verde; o fator com nota
 abaixo de 63 aparece em alerta. Um texto escrito pela IA (justificativa ou relatório) pode citar a
 nota na escala dela, de 1 a 5. O relatório traz vantagens, desvantagens, ganhos e riscos de prosseguir.
