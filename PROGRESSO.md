@@ -18,7 +18,7 @@ abas da fase 14 vão em PRs próprios).
   dos Gráficos. Sem isso, o cartão mostra só os números.
 - **Gravação**: igual à de antes (cada campo grava a própria coluna ao mudar). Novo: a tela muda antes
   da resposta, para o medidor acompanhar a digitação, e volta ao valor gravado se o servidor recusar.
-  As gravações da mesma coluna saem uma por vez, e a carga da lista espera as pendentes (achado do App
+  As gravações da mesma coluna saem uma por vez, e a carga da lista espera as pendentes e a semeadura (achado do App
   do Codex e da lente L1 na revisão: em paralelo, a tela podia terminar diferente do servidor).
 - **Troca de tipo**: só a carga mais recente entra na tela; a descartada não gasta a semeadura.
 - **Desvios declarados**: "Novo indicador" fica no título da seção, e não no cabeçalho do Painel, para

@@ -116,3 +116,23 @@ test('carga descartada não gasta a semeadura do indicador que falta', async () 
   assert.equal(pedidos.length, 3, 'a semeadura não saiu');
   assert.doesNotMatch(pedidos[2].rota, /tipo_empreendimento/);
 });
+
+test('trocar de tipo durante a semeadura: a carga nova espera, e a antiga não entra', async () => {
+  const tela = await novaTela();
+  tela._carregar();
+  pedidos[0].resolver({ dados: [] });
+  await tique();
+  assert.equal(pedidos.length, 2, 'a semeadura saiu');
+  tela._trocarTipo({ stopPropagation() {}, detail: { id: 'loteamento' } });
+  await tique();
+  assert.equal(pedidos.length, 2, 'a leitura saiu antes de a semeadura terminar');
+  pedidos[1].resolver({ criados: 1 });
+  await tique();
+  const [inc, lot] = ['incorporacao', 'loteamento'].map((t) => pedidos.slice(2).find((p) => p.rota.endsWith(t))!);
+  lot.resolver({ dados: [{ id: 2, campo: 'velocidade' }] });
+  await tique();
+  inc.resolver({ dados: [{ id: 1, campo: 'velocidade' }] });
+  await tique();
+  assert.deepEqual(tela.itens.map((b: any) => b.id), [2]);
+  assert.equal(tela.carregando, false);
+});

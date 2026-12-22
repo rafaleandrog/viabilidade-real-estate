@@ -73,6 +73,7 @@ export class ViabConfigBenchmarks extends LitElement {
   // #13: garante uma única tentativa de auto-seed por instância (evita re-semear
   // ao trocar de tipo se um tipo ficar legitimamente vazio após o seed).
   private _semeadoTentado = false;
+  private _semeadura: Promise<unknown> | null = null;
   // #971: a semeadura do indicador que falta (`velocidade`) só vale na 1ª carga.
   private _carregouUmaVez = false;
 
@@ -89,8 +90,8 @@ export class ViabConfigBenchmarks extends LitElement {
     const carga = ++this._carga;
     const tipo = this.tipo;
     try {
-      // Ler antes de a gravação chegar traria o valor antigo de volta.
-      if (this._fila.size) await Promise.all(this._fila.values());
+      // Ler antes de a gravação (ou a semeadura) chegar traria a lista antiga.
+      if (this._fila.size || this._semeadura) await Promise.all([...this._fila.values(), this._semeadura]);
       let res = await listarBenchmarks(tipo);
       if (carga !== this._carga) return;
       let itens = res?.dados || [];
@@ -104,8 +105,13 @@ export class ViabConfigBenchmarks extends LitElement {
       const semeadura = semeaduraNecessaria(itens, primeiraCarga);
       if (semeadura && !this.somenteLeitura && !this._semeadoTentado) {
         this._semeadoTentado = true;
-        try {
+        this._semeadura = (async () => {
           await semearBenchmarks(semeadura.campos);
+        })().catch((e) => console.error(e));
+        await this._semeadura;
+        this._semeadura = null;
+        // Se a releitura falhar, fica a lista já lida.
+        try {
           res = await listarBenchmarks(tipo);
           itens = res?.dados || [];
         } catch (e) { console.error(e); }
