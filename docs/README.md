@@ -91,8 +91,9 @@ Quatro abas. Em **Premissas** você preenche, em sub-abas, **Terreno & Áreas**,
 por m² recalculados a cada edição. Em **Resultado** ficam a **Proforma** completa e a aba
 **Cenários** — a sensibilidade Bear, Base e Bull da variável escolhida, em tabela e em faixas —
 com exportação para PDF e Excel. **Gráficos** traz a faixa de KPIs, a cascata do resultado, a
-cadeia de áreas e os indicadores contra benchmark. **Análise de Mercado** é a avaliação qualitativa
-do imóvel por IA, a partir de documentos anexados. Para levar o estudo adiante, o botão **Criar estudo
+cadeia de áreas e os indicadores contra benchmark. **Análise de Mercado** compara o estudo com o
+mercado e traz o **Apelo Comercial**, a avaliação qualitativa do imóvel por IA, a partir de
+documentos anexados. Para levar o estudo adiante, o botão **Criar estudo
 Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar o Preliminar. Ver
 [Estudo Preliminar](preliminar).
 
@@ -100,7 +101,7 @@ Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar 
 
 Páginas numa barra de etapas no topo, que mostra em cada uma o que falta preencher (✓ concluída, ! com
 a contagem de pendências), nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — dados
-do terreno, imagem e anexos —, Cronograma e Tipologias); **Custos** (Terreno, Obras, Diretos,
+do terreno, imagem e anexos —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
 Indiretos e Financeiro; a distribuição de cada custo no tempo é linear ou por uma curva do
 catálogo, o preço do terreno pode também acompanhar a receita das vendas — a que entra em caixa
 ou o VGV vendido —, e três linhas não escolhem: a corretagem sai no mês da venda, a permuta física na entrega
@@ -108,7 +109,7 @@ das unidades e a permuta financeira conforme a receita entra); **Viabilidade** (
 absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívida, equity, financiamento
 à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa, Proforma e Análise Financeira); **Cenários**; e **Análise
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
-**Apelo Comercial**, fica no Preliminar, em aba própria, e no Avançado, dentro da Análise de mercado. Em Empreendimento, Custos, Viabilidade e Funding, a coluna
+**Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em Empreendimento, Custos, Viabilidade e Funding, a coluna
 recolhível **Resultado ao vivo** mostra o resultado, a margem, a curva do caixa acumulado e as
 pendências do estudo, e muda a cada gravação. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).
@@ -131,7 +132,8 @@ administradores). O `aprovador` pode reabrir um Arquivado. Aprovado é estado fi
 
 No Preliminar, a Proforma sai em PDF e Excel a partir da própria aba. No Avançado, o que se exporta
 é o **Fluxo de Caixa** (CSV e PDF), na visão mensal ou anual escolhida; a Proforma do Avançado não
-tem exportação própria. Ver [Exportação](exportacao).
+tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (PDF), que o botão
+**Exportar** do cabeçalho do estudo abre de qualquer página. Ver [Exportação](exportacao).
 
 ## Para administradores
 
