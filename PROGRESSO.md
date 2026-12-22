@@ -19,6 +19,11 @@ Só documentação (itens 5, 7 e 8 da fase 16). Nenhum código, número, `schema
 - **Medido de passagem:** `mercado_busca_url` e `mercado_busca_chave` não estão no manifesto, então a
   coleta diária termina em "sem fonte externa" e não grava item nem preço. A conferência de
   `preco_m2` no banco real depende de declarar essa fonte.
+## 2026-12-22 — Regiões monitoradas: rótulo do indicador de 30 dias (seguimento)
+
+O KPI passa a se chamar "Itens coletados em 30 dias", que é o que ele conta. Rodada sem item não
+deixa linha em `mercado_coletas`, então contar rodadas exigiria gravar dado novo.
+
 ## 2026-12-22 — Regiões monitoradas: coletas em 30 dias e curva por região (issue 1136)
 
 Sobra da fase 14.4. Só leitura: sem `schema.json`, migração ou `versao`, e a coleta não foi tocada.

@@ -141,12 +141,12 @@ faltar. A curva escolhida em cada linha de custo está descrita em
 
 Aba **Regiões monitoradas** do Painel (também em *Admin → Apps → viabilidade → Regiões
 monitoradas*). No alto ficam cinco números: **Regiões monitoradas**, **Na coleta diária** (as
-ativas), **Coletas em 30 dias**, **Última coleta** (a mais recente entre as regiões) e **Itens nas
+ativas), **Itens coletados em 30 dias**, **Última coleta** (a mais recente entre as regiões) e **Itens nas
 últimas coletas** (a soma do que a última coleta de cada região guardou).
 
-**Coletas em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído. **Ver coletas** mostra no
-máximo 50 itens por região, então a lista pode ter menos do que o número conta. Uma rodada que não encontra
-nada não grava item e não aumenta o número.
+**Itens coletados em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído.
+**Ver coletas** mostra no máximo 50 itens por região, então a lista pode ter menos do que o número
+conta. Uma rodada que não encontra nada não grava item e não aumenta o número.
 Se a contagem não puder ser lida, o número aparece como `—`.
 
 Cada região é um cartão, com **Ativa** ou **Pausada**, a situação da última coleta (**ok**, **sem
