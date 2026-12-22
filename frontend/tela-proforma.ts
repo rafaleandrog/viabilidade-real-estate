@@ -525,7 +525,7 @@ export class ViabTelaProforma extends LitElement {
       this.benchmarks = bm?.dados || [];
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
       this.produtos = prod?.dados || [];
-      this.produtosIlegiveis = algumaFalhou(prod);
+      this.produtosIlegiveis = algumaFalhou(bm, cfg, prod);
     } catch (e) {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
       this.produtosIlegiveis = true;

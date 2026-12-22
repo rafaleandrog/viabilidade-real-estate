@@ -21,6 +21,9 @@ test('Falha de leitura: cada tela diz que não leu, sem estado vazio nem escrita
   assert.equal(extras.dossie.fechada, true);
   assert.match(extras.dossie.avisados.join(), /Não foi possível ler os dados do estudo/);
 
+  assert.equal(extras.semeado.leituras, 2, 'a semeadura releu a lista');
+  assert.equal(extras.semeado.avisos.length, 1, 'releitura que falhou depois de semear não é lista vazia');
+  assert.deepEqual(extras.semeado.vazios, []);
   const problemas: string[] = [];
   for (const [chave, r] of Object.entries(telas as typeof medida)) {
     if (chave.endsWith('| sem falha')) {

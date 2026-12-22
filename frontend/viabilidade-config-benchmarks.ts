@@ -115,11 +115,18 @@ export class ViabConfigBenchmarks extends LitElement {
         })().catch((e) => console.error(e));
         await this._semeadura;
         this._semeadura = null;
-        // Se a releitura falhar, fica a lista já lida.
+        // Se a releitura falhar, fica a lista já lida. Sem nada lido (o 1º acesso, que acabou de
+        // semear), "nenhum benchmark" seria falso: é leitura que falhou.
+        let releu = false;
         try {
           res = await listarBenchmarks(tipo);
-          if (!algumaFalhou(res)) itens = res?.dados || [];
+          releu = !algumaFalhou(res);
+          if (releu) itens = res?.dados || [];
         } catch (e) { console.error(e); }
+        if (!releu && !itens.length) {
+          if (carga === this._carga) { this.ilegivel = true; this.carregando = false; }
+          return;
+        }
       }
       if (carga !== this._carga) return;
       this.itens = itens;

@@ -77,7 +77,16 @@ async function extras(raiz: HTMLElement): Promise<Record<string, any>> {
   window.open = abrir;
   derrubada = null;
 
-  return { janela, dossie: { fechada, montado: escrito.length > 500, avisados: [...avisados] } };
+  // 1º acesso ao Benchmark: a semeadura grava e a releitura falha.
+  let leituras = 0;
+  globais.api = (rota: string, o?: any) =>
+    (o?.method ?? 'GET') === 'GET' && rota.startsWith('/benchmarks') && ++leituras > 1
+      ? Promise.reject(new Error('sem rede'))
+      : api(rota, o);
+  const semeado = await montarCenario(raiz, CENARIOS.find((c) => c.nome === 'Benchmark')!);
+  globais.api = api;
+
+  return { semeado: { ...semeado, leituras }, janela, dossie: { fechada, montado: escrito.length > 500, avisados: [...avisados] } };
 }
 
 /** Todo nó, atravessando os shadow roots. */
