@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-21 — Rodada 18: rótulo único "Criar estudo" (issue 1123)
+
+Decisão do dono: todo rótulo de criação de estudo diz "Criar estudo". No Painel de estudos, o botão do
+cabeçalho, o título da janela de criação e a dica do estado vazio diziam "Novo estudo"; o botão de
+confirmação da janela já dizia "Criar estudo". Só texto: sem mudança de comportamento, rota,
+`schema.json` ou `versao`. Guia `docs/README.md` atualizado.
+
+- **Testes existentes alterados:** `acoes-estudo.test.ts` (rótulo travado) e o caso e o teste de render
+  `painel-estudos-lista` (passam a conferir o rótulo do cabeçalho e a dica do estado vazio).
+
+---
+
 ## 2026-12-21 — Rodada 18, fase 15: o Preliminar recebe tudo que é transferível (issue 1096)
 
 Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor, os campos e a
