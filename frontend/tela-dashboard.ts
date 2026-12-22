@@ -582,7 +582,7 @@ export class ViabTelaDashboard extends LitElement {
                   pequeno
                   icone="fa-solid fa-plus"
                   @click=${this._abrirForm}
-                >Novo estudo</urbi-botao>` : nothing}`
+                >Criar estudo</urbi-botao>` : nothing}`
           : nothing}
 
         <urbi-abas
@@ -936,7 +936,7 @@ export class ViabTelaDashboard extends LitElement {
               submensagem="Nenhum estudo bate com a busca e os filtros. Limpe-os para ver a lista inteira."></urbi-estado-vazio>`
           : html`<urbi-estado-vazio icone="fa-solid fa-chart-line"
               mensagem=${this._podeCriar ? 'Nenhum estudo ainda' : 'Nenhum estudo disponível para você'}
-              submensagem=${this._podeCriar ? 'Clique em “Novo estudo” para criar o primeiro.' : ''}></urbi-estado-vazio>`)
+              submensagem=${this._podeCriar ? 'Clique em “Criar estudo” para criar o primeiro.' : ''}></urbi-estado-vazio>`)
         : html`
       <urbi-tabela
         expandir
@@ -1087,7 +1087,7 @@ export class ViabTelaDashboard extends LitElement {
 
   private _renderForm(): TemplateResult {
     return html`
-      <urbi-modal title="Novo estudo" @urbi-modal:close=${() => this.mostrarForm = false}>
+      <urbi-modal title="Criar estudo" @urbi-modal:close=${() => this.mostrarForm = false}>
         <div class="form-campos">
           <urbi-input
             label="Nome do estudo"

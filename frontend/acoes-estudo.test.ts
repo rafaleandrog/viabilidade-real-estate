@@ -133,8 +133,12 @@ test('fiação: o Painel monta as ações da linha por acoesDoEstudo, e Duplicar
 test('fiação: Criar estudo só aparece (e só abre) com podeCriarEstudo', () => {
   const s = fonte('tela-dashboard.ts');
   assert.match(s, /return podeCriarEstudo\(urbiVerso\.contexto\(\)\?\.nivel\);/);
-  assert.match(s, /\$\{this\._podeCriar \? html`\s*<urbi-botao[\s\S]{0,200}@click=\$\{this\._abrirForm\}\s*>Novo estudo<\/urbi-botao>` : nothing\}/);
+  assert.match(s, /\$\{this\._podeCriar \? html`\s*<urbi-botao[\s\S]{0,200}@click=\$\{this\._abrirForm\}\s*>Criar estudo<\/urbi-botao>` : nothing\}/);
   assert.match(s, /private _abrirForm = \(\) => \{\s*if \(!this\._podeCriar\) return;/);
+  // Um rótulo só para criar: cabeçalho, janela e estado vazio.
+  assert.match(s, /<urbi-modal title="Criar estudo"/);
+  assert.match(s, /'Clique em “Criar estudo” para criar o primeiro\.'/);
+  assert.doesNotMatch(s, /Novo estudo/);
 });
 
 test('fiação: Cenários do Avançado recebe editavel=_podeEscrever e esconde Salvar e Remover sem ele', () => {
