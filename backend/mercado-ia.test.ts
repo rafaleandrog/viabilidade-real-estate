@@ -224,6 +224,7 @@ test('#1120 itens novos do dia: página de lista tem vários anúncios na mesma 
   assert.deepEqual(resumo([i('A', 8000)], g), [], 'B saiu do ar: A continua conhecido');
   assert.deepEqual(resumo([i('A', null), i('A', 8000)], g), [], 'com e sem preço na mesma coleta');
   assert.deepEqual(resumo([i('A', null), i('A', 7500)], g), ['A:7500'], 'fica o que tem preço');
-  assert.deepEqual(resumo([i('B reescrito', 9000)], g), [], 'título reescrito com o mesmo preço');
+  assert.deepEqual(resumo([i('A', 9000)], g), ['A:9000'], 'o preço de B não veta o preço novo de A');
+  assert.deepEqual(resumo([i('C', 9000)], g), ['C:9000'], 'anúncio novo com o mesmo preço de outro');
   assert.deepEqual(resumo([i('Notícia 1', null), i('Notícia 2', null)], []), ['Notícia 1:null', 'Notícia 2:null'], 'sem preço, o título distingue');
 });

@@ -306,19 +306,17 @@ export function chaveDaColeta(c: any): string {
  * Já guardado, só entra de novo com preço por m² diferente do último dele, inclusive ao
  * voltar a um valor anterior. Voltar sem preço não é novidade.
  *
- * A IA pode reescrever o título: com o mesmo preço do último item da URL, é o mesmo anúncio.
+ * Se a IA reescrever o título, o anúncio entra como outro: uma linha a mais na lista é
+ * melhor que perder um preço. A faixa conta a URL uma vez.
  */
 export function itensNovos<T extends { titulo: string; preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
   const preco = (c: any) => numeroEstrito(c?.preco_m2);
   const anuncio = (c: any) => `${chaveDaColeta(c)}|${String(c?.titulo ?? '').trim().toLowerCase()}`;
   const conhecidos = new Set(guardados.map(anuncio));
-  const ultimoDoAnuncio = new Map<string, number>();
-  const ultimoDaUrl = new Map<string, number>();
+  const ultimo = new Map<string, number>();
   for (const g of [...guardados].sort((x, y) => Number(x.id) - Number(y.id))) {
     const p = preco(g);
-    if (p === null) continue;
-    ultimoDoAnuncio.set(anuncio(g), p);
-    ultimoDaUrl.set(chaveDaColeta(g), p);
+    if (p !== null) ultimo.set(anuncio(g), p);
   }
   const noLote = new Set<string>();
   // Com preço primeiro: se a mesma coleta traz o anúncio com e sem preço, fica o que informa.
@@ -327,9 +325,7 @@ export function itensNovos<T extends { titulo: string; preco_m2: number | null }
     if (noLote.has(k)) return false;
     noLote.add(k);
     const p = preco(i);
-    return p === null
-      ? !conhecidos.has(k)
-      : ultimoDoAnuncio.get(k) !== p && ultimoDaUrl.get(chaveDaColeta(i)) !== p;
+    return p === null ? !conhecidos.has(k) : ultimo.get(k) !== p;
   });
 }
 
