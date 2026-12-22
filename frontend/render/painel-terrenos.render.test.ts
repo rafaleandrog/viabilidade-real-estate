@@ -55,7 +55,7 @@ async function medida(caso: string) {
   return { m, a };
 }
 
-test('Terrenos: os parâmetros aparecem na linha do lote certo; clicar no lote abre o modal, na gleba não', { skip: pular ?? false }, async () => {
+test('Terrenos: os parâmetros aparecem no lote certo; o detalhe do lote abre a janela, o da gleba não', { skip: pular ?? false }, async () => {
   const { m, a } = await medida('painel-terrenos-parametros');
   assert.equal(m.coefMax['LOTE-NORMAL'], '3,5', 'coeficiente máximo do lote com registro' + relato(a));
   assert.equal(m.coefMin['LOTE-NORMAL'], '1', 'coeficiente mínimo do lote com registro' + relato(a));
@@ -65,14 +65,15 @@ test('Terrenos: os parâmetros aparecem na linha do lote certo; clicar no lote a
   assert.match(m.vinculo['LOTE-SEM-PARCELAMENTO'], /Lote mudou/, 'carimbo de outra rua' + relato(a));
   assert.equal(m.coefMax['LOTE-SEM-PARCELAMENTO'], '3,5', 'o coeficiente da identidade anterior segue visível' + relato(a));
   assert.equal(m.areaMax['LOTE-SEM-PARCELAMENTO'], '—', 'com o vínculo a conferir, a área máx. não mistura o coeficiente antigo à área de hoje' + relato(a));
-  assert.equal(m.areaMax['GLEBA-A'], '—', 'gleba não tem área máx. construída de lote' + relato(a));
+  assert.equal(m.areaMax['GLEBA-A'], 'ausente', 'o detalhe da gleba não tem os parâmetros de lote' + relato(a));
   assert.equal(m.coefMax['LOTE-COM-SETOR'], '—', 'lote sem registro não herda valor de outro' + relato(a));
   assert.equal(m.coefMax['GLEBA-A'], '—', 'gleba não tem parâmetro de lote' + relato(a));
   assert.match(m.vinculo['LOTE-NORMAL'], /Conferido/, 'carimbo bate com o lote de hoje' + relato(a));
   assert.match(m.vinculo['LOTE-COM-SETOR'], /Sem dados/, 'lote sem registro' + relato(a));
   assert.equal(m.modalAntes, false, 'o modal não abre sozinho' + relato(a));
-  assert.equal(m.gleba, false, 'clicar numa gleba não abre o modal de parâmetros de lote' + relato(a));
-  assert.equal(m.modalLote, 'LOTE-NORMAL', 'o clique abre o modal do lote clicado' + relato(a));
+  assert.equal(m.gleba, false, 'o detalhe da gleba não abre a janela de parâmetros de lote' + relato(a));
+  assert.equal(m.modalNoClique, false, 'selecionar um lote mostra o detalhe sem abrir janela' + relato(a));
+  assert.equal(m.modalLote, 'LOTE-NORMAL', 'o botão do detalhe abre a janela do lote selecionado' + relato(a));
   assert.equal(m.modalCoefMax, '3.50', 'o modal recebe o registro desse lote' + relato(a));
   assert.equal(m.modalStatus, 'ok', 'o modal recebe a conferência do vínculo' + relato(a));
   assert.equal(m.modalEditavel, true, 'nível admin edita' + relato(a));
@@ -84,7 +85,7 @@ for (const modo of ['rejeita', 'erro-payload']) {
     const { m, a } = await medida(`painel-terrenos-parametros-${modo}`);
     assert.match(m.aviso, /Parâmetros dos lotes indisponíveis/, 'o banner de falha tem que aparecer' + relato(a));
     assert.equal(m.carregada, false, 'falha de leitura não marca a aba como carregada: voltar a ela tenta de novo' + relato(a));
-    assert.equal(m.modalLote, 'LOTE-NORMAL', 'a lista de terrenos segue valendo e o clique abre o modal' + relato(a));
+    assert.equal(m.modalLote, 'LOTE-NORMAL', 'a lista de terrenos segue valendo e o detalhe abre a janela' + relato(a));
     assert.equal(m.modalEditavel, false, 'sem ler o registro o modal não pode ser editável (o PUT total apagaria dados)' + relato(a));
   });
 }
@@ -157,6 +158,8 @@ test('Painel: nível leitura vê os parâmetros, mas não importa nem edita', { 
   assert.equal(m.coefMax, '3,5', 'a leitura continua' + relato(a));
   assert.equal(m.modalLote, 'LOTE-NORMAL', 'o modal abre' + relato(a));
   assert.equal(m.modalEditavel, false, 'mas somente leitura' + relato(a));
+  assert.equal(m.botaoCriar, false, 'sem "Criar estudo" para quem não escreve' + relato(a));
+  assert.equal(m.rotuloParametros, 'Ver parâmetros', 'o botão do detalhe não promete edição' + relato(a));
 });
 
 test('Painel: salvamento ambíguo (PUT rejeitou) relê o cache e o corpo leva o registro que o modal viu', { skip: pular ?? false }, async () => {
@@ -176,4 +179,43 @@ test('Painel: importação gravou mas a releitura falhou — aviso, edição blo
   assert.match(m.aviso, /a importação pode ter gravado, mas a lista não pôde ser atualizada/, 'o aviso de lista velha aparece' + relato(a));
   assert.equal(m.editavelDepois, false, 'com o cache velho nada edita (um Salvar desfaria a importação)' + relato(a));
   assert.equal(m.terrenosCarregadosDepois, false, 'a aba volta a carregar quando o usuário retornar' + relato(a));
+});
+
+test('Terrenos: selecionar mostra o detalhe e os estudos vinculados, sem abrir janela', { skip: pular ?? false }, async () => {
+  const { m, a } = await medida('painel-terrenos-detalhe');
+  assert.equal(m.estudosLidosAntes, 0, 'sem terreno selecionado a aba não busca estudos' + relato(a));
+  assert.match(m.vazio, /Selecione um terreno/, 'sem seleção, o painel diz o que fazer' + relato(a));
+  assert.deepEqual(m.gleba.cartoes, ['GLEBA-A', 'Estudos neste terreno'], 'gleba não tem parâmetros de lote' + relato(a));
+  assert.deepEqual(m.gleba.estudos, ['Vinculado à gleba'], 'só o estudo vinculado à gleba 7: nem o do LOTE 7, nem o de terreno manual de mesmo nome' + relato(a));
+  assert.deepEqual(m.lote.cartoes, ['LOTE-NORMAL', 'Parâmetros do lote', 'Estudos neste terreno'], 'o lote tem os três blocos' + relato(a));
+  assert.deepEqual(m.lote.estudos, ['Vinculado ao lote A', 'Vinculado ao lote B'], 'os estudos do lote 3' + relato(a));
+  assert.equal(m.lote.linhas['Rua'], 'Amsterdam', 'os dados do módulo aparecem' + relato(a));
+  assert.equal(m.lote.linhas['Coeficiente (mín. – máx.)'], '1 – 3,5', 'os parâmetros do registro aparecem' + relato(a));
+  assert.deepEqual(m.selecionados, ['LOTE-NORMAL'], 'só a linha do terreno do painel é marcada' + relato(a));
+  assert.equal(m.modal, false, 'nenhuma janela abre ao selecionar' + relato(a));
+  assert.equal(m.estudosLidosDepois, 1, 'trocar de terreno não relê a listagem' + relato(a));
+  assert.equal(m.navegou, '/detalhe/12', 'clicar no estudo abre o estudo' + relato(a));
+  assert.match(m.semEstudos, /Nenhum estudo a que você tem acesso usa este terreno/, 'terreno livre' + relato(a));
+  assert.deepEqual(m.busca, ['LOTE-SEM-PARCELAMENTO'], 'a busca acha pela rua, sem caixa' + relato(a));
+  assert.equal(m.relidosNaVolta, 2, 'voltar à aba com um terreno selecionado relê os estudos' + relato(a));
+  assert.match(m.falha, /Não foi possível ler os estudos deste terreno \(sem acesso\)/, 'falha de leitura não vira "nenhum estudo"' + relato(a));
+});
+
+test('Terrenos: "Criar estudo" abre a janela com o terreno, cria e vincula', { skip: pular ?? false }, async () => {
+  const { m, a } = await medida('painel-terrenos-criar-estudo');
+  assert.deepEqual(m.janela, { terreno: 'LOTE-NORMAL · 300 m²', tipo: 'incorporacao', tipoTravado: true, origem: 'nucleo', origemTravada: true },
+    'a janela abre com o terreno escolhido e o tipo que ele permite' + relato(a));
+  assert.deepEqual(m.escritas, [
+    ['POST', '/estudos', { nome: 'Torre', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', origem_terreno: 'nucleo', uf: null }],
+    ['POST', '/estudos/99/imoveis', { imovel_nucleo_id: 3, tipo_imovel: 'lote' }],
+    ['PATCH', '/estudos/99', { area_terreno_nucleo: 300 }],
+  ], 'cria, vincula o terreno e grava a área dele' + relato(a));
+  assert.deepEqual(m.aviso, ['Estudo criado (rascunho).', 'sucesso'], 'avisa que criou' + relato(a));
+  assert.equal(m.destino, '/detalhe/99', 'abre o estudo criado' + relato(a));
+  assert.equal(m.tipoGleba, 'loteamento', 'gleba cria loteamento' + relato(a));
+  assert.match(m.avisoFalha[0], /Estudo criado, mas o terreno não foi vinculado por completo \(sem acesso ao imóvel\)/, 'a falha do vínculo é dita' + relato(a));
+  assert.equal(m.avisoFalha[1], 'alerta', 'e não sai como sucesso' + relato(a));
+  assert.equal(m.criadosNaFalha, 1, 'a falha do vínculo não cria um segundo estudo' + relato(a));
+  assert.equal(m.janelaDepoisDaFalha, false, 'nem deixa a janela aberta para salvar de novo' + relato(a));
+  assert.equal(m.formComum, false, 'a janela comum não herda o terreno' + relato(a));
 });

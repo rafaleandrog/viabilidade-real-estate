@@ -50,7 +50,13 @@
 > props** (contagem do JSON). Mesma regra das notas acima: o sincronizador regrava tudo, e quem o
 > rodar remove esta nota.
 >
-> As oito entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
+> **Quinta leva fora do carimbo (Rodada 18, fase 14.1):** o `urbi-2x1` (`largura`, `gap`), para a aba
+> Terrenos do Painel, escrito à mão com o mesmo procedimento da quarta leva (`declare class Urbi2x1` do
+> `dist/index.d.ts` e § `urbi-2x1` de `docs/ui-componentes-layout.md` do SDK fixado, `93.0.0`). As duas
+> props agem no markup interno, que o harness de render não reproduz. Com ele, **39 primitivos e 242
+> props**. Mesma regra: quem rodar o sincronizador remove esta nota.
+>
+> As nove entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
 > espelho de verdade: uma tag de cada com prop declarada passa, com prop inventada reprova. As props
 > de tamanho delas (`largura*` do `urbi-3-colunas`, `min`/`gap` do `urbi-grid`, `gap` do
 > `urbi-linha`) agem no markup interno e são lacunas declaradas do harness de render (comentário

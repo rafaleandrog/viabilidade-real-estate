@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao,
+  coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao, estudosDoTerreno, filtrarTerrenos,
 } from './terrenos-nucleo.js';
 
 test('idsParcelamentosRegularizacao: só regularizacao verdadeira; ausente/falsa fica fora', () => {
@@ -98,4 +98,36 @@ test('coletarPaginas: resposta de erro (resolvida, não lançada) ou sem `dados`
     coletarPaginas(async (p) => (p === 1 ? { dados: [{ id: 1 }, { id: 2 }], paginas: 3 } : { erro: true, mensagem: 'falhou' }), 2),
     /falhou/,
   );
+});
+
+test('estudosDoTerreno: casa id E tipo do vínculo; id em texto serve, terreno manual não é vínculo', () => {
+  const estudos = [
+    { id: 1, imoveis: [{ imovel_nucleo_id: 7, tipo_imovel: 'gleba' }] },
+    { id: 2, imoveis: [{ imovel_nucleo_id: 7, tipo_imovel: 'lote' }] },
+    { id: 3, imoveis: [{ imovel_nucleo_id: 5, tipo_imovel: 'gleba' }, { imovel_nucleo_id: '7', tipo_imovel: 'gleba' }] },
+    { id: 4, imoveis: [], terreno_manual_nome: 'Gleba 7' },
+    { id: 5 },
+    // Vínculo gravado sem tipo: só o id decide.
+    { id: 6, imoveis: [{ imovel_nucleo_id: 7, tipo_imovel: null }] },
+  ];
+  assert.deepEqual(estudosDoTerreno(estudos, { id: 7, _tipo: 'gleba' }).map((e) => e.id), [1, 3, 6]);
+  assert.deepEqual(estudosDoTerreno(estudos, { id: 7, _tipo: 'lote' }).map((e) => e.id), [2, 6]);
+  assert.deepEqual(estudosDoTerreno(estudos, { id: 8, _tipo: 'lote' }), []);
+});
+
+test('filtrarTerrenos: tipo e busca somam; a busca ignora acento e caixa e alcança rua, número e quadra', () => {
+  const t = [
+    { id: 1, id_legivel: 'GL-1', _tipo: 'gleba', nome: 'Estância' },
+    { id: 2, id_legivel: 'LT-2', _tipo: 'lote', rua: 'Rua das Águas', numero_lote: '4910', quadra: 'Q 7' },
+    { id: 3, _tipo: 'lote' },
+  ];
+  const ids = (tipo: string, busca: string) => filtrarTerrenos(t, tipo, busca).map((x) => x.id);
+  assert.deepEqual(ids('', ''), [1, 2, 3]);
+  assert.deepEqual(ids('', '  '), [1, 2, 3], 'só espaço não filtra');
+  assert.deepEqual(ids('lote', ''), [2, 3]);
+  assert.deepEqual(ids('', 'AGUAS'), [2]);
+  assert.deepEqual(ids('', '4910'), [2]);
+  assert.deepEqual(ids('', 'estancia'), [1]);
+  assert.deepEqual(ids('lote', 'estancia'), []);
+  assert.deepEqual(ids('', '#3'), [3], 'sem código legível, a busca acha pelo #id mostrado');
 });

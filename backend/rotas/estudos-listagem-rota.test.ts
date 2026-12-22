@@ -206,3 +206,21 @@ test('#909 capa: menor `ordem` de cada estudo, desempate pelo menor id, sem `ord
     assert.deepEqual(d.varridasComOrdenar, []);
   });
 });
+
+for (const nivel of ['admin', 'escrita'] as const) {
+  test(`GET /estudos (${nivel}) traz os imóveis de cada estudo listado, sem vazar os de estudo alheio`, async () => {
+    const d = semear(3);
+    d.semear('estudo_imoveis', { id: 1, estudo_id: 1, imovel_nucleo_id: 7, tipo_imovel: 'gleba' });
+    d.semear('estudo_imoveis', { id: 2, estudo_id: 2, imovel_nucleo_id: 3, tipo_imovel: 'lote' });
+    d.semear('estudo_imoveis', { id: 3, estudo_id: 2, imovel_nucleo_id: 4, tipo_imovel: 'lote' });
+    d.semear('estudo_imoveis', { id: 4, estudo_id: 4, imovel_nucleo_id: 555, tipo_imovel: 'lote' }); // o alheio
+    await comServidor(criarApp(d, nivel), async (base) => {
+      const r = await listar(base);
+      const imoveis = (id: number) => r.dados.find((e) => e.id === id)?.imoveis;
+      assert.deepEqual(imoveis(1), [{ imovel_nucleo_id: 7, tipo_imovel: 'gleba' }]);
+      assert.deepEqual(imoveis(2), [{ imovel_nucleo_id: 3, tipo_imovel: 'lote' }, { imovel_nucleo_id: 4, tipo_imovel: 'lote' }]);
+      assert.deepEqual(imoveis(3), [], 'sem vínculo a lista é vazia, não ausente');
+      assert.equal(JSON.stringify(r).includes('555'), nivel === 'admin', 'só o admin vê o estudo alheio e o terreno dele');
+    });
+  });
+}

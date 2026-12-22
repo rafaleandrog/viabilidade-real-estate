@@ -43,7 +43,26 @@ de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` 
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
 aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou
-admin no app. A aba **Terrenos** mostra as glebas do Núcleo e os lotes que não são de regularização fundiária. Para cada lote ela mostra os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de aproveitamento mínimo e máximo e gabarito máximo —, a **área máxima construída** (área do lote × coeficiente máximo) e o status do vínculo com o lote do módulo; clicar num lote abre a edição, e quem tem nível de escrita também **importa os coeficientes de uma planilha CSV**. As outras três são telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
+admin no app.
+
+A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
+detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não
+são de regularização fundiária, com busca (por nome, rua, número, quadra ou conjunto) e filtro por tipo.
+Clicar num terreno mostra, sem abrir janela:
+
+- os **dados** dele no Núcleo;
+- num lote, os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de
+  aproveitamento mínimo e máximo, gabarito máximo, UOS e uso —, a **área máxima construída** (área do
+  lote × coeficiente máximo) e o status do vínculo com o lote do Núcleo. **Editar parâmetros** abre a
+  janela de edição; quem só lê vê **Ver parâmetros**;
+- os **estudos neste terreno**, entre os que você acessa. Clicar num deles abre o estudo. Só conta o
+  estudo vinculado ao terreno pelo Núcleo: terreno inserido manualmente não aparece aqui, ainda que
+  tenha o mesmo nome;
+- **Criar estudo**, para quem tem nível de escrita ou admin: abre a janela de criação com o terreno já
+  escolhido.
+
+Quem tem nível de escrita também **importa os coeficientes de uma planilha CSV**. As outras três abas são
+telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 (curvas de distribuição de custos no tempo, usadas pelo estudo Avançado) e **Regiões monitoradas**
 ([Análise de Mercado](analise-mercado)).
 
@@ -56,6 +75,10 @@ admin no app. A aba **Terrenos** mostra as glebas do Núcleo e os lotes que não
    instância ainda não liberou o Núcleo para o app, o modo Núcleo avisa e o manual continua
    disponível.
 4. O estudo nasce em **Rascunho**, com você como `editor`.
+
+Pelo **Criar estudo** da aba **Terrenos**, o terreno, a origem e o tipo já vêm definidos (gleba cria
+Loteamento; lote cria Incorporação), e o estudo nasce com o terreno vinculado e a área dele. Se o
+vínculo falhar, o estudo é criado mesmo assim e a tela avisa: refaça o vínculo dentro do estudo.
 
 O estudo recebe um identificador legível e estável, composto pela sigla do tipo, o nome dado na
 criação, a UF e uma sequência. Renomear o estudo depois muda só o nome exibido, nunca esse

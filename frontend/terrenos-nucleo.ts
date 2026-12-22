@@ -9,6 +9,8 @@
 // `parcelamentos` ausente, erro de rede) NENHUM lote passa. Sem saber quais são de
 // regularização, mostrar todos exibiria justamente os lotes que a regra manda esconder.
 
+import { normalizarTexto } from './lote-parametros.js';
+
 /** `regularizacao` vem como booleano; aceita também `1` e `'true'` por tolerância de serialização. */
 function ehRegularizacao(p: any): boolean {
   const v = p?.regularizacao;
@@ -64,4 +66,21 @@ export async function coletarPaginas(
   // Chegou ao teto sem ver a última página: lista parcial NÃO é devolvida. Truncar a varredura de
   // parcelamentos faria lotes de parcelamento de regularização (que ficou de fora) aparecerem.
   throw new Error(`a listagem passou de ${TETO_PAGINAS} páginas e foi recusada por estar incompleta`);
+}
+
+/** Linhas da aba Terrenos pelo tipo ('' = todos) e pela busca (nome, rua, número, quadra, conjunto), sem acento nem caixa. */
+export function filtrarTerrenos(terrenos: any[], tipo: string, busca: string): any[] {
+  const termo = normalizarTexto(busca);
+  return terrenos.filter((t) => (!tipo || t._tipo === tipo) && (!termo
+    || normalizarTexto([t.id_legivel || `#${t.id}`, t.nome, t.rua, t.numero_lote, t.quadra, t.conjunto]
+      .filter((v) => v != null).join(' ')).includes(termo)));
+}
+
+/**
+ * Estudos vinculados a este terreno: os que têm, em `imoveis`, o id do imóvel com o mesmo tipo. O terreno
+ * digitado à mão no estudo (nome e área) não é vínculo, mesmo que o nome coincida.
+ */
+export function estudosDoTerreno(estudos: any[], terreno: { id: number; _tipo: string }): any[] {
+  return estudos.filter((e) => (e.imoveis ?? []).some((v: any) => Number(v.imovel_nucleo_id) === Number(terreno.id)
+    && (v.tipo_imovel == null || v.tipo_imovel === terreno._tipo)));
 }

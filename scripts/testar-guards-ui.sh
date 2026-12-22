@@ -1246,6 +1246,9 @@ secao "guard-props-urbi × espelho real — primitivos da Rodada 18, prop real (
 caso guard-props-urbi 0 "<urbi-3-colunas> com prop declarada" <<'TS'
 const t = html`<urbi-3-colunas colapsavel-direita largura-direita="340px" label-centro="Estudo"></urbi-3-colunas>`;
 TS
+caso guard-props-urbi 0 "<urbi-2x1> com prop declarada" <<'TS'
+const t = html`<urbi-2x1 largura="largo" gap="16px"></urbi-2x1>`;
+TS
 caso guard-props-urbi 0 "<urbi-grid> com prop declarada" <<'TS'
 const t = html`<urbi-grid min="140px"></urbi-grid>`;
 TS
@@ -1270,6 +1273,9 @@ TS
 secao "guard-props-urbi × espelho real — mesma tag, prop inventada (ACUSA):"
 caso guard-props-urbi 1 "<urbi-3-colunas> com prop inventada" 'caso\.ts:1 +<urbi-3-colunas> inventada' <<'TS'
 const t = html`<urbi-3-colunas inventada="x"></urbi-3-colunas>`;
+TS
+caso guard-props-urbi 1 "<urbi-2x1> com prop inventada" 'caso\.ts:1 +<urbi-2x1> inventada' <<'TS'
+const t = html`<urbi-2x1 inventada="x"></urbi-2x1>`;
 TS
 caso guard-props-urbi 1 "<urbi-grid> com prop inventada" 'caso\.ts:1 +<urbi-grid> inventada' <<'TS'
 const t = html`<urbi-grid inventada="x"></urbi-grid>`;
