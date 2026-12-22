@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { notaApeloExibida } from '../frontend/mercado-leitura.js';
 
 // Helpers de eventos do app `viabilidade`.
 // Os tipos são declarados no manifesto (§6.9). Ao publicar, o shell prefixa
@@ -100,5 +101,8 @@ export function payloadApeloConcluido(estudo: any, scoreGeral: number): Record<s
     estudo_id: Number(estudo.id),
     nome_estudo: String(estudo.nome_exibicao ?? estudo.nome ?? ''),
     score_geral: scoreGeral,
+    // A nota como a tela a mostra (0 a 100); é a que o texto da notificação usa. Sem número,
+    // vai o "—": o shell interpola `null` como texto vazio.
+    nota_geral: notaApeloExibida(scoreGeral) ?? '—',
   };
 }
