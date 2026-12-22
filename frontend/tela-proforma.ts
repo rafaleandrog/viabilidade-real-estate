@@ -305,7 +305,6 @@ export class ViabTelaProforma extends LitElement {
     .pf-vazio { padding: 8px 0; }
     .barra-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; justify-content: flex-end; }
     urbi-card + urbi-card { margin-top: 16px; }
-    strong.total { color: var(--cor-texto-forte); }
 
     /* #3: tabela da Proforma com 4 tipos de linha, só cores do design system. */
     .pf-wrap { overflow-x: auto; }

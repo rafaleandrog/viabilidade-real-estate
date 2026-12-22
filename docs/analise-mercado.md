@@ -129,7 +129,7 @@ preenchido. Número sem procedência não chega à tela.
 | `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância |
 | `POST /estudos/:id/analise-mercado/coletar` | coleta agora a região do estudo (função de `editor`) e devolve `{ status, itens, msg }`; `status` é `ok`, `sem_fonte_externa`, `sem_ia` ou `erro`, todos com 200, porque a coleta rodou. `409 COLETA_EM_CURSO` se a região já está sendo coletada; `422 SEM_REGIAO` ou `REGIAO_PAUSADA` se não há o que coletar |
 | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` | as regiões monitoradas (escrita só `admin`) |
-| `GET /mercado/regioes/:rid/coletas` | o que a rotina guardou para a região |
+| `GET /mercado/regioes/:rid/coletas` | o que a coleta guardou para a região |
 
 O retrato (`analise_mercado`) guarda `abrangencia`, `localidade`, `preco_medio_m2`,
 `custo_obra_m2`, `vso_pct`, `ipca_pct`, `selic_pct`, `incc_pct`, `focus_ipca_pct`,
