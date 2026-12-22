@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtNum, fmtPctOuIndef } from './viab-format.js';
@@ -307,6 +308,7 @@ export class ViabFluxoCustos extends LitElement {
   @state() private impostoForm: FormImposto = { regime: 'padrao', retPct: 4, padraoPct: 0 };
   @state() private salvandoImposto = false;
   @state() private carregando = true;
+  @state() private ilegivel = false;
   @state() private removerAlvo: any = null;
   // #192: empilha "Gestão da obra" junto da Construção nos gráficos de avanço.
   @state() private incluirGestaoObra = false;
@@ -479,6 +481,7 @@ export class ViabFluxoCustos extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     try {
       const [custos, curvas, fases, crono, params, receitas, tipologiasCatalogo] = await Promise.all([
         listarCustosAvancado(this.estudo.id),
@@ -489,6 +492,9 @@ export class ViabFluxoCustos extends LitElement {
         listarReceitasAvancado(this.estudo.id),
         listarTipologiasCatalogo(this.estudo.id),
       ]);
+      // Uma leitura que falhou não vira seção vazia, e nada é gravado sobre ela.
+      this.ilegivel = algumaFalhou(custos, curvas, fases, crono, params, receitas, tipologiasCatalogo);
+      if (this.ilegivel) { this.carregando = false; return; }
       if (!custos?.erro) {
         this.custos = custos.dados || [];
         // Garante que as linhas obrigatórias existam no servidor.
@@ -522,6 +528,7 @@ export class ViabFluxoCustos extends LitElement {
       // custos já carregados. Editável apenas (#120).
       if (this.editavel) await this._sincronizarConstrucao();
     } catch (e: any) {
+      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar custos', 'erro');
     }
     this.carregando = false;
@@ -529,6 +536,7 @@ export class ViabFluxoCustos extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando custos..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('os custos deste estudo');
     const grupos = this.grupo ? GRUPOS.filter((g) => g.id === this.grupo) : GRUPOS;
     return html`
       <div class="secoes">

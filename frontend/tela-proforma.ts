@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
@@ -280,6 +281,7 @@ export class ViabTelaProforma extends LitElement {
   @state() private colapso: Record<Grupo, boolean> = { receita: true, deducoes: false, direto: false, indireto: false };
   // BUG7-10: catálogo de Produtos, para as sub-linhas de Receita bruta (VGV).
   @state() private produtos: any[] = [];
+  @state() private produtosIlegiveis = false;
 
   static styles = [estiloConteudo, css`
     /* BUG7-09: com o KPI de Preço médio/unid. removido, sobram 3-5 cards —
@@ -505,6 +507,7 @@ export class ViabTelaProforma extends LitElement {
     const id = this.estudo.id;
     this._idCarregado = id ?? null;
     this.produtos = [];
+    this.produtosIlegiveis = false;
     // A variável escolhida é do ESTUDO — trocar de estudo (inclusive entre
     // Loteamento e Incorporação, que têm variáveis diferentes: custo_infra ×
     // custo_obras) sem resetar deixaria uma variável inexistente presa no
@@ -521,8 +524,10 @@ export class ViabTelaProforma extends LitElement {
       this.benchmarks = bm?.dados || [];
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
       this.produtos = prod?.dados || [];
+      this.produtosIlegiveis = algumaFalhou(prod);
     } catch (e) {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
+      this.produtosIlegiveis = true;
       console.error(e);
     }
   }
@@ -546,6 +551,7 @@ export class ViabTelaProforma extends LitElement {
     // ela continua fechando com o cap: as duas permutas do resultado são as
     // EFETIVAS, então a soma reconstrói a base sem estourá-la.
     const vgvBruto = vgvBrutoDeProforma(p);
+    if (this.produtosIlegiveis) return avisoLeitura('os produtos do estudo');
     return html`
       ${this.secao === 'proforma'
         ? (p.semProdutos ? this._renderSemProdutos('Proforma') : html`
@@ -1027,6 +1033,8 @@ export class ViabTelaProforma extends LitElement {
 
   private async _apeloDepoisDoInit() {
     await this._pronto;
+    // Catálogo que não foi lido não vira dossiê sem receita.
+    if (this.produtosIlegiveis) throw new Error('Não foi possível ler os produtos do estudo. Recarregue a página antes de exportar.');
     return carregarApelo(this.estudo.id);
   }
 

@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloPrimitivo } from './estilos.js';
 import {
@@ -39,6 +40,7 @@ export class ViabConfigCurvas extends LitElement {
   @state() private formErro = '';
   @state() private salvando = false;
   @state() private removerAlvo: any = null;
+  @state() private ilegivel = false;
   @state() private selecionadaId: number | null = null;
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
@@ -64,10 +66,12 @@ export class ViabConfigCurvas extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     try {
       const res = await listarCurvas(true);
+      this.ilegivel = algumaFalhou(res);
       this.curvas = res?.dados || [];
-    } catch (e) { console.error(e); }
+    } catch (e) { this.ilegivel = true; console.error(e); }
     this.carregando = false;
   }
 
@@ -78,17 +82,18 @@ export class ViabConfigCurvas extends LitElement {
           <h2>Curvas de distribuição</h2>
           <p class="sec">Curvas reutilizáveis para distribuir custos no tempo (estudo Avançado). A soma de cada curva deve ser 100%.</p>
         </div>
-        ${!this.somenteLeitura ? html`
+        ${!this.somenteLeitura && !this.ilegivel ? html`
           <div class="acoes">
             <urbi-botao variante="secundario" pequeno @click=${this._semear}>Criar Curva S padrão</urbi-botao>
             <urbi-botao variante="primario" pequeno icone="fa-solid fa-plus" @click=${() => this._abrirForm(null)}>Nova curva</urbi-botao>
           </div>` : nothing}
       </div>
 
+      ${this.ilegivel && !this.carregando ? avisoLeitura('as curvas de distribuição') : html`
       <urbi-2x1 largura="largo" gap="16px">
         <urbi-hospedeiro slot="esquerda">${this._renderLista()}</urbi-hospedeiro>
         <urbi-hospedeiro slot="direita">${this._renderSelecionada()}</urbi-hospedeiro>
-      </urbi-2x1>
+      </urbi-2x1>`}
 
       ${this.editando !== null ? this._renderForm() : nothing}
       ${this.removerAlvo ? this._renderConfirmRemover() : nothing}

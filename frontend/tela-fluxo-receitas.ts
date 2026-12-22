@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -74,6 +75,7 @@ export class ViabFluxoReceitas extends LitElement {
   @state() private custos: any[] = [];
   @state() private custosFalhou = false;
   @state() private carregando = true;
+  @state() private ilegivel = false;
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
   @state() private confirmRemover: { tipo: 'fase' | 'alocacao'; fase: any; aloc?: any } | null = null;
@@ -231,6 +233,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     try {
       const [fases, tipologias, crono, params, custos] = await Promise.all([
         listarFasesAvancado(this.estudo.id, 'receita'),
@@ -239,6 +242,7 @@ export class ViabFluxoReceitas extends LitElement {
         buscarParametrosAvancado(this.estudo.id),
         listarCustosAvancado(this.estudo.id).catch(() => null),
       ]);
+      this.ilegivel = algumaFalhou(fases, tipologias, crono, params);
       this.custosFalhou = !custos || !!custos.erro;
       this.custos = this.custosFalhou ? [] : (custos.dados || []);
       if (!fases?.erro) this.fases = fases.dados || [];
@@ -246,6 +250,7 @@ export class ViabFluxoReceitas extends LitElement {
       if (!crono?.erro) this.crono = crono.dados || [];
       if (!params?.erro) this.dataInicio = params.data_inicio_projeto ?? null;
     } catch (e: any) {
+      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar receitas', 'erro');
     }
     this.carregando = false;
@@ -302,6 +307,7 @@ export class ViabFluxoReceitas extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando receitas..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('as receitas deste estudo');
     this._permuta = permutaPorGrupo(this.fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`

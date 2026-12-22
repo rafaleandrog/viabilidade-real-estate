@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { estadoConsistenciaAlocacao } from './consistencia-alocacao.js';
@@ -46,6 +47,7 @@ export class ViabTelaGraficos extends LitElement {
   // o aviso "ainda faltam alocar" numa piscada, mesmo em estudo consistente
   // (e para sempre, se a mesma `Promise.all` de benchmarks/config falhar).
   @state() private produtosCarregados = false;
+  @state() private produtosIlegiveis = false;
   private _idCarregado: number | null = null;
 
   static styles = [estiloConteudo, css`
@@ -108,6 +110,7 @@ export class ViabTelaGraficos extends LitElement {
     this._idCarregado = id ?? null;
     this.produtos = [];
     this.produtosCarregados = false;
+    this.produtosIlegiveis = false;
     // Achado real da revisão (Codex, P2, rodada 3 do PR #707): produtos
     // não pode ficar preso ao MESMO Promise.all de benchmarks/config — se
     // `/preliminar/produtos` responde mas um dos outros dois falha,
@@ -116,9 +119,14 @@ export class ViabTelaGraficos extends LitElement {
     // catálogo já conhecido. As duas cargas resolvem independentes.
     listarProdutosPreliminar(id).then((prod) => {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
+      this.produtosIlegiveis = algumaFalhou(prod);
+      if (this.produtosIlegiveis) return;
       this.produtos = prod?.dados || [];
       this.produtosCarregados = true;
-    }).catch((e) => console.error(e));
+    }).catch((e) => {
+      if (respostaAindaVale(id, this.estudo?.id)) this.produtosIlegiveis = true;
+      console.error(e);
+    });
     try {
       const [bm, cfg] = await Promise.all([
         listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
@@ -133,6 +141,9 @@ export class ViabTelaGraficos extends LitElement {
     if (!this.estudo) return nothing;
     const lot = this.estudo.tipo_empreendimento === 'loteamento';
     const p = calcularProforma({ ...this.estudo, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput);
+    if (this.produtosIlegiveis) {
+      return html`<urbi-card titulo="Gráficos">${avisoLeitura('os produtos do estudo')}</urbi-card>`;
+    }
     if (this.produtosCarregados && p.semProdutos) {
       return html`<urbi-card titulo="Gráficos">
         <div class="gr-vazio">

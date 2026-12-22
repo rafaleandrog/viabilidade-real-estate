@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
 import { TIPO_LABEL } from './viab-shared.js';
 import { estiloConteudo } from './estilos.js';
@@ -61,6 +62,7 @@ export class ViabConfigBenchmarks extends LitElement {
   @state() private tipo: 'loteamento' | 'incorporacao' = 'incorporacao';
   @state() private itens: any[] = [];
   @state() private carregando = true;
+  @state() private ilegivel = false;
   @state() private mostrarNovo = false;
   @state() private novoCampo = '';
   @state() private removerId: number | null = null;
@@ -87,6 +89,7 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     const carga = ++this._carga;
     const tipo = this.tipo;
     try {
@@ -94,6 +97,8 @@ export class ViabConfigBenchmarks extends LitElement {
       if (this._fila.size || this._semeadura) await Promise.all([...this._fila.values(), this._semeadura]);
       let res = await listarBenchmarks(tipo);
       if (carga !== this._carga) return;
+      // Lista que não veio não é lista vazia: nem estado vazio, nem semeadura.
+      if (algumaFalhou(res)) { this.ilegivel = true; this.carregando = false; return; }
       let itens = res?.dados || [];
       // #13: auto-seed silencioso no 1º acesso (sem botão). Seed é idempotente e
       // admin-only no backend — só tenta para quem pode escrever (não somenteLeitura).
@@ -113,13 +118,16 @@ export class ViabConfigBenchmarks extends LitElement {
         // Se a releitura falhar, fica a lista já lida.
         try {
           res = await listarBenchmarks(tipo);
-          itens = res?.dados || [];
+          if (!algumaFalhou(res)) itens = res?.dados || [];
         } catch (e) { console.error(e); }
       }
       if (carga !== this._carga) return;
       this.itens = itens;
       this._gravados = new Map(itens.map((b: any) => [b.id, b]));
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      if (carga === this._carga) this.ilegivel = true;
+      console.error(e);
+    }
     if (carga === this._carga) this.carregando = false;
   }
 
@@ -160,6 +168,7 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private _renderConteudo(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando benchmarks..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('os benchmarks');
     const metas = this._itensMeta();
     return html`
       <urbi-stack>

@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -40,6 +41,7 @@ export class ViabFluxoCronograma extends LitElement {
   @state() private crono: any[] = [];
   @state() private fases: any[] = [];
   @state() private cronoCarregando = false;
+  @state() private cronoIlegivel = false;
   private cronoCarregado = false;
 
   // #252: rascunho local, tela inteira — nenhum campo (eventos fixos OU fases
@@ -151,16 +153,20 @@ export class ViabFluxoCronograma extends LitElement {
   private async _carregarCronograma() {
     if (!this.estudo?.id) return;
     this.cronoCarregando = true;
+    this.cronoIlegivel = false;
     try {
       const [params, crono, fasesRes] = await Promise.all([
         buscarParametrosAvancado(this.estudo.id),
         buscarCronogramaAvancado(this.estudo.id),
         listarFasesAvancado(this.estudo.id, 'cronograma'),
       ]);
+      // Cronograma que não veio não é cronograma em branco: salvar gravaria por cima.
+      this.cronoIlegivel = algumaFalhou(params, crono, fasesRes);
       if (!params?.erro) this.paramsForm = { ...params };
       if (!crono?.erro) this.crono = crono.dados || [];
       if (!fasesRes?.erro) this.fases = fasesRes.dados || [];
     } catch (e: any) {
+      this.cronoIlegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar o cronograma', 'erro');
     }
     this.cronoCarregando = false;
@@ -171,6 +177,7 @@ export class ViabFluxoCronograma extends LitElement {
     if (this.cronoCarregando && this.crono.length === 0) {
       return html`<urbi-loading mensagem="Carregando cronograma..."></urbi-loading>`;
     }
+    if (this.cronoIlegivel) return avisoLeitura('o cronograma deste estudo');
     const dataInicio = this.paramsForm.data_inicio_projeto ?? null;
     const dis = !this.editavel;
     // #225: Lançamento que alcança o fim da Obra deixa "Durante a obra" vazia.

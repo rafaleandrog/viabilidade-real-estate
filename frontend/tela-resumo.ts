@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
@@ -76,6 +77,7 @@ export class ViabTelaResumo extends LitElement {
   @state() private aposFunding = false;
   /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
   @state() private fundingIlegivel = false;
+  @state() private ilegivel = false;
   @state() private benchmarks: any[] = [];
   /** Os quatro cartões de leitura; `null` até a primeira montagem. */
   @state() private leitura: CartoesLeitura | null = null;
@@ -155,6 +157,7 @@ export class ViabTelaResumo extends LitElement {
       benchmarks: bm, operacoesFunding: operacoes } = d;
     // Falha de leitura não é "sem funding": a tela avisa (`fundingIlegivel`).
     this.fundingIlegivel = !!operacoes?.erro;
+    this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params);
     const ops = listaOuVazia(operacoes);
     const cronoDados: EventoCrono[] = listaOuVazia(crono);
     const dataInicio = params?.erro ? null : (params?.data_inicio_projeto ?? null);
@@ -208,6 +211,7 @@ export class ViabTelaResumo extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Consolidando o resumo..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('os dados deste estudo para o resumo');
     const c = this.calc;
     if (!c || (c.linhasReceita.length === 0 && c.linhasCusto.length === 0)) {
       return html`
