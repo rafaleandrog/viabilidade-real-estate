@@ -10,12 +10,13 @@ import { fmtPct, fmtR$ } from './viab-format.js';
  * A nota do Apelo é GRAVADA de 1 a 5, com uma casa (é a escala que a IA usa), e EXIBIDA de
  * 0 a 100, em inteiro: 1 vira 0, 3 vira 50 e 5 vira 100. Esta é a única conversão do app; nada
  * é gravado convertido. Quem recebe a nota gravada passa por aqui antes de mostrar.
+ * Ausente, não numérica ou fora de 1 a 5 é `null` ("—"): não vira 0 nem 100.
  * A conta sai em décimos (4,2 → 42) para o meio ponto não depender do binário de `(n - 1) * 25`.
  */
 export function notaApeloExibida(gravada: unknown): number | null {
   const n = numeroOuNulo(gravada);
-  if (n === null) return null;
-  return Math.min(NOTA_MAXIMA_APELO, Math.max(0, Math.round(Math.round(n * 10) * 2.5 - 25)));
+  if (n === null || n < 1 || n > 5) return null;
+  return Math.round(Math.round(n * 10) * 2.5 - 25);
 }
 
 /** Topo da escala exibida. */
@@ -26,7 +27,7 @@ export const NOTA_CRITICA_APELO = notaApeloExibida(2.5)!;
 /** Abaixo disto o fator aparece em alerta. */
 export const NOTA_ALERTA_APELO = notaApeloExibida(3.5)!;
 
-/** A nota GRAVADA como a tela e o dossiê a mostram ("80 de 100"); ausente é "—". */
+/** A nota GRAVADA como a tela e o dossiê a mostram ("80 de 100"); ausente ou inválida é "—". */
 export function notaApeloFmt(gravada: unknown): string {
   const n = notaApeloExibida(gravada);
   return n === null ? '—' : `${n} de ${NOTA_MAXIMA_APELO}`;
@@ -69,7 +70,7 @@ export function fraseDeLeitura(
   precoProjeto: number | null, precoMercado: number | null, notaApelo: number | null,
 ): TrechoFrase[] | null {
   const preco = numeroOuNulo(precoProjeto);
-  const nota = numeroOuNulo(notaApelo);
+  const nota = notaApeloExibida(notaApelo);
   if (preco === null && nota === null) return null;
   const t: TrechoFrase[] = [];
   const cmp = compararProjetoMercado(preco, numeroOuNulo(precoMercado));
@@ -87,12 +88,12 @@ export function fraseDeLeitura(
     }
     if (nota !== null) {
       t.push({ texto: ', com apelo comercial de ', negrito: false });
-      t.push({ texto: notaApeloFmt(nota), negrito: true });
+      t.push({ texto: notaApeloFmt(notaApelo), negrito: true });
     }
     t.push({ texto: '.', negrito: false });
   } else if (nota !== null) {
     t.push({ texto: 'O apelo comercial do projeto é de ', negrito: false });
-    t.push({ texto: notaApeloFmt(nota), negrito: true });
+    t.push({ texto: notaApeloFmt(notaApelo), negrito: true });
     t.push({ texto: '.', negrito: false });
   }
   return t;

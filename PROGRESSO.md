@@ -4,6 +4,13 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18: nota do Apelo fora de 1 a 5 aparece como "—" (seguimento da issue 1119)
+
+`notaApeloExibida` devolve `null` para nota gravada fora de 1 a 5, em vez de levá-la a 0 ou 100; vale na
+frase, no medidor (estado vazio), na nota por fator (sem alerta) e no dossiê. O servidor já descarta nota
+fora da faixa antes de gravar: é defesa contra dado corrompido. Teste alterado: `mercado-leitura.test.ts`
+(o caso que esperava 0 e 100); caso novo em `dossie-montar.test.ts`.
+
 ## 2026-12-22 — Rodada 18: a nota do Apelo comercial aparece de 0 a 100 (issue 1119)
 
 Decisão do dono de 2026-12-21. **Só exibição**: a nota continua gravada de 1 a 5 com uma casa (é a
