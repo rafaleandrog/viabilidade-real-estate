@@ -150,8 +150,8 @@
       "rota": "detalhe/{estudo_id}"
     },
     "apelo_comercial_concluido": {
-      "campos": ["estudo_id", "nome_estudo", "score_geral"],
-      "conteudo": "Análise de mercado do imóvel concluída para {nome_estudo} — Score: {score_geral}",
+      "campos": ["estudo_id", "nome_estudo", "score_geral", "nota_geral"],
+      "conteudo": "Análise de mercado do imóvel concluída para {nome_estudo} — Score (0 a 100): {nota_geral}",
       "api": "estudos/{estudo_id}",
       "rota": "detalhe/{estudo_id}"
     }

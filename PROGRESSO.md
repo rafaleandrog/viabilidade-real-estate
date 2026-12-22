@@ -21,6 +21,17 @@ migração ou `versao` muda, e a coleta não foi tocada.
   sem valor gravado em `ativa`, ela é pausada (antes a janela abria marcada).
 - **Teste existente alterado (o merge é do dono):** o caso `regioes-celular` e o teste dele em
   `cortes-celular.render.test.ts`, que mediam o rolador da tabela.
+## 2026-12-22 — Rodada 18: notificação do Apelo de 0 a 100 (issue 1131)
+
+O evento `apelo_comercial_concluido` ganhou o campo `nota_geral` (a nota convertida por
+`notaApeloExibida`, a mesma da tela; nota fora de 1 a 5 vai como "—", porque o shell interpola `null`
+como texto vazio), e o texto do `manifesto.json` passou a usá-lo. `score_geral` continua no evento.
+Sem `schema.json`, migração nem `versao`.
+
+- O backend importa a função de `frontend/mercado-leitura.ts`; não há segunda conversão.
+- Vale para publicações novas: notificações já gravadas mantêm o texto antigo. Template
+  personalizado pelo administrador que use `{score_geral}` continua funcionando, na escala de 1 a 5.
+- A conferir na instância depois de publicar: o texto da notificação no inbox.
 
 ---
 
