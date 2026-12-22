@@ -4,6 +4,20 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18, fase 16, item 2: limpeza do CSS morto (issue 1097, parcial)
+
+Só CSS e comentário de CSS: nenhum template, número, `schema.json`, migração ou `versao` muda. Os demais
+itens da fase 16 ficam para a sessão final.
+
+- **27 regras a menos em 8 arquivos** (667 → 640): 16 em `tela-fluxo-custos.ts`, 4 em `tela-financeiro.ts`,
+  2 em `tela-dashboard.ts`, 1 em cada um dos outros cinco.
+- **Como foi medido:** cada parte de seletor testada contra a shadow root do próprio componente, a cada mudança do
+  DOM, em todos os casos de render e nas 42 rotas do smoke com os primitivos reais. O que não casou foi conferido
+  na função que desenha; estado que a medição não alcança (janela de membros, terreno pelo núcleo) ficou.
+- **O que a medição mostrou:** 18 das 27 regras miravam células que o `urbi-tabela` desenha na shadow root dele, onde o
+  CSS da tela não chega (Custos e a lista de estudos). Nunca tiveram efeito; as classes seguem no template.
+- **Não varridos:** `tela-analise-mercado.ts` e `mercado-leitura.ts`, em edição noutra sessão; nenhum dos dois declara
+  regra própria hoje.
 ## 2026-12-22 — Regiões monitoradas: rótulo do indicador de 30 dias (seguimento)
 
 O KPI passa a se chamar "Itens coletados em 30 dias", que é o que ele conta. Rodada sem item não

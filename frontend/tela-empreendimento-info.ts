@@ -69,7 +69,6 @@ export class ViabEmpreendimentoInfo extends LitElement {
     .campo.nome urbi-input { width: 280px; }
     .campo.matricula urbi-input { width: 220px; }
     .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
-    .valor-ro { font-weight: 600; font-variant-numeric: tabular-nums; padding: 8px 0; }
     .descricao { margin-top: 16px; }
     .cat { margin-top: 8px; }
     .cat h4 { margin: 0 0 2px; font-size: var(--texto-corpo, 0.8125rem); }
