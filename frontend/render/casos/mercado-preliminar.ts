@@ -22,7 +22,7 @@ export const caso = {
       rotas.push(rota);
       if (rota.includes('/preliminar/produtos')) return { dados: structuredClone(PRODUTOS) };
       if (rota.endsWith('/config')) return { parametros: { aliquota_ret_pct: 4 } };
-      if (rota.includes('/analise-mercado')) return { analise: null, regiao: null, coletas: [], faixa_preco: { menor: 6150, maior: 9980, itens: 3 } };
+      if (rota.includes('/analise-mercado')) return { analise: null, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: [], faixa_preco: { menor: 150, maior: 980, itens: 3 } };
       if (rota.includes('/mercado/regioes')) return { dados: [] };
       if (rota.includes('/apelo')) return { apelo: null, documentos: [] };
       if (rota.includes('/avancado/')) return { erro: true, status: 422, codigo: 'NIVEL_INVALIDO', mensagem: 'Este estudo é Preliminar' };

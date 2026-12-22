@@ -40,7 +40,8 @@ A página **Análise de mercado** do estudo Avançado mostra:
 - **Medidor de preço** — no mesmo cartão: o arco vai do menor ao maior preço por m² coletado na região
   nos últimos 12 meses, e a agulha é o preço do projeto. Preço fora da faixa ganha um aviso e a agulha
   para no extremo. O mesmo anúncio coletado em vários dias conta uma vez, com o preço mais recente. Com
-  menos de três itens com preço, o medidor aparece sem faixa e a página diz "amostra insuficiente".
+  menos de três itens com preço, o medidor aparece sem faixa e a página diz "amostra insuficiente"; sem
+  região vinculada, ela pede o vínculo.
 - **Sinais de risco** — ao lado do Projeto × mercado: os riscos que a IA apontou para a região, como
   avisos, classificados nos mesmos seis fatores do Apelo Comercial.
 - **Apelo comercial** — a nota geral (de 0 a 100) em medidor e a nota de cada fator, com **Recalcular**

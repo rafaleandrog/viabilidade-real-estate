@@ -143,6 +143,17 @@ test('#1121 faixa: o mesmo anúncio coletado em vários dias conta uma vez, com 
   assert.deepEqual(faixaPrecoColetas(a, '2025-12-22'), { menor: null, maior: null, itens: 1 });
   const b = [...a, dia(4, '2026-12-01', 9000, '', 'Lote A'), dia(5, '2026-12-02', 9000, '', 'Lote A'), dia(6, '2026-12-01', 7000, '', 'Lote B')];
   assert.deepEqual(faixaPrecoColetas(b, '2025-12-22'), { menor: 7000, maior: 9000, itens: 3 });
+  // Vale o mais recente, não o maior: o anúncio que baixou de 8000 para 6500 leva a faixa junto. No mesmo dia, o último gravado.
+  const baixou = [...b, dia(7, '2026-12-04', 6400, 'https://x.test/a'), dia(8, '2026-12-04', 6500, 'https://x.test/a')];
+  for (const ordem of [baixou, [...baixou].reverse()]) {
+    assert.deepEqual(faixaPrecoColetas(ordem, '2025-12-22'), { menor: 6500, maior: 9000, itens: 3 });
+  }
+});
+
+test('#1121 faixa: URLs que só diferem na caixa são anúncios diferentes', () => {
+  const c = (id: number, preco_m2: number, url: string) => ({ id, preco_m2, data_coleta: '2026-12-10', url });
+  assert.deepEqual(faixaPrecoColetas([c(1, 7000, 'https://x.test/AbC'), c(2, 8000, 'https://x.test/abc'), c(3, 9000, 'https://x.test/z')], '2025-12-22'),
+    { menor: 7000, maior: 9000, itens: 3 });
 });
 
 // ── Termos de busca ──

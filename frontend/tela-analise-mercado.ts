@@ -471,7 +471,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
             .min=${m.min} .max=${m.max} .valor=${m.valor} .faixas=${m.faixas} formato="numero"></urbi-grafico-medidor>
         </urbi-grid>`}
       ${m.faixa === null
-        ? html`<urbi-prosa papel="dica">Faixa de preço da região: amostra insuficiente.</urbi-prosa>`
+        ? html`<urbi-prosa papel="dica">${this.faixaPreco
+          ? 'Faixa de preço da região: amostra insuficiente.'
+          : 'Vincule o estudo a uma região monitorada para ver a faixa de preço.'}</urbi-prosa>`
         : html`
           ${m.fora ? html`<urbi-badge cor="info">Preço ${m.fora} da faixa coletada</urbi-badge>` : nothing}
           ${this._termo('Menor preço coletado', fmtR$(m.faixa.menor))}

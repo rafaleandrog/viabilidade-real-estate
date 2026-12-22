@@ -67,6 +67,8 @@ test('Mercado: estudo sem Apelo e sem análise mostra o estado vazio, sem zero',
   assert.deepEqual(m.fatores, [], 'nenhum fator' + relato(a));
   assert.deepEqual(m.fontes, [], 'nenhuma fonte' + relato(a));
   assert.ok(m.macro.every((t) => t.endsWith('=—')), 'macro só com "—"' + relato(a));
+  assert.match(m.textoPreco, /Vincule o estudo a uma região monitorada para ver a faixa/, m.textoPreco);
+  assert.doesNotMatch(m.textoPreco, /amostra insuficiente/, 'sem região não há amostra para julgar');
 });
 
 test('Mercado: medidor de preço com a faixa coletada na região', { skip: pular ?? false }, async () => {
@@ -76,6 +78,8 @@ test('Mercado: medidor de preço com a faixa coletada na região', { skip: pular
   assert.match(m.textoPreco, /Menor preço coletado R\$\s?6\.150,00/, m.textoPreco);
   assert.match(m.textoPreco, /Maior preço coletado R\$\s?9\.980,00/, m.textoPreco);
   assert.match(m.textoPreco, /5 itens com preço/, m.textoPreco);
+  assert.equal(m.medidorPreco?.rotulo, 'Preço do projeto na faixa da região (R$/m²)');
+  assert.match(m.textoPreco, /Preço acima da faixa coletada/, m.textoPreco);
   assert.doesNotMatch(m.textoPreco, /amostra insuficiente/, m.textoPreco);
 });
 
@@ -84,5 +88,6 @@ test('Mercado: com menos de três itens com preço o medidor sai sem faixa e diz
   assert.deepEqual([m.medidorPreco?.min, m.medidorPreco?.faixas], [0, 0], 'arco neutro' + relato(a));
   assert.ok((m.medidorPreco?.valor ?? 0) > 0, 'a agulha continua no preço do projeto' + relato(a));
   assert.match(m.textoPreco, /amostra insuficiente/, m.textoPreco);
+  assert.equal(m.medidorPreco?.rotulo, 'Preço do projeto (R$/m²)');
   assert.doesNotMatch(m.textoPreco, /preço coletado/, m.textoPreco);
 });

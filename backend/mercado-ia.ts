@@ -305,7 +305,8 @@ export function faixaPrecoColetas(coletas: any[], desde: string): FaixaPrecoRegi
     const preco = numeroEstrito(c?.preco_m2); // `decimal` chega do banco como texto
     if (preco === null || preco <= 0 || data < desde) continue;
     const url = String(c.url ?? '').trim();
-    const chave = (url || `${String(c.titulo ?? '').trim()}|${String(c.fonte ?? '').trim()}`).toLowerCase();
+    // A URL entra como veio: caminho e query diferenciam maiúscula, e juntar dois anúncios perderia um preço.
+    const chave = url || `${String(c.titulo ?? '').trim()}|${String(c.fonte ?? '').trim()}`.toLowerCase();
     const id = Number(c.id) || 0;
     const atual = porItem.get(chave);
     if (!atual || data > atual.data || (data === atual.data && id > atual.id)) porItem.set(chave, { data, id, preco });
