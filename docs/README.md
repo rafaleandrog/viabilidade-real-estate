@@ -42,14 +42,14 @@ líquido das operações de funding. Na linha de cada estudo ficam as ações qu
 de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
-aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou
+aberto que se **renomeia**. O botão **Criar estudo** só aparece para quem tem nível de escrita ou
 admin no app. A aba **Terrenos** mostra as glebas do Núcleo e os lotes que não são de regularização fundiária. Para cada lote ela mostra os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de aproveitamento mínimo e máximo e gabarito máximo —, a **área máxima construída** (área do lote × coeficiente máximo) e o status do vínculo com o lote do módulo; clicar num lote abre a edição, e quem tem nível de escrita também **importa os coeficientes de uma planilha CSV**. As outras três são telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 (curvas de distribuição de custos no tempo, usadas pelo estudo Avançado) e **Regiões monitoradas**
 ([Análise de Mercado](analise-mercado)).
 
 ### Criar um estudo
 
-1. Em **Estudos**, clique em **Novo estudo**.
+1. Em **Estudos**, clique em **Criar estudo**.
 2. Informe o nome, a UF, o **tipo de empreendimento** e o **nível de análise**. O nível não muda
    depois; o tipo também não muda; para outro tipo, cria-se um estudo novo.
 3. Escolha a origem do terreno: **Buscar terreno** (Núcleo) ou **Inserir novo** (manual). Se a
