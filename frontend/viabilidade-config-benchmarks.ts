@@ -1,8 +1,10 @@
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state, property } from 'lit/decorators.js';
 import { TIPO_LABEL } from './viab-shared.js';
 import { estiloConteudo } from './estilos.js';
-import { fmtNum } from './viab-format.js';
+import { fmtNum, textoCampoRepouso } from './viab-format.js';
+import { montarMedidorDaMeta } from './medidor-faixas.js';
+import { ROTULOS_INDICADOR } from './benchmarks-indicadores.js';
 import {
   urbiVerso, listarBenchmarks, atualizarBenchmark, removerBenchmark, criarBenchmark, semearBenchmarks,
 } from './viabilidade-api.js';
@@ -21,44 +23,56 @@ export const ROTULO_SENS: Record<string, string> = {
   velocidade: 'Velocidade de vendas',
 };
 
-// Tela de configuração de benchmarks (manifesto telas_config.benchmarks).
+// Títulos dos cartões de meta. O benchmark vale para os dois níveis de estudo, e
+// `margem_liquida` tem um rótulo em cada um ("Margem sobre VGV" no Preliminar,
+// "Margem de caixa" no Avançado): aqui vai o nome neutro do indicador.
+export const ROTULO_META: Record<string, string> = {
+  ...ROTULOS_INDICADOR,
+  margem_liquida: 'Margem líquida',
+  margem_bruta: 'Margem bruta',
+};
+
+const ROTULO_REGRA: Record<string, string> = {
+  atingir_ou_superar: 'atingir ou superar', nao_exceder: 'não exceder',
+};
+
+const LIMITES_MEDIDOR = [
+  ['medidor_min', 'Mín'], ['medidor_faixa1_ate', 'Faixa 1 até'],
+  ['medidor_faixa2_ate', 'Faixa 2 até'], ['medidor_max', 'Máx'],
+] as const;
+
+// Aba Benchmark do Painel e tela de configuração (manifesto telas_config.benchmarks).
 // Injetada pelo shell na área de config (Template C): NÃO renderiza
 // urbi-shell-page; o respiro vem de <urbi-hospedeiro>. Escrita é admin-only.
 //
-// Item 2 (rodada 2026-07): a tela discrimina DOIS papéis do mesmo indicador em
-// seções separadas — Indicador de Benchmark (meta: `valor` + `regra_comparacao`)
-// e Indicador de Sensibilidade (faixa: `variacao_positiva_pct`/`_negativa_pct`).
-// O schema `benchmarks` já carrega os dois papéis na mesma linha (genesis intacto).
+// O schema `benchmarks` guarda dois papéis na mesma tabela, e a tela os separa:
+// - META: um cartão por indicador, com os campos (meta, regra e os quatro limites)
+//   e, ao lado, o medidor desenhado com o que está nos campos e a agulha na meta;
+// - SENSIBILIDADE: a tabela de variações (`variacao_positiva_pct`/`_negativa_pct`).
+// Cada campo grava sozinho ao mudar; o desenho não espera a gravação (`_patch`).
 //
-// Props `tipoFixo` (trava o tipo e some com os chips) e `somenteLeitura`
+// Props `tipoFixo` (trava o tipo e some com o seletor) e `somenteLeitura`
 // (não-admin vê os valores, mas não edita) seguem disponíveis para reuso.
 @customElement('viabilidade-config-benchmarks')
 export class ViabConfigBenchmarks extends LitElement {
   @property({ attribute: false }) tipoFixo: 'loteamento' | 'incorporacao' | '' = '';
   @property({ type: Boolean }) somenteLeitura = false;
 
-  @state() private tipo: 'loteamento' | 'incorporacao' = 'loteamento';
+  @state() private tipo: 'loteamento' | 'incorporacao' = 'incorporacao';
   @state() private itens: any[] = [];
   @state() private carregando = true;
   @state() private mostrarNovo = false;
   @state() private novoCampo = '';
   @state() private removerId: number | null = null;
+  // Última versão confirmada pelo servidor, por id (ver `_patch`).
+  private _gravados = new Map<number, any>();
   // #13: garante uma única tentativa de auto-seed por instância (evita re-semear
   // ao trocar de tipo se um tipo ficar legitimamente vazio após o seed).
   private _semeadoTentado = false;
   // #971: a semeadura do indicador que falta (`velocidade`) só vale na 1ª carga.
   private _carregouUmaVez = false;
 
-  static styles = [estiloConteudo, css`
-    .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
-    .topo h2 { margin: 0; }
-    .chips { display: flex; gap: 6px; margin: 12px 0; }
-    .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
-    .rodape { margin-top: 12px; }
-    .secao { margin-top: 24px; }
-    .secao h3 { margin: 0 0 2px; }
-    .secao > p.sec { margin: 0 0 10px; }
-  `];
+  static styles = estiloConteudo;
 
   connectedCallback() {
     super.connectedCallback();
@@ -68,8 +82,10 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    // Trocar de tipo com a lista anterior a caminho: a resposta velha não entra.
+    const tipo = this.tipo;
     try {
-      let res = await listarBenchmarks(this.tipo);
+      let res = await listarBenchmarks(tipo);
       let itens = res?.dados || [];
       // #13: auto-seed silencioso no 1º acesso (sem botão). Seed é idempotente e
       // admin-only no backend — só tenta para quem pode escrever (não somenteLeitura).
@@ -83,13 +99,15 @@ export class ViabConfigBenchmarks extends LitElement {
         this._semeadoTentado = true;
         try {
           await semearBenchmarks(semeadura.campos);
-          res = await listarBenchmarks(this.tipo);
+          res = await listarBenchmarks(tipo);
           itens = res?.dados || [];
         } catch (e) { console.error(e); }
       }
+      if (tipo !== this.tipo) return;
       this.itens = itens;
+      this._gravados = new Map(itens.map((b: any) => [b.id, b]));
     } catch (e) { console.error(e); }
-    this.carregando = false;
+    if (tipo === this.tipo) this.carregando = false;
   }
 
   private _num(v: any): number | null {
@@ -104,74 +122,131 @@ export class ViabConfigBenchmarks extends LitElement {
   render() {
     return html`
       <urbi-hospedeiro>
-        <div class="topo">
-          <h2>Benchmarks${this.tipoFixo ? html` · ${TIPO_LABEL[this.tipo]}` : nothing}</h2>
-        </div>
-        <p class="sec">
-          Duas seções: os <strong>indicadores de meta</strong> (comparação verde/vermelho) e os
-          <strong>indicadores de sensibilidade</strong> — as variáveis estressadas nos cenários
-          Bear/Base/Bull da Proforma e nos Cenários do Avançado. ${this.somenteLeitura ? 'Edição restrita a administradores.' : ''}
-        </p>
-
-        ${this.tipoFixo ? nothing : html`
-          <div class="chips">
-            ${(['loteamento', 'incorporacao'] as const).map((t) => html`
-              <urbi-badge
-                cor="info" interativo ?ativo=${this.tipo === t}
-                role="button" tabindex="0"
-                @click=${() => { this.tipo = t; this._carregar(); }}
-                @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.tipo = t; this._carregar(); } }}
-              >${TIPO_LABEL[t]}</urbi-badge>`)}
-          </div>`}
-
-        ${this.carregando
-          ? html`<urbi-loading mensagem="Carregando benchmarks..."></urbi-loading>`
-          : html`
-            <section class="secao">
-              <h3>Indicador de Benchmark</h3>
-              <p class="sec">A meta a atingir. Alimenta os avisos verde/vermelho e a comparação de resultado.</p>
-              <urbi-tabela
-                responsivo="multiline"
-                .colunas=${this._colunasBenchmark()}
-                .linhas=${this._itensMeta()}
-                mensagem-vazio="Nenhum benchmark definido para este tipo."
-              ></urbi-tabela>
-              ${this.somenteLeitura ? nothing : html`
-                <div class="rodape">
-                  <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-plus" @click=${() => { this.novoCampo = ''; this.mostrarNovo = true; }}>Novo indicador</urbi-botao>
-                </div>`}
-            </section>
-
-            <section class="secao">
-              <h3>Indicador de Sensibilidade</h3>
-              <p class="sec">Faixa de variação (± %) que estressa cada variável nos cenários Bear / Base / Bull da Proforma e nos Cenários do Avançado (velocidade de vendas).</p>
-              <urbi-tabela
-                responsivo="multiline"
-                .colunas=${this._colunasSensibilidade()}
-                .linhas=${this._itensSensibilidade()}
-                mensagem-vazio="Nenhum indicador definido para este tipo."
-              ></urbi-tabela>
-            </section>
-
-            <section class="secao">
-              <h3>Faixas do medidor</h3>
-              <p class="sec">
-                Limites e cortes das faixas do velocímetro (aba Gráficos). Cores fixas: vermelho (ruim)
-                / amarelo (atenção) / verde (bom) — invertidas nos indicadores “não exceder”.
-                Em branco = faixas automáticas a partir da meta.
-              </p>
-              <urbi-tabela
-                responsivo="multiline"
-                .colunas=${this._colunasMedidor()}
-                .linhas=${this._itensMeta()}
-                mensagem-vazio="Nenhum indicador de meta definido."
-              ></urbi-tabela>
-            </section>`}
+        ${this.tipoFixo ? this._renderConteudo() : html`
+          <urbi-abas
+            formato-desktop="botoes"
+            .abas=${(['incorporacao', 'loteamento'] as const).map((id) => ({ id, label: TIPO_LABEL[id] }))}
+            .ativa=${this.tipo}
+            @urbi:aba-selecionar=${this._trocarTipo}
+          ><urbi-stack slot=${this.tipo}>${this._renderConteudo()}</urbi-stack></urbi-abas>`}
       </urbi-hospedeiro>
 
       ${this.mostrarNovo ? this._renderNovo() : nothing}
       ${this.removerId != null ? this._renderConfirmRemover() : nothing}
     `;
+  }
+
+  private _trocarTipo = (e: CustomEvent) => {
+    // O evento sobe: na aba do Painel, o `urbi-abas` de fora leria este id como aba dele.
+    e.stopPropagation();
+    if (e.detail.id === this.tipo) return;
+    this.tipo = e.detail.id;
+    this.itens = [];
+    this._carregar();
+  };
+
+  private _renderConteudo(): TemplateResult {
+    if (this.carregando) return html`<urbi-loading mensagem="Carregando benchmarks..."></urbi-loading>`;
+    const metas = this._itensMeta();
+    return html`
+      <urbi-stack>
+        <urbi-linha justificar="entre" quebrar>
+          <h3>Indicador de Benchmark${this.tipoFixo ? html` · ${TIPO_LABEL[this.tipo]}` : nothing}</h3>
+          ${this.somenteLeitura ? nothing : html`
+            <urbi-botao variante="primario" pequeno icone="fa-solid fa-plus" @click=${() => { this.novoCampo = ''; this.mostrarNovo = true; }}>Novo indicador</urbi-botao>`}
+        </urbi-linha>
+        <urbi-prosa papel="dica">
+          A meta de cada indicador e as faixas do medidor, para todos os estudos deste tipo. Aqui a agulha
+          marca a meta; dentro de um estudo, ela marca o valor do estudo.
+          ${this.somenteLeitura ? 'Edição restrita a administradores.' : ''}
+        </urbi-prosa>
+        ${metas.length === 0
+          ? html`<urbi-estado-vazio icone="fa-solid fa-gauge-high" mensagem="Nenhum benchmark definido para este tipo"></urbi-estado-vazio>`
+          : html`<urbi-grid min="590px">${metas.map((b) => this._renderCartao(b))}</urbi-grid>`}
+
+        <h3>Indicador de Sensibilidade</h3>
+        <urbi-prosa papel="dica">
+          Faixa de variação (± %) que estressa cada variável nos cenários Bear / Base / Bull da Proforma e nos
+          Cenários do Avançado (velocidade de vendas).
+        </urbi-prosa>
+        <urbi-tabela
+          responsivo="multiline"
+          .colunas=${this._colunasSensibilidade()}
+          .linhas=${this._itensSensibilidade()}
+          mensagem-vazio="Nenhum indicador definido para este tipo."
+        ></urbi-tabela>
+      </urbi-stack>`;
+  }
+
+  // Um cartão por indicador de meta: campos à esquerda, medidor à direita. No
+  // celular o medidor desce para baixo dos campos, e não o contrário: ele some e
+  // volta enquanto os limites estão incompletos, e acima deles empurraria o campo
+  // que a pessoa está digitando. O 45% limita a grade a duas colunas em tela larga.
+  private _renderCartao(b: any): TemplateResult {
+    return html`
+      <urbi-card expandir titulo=${ROTULO_META[b.campo] ?? b.campo}>
+        <urbi-grid min="max(270px, 45%)">
+          ${this.somenteLeitura ? this._renderNumeros(b) : this._renderCampos(b)}
+          ${this._renderMedidor(b)}
+        </urbi-grid>
+      </urbi-card>`;
+  }
+
+  private _renderMedidor(b: any): TemplateResult {
+    const cfg = montarMedidorDaMeta(b);
+    if (!cfg) {
+      return html`<urbi-prosa papel="dica">Sem medidor: ele aparece com a meta e os quatro limites preenchidos,
+        em ordem crescente. Com os limites em branco, os estudos usam faixas automáticas em torno da meta.</urbi-prosa>`;
+    }
+    return html`
+      <urbi-stack>
+        <urbi-grafico-medidor
+          rotulo=${`Meta: ${textoCampoRepouso(cfg.meta, 2)}%`}
+          .min=${cfg.min} .max=${cfg.max} .valor=${cfg.meta}
+          .faixas=${cfg.faixas}
+          formato="porcentagem"
+        ></urbi-grafico-medidor>
+        ${cfg.foraEscala ? html`<urbi-badge cor="alerta">Meta fora da escala</urbi-badge>` : nothing}
+      </urbi-stack>`;
+  }
+
+  private _renderCampos(b: any): TemplateResult {
+    const campo = (key: string, label: string) => html`
+      <viab-num
+        label=${label} sufixo="%"
+        .valor=${this._num(b[key])}
+        @urbi:input-numero-change=${(e: CustomEvent) => this._patch(b.id, { [key]: e.detail.valor })}
+      ></viab-num>`;
+    return html`
+      <urbi-stack>
+        ${campo('valor', 'Meta')}
+        <urbi-select
+          label="Regra"
+          .valor=${b.regra_comparacao}
+          .opcoes=${Object.entries(ROTULO_REGRA).map(([valor, rotulo]) => ({ valor, rotulo }))}
+          @urbi:select-change=${(e: CustomEvent) => this._patch(b.id, { regra_comparacao: e.detail.valor })}
+        ></urbi-select>
+        <urbi-grid min="max(100px, 45%)">${LIMITES_MEDIDOR.map(([key, label]) => campo(key, label))}</urbi-grid>
+        <urbi-linha>
+          <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover benchmark'} title="Remover benchmark"
+            @click=${() => this.removerId = b.id}></urbi-botao>
+        </urbi-linha>
+      </urbi-stack>`;
+  }
+
+  private _renderNumeros(b: any): TemplateResult {
+    const linha = (rotulo: string, texto: string) => html`
+      <urbi-linha justificar="entre">
+        <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
+        <urbi-prosa inline>${texto}</urbi-prosa>
+      </urbi-linha>`;
+    const pct = (v: any) => { const t = textoCampoRepouso(v, 2); return t ? `${t}%` : '—'; };
+    return html`
+      <urbi-stack>
+        ${linha('Meta', pct(b.valor))}
+        ${linha('Regra', ROTULO_REGRA[b.regra_comparacao] ?? b.regra_comparacao)}
+        ${LIMITES_MEDIDOR.map(([key, label]) => linha(label, pct(b[key])))}
+      </urbi-stack>`;
   }
 
   // Célula numérica editável (ou só-leitura) para uma coluna decimal.
@@ -182,53 +257,6 @@ export class ViabConfigBenchmarks extends LitElement {
           .valor=${this._num(b[key])}
           @urbi:input-numero-change=${(e: CustomEvent) => this._patch(b.id, { [key]: e.detail.valor })}
         ></viab-num>`;
-  }
-
-  // Colunas da seção "Indicador de Benchmark": meta (valor + regra).
-  private _colunasBenchmark() {
-    const ro = this.somenteLeitura;
-    const regraLabel: Record<string, string> = {
-      atingir_ou_superar: 'atingir ou superar', nao_exceder: 'não exceder',
-    };
-    const colunas: any[] = [
-      { id: 'campo', label: 'Indicador', valor: (b: any) => b.campo },
-      {
-        id: 'valor', label: 'Valor', alinhamento: 'direita',
-        render: (b: any) => this._celulaNum(b, 'valor'),
-      },
-      {
-        id: 'regra', label: 'Regra',
-        render: (b: any) => ro
-          ? html`${regraLabel[b.regra_comparacao] || b.regra_comparacao}`
-          : html`<urbi-select
-              .valor=${b.regra_comparacao}
-              .opcoes=${[
-                { valor: 'atingir_ou_superar', rotulo: 'atingir ou superar' },
-                { valor: 'nao_exceder', rotulo: 'não exceder' },
-              ]}
-              @urbi:select-change=${(e: CustomEvent) => this._patch(b.id, { regra_comparacao: e.detail.valor })}
-            ></urbi-select>`,
-      },
-    ];
-    if (!ro) {
-      colunas.push({
-        id: 'acoes', label: '',
-        render: (b: any) => html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover benchmark'} title="Remover benchmark"
-          @click=${() => this.removerId = b.id}></urbi-botao>`,
-      });
-    }
-    return colunas;
-  }
-
-  // Colunas da seção "Faixas do medidor": min, 2 cortes e máx do velocímetro.
-  private _colunasMedidor() {
-    return [
-      { id: 'campo', label: 'Indicador', valor: (b: any) => b.campo },
-      { id: 'min', label: 'Mín', alinhamento: 'direita', render: (b: any) => this._celulaNum(b, 'medidor_min') },
-      { id: 'f1', label: 'Faixa 1 até', alinhamento: 'direita', render: (b: any) => this._celulaNum(b, 'medidor_faixa1_ate') },
-      { id: 'f2', label: 'Faixa 2 até', alinhamento: 'direita', render: (b: any) => this._celulaNum(b, 'medidor_faixa2_ate') },
-      { id: 'max', label: 'Máx', alinhamento: 'direita', render: (b: any) => this._celulaNum(b, 'medidor_max') },
-    ];
   }
 
   // Colunas da seção "Indicador de Sensibilidade": faixa de variação (± %).
@@ -255,10 +283,10 @@ export class ViabConfigBenchmarks extends LitElement {
           .valor=${this.novoCampo}
           @urbi:input-change=${(e: CustomEvent) => this.novoCampo = e.detail.valor}
         ></urbi-input>
-        <div class="form-acoes">
+        <urbi-linha justificar="fim">
           <urbi-botao variante="fantasma" @click=${() => this.mostrarNovo = false}>Cancelar</urbi-botao>
           <urbi-botao variante="primario" ?desabilitado=${!this.novoCampo.trim()} @click=${this._novo}>Criar</urbi-botao>
-        </div>
+        </urbi-linha>
       </urbi-modal>
     `;
   }
@@ -267,19 +295,37 @@ export class ViabConfigBenchmarks extends LitElement {
     return html`
       <urbi-modal title="Remover benchmark" maxWidth="380px" @urbi-modal:close=${() => this.removerId = null}>
         <p>Remover este benchmark?</p>
-        <div class="form-acoes">
+        <urbi-linha justificar="fim">
           <urbi-botao variante="fantasma" @click=${() => this.removerId = null}>Cancelar</urbi-botao>
           <urbi-botao variante="perigo" @click=${this._confirmarRemover}>Remover</urbi-botao>
-        </div>
+        </urbi-linha>
       </urbi-modal>
     `;
   }
 
+  /**
+   * Muda a linha na tela e grava o campo. A tela muda ANTES da gravação, para o
+   * medidor acompanhar o que se digita; se a gravação falhar, o campo volta ao
+   * último valor confirmado pelo servidor, a não ser que já tenha mudado de novo.
+   */
   private async _patch(id: number, dados: Record<string, any>) {
+    this._aplicar(id, dados);
     try {
       const res = await atualizarBenchmark(id, dados);
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-    } catch (e: any) { urbiVerso.notificar(e?.message || 'Erro', 'erro'); }
+      if (res?.erro) throw new Error(res.mensagem || 'Erro ao salvar');
+      this._gravados.set(id, { ...this._gravados.get(id), ...dados });
+    } catch (e: any) {
+      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
+      const atual = this.itens.find((b) => b.id === id);
+      const gravado = this._gravados.get(id);
+      if (!atual || !gravado) return;
+      const voltar = Object.keys(dados).filter((k) => atual[k] === dados[k]);
+      this._aplicar(id, Object.fromEntries(voltar.map((k) => [k, gravado[k]])));
+    }
+  }
+
+  private _aplicar(id: number, dados: Record<string, any>) {
+    this.itens = this.itens.map((b) => (b.id === id ? { ...b, ...dados } : b));
   }
 
   private _confirmarRemover = async () => {

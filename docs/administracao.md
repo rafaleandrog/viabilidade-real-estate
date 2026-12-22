@@ -97,18 +97,18 @@ fica em Custos › Financeiro. Sobrescrever esses quatro parâmetros não muda e
 ### Benchmarks
 
 Aba **Benchmark** do Painel (também em *Admin → Apps → viabilidade → Benchmarks*). Um conjunto por
-tipo de empreendimento, escolhido nas fichas **Loteamento** e **Incorporação**, em três seções:
+tipo de empreendimento, escolhido em **Incorporação** / **Loteamento**, em duas partes:
 
-- **Indicador de Benchmark** — os indicadores de meta, com **Valor** e **Regra** (*atingir ou
-  superar* ou *não exceder*): `margem_bruta`, `margem_liquida`, `roi`, `custo_obras_vgv`,
-  `resultado_final` e, só no Loteamento, `eficiencia_aproveitamento`.
+- **Indicador de Benchmark** — um cartão por indicador de meta (`margem_bruta`, `margem_liquida`,
+  `roi`, `custo_obras_vgv`, `resultado_final` e, só no Loteamento, `eficiencia_aproveitamento`), com
+  **Meta**, **Regra** (*atingir ou superar* ou *não exceder*) e os limites do medidor: **Mín**,
+  **Faixa 1 até**, **Faixa 2 até** e **Máx**. Ao lado, o medidor com essas faixas e a agulha na meta;
+  sem os quatro limites em ordem crescente ele não aparece. Com os limites em branco, os medidores dos
+  estudos usam faixas automáticas a partir da meta.
 - **Indicador de Sensibilidade** — as quatro variáveis que a análise de sensibilidade da Proforma
   estressa (`preco`, `permuta_fisica`, `permuta_financeira`, `custo_obras`) e a velocidade de vendas
   dos Cenários do Avançado (`velocidade`), com **Var + (%)** e **Var − (%)**: as variações padrão dos
   cenários Bull e Bear e os limites dos controles e do otimista e do pessimista nos Cenários do Avançado.
-- **Faixas do medidor** — para os mesmos indicadores de meta, **Mín**, **Faixa 1 até**, **Faixa 2
-  até** e **Máx**: os limites e cortes do velocímetro da aba Gráficos; em branco, as faixas saem
-  automaticamente da meta.
 
 Na primeira abertura por quem pode escrever, o app semeia sozinho, nos dois tipos, os indicadores
 padrão que ainda faltam — os de meta e os cinco de sensibilidade. Numa instância cujos benchmarks já

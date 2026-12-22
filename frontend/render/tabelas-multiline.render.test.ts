@@ -1,8 +1,9 @@
 // Render da #1032: as `urbi-tabela` do Painel, dos Terrenos, do orçamento de
 // Custos e da sequência do Funding entram no modo responsivo do primitivo.
-// Ver o topo de `casos/tabelas-multiline.ts`. Benchmark e Curvas (telas de
-// configuração) recebem o mesmo atributo e não têm caso de render próprio:
-// a conferência visual delas fica declarada no corpo do PR.
+// Ver o topo de `casos/tabelas-multiline.ts`. A de Curvas (tela de
+// configuração) recebe o mesmo atributo e não tem caso de render próprio: a
+// conferência visual dela fica declarada no corpo do PR. A de Benchmark está em
+// `benchmark-cartoes.render.test.ts`.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

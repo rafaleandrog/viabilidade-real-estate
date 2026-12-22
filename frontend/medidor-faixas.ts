@@ -20,6 +20,16 @@ const COR = {
   sucesso: 'var(--cor-sucesso)',
 } as const;
 
+// Configurado = os 4 valores finitos e estritamente crescentes (min<f1<f2<max).
+function limitesConfigurados(b: any): [number, number, number, number] | null {
+  const cMin = Number(b?.medidor_min);
+  const c1 = Number(b?.medidor_faixa1_ate);
+  const c2 = Number(b?.medidor_faixa2_ate);
+  const cMax = Number(b?.medidor_max);
+  const ok = [cMin, c1, c2, cMax].every(Number.isFinite) && cMin < c1 && c1 < c2 && c2 < cMax;
+  return ok ? [cMin, c1, c2, cMax] : null;
+}
+
 // #571: `val` aceita `null` — indicador com denominador inválido (ex.: VGV ≤
 // 0). Sem valor definido não há como desenhar o ponteiro honestamente numa
 // escala; `null` é tratado como "sem medidor", o mesmo desfecho de um
@@ -27,13 +37,9 @@ const COR = {
 export function montarMedidor(b: any, val: number | null): ConfigMedidor | null {
   if (val === null) return null;
   const naoExceder = b?.regra_comparacao === 'nao_exceder';
-  const cMin = Number(b?.medidor_min);
-  const cMax = Number(b?.medidor_max);
-  const c1 = Number(b?.medidor_faixa1_ate);
-  const c2 = Number(b?.medidor_faixa2_ate);
-  // Configurado = os 4 valores finitos e estritamente crescentes (min<f1<f2<max).
-  const configurado = [cMin, c1, c2, cMax].every(Number.isFinite) && cMin < c1 && c1 < c2 && c2 < cMax;
-  if (configurado) {
+  const limites = limitesConfigurados(b);
+  if (limites) {
+    const [cMin, c1, c2, cMax] = limites;
     // Cores fixas; "não exceder" inverte (verde na região baixa).
     const cores = naoExceder ? [COR.sucesso, COR.alerta, COR.erro] : [COR.erro, COR.alerta, COR.sucesso];
     return {
@@ -52,6 +58,22 @@ export function montarMedidor(b: any, val: number | null): ConfigMedidor | null 
     ? [{ ate: meta, cor: COR.sucesso }, { ate: max, cor: COR.erro }]
     : [{ ate: meta, cor: COR.erro }, { ate: max, cor: COR.sucesso }];
   return { min: 0, max, faixas, foraEscala: false };
+}
+
+// Medidor da aba Benchmark: as quatro faixas GRAVADAS, com a agulha na META do
+// indicador (no Resumo e nos Gráficos a agulha é o valor do estudo). As faixas
+// saem de `montarMedidor`, a mesma função das telas do estudo. `null` = a aba
+// mostra só os números: falta a meta, falta um dos quatro limites, ou eles não
+// estão em ordem crescente. A faixa automática em torno da meta não entra aqui:
+// com a agulha na própria meta, ela não diria nada sobre o que está gravado.
+export function montarMedidorDaMeta(b: any): (ConfigMedidor & { meta: number }) | null {
+  const vazio = (v: unknown) => v === null || v === undefined || v === '';
+  const gravados = [b?.valor, b?.medidor_min, b?.medidor_faixa1_ate, b?.medidor_faixa2_ate, b?.medidor_max];
+  if (gravados.some(vazio)) return null;
+  const meta = Number(b.valor);
+  if (!Number.isFinite(meta) || !limitesConfigurados(b)) return null;
+  const cfg = montarMedidor(b, meta);
+  return cfg && { ...cfg, meta };
 }
 
 // Cor da faixa do velocímetro em que o valor cai (config de 3 faixas ou fallback

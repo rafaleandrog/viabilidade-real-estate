@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { montarMedidor, varianteFaixa } from './medidor-faixas.js';
+import { montarMedidor, montarMedidorDaMeta, varianteFaixa } from './medidor-faixas.js';
 
 test('configurado: 3 faixas vermelho/amarelo/verde (atingir_ou_superar)', () => {
   const c = montarMedidor(
@@ -183,4 +183,33 @@ test('#899 fiação: telas usam varianteFaixa e o cálculo usa faixaDoValor', as
   assert.match(le('frontend/tela-proforma.ts'), /varianteFaixa\(this\._bm\(m\.bmCampo\), valNum\)/);
   assert.match(le('frontend/tela-premissas.ts'), /varianteFaixa\(ml, p\.margemLiquidaPct\)/);
   assert.match(le('frontend/medidor-faixas.ts'), /return faixaDoValor\(b, cfg\.faixas, val\)\.cor/);
+});
+
+// R18 · fase 14.2: a aba Benchmark desenha as faixas gravadas com a agulha na meta.
+test('montarMedidorDaMeta: as faixas são as de montarMedidor, a mesma do Resumo, nas duas regras', () => {
+  for (const regra_comparacao of ['atingir_ou_superar', 'nao_exceder']) {
+    const b = { regra_comparacao, valor: '18.00', medidor_min: '0.00', medidor_faixa1_ate: '12.00', medidor_faixa2_ate: '20.00', medidor_max: '40.00' };
+    const { meta, ...cfg } = montarMedidorDaMeta(b)!;
+    assert.equal(meta, 18);
+    assert.deepEqual(cfg, montarMedidor(b, 18));
+    assert.deepEqual(cfg.faixas, montarMedidor(b, 33)!.faixas, 'as faixas não dependem do valor do estudo');
+  }
+});
+
+test('montarMedidorDaMeta: sem meta, sem um dos quatro limites ou fora de ordem, não há medidor', () => {
+  const b: Record<string, unknown> = { regra_comparacao: 'atingir_ou_superar', valor: 18, medidor_min: 0, medidor_faixa1_ate: 12, medidor_faixa2_ate: 20, medidor_max: 40 };
+  for (const campo of ['valor', 'medidor_min', 'medidor_faixa1_ate', 'medidor_faixa2_ate', 'medidor_max']) {
+    for (const vazio of [null, undefined, '']) assert.equal(montarMedidorDaMeta({ ...b, [campo]: vazio }), null, `${campo}=${vazio}`);
+  }
+  assert.equal(montarMedidorDaMeta({ ...b, medidor_faixa1_ate: 25 }), null);
+  assert.equal(montarMedidorDaMeta({ ...b, valor: 45 })!.foraEscala, true);
+});
+
+test('fiação: o Resumo, os Gráficos e a aba Benchmark tiram as faixas de montarMedidor', async () => {
+  const { readFileSync } = await import('node:fs');
+  const le = (f: string) => readFileSync(new URL(`../frontend/${f}`, import.meta.url), 'utf8');
+  assert.match(le('tela-resumo.ts'), /const cfg = montarMedidor\(benchmark, valor\);/);
+  assert.match(le('tela-graficos.ts'), /const cfg = montarMedidor\(benchmark, valor\);/);
+  assert.match(le('viabilidade-config-benchmarks.ts'), /const cfg = montarMedidorDaMeta\(b\);/);
+  assert.match(le('medidor-faixas.ts'), /const cfg = montarMedidor\(b, meta\);/);
 });
