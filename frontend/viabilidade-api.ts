@@ -429,6 +429,9 @@ export function definirRegiaoMercado(estudoId: number, regiaoId: number | null):
 export function listarRegioesMercado(): Promise<any> {
   return urbiVerso.api(`/mercado/regioes`);
 }
+export function lerColetasRecentesMercado(): Promise<any> {
+  return urbiVerso.api(`/mercado/coletas-recentes`);
+}
 export function criarRegiaoMercado(dados: Record<string, any>): Promise<any> {
   return urbiVerso.api(`/mercado/regioes`, { method: 'POST', body: JSON.stringify(dados) });
 }

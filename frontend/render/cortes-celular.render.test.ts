@@ -50,9 +50,9 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
   for (const l of LARGURAS) {
     const m = a.extra?.[String(l)] as any;
     assert.deepEqual(m?.kpis.map((k: string) => k.replace(/^Última coleta=.*/, 'Última coleta')), [
-      'Regiões monitoradas=2', 'Na coleta diária=1', 'Última coleta', 'Itens nas últimas coletas=42',
+      'Regiões monitoradas=2', 'Na coleta diária=1', 'Coletas em 30 dias=7', 'Última coleta', 'Itens nas últimas coletas=42',
     ], `em ${l}px a fileira de KPIs não chegou à tela`);
-    assert.match(m?.kpis[2] ?? '', /=21\/12, \d\d:\d\d$/);
+    assert.match(m?.kpis[3] ?? '', /=21\/12, \d\d:\d\d$/);
     assert.deepEqual(
       m?.cartoes.map((c: any) => [c.titulo, c.ativa, c.situacao, c.botoes]),
       [
@@ -63,6 +63,8 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
     );
     assert.match(m?.cartoes[0].data ?? '', /21\/12\/2026.*42 item/);
     assert.match(m?.cartoes[1].data ?? '', /^—/);
+    // Curva só na região com série; a outra não desenha gráfico vazio.
+    assert.deepEqual(m?.cartoes.map((c: any) => c.curva), [['08/12,21/12=3,4'], []], `em ${l}px a curva`);
     assert.equal(m?.editarMarcado, false, `em ${l}px a edição abriu marcada numa região pausada`);
   }
 });

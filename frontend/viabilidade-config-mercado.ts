@@ -3,9 +3,11 @@ import { customElement, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import {
   urbiVerso, listarRegioesMercado, criarRegiaoMercado, atualizarRegiaoMercado,
-  removerRegiaoMercado, listarColetasMercado,
+  removerRegiaoMercado, listarColetasMercado, lerColetasRecentesMercado,
 } from './viabilidade-api.js';
-import { dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta } from './regioes-resumo.js';
+import {
+  coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type SerieRegiao,
+} from './regioes-resumo.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
 // `telas_config.mercado_regioes`. Injetada pelo shell na área de config, sem
@@ -30,6 +32,8 @@ export class ViabConfigMercado extends LitElement {
 
   @state() private regioes: any[] = [];
   @state() private carregando = true;
+  /** Coletas dos últimos 30 dias por região; `null` = a leitura não veio. */
+  @state() private recentes: SerieRegiao[] | null = null;
   @state() private editando: any = null;
   @state() private formNome = '';
   @state() private formUf = 'DF';
@@ -58,12 +62,23 @@ export class ViabConfigMercado extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const r = await listarRegioesMercado();
+      const [r, recentes] = await Promise.all([listarRegioesMercado(), this._lerRecentes()]);
       this.regioes = r?.erro ? [] : (r.dados || []);
+      this.recentes = recentes;
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar as regiões', 'erro');
     }
     this.carregando = false;
+  }
+
+  // Falha aqui não esconde a lista: o KPI sai `—` e os cartões, sem curva.
+  private async _lerRecentes(): Promise<SerieRegiao[] | null> {
+    try {
+      const r = await lerColetasRecentesMercado();
+      return Array.isArray(r?.regioes) ? r.regioes : null;
+    } catch {
+      return null;
+    }
   }
 
   render(): TemplateResult {
@@ -104,10 +119,13 @@ export class ViabConfigMercado extends LitElement {
 
   private _renderResumo(): TemplateResult {
     const resumo = resumoRegioes(this.regioes);
+    const recentes = coletasRecentes(this.regioes, this.recentes);
     return html`
       <urbi-grid min="140px">
         <urbi-kpi rotulo="Regiões monitoradas" .valor=${resumo.total}></urbi-kpi>
         <urbi-kpi rotulo="Na coleta diária" .valor=${resumo.naColetaDiaria}></urbi-kpi>
+        <urbi-kpi rotulo="Coletas em 30 dias" formato=${recentes === null ? 'texto' : 'numero'}
+          .valor=${recentes ?? '—'}></urbi-kpi>
         <urbi-kpi rotulo="Última coleta" formato="texto" .valor=${dataColeta(resumo.ultimaColeta, true)}></urbi-kpi>
         <urbi-kpi rotulo="Itens nas últimas coletas" .valor=${resumo.itensUltimasColetas}></urbi-kpi>
       </urbi-grid>`;
@@ -116,6 +134,7 @@ export class ViabConfigMercado extends LitElement {
   private _cartao(r: any): TemplateResult {
     const situacao = situacaoColeta(r.ultima_coleta_status);
     const ativa = regiaoAtiva(r);
+    const curva = curvaColetas(r.id, this.recentes);
     return html`
       <urbi-card expandir data-regiao=${r.id} titulo=${r.uf ? `${r.nome}/${r.uf}` : r.nome}>
         <urbi-linha justificar="entre" alinhar="centro" quebrar>
@@ -129,6 +148,9 @@ export class ViabConfigMercado extends LitElement {
             ? ` · ${r.ultima_coleta_itens ?? 0} item(ns)` : nothing}</urbi-prosa>
         </urbi-linha>
         ${r.ultima_coleta_msg ? html`<urbi-prosa papel="dica">${r.ultima_coleta_msg}</urbi-prosa>` : nothing}
+        ${curva ? html`
+          <urbi-grafico-linha titulo="Itens por dia, 30 dias" formato="numero" legenda="nunca" altura="140px"
+            marcadores .minY=${0} .categorias=${curva.categorias} .series=${curva.series}></urbi-grafico-linha>` : nothing}
         ${!this.somenteLeitura ? html`
           <urbi-linha justificar="fim">
             <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-list" .ariaLabel=${'Ver coletas'} title="Ver coletas"
