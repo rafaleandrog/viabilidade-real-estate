@@ -66,16 +66,6 @@ export class ViabFluxoCronograma extends LitElement {
        falta até a prop existir. */
     .campo-data-inicio { display: flex; flex-direction: column; gap: 2px; }
     .nota-dia-ignorado { display: block; font-size: var(--texto-rotulo, 0.75rem); }
-    /* #245: o viab-num agrega número + setas + sufixo ("meses") + sufixo-mes
-       ("jun/29") na mesma linha. A correção do truncamento é no primitivo
-       ("viab-num.ts": o input ganhou "min-width: 4ch", o afixo foi para corpo
-       secundário) — aqui a largura deixa de ser um px fixo e passa a um
-       intervalo em "ch", que acompanha a fonte em vez de assumir uma.
-       "max-width" (~184px) preserva o tamanho confortável de antes; "min-width"
-       deixa o campo CEDER em tela estreita, o que antes era impossível — medido
-       no Chromium, o primitivo corrigido só trunca abaixo de 90px, contra 175px
-       da versão anterior, então encolher aqui é seguro e evita overflow. */
-    .params viab-num { width: auto; min-width: 10ch; max-width: 18ch; }
 
     table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     table.crono th {
@@ -120,12 +110,7 @@ export class ViabFluxoCronograma extends LitElement {
        "max-content" do ".input-wrap" (~280px) — o que importa porque é o teto,
        e não o conteúdo, que fixa a largura dos dois campos: enquanto ele
        morder, Início e Duração medem igual, apesar de "º mês" e "meses"
-       renderem diferente.
-
-       O ".params viab-num" acima NÃO acompanha: nenhum "viab-num" é montado
-       dentro de ".params" hoje (a fileira do topo tem urbi-input-data,
-       urbi-checkbox e urbi-botao), então aquela regra não pinta nada e alargá-la
-       junto seria mexer no que não se mede. */
+       renderem diferente. */
     .campo-mes viab-num { width: auto; min-width: 10ch; max-width: 24ch; }
     .cadeado { color: var(--cor-texto-sec); font-size: 0.75rem; }
     /* Marcadores do Gantt (estrela no Lançamento, chave no fim da Obra): ícone
