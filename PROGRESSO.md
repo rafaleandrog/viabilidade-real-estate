@@ -14,7 +14,7 @@ Sem mudança em `schema.json`, migração ou `versao`.
 - **Trava** em memória, por região, dentro dessa função: cobre o clique repetido, a página reaberta e o encontro com
   a rotina, que pula a região em curso. Não cobre dois processos do servidor; para isso seria preciso coluna nova.
 - **Sem duplicata no dia**: com o botão, coletar duas vezes no dia vira uso normal, então a coleta não guarda de
-  novo o anúncio que já entrou naquele dia, salvo preço por m² diferente (`itensNovos`). Vale também para a rotina.
+  novo o anúncio que já entrou naquele dia, salvo preço por m² diferente do último (`itensNovos`). Vale também para a rotina.
 - **Tela**: data, hora e resultado da última coleta no cartão "Coletado sobre a região", e o botão para quem edita.
   Depois da coleta a página relê a lista, a data e a faixa de preço. Região com a coleta desligada não tem o botão.
 - **Fica valendo**: nenhuma instância tem fonte externa configurada, então hoje o botão responde "sem fonte". A

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizarIndicador, normalizarAnalise, normalizarItemColeta,
-  precoM2DaColeta, faixaPrecoColetas, umAnoAntes,
+  precoM2DaColeta, faixaPrecoColetas, itensNovos, umAnoAntes,
   termosBusca, montarContextoAnalise, EIXOS_RELEVANCIA, CAMPOS_INDICADOR,
 } from './mercado-ia.js';
 
@@ -200,4 +200,24 @@ test('#200 contexto lista as coletas com fonte e data', () => {
   assert.ok(ctx.includes('1 itens'));
   // Sem dado do projeto, as linhas correspondentes não aparecem inventadas.
   assert.ok(!ctx.includes('Preço praticado'));
+});
+
+test('#1120 itens novos do dia: compara com o ÚLTIMO preço guardado do anúncio', () => {
+  const a = (preco_m2: number | null) => ({ url: 'https://exemplo.test/a', titulo: 'A', fonte: 'f', preco_m2 });
+  const g = (id: number, preco_m2: string | null) => ({ id, url: 'https://exemplo.test/a', titulo: 'A', fonte: 'f', preco_m2 });
+  const precos = (itens: any[], guardados: any[]) => itensNovos(itens, guardados).map((i) => i.preco_m2);
+  assert.deepEqual(precos([a(8000)], []), [8000]);
+  assert.deepEqual(precos([a(8000)], [g(1, '8000.00')]), [], 'decimal do banco chega como texto');
+  // Fora de ordem de propósito: quem diz qual é o último é o id.
+  assert.deepEqual(precos([a(8000)], [g(2, '7500.00'), g(1, '8000.00')]), [8000], 'o preço que voltou entra');
+  assert.deepEqual(precos([a(8000)], [g(1, null)]), [8000], 'o preço que apareceu entra');
+  assert.deepEqual(precos([a(null)], [g(1, '8000.00')]), [], 'voltar sem preço não é novidade');
+});
+
+test('#1120 itens novos do dia: repetido no lote entra uma vez; preços diferentes na mesma página, todos', () => {
+  const a = (preco_m2: number) => ({ url: 'https://exemplo.test/lista', titulo: 'A', fonte: 'f', preco_m2 });
+  assert.deepEqual(itensNovos([a(8000), a(8000)], []).length, 1);
+  assert.deepEqual(itensNovos([a(8000), a(9000)], []).map((i) => i.preco_m2), [8000, 9000]);
+  const guardados = [{ id: 1, ...a(8000) }, { id: 2, ...a(9000) }];
+  assert.deepEqual(itensNovos([a(8000), a(9000)], guardados), [], 'repetir a mesma página não duplica');
 });

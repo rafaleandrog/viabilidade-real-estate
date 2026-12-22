@@ -301,18 +301,31 @@ export function chaveDaColeta(c: any): string {
 }
 
 /**
- * Os itens que ainda não estão entre os já guardados no mesmo dia. Repetir a coleta não
- * duplica o anúncio; se o preço por m² mudou (ou apareceu), o item entra de novo.
+ * O que a coleta acrescenta ao que já foi guardado no mesmo dia. Repetir a coleta não
+ * duplica o anúncio; ele entra de novo quando o preço por m² difere do último guardado,
+ * inclusive ao voltar a um valor anterior. Voltar sem preço não é novidade.
+ *
+ * Vários preços na mesma chave dentro do lote são itens diferentes da mesma página, e aí
+ * não há "último preço": cada um entra só se ainda não estiver guardado.
  */
 export function itensNovos<T extends { preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
-  const chave = (c: any) => `${chaveDaColeta(c)}|${numeroEstrito(c?.preco_m2) ?? ''}`;
-  const vistos = new Set(guardados.map(chave));
-  return itens.filter((i) => {
-    const k = chave(i);
-    if (vistos.has(k)) return false;
-    vistos.add(k);
-    return true;
-  });
+  const preco = (c: any) => numeroEstrito(c?.preco_m2);
+  const ultimo = new Map<string, number | null>();
+  const jaGuardados = new Set<string>();
+  for (const g of [...guardados].sort((a, b) => Number(a.id) - Number(b.id))) {
+    ultimo.set(chaveDaColeta(g), preco(g));
+    jaGuardados.add(`${chaveDaColeta(g)}|${preco(g) ?? ''}`);
+  }
+  const lote = new Map<string, Map<number | null, T>>();
+  for (const i of itens) {
+    const k = chaveDaColeta(i);
+    const precos = lote.get(k) ?? new Map<number | null, T>();
+    if (!precos.has(preco(i))) precos.set(preco(i), i);
+    lote.set(k, precos);
+  }
+  return [...lote].flatMap(([k, precos]) => [...precos].filter(([p]) => (precos.size === 1
+    ? !ultimo.has(k) || (p !== null && ultimo.get(k) !== p)
+    : !jaGuardados.has(`${k}|${p ?? ''}`))).map(([, item]) => item));
 }
 
 /**

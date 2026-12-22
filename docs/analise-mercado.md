@@ -103,7 +103,7 @@ grava o resultado em `mercado_coletas`, registrando o estado da última coleta n
 **Coletar agora.** O botão da página do estudo roda a mesma coleta da rotina, só para a região do
 estudo, e consome IA como ela. As duas não coletam a mesma região ao mesmo tempo: a rotina pula a região
 que alguém está coletando pelo botão. Repetir a coleta no mesmo dia não duplica item: o anúncio já
-guardado naquele dia só entra de novo se o preço por m² mudou.
+guardado naquele dia só entra de novo se o preço por m² for diferente do último.
 
 **O preço por m² da coleta.** O item guarda `preco_m2` só quando o conteúdo traz o preço de venda por
 m² pronto, ou o preço e a área do mesmo imóvel (aí o valor é a divisão dos dois). Sem isso, ou com um
