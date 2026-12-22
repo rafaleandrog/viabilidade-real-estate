@@ -142,7 +142,7 @@ test('Preliminar: sem produto que componha VGV, só a identificação — a tela
 test('Apelo: score, nota por fator, justificativa e as quatro listas — lista vazia não sai', () => {
   const s = secaoApelo(APELO, 'Apelo')!;
   assert.deepEqual(s.kpis, [
-    { rotulo: 'Score geral', valor: '4.2' }, { rotulo: 'Localização', valor: '4.5' }, { rotulo: 'Demanda', valor: '3.9' },
+    { rotulo: 'Score geral', valor: '80 de 100' }, { rotulo: 'Localização', valor: '88 de 100' }, { rotulo: 'Demanda', valor: '73 de 100' },
   ]);
   assert.deepEqual(s.paragrafos, ['Localização: Bem servida.']);
   const html = htmlDossie({ nome: 'x', tipo: 'incorporacao', status: 'rascunho', nivel: 'Preliminar', secoes: [s] });

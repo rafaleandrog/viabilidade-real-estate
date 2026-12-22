@@ -6,11 +6,31 @@
 import { compararProjetoMercado } from './analise-mercado.js';
 import { fmtPct, fmtR$ } from './viab-format.js';
 
-/** Notas do Apelo vão de 1 a 5 (`apelo_comercial.score_geral`, escala 1). */
-export const NOTA_MAXIMA_APELO = 5;
+/**
+ * A nota do Apelo é GRAVADA de 1 a 5, com uma casa (é a escala que a IA usa), e EXIBIDA de
+ * 0 a 100, em inteiro: 1 vira 0, 3 vira 50 e 5 vira 100. Esta é a única conversão do app; nada
+ * é gravado convertido. Quem recebe a nota gravada passa por aqui antes de mostrar.
+ * A conta sai em décimos (4,2 → 42) para o meio ponto não depender do binário de `(n - 1) * 25`.
+ */
+export function notaApeloExibida(gravada: unknown): number | null {
+  const n = numeroOuNulo(gravada);
+  if (n === null) return null;
+  return Math.min(NOTA_MAXIMA_APELO, Math.max(0, Math.round(Math.round(n * 10) * 2.5 - 25)));
+}
 
-/** Abaixo disto o fator aparece em alerta (o mesmo corte de 70% da proposta, na escala de 5). */
-export const NOTA_ALERTA_APELO = 3.5;
+/** Topo da escala exibida. */
+export const NOTA_MAXIMA_APELO = 100;
+
+/** Os cortes de cor, na escala exibida: são os 2,5 e 3,5 da nota gravada, pela mesma conversão. */
+export const NOTA_CRITICA_APELO = notaApeloExibida(2.5)!;
+/** Abaixo disto o fator aparece em alerta. */
+export const NOTA_ALERTA_APELO = notaApeloExibida(3.5)!;
+
+/** A nota GRAVADA como a tela e o dossiê a mostram ("80 de 100"); ausente é "—". */
+export function notaApeloFmt(gravada: unknown): string {
+  const n = notaApeloExibida(gravada);
+  return n === null ? '—' : `${n} de ${NOTA_MAXIMA_APELO}`;
+}
 
 const ROTULO_TIPO_FONTE: Record<string, string> = {
   anuncios: 'Anúncios',
@@ -43,7 +63,7 @@ export interface TrechoFrase { texto: string; negrito: boolean }
 
 /**
  * Frase de leitura do topo. `null` quando não há nada gravado para dizer
- * (nem o preço do projeto, nem a nota do apelo).
+ * (nem o preço do projeto, nem a nota do apelo). `notaApelo` é a nota gravada (1 a 5).
  */
 export function fraseDeLeitura(
   precoProjeto: number | null, precoMercado: number | null, notaApelo: number | null,
@@ -67,29 +87,28 @@ export function fraseDeLeitura(
     }
     if (nota !== null) {
       t.push({ texto: ', com apelo comercial de ', negrito: false });
-      t.push({ texto: `${notaFmt(nota)} de ${NOTA_MAXIMA_APELO}`, negrito: true });
+      t.push({ texto: notaApeloFmt(nota), negrito: true });
     }
     t.push({ texto: '.', negrito: false });
   } else if (nota !== null) {
     t.push({ texto: 'O apelo comercial do projeto é de ', negrito: false });
-    t.push({ texto: `${notaFmt(nota!)} de ${NOTA_MAXIMA_APELO}`, negrito: true });
+    t.push({ texto: notaApeloFmt(nota), negrito: true });
     t.push({ texto: '.', negrito: false });
   }
   return t;
 }
 
-export function notaFmt(n: number): string {
-  return n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-}
+export interface FatorApelo { nome: string; nota: string; alerta: boolean }
 
-export interface FatorApelo { nome: string; nota: number | null; alerta: boolean }
-
-/** Os fatores do resultado do Apelo, com a nota que está gravada (ou `null`). */
+/** Os fatores do resultado do Apelo, com a nota como ela é mostrada (0 a 100, ou "—"). */
 export function fatoresDoApelo(apelo: any): FatorApelo[] {
   const fatores = Array.isArray(apelo?.resultado?.fatores) ? apelo.resultado.fatores : [];
   return fatores.map((f: any) => {
-    const nota = numeroOuNulo(f?.nota_consolidada);
-    return { nome: String(f?.nome ?? ''), nota, alerta: nota !== null && nota < NOTA_ALERTA_APELO };
+    const nota = notaApeloExibida(f?.nota_consolidada);
+    return {
+      nome: String(f?.nome ?? ''), nota: notaApeloFmt(f?.nota_consolidada),
+      alerta: nota !== null && nota < NOTA_ALERTA_APELO,
+    };
   });
 }
 

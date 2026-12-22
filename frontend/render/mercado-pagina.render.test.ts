@@ -11,7 +11,7 @@ import { naoDeclaradas, declaracoesOciosas, motivoParaPular, relato } from './ap
 const pular = await motivoParaPular();
 
 interface Medida {
-  frase: string | null; notaGeral: number | null; fatores: string[]; vazioApelo: boolean;
+  frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: number[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
   macro: string[]; coletas: number[];
 }
@@ -29,12 +29,14 @@ async function medir(caso: string): Promise<{ m: Medida; a: any }> {
 
 test('Mercado: estudo com Apelo mostra a nota, os fatores e as fontes gravadas', { skip: pular ?? false }, async () => {
   const { m, a } = await medir('mercado-pagina');
-  assert.equal(m.notaGeral, 4.2, 'a nota geral gravada' + relato(a));
-  assert.deepEqual(m.fatores, ['Localização=4,6 de 5', 'Concorrência=3,1 de 5', 'Demanda=—'],
+  assert.equal(m.notaGeral, 80, 'a nota geral gravada (4,2), de 0 a 100' + relato(a));
+  assert.deepEqual(m.fatores, ['Localização=90 de 100', 'Concorrência=53 de 100 (alerta)', 'Demanda=—'],
     'um KPI por fator; nota ausente é "—", nunca zero' + relato(a));
+  assert.deepEqual(m.escala, { min: 0, max: 100, faixas: [38, 63, 100] },
+    'o medidor e as faixas de cor na escala de 0 a 100' + relato(a));
   assert.deepEqual(m.fontes, ['estudo.pdf|Mercado|estudo.pdf', 'Anúncios da região|Anúncios|Só texto'],
     'as fontes anexadas, a de só texto incluída' + relato(a));
-  assert.ok(m.frase?.includes('apelo comercial de 4,2 de 5'), 'a frase de leitura cita o apelo' + relato(a));
+  assert.ok(m.frase?.includes('apelo comercial de 80 de 100'), 'a frase de leitura cita o apelo' + relato(a));
   assert.ok(m.frase?.includes('acima'), 'a frase compara com o preço de mercado gravado' + relato(a));
   assert.deepEqual(m.macro, ['IPCA (12m)=4,5%', 'Selic=—', 'INCC (12m)=—', 'Focus · IPCA=—', 'Focus · Selic=—'],
     'macro com valor e fonte aparece; o resto é "—"' + relato(a));
@@ -50,7 +52,7 @@ test('Mercado: quem edita vê Recalcular e Adicionar fonte', { skip: pular ?? fa
 
 test('Mercado: quem só lê vê tudo e nenhum botão de escrita', { skip: pular ?? false }, async () => {
   const { m, a } = await medir('mercado-pagina-leitura');
-  assert.equal(m.notaGeral, 4.2, 'a nota aparece' + relato(a));
+  assert.equal(m.notaGeral, 80, 'a nota aparece' + relato(a));
   assert.equal(m.fontes.length, 2, 'as fontes aparecem' + relato(a));
   assert.deepEqual(m.botoesApelo, [], 'sem Recalcular' + relato(a));
   assert.deepEqual(m.botoesFontes, [], 'sem Adicionar fonte nem Remover' + relato(a));

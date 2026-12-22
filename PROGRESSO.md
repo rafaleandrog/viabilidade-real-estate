@@ -4,6 +4,25 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18: a nota do Apelo comercial aparece de 0 a 100 (issue 1119)
+
+Decisão do dono de 2026-12-21. **Só exibição**: a nota continua gravada de 1 a 5 com uma casa (é a
+escala do prompt, do esquema de resposta e da validação da IA); sem `schema.json`, migração, rota,
+backend, manifesto nem `versao`.
+
+- **Conversão única**: `notaApeloExibida` (`frontend/mercado-leitura.ts`), `(nota − 1) × 25` em inteiro:
+  1 → 0, 3 → 50, 5 → 100; 4,2 → 80. Não é `nota × 20`, que faria a pior nota possível aparecer como 20.
+  Ausente segue "—", nunca zero. `notaApeloFmt` escreve "80 de 100".
+- **Onde muda**: frase de leitura, medidor, KPI de cada fator e a seção do Apelo no Dossiê do Preliminar
+  (que mostrava o número cru, `4.2`).
+- **Cores**: os cortes 2,5 e 3,5 passam pela mesma conversão (38 e 63), e um teste percorre as 41 notas
+  possíveis: nenhuma muda de faixa nem de alerta, e nenhuma empata com outra.
+- **Fica na escala gravada, para o dono decidir**: a notificação "Score: {score_geral}" (evento e texto
+  do manifesto) ainda mostra 4.2; os textos que a IA escreve podem citar a nota de 1 a 5. Está no guia.
+- **Testes existentes alterados**: `mercado-leitura.test.ts`, `dossie-montar.test.ts`,
+  `mercado-pagina.render.test.ts` e o caso dele (só os valores esperados, mais a escala do medidor e o alerta).
+- Guias: `docs/apelo-comercial.md`, `docs/analise-mercado.md`, `docs/formulas.md`.
+
 ## 2026-12-21 — Rodada 18, fase 15: o Preliminar recebe tudo que é transferível (issue 1096)
 
 Nenhum número muda; sem `schema.json`, migração, rota, backend nem `versao`. O motor, os campos e a

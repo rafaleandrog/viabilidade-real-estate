@@ -313,7 +313,8 @@ percentual gravado sobre o VGV vendável; a tela volta a congelá-lo na próxima
 ## Precisão
 
 **Persistência** — o que a coluna guarda: R$ e m² em `decimal(12,2)`; percentuais de entrada em
-`decimal(5,2)`; scores do apelo comercial em `decimal(3,1)`.
+`decimal(5,2)`; scores do apelo comercial em `decimal(3,1)`, de 1 a 5, mostrados de 0 a 100 por
+`(nota − 1) × 25`, em inteiro (ver [Apelo Comercial](apelo-comercial)).
 
 **Resultado** — o que o cálculo produz: **todo valor monetário resultado de fórmula tem duas casas
 decimais**, na apresentação, na entrada e no motor. `% do VGV` e `R$/m²` são representações
