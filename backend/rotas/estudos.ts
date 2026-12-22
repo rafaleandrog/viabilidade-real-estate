@@ -520,6 +520,22 @@ async function anexarProdutos(req: Request, estudos: any[]): Promise<void> {
   for (const e of estudos) e.produtos = porEstudo.get(Number(e.id)) ?? [];
 }
 
+/**
+ * Anexa `imoveis` (os imóveis do módulo vinculados) a cada estudo da lista — é o
+ * que diz, na aba Terrenos do Painel, quais estudos usam o terreno selecionado.
+ * Uma varredura só para a lista inteira, como em `anexarProdutos`, e só dos
+ * estudos que a listagem já filtrou pela permissão de quem pede.
+ */
+async function anexarImoveis(req: Request, estudos: any[]): Promise<void> {
+  for (const e of estudos) e.imoveis = [];
+  if (estudos.length === 0) return;
+  const porId = new Map(estudos.map((e) => [Number(e.id), e]));
+  const vinculos = await req.dados!.varrerTudo('estudo_imoveis');
+  for (const v of vinculos as any[]) {
+    porId.get(Number(v.estudo_id))?.imoveis.push({ imovel_nucleo_id: v.imovel_nucleo_id, tipo_imovel: v.tipo_imovel });
+  }
+}
+
 // ---------------------------------------------------------------
 // POST /estudos — criar (auto-adiciona o criador como editor)
 // ---------------------------------------------------------------
@@ -647,6 +663,7 @@ rotasEstudos.get('/estudos', async (req: Request, res: Response) => {
 
     await anexarImagemPrincipal(req, estudos);
     await anexarProdutos(req, estudos);
+    await anexarImoveis(req, estudos);
     // `total` é a contagem COMPLETA (a listagem não pagina), não o tamanho de uma página.
     res.json({ dados: estudos, total: estudos.length });
   } catch (e: any) {

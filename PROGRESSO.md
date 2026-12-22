@@ -31,6 +31,36 @@ abas da fase 14 vão em PRs próprios).
 
 ---
 
+## 2026-12-22 — Rodada 18, fase 14.1: aba Terrenos do Painel com detalhe ao lado (issue 1095)
+
+Só o item 14.1; Benchmark, Curvas e Regiões são de outras sessões. Nenhum campo gravado muda e nenhum
+número muda; sem `schema.json`, migração, rota nova nem `versao`.
+
+- **Lista e detalhe** em `urbi-2x1` (empilha até 900 px, e a tela rola até o detalhe). Selecionar um
+  terreno mostra os dados, os parâmetros do lote e os estudos que o usam, sem abrir janela; editar
+  segue na janela de antes, agora pelo botão **Editar parâmetros** (ou **Ver parâmetros** para quem lê).
+  Entra a busca por nome, rua, número, quadra ou conjunto. Módulo fora do ar mostra o aviso de antes.
+- **A lista ficou com cinco colunas** (imóvel, tipo, área, coeficiente máximo, vínculo): oito não cabem
+  em meia tela em 1360 px, e o vínculo ficava fora da vista. Coeficiente mínimo, gabarito e área máxima
+  construída estão no detalhe.
+- **Estudos do terreno:** `GET /estudos` passa a devolver `imoveis` por estudo, com uma varredura para a
+  lista inteira e só dos estudos que a permissão já deixou passar. `estudosDoTerreno` casa id **e** tipo
+  (gleba 7 não é lote 7); terreno manual não é vínculo. A aba só lê os estudos quando há seleção.
+- **Criar estudo** abre a janela do Painel com o terreno, a origem e o tipo definidos; salvar cria,
+  vincula e grava a área. Se o vínculo falhar, avisa e abre o estudo, sem deixar criar um segundo.
+- **Diferenças da proposta:** um botão "Criar estudo" (o nível se escolhe na janela) em vez de dois; sem
+  croqui e sem "Abrir no Núcleo", porque a plataforma não dá a imagem nem o endereço; a linha selecionada
+  é marcada por um selo, porque a `urbi-tabela` não tem estado de seleção.
+- **Espelho de UI:** entra o `urbi-2x1`, escrito à mão a partir do SDK 93.0.0 (nota no `LEIA.md`).
+- **Ferramenta de smoke:** rota `/terrenos/detalhe`, que seleciona um lote, com vínculos na semeadura.
+- **Testes existentes alterados (o merge é do dono):** `painel-terrenos.render.test.ts` e os casos
+  `painel-terrenos-*` e `painel-abas-lazy-terrenos` (a janela abre pelo detalhe, três parâmetros são lidos
+  do detalhe, e mudam as declarações de props do stub).
+- Guias: `docs/README.md`, `docs/administracao.md` e `docs/modelo-de-dados.md`. Capturas em
+  `historico/rodada-18/fase-14-1/`.
+
+---
+
 ## 2026-12-22 — Rodada 18: nota do Apelo fora de 1 a 5 aparece como "—" (seguimento da issue 1119)
 
 `notaApeloExibida` devolve `null` para nota gravada fora de 1 a 5, em vez de levá-la a 0 ou 100; vale na

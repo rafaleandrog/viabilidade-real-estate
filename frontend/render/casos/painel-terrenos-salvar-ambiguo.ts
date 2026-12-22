@@ -7,8 +7,8 @@
 // função pura verde e este caso vermelho.
 
 import '../../tela-dashboard.js';
-import { aceitaNaoReproduzidoBase, montarCaso } from './painel-terrenos-regularizacao.js';
-import { REGISTRO } from './painel-terrenos-parametros.js';
+import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
+import { REGISTRO, abrirModalDoLote } from './painel-terrenos-parametros.js';
 
 export interface MedidaSalvarAmbiguo {
   modalAbriu: boolean;
@@ -22,7 +22,7 @@ export interface MedidaSalvarAmbiguo {
 export const caso = {
   nome: 'painel-terrenos-salvar-ambiguo',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, 'urbi-botao.variante', 'urbi-select.label', 'urbi-select.opcoes'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-banner.variante', 'urbi-botao.icone'],
   montar: montarCaso('ok', [REGISTRO]),
   async medir(raiz: HTMLElement): Promise<MedidaSalvarAmbiguo> {
     const el: any = raiz.querySelector('viab-tela-dashboard');
@@ -42,9 +42,7 @@ export const caso = {
     };
     const tabela = el.shadowRoot.querySelector('urbi-tabela') as any;
     const linha = (tabela.linhas as any[]).find((l) => l.id_legivel === 'LOTE-NORMAL');
-    tabela.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha }, bubbles: true, composed: true }));
-    for (let i = 0; i < 3; i++) { await el.updateComplete; await new Promise((r) => setTimeout(r, 0)); }
-    const modal = el.shadowRoot.querySelector('viab-lote-parametros') as any;
+    const modal = await abrirModalDoLote(el, 'LOTE-NORMAL');
     const modalAbriu = !!modal;
     modal._salvar();
     for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 0)); await el.updateComplete; }

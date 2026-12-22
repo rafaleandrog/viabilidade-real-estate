@@ -20,10 +20,15 @@ export const aceitaNaoReproduzidoBase = [
   'urbi-shell-page.titulo',
 ];
 
-// Com a barra de filtros na tela (aba carregada e sem falha nos parâmetros): o select de tipo de terreno
-// e o botão "Importar coeficientes (CSV)", que só aparece para quem edita e com os parâmetros lidos.
+// Com a barra de filtros na tela (aba carregada e sem falha nos parâmetros): a linha que a organiza e o
+// botão "Importar coeficientes (CSV)", que só aparece para quem edita e com os parâmetros lidos.
 export const aceitaNaoReproduzidoComFiltros = [
-  ...aceitaNaoReproduzidoBase, 'urbi-botao.variante', 'urbi-select.label', 'urbi-select.opcoes',
+  ...aceitaNaoReproduzidoBase, 'urbi-botao.variante', 'urbi-linha.quebrar',
+];
+
+// Com um lote selecionado: os cartões do painel de detalhe, as linhas "rótulo: valor" e o selo do vínculo.
+export const aceitaNaoReproduzidoDetalhe = [
+  'urbi-badge.cor', 'urbi-card.titulo', 'urbi-linha.justificar', 'urbi-prosa.inline', 'urbi-prosa.papel',
 ];
 
 export type ModoParcelamentos = 'ok' | 'sem-permissao';
