@@ -17,6 +17,8 @@ migração ou `versao` muda, e a coleta não foi tocada.
   `GET /mercado/regioes` traz só a última coleta de cada região; a série fica nas coletas de cada uma,
   que a rota corta em 50 linhas.
 - **Cálculo puro** em `frontend/regioes-resumo.ts`, com teste.
+- **Região ativa tem um critério só** no KPI, no selo e na janela de edição, o mesmo da coleta diária:
+  sem valor gravado em `ativa`, ela é pausada (antes a janela abria marcada).
 - **Teste existente alterado (o merge é do dono):** o caso `regioes-celular` e o teste dele em
   `cortes-celular.render.test.ts`, que mediam o rolador da tabela.
 

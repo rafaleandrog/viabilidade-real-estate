@@ -152,7 +152,7 @@ export class ViabConfigMercado extends LitElement {
     this.formNome = r.nome || '';
     this.formUf = r.uf || 'DF';
     this.formChaves = r.palavras_chave || '';
-    this.formAtiva = r.ativa !== false;
+    this.formAtiva = regiaoAtiva(r);
   }
 
   private _renderForm(): TemplateResult {

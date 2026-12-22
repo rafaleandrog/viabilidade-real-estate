@@ -63,5 +63,6 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
     );
     assert.match(m?.cartoes[0].data ?? '', /21\/12\/2026.*42 item/);
     assert.match(m?.cartoes[1].data ?? '', /^—/);
+    assert.equal(m?.editarMarcado, false, `em ${l}px a edição abriu marcada numa região pausada`);
   }
 });

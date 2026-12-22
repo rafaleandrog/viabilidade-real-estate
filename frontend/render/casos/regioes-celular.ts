@@ -33,7 +33,7 @@ export const caso = {
           palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte',
           ultima_coleta_em: '2026-12-21T12:00:00.000Z', ultima_coleta_status: 'ok', ultima_coleta_itens: 42,
           ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' },
-        { id: 2, nome: 'Goiânia Setor Marista', uf: 'GO', ativa: false, ordem: 1, palavras_chave: '',
+        { id: 2, nome: 'Goiânia Setor Marista', uf: 'GO', ativa: null, ordem: 1, palavras_chave: '',
           ultima_coleta_status: 'sem_fonte_externa', ultima_coleta_itens: 0,
           ultima_coleta_msg: 'Nenhuma fonte externa configurada para esta região' },
       ],
@@ -46,10 +46,11 @@ export const caso = {
     }
   },
   /** Roda no navegador: o que a aba de fato publicou. */
-  async medir(raiz: HTMLElement): Promise<{ kpis: string[]; cartoes: any[] }> {
-    const sr = (raiz.querySelector('viabilidade-config-mercado') as any).shadowRoot as ShadowRoot;
+  async medir(raiz: HTMLElement): Promise<{ kpis: string[]; cartoes: any[]; editarMarcado: boolean }> {
+    const el = raiz.querySelector('viabilidade-config-mercado') as any;
+    const sr = el.shadowRoot as ShadowRoot;
     const texto = (e: Element | null) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
-    return {
+    const medida = {
       kpis: [...sr.querySelectorAll('urbi-kpi')].map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}`),
       cartoes: [...sr.querySelectorAll('urbi-card[data-regiao]')].map((c: any) => ({
         titulo: c.getAttribute('titulo'),
@@ -59,5 +60,13 @@ export const caso = {
         botoes: c.querySelectorAll('urbi-botao').length,
       })),
     };
+    // Abre a edição da região sem valor de `ativa`: o interruptor tem de sair
+    // desmarcado, como o selo, senão salvar sem tocar nele a poria na coleta.
+    (sr.querySelectorAll('urbi-card[data-regiao]')[1].querySelectorAll('urbi-botao')[1] as HTMLElement).click();
+    await el.updateComplete;
+    const editarMarcado = !!sr.querySelector('urbi-checkbox')?.hasAttribute('marcado');
+    el.editando = null;
+    await el.updateComplete;
+    return { ...medida, editarMarcado };
   },
 };
