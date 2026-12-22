@@ -12,6 +12,7 @@ import { rotasPreliminarProdutos } from './rotas/preliminar-produtos.js';
 import { rotasManutencao } from './rotas/manutencao.js';
 import { rotasAvancado } from './rotas/avancado.js';
 import { rotasAnaliseMercado } from './rotas/analise-mercado.js';
+import { rotasMercadoSeries } from './rotas/mercado-series.js';
 import { rotasFunding } from './rotas/funding.js';
 import { rotasLoteParametros } from './rotas/lote-parametros.js';
 
@@ -33,6 +34,7 @@ rotas.use(rotasPreliminarProdutos);
 rotas.use(rotasManutencao);
 rotas.use(rotasAvancado);
 rotas.use(rotasAnaliseMercado);
+rotas.use(rotasMercadoSeries);
 rotas.use(rotasFunding);
 rotas.use(rotasLoteParametros);
 

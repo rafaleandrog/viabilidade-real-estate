@@ -247,6 +247,12 @@ async function semear() {
       { tipo: 'anuncio', titulo: 'Cobertura com 3 suítes', url: 'https://exemplo.test/c', data_coleta: '2026-12-08', preco_m2: '18450.00' },
       { tipo: 'noticia', titulo: 'Novo empreendimento anunciado na região', url: '', data_coleta: '2026-12-09' },
     ]) await servidor.dados.criar('mercado_coletas', { regiao_id: reg0.id, resumo: '', ...c });
+    // Regiões monitoradas: as datas fixas acima saem da janela de 30 dias com o
+    // tempo; estas andam com o dia, para o KPI e a curva do cartão serem medidos.
+    for (let n = 0; n < 12; n++) {
+      await servidor.dados.criar('mercado_coletas', { regiao_id: reg0.id, resumo: '', tipo: 'noticia',
+        titulo: `Item recente ${n}`, url: '', data_coleta: new Date(Date.now() - (n % 8) * 3 * 86_400_000).toISOString().slice(0, 10) });
+    }
   }
   // Terrenos: o vínculo entra direto no banco em memória, porque `POST /imoveis` confere o
   // imóvel no módulo, que o smoke só simula no navegador (`pagina.html`). Sem ele, o detalhe
