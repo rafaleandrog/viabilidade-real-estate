@@ -1,5 +1,4 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -44,7 +43,6 @@ export class ViabEmpreendimentoInfo extends LitElement {
     coef_aproveitamento_basico: null, coef_aproveitamento_maximo: null,
   };
   @state() private documentos: any[] = [];
-  @state() private documentosIlegiveis = false;
   @state() private carregando = true;
   @state() private salvando = false;
   private carregado = false;
@@ -99,10 +97,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
     this.carregando = true;
     try {
       const res = await listarDocumentosEmpreendimento(this.estudo.id);
-      this.documentosIlegiveis = algumaFalhou(res);
       if (!res?.erro) this.documentos = res.dados || [];
     } catch (e: any) {
-      this.documentosIlegiveis = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar anexos', 'erro');
     }
     this.carregando = false;
@@ -145,8 +141,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
           <urbi-card titulo="Anexos">
             ${this.carregando
               ? html`<urbi-loading mensagem="Carregando anexos..."></urbi-loading>`
-              : html`${this.documentosIlegiveis ? avisoLeitura('os anexos deste estudo') : nothing}
-                ${CATEGORIAS.map((c) => this._renderCategoria(c, dis))}`}
+              : CATEGORIAS.map((c) => this._renderCategoria(c, dis))}
           </urbi-card>
         </urbi-grid>
 
@@ -164,7 +159,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       <div class="cat">
         <h4>${cat.rotulo}</h4>
         <p class="dica">${cat.dica}</p>
-        ${docs.length === 0 ? (this.documentosIlegiveis ? nothing : html`<p class="sec">Nenhum arquivo.</p>`) : html`
+        ${docs.length === 0 ? html`<p class="sec">Nenhum arquivo.</p>` : html`
           <div class="docs">
             ${docs.map((d) => html`
               <div class="doc">

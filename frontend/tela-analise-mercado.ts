@@ -1,5 +1,4 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct } from './viab-format.js';
@@ -64,10 +63,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @property({ type: Boolean }) editavel = false;
 
   @state() private carregando = true;
-  @state() private ilegivel = false;
-  @state() private apeloIlegivel = false;
-  /** A análise não foi lida: o que depende dela avisa, e os números do projeto continuam. */
-  @state() private mercadoIlegivel = false;
   @state() private calc: FluxoCalc | null = null;
   @state() private analise: any = null;
   // #200: região monitorada do estudo, coletas da rotina diária e estado do botão.
@@ -117,7 +112,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
       listarProdutosPreliminar(this.estudo.id),
       buscarConfig(),
     ]);
-    this.ilegivel = algumaFalhou(regioes, prod);
     this._aplicarApelo(apelo);
     this.regioes = regioes?.erro ? [] : (regioes.dados || []);
     this.receitas = [];
@@ -141,7 +135,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
     try {
       if (this._ehPreliminar) {
         await this._carregarPreliminar();
@@ -159,7 +152,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
         // O Apelo não derruba a página: sem ele, o bloco mostra o estado vazio.
         buscarApelo(this.estudo.id).catch(() => null),
       ]);
-      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, regioes);
       this._aplicarApelo(apelo);
       this.regioes = regioes?.erro ? [] : (regioes.dados || []);
       this.receitas = receitas?.erro ? [] : (receitas.dados || []);
@@ -190,14 +182,12 @@ export class ViabTelaAnaliseMercado extends LitElement {
           (si: number, t: any) => si + n(t.quantidade), 0), 0);
       this._aplicarMercado(mercado);
     } catch (e: any) {
-      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
     this.carregando = false;
   }
 
   private _aplicarMercado(mercado: any) {
-    this.mercadoIlegivel = algumaFalhou(mercado);
     this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
     this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
     this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
@@ -206,11 +196,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
 
   private _aplicarApelo(res: any) {
     // Falha de leitura não zera o que já estava na tela: avisa e mantém.
-    // Sem nada na tela, o bloco diz que não leu (e não "nenhuma análise ainda").
-    this.apeloIlegivel = (!res || !!res.erro) && this.apelo === null && this.documentosApelo.length === 0;
-    if (!res) return;
-    if (res.erro) {
+    if (res?.erro) {
       if (this.carregado) urbiVerso.notificar(res.mensagem || 'Não foi possível reler o apelo', 'erro');
+      if (this.apelo === null && this.documentosApelo.length === 0) { this.apelo = null; this.documentosApelo = []; }
       return;
     }
     this.apelo = res?.apelo ?? null;
@@ -226,7 +214,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
   render(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando análise de mercado..."></urbi-loading>`;
 
-    if (this.ilegivel) return avisoLeitura('os dados da análise de mercado');
     const m = this.analise;
     const precoProjeto = this._ehPreliminar ? (this._preliminar?.preco ?? null) : precoMedioM2Projeto(this.receitas);
     const custoProjeto = this._ehPreliminar
@@ -271,13 +258,12 @@ export class ViabTelaAnaliseMercado extends LitElement {
         ${this._renderRiscos()}
       </urbi-grid>
 
-      ${this.apeloIlegivel ? avisoLeitura('o apelo comercial') : html`
       <urbi-grid min="420px" @viab:apelo-alterado=${() => this._recarregarApelo()}>
         <viab-apelo-nota .estudo=${this.estudo} .apelo=${this.apelo} .documentos=${this.documentosApelo}
           .editavel=${this.editavel}></viab-apelo-nota>
         <viab-apelo-fontes .estudo=${this.estudo} .documentos=${this.documentosApelo}
           .editavel=${this.editavel}></viab-apelo-fontes>
-      </urbi-grid>`}
+      </urbi-grid>
 
       ${this._renderMacro()}
       ${this._renderColetas()}
@@ -296,7 +282,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
         <urbi-prosa papel="secundario" inline>Região monitorada</urbi-prosa>
         <urbi-select
           .valor=${this.regiao ? String(this.regiao.id) : ''}
-          .opcoes=${[{ valor: '', rotulo: this.mercadoIlegivel ? 'Vínculo não lido' : 'Não vinculada' },
+          .opcoes=${[{ valor: '', rotulo: 'Não vinculada' },
             ...this.regioes.map((r: any) => ({ valor: String(r.id), rotulo: `${r.nome}${r.uf ? `/${r.uf}` : ''}` }))]}
           @urbi:select-change=${(e: CustomEvent) => this._trocarRegiao(e.detail.valor)}
         ></urbi-select>
@@ -437,7 +423,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       <urbi-card titulo="Coletado sobre a região">
         ${this._renderUltimaColeta()}
         <urbi-tabela .colunas=${colunas} .linhas=${linhas} responsivo="multiline"
-          mensagem-vazio=${this.mercadoIlegivel ? 'Não foi possível ler o material coletado.' : this.regiao
+          mensagem-vazio=${this.regiao
             ? 'Nada coletado ainda para esta região.'
             : 'Vincule o estudo a uma região monitorada para ver o que foi coletado.'}></urbi-tabela>
       </urbi-card>
@@ -472,7 +458,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
    * DIZ o que falta e por quê, em vez de simplesmente não mostrar a seção.
    */
   private _renderLimitacao(): TemplateResult {
-    if (this.mercadoIlegivel) return avisoLeitura('os dados de mercado deste estudo');
     const m = this.analise;
     if (!m) {
       return html`

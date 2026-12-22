@@ -1,5 +1,4 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -114,7 +113,6 @@ export class ViabFunding extends LitElement {
 
   @state() private operacoes: any[] = [];
   @state() private carregando = true;
-  @state() private ilegivel = false;
   @state() private draft: Record<number, any> = {};
   @state() private salvandoId: number | null = null;
   @state() private movendoId: number | null = null;
@@ -172,7 +170,6 @@ export class ViabFunding extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
     try {
       const [receitas, custos, curvas, crono, params, ops] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
@@ -182,9 +179,6 @@ export class ViabFunding extends LitElement {
         buscarParametrosAvancado(this.estudo.id),
         listarFundingOperacoes(this.estudo.id),
       ]);
-      // Sai ANTES de `_garantirFinanciamento`, que criaria uma operação sobre uma lista não lida.
-      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, ops);
-      if (this.ilegivel) return;
       this.operacoes = ops?.erro ? [] : (ops.dados || []);
       this.custos = custos?.erro ? [] : (custos.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
@@ -221,9 +215,6 @@ export class ViabFunding extends LitElement {
       // `this.calc` — só `this.funding`, para o card achar sua própria série.
       await this._garantirFinanciamento();
       this._recalcular();
-    } catch (e: any) {
-      this.ilegivel = true;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar o funding', 'erro');
     } finally {
       this.carregando = false;
     }
@@ -1025,7 +1016,6 @@ export class ViabFunding extends LitElement {
   render() {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     if (this.carregando) return html`<urbi-loading mensagem="Carregando funding..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('as operações de Funding deste estudo');
     const estrutura = this._dadosDaEstrutura();
 
     return html`

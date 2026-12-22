@@ -19,9 +19,8 @@ test('Falha de leitura: cada tela diz que não leu, sem estado vazio nem escrita
   assert.deepEqual(extras.janela, ['Não foi possível ler as coletas desta região. Recarregue a página para tentar de novo.']);
   assert.equal(extras.dossie.montado, false, 'o Dossiê não sai sem o catálogo');
   assert.equal(extras.dossie.fechada, true);
-  assert.match(extras.dossie.avisados.join(), /Não foi possível ler os produtos/);
+  assert.match(extras.dossie.avisados.join(), /Não foi possível ler os dados do estudo/);
 
-  assert.deepEqual([extras.inexistente.avisos, extras.inexistente.vazios.length], [[], 0]);
   const problemas: string[] = [];
   for (const [chave, r] of Object.entries(telas as typeof medida)) {
     if (chave.endsWith('| sem falha')) {
@@ -31,18 +30,11 @@ test('Falha de leitura: cada tela diz que não leu, sem estado vazio nem escrita
     if (r.avisos.length !== 1 || !/^Não foi possível ler .+\. Recarregue a página/.test(r.avisos[0] ?? '')) {
       problemas.push(`${chave}: aviso = ${JSON.stringify(r.avisos)}`);
     }
-    // A falha do apelo troca só o bloco (o resto da página continua). O texto do preço sugerido
-    // das Premissas é sobre o benchmark, lido à parte.
-    // Com o apelo lido, o "nenhuma análise de apelo" do Mercado é verdade.
-    const vazios = r.vazios.filter((v) => !/preço sugerido|análise de apelo/.test(v));
-    if (!/apelo/.test(chave) && vazios.length) problemas.push(`${chave}: estado vazio ${JSON.stringify(vazios)}`);
+    if (r.vazios.length) problemas.push(`${chave}: estado vazio ${JSON.stringify(r.vazios)}`);
     if (r.escritas.length) problemas.push(`${chave}: escreveu sem ter lido ${JSON.stringify(r.escritas)}`);
   }
   assert.deepEqual(problemas, [], relato(a));
-  assert.ok(!medida['Mercado (Preliminar) | /apelo-comercial'].vazios.some((v) => /análise de apelo/.test(v)));
   // O convite a cadastrar some junto: era o dano do achado.
-  assert.ok(!medida['Premissas | /preliminar/produtos'].botoes.includes('Adicionar produto'));
-  assert.ok(medida['Premissas | sem falha'].botoes.some((b) => /produto/i.test(b)), 'o controle tem o botão');
-  assert.ok(!medida['Curvas | /avancado/curvas?com_uso=1'].botoes.includes('Nova curva'));
+  assert.ok(!medida['Curvas | /avancado/curvas?com_uso=1 | lança'].botoes.includes('Nova curva'));
   assert.ok(medida['Curvas | sem falha'].botoes.includes('Nova curva'));
 });

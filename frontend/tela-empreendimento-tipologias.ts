@@ -1,5 +1,4 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtNum } from './viab-format.js';
@@ -39,7 +38,6 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   @state() private tipologias: any[] = [];
   @state() private carregando = true;
-  @state() private ilegivel = false;
   @state() private confirmRemover: any | null = null;
   // #331: rascunho local do Nome (padrão #51/#252) — digitar rápido não perde
   // caractere porque o round-trip do PATCH não reescreve `this.tipologias`
@@ -173,17 +171,14 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   private async _carregar() {
     if (this.estudo?.nivel_analise !== 'avancado') { this.carregando = false; return; }
     this.carregando = true;
-    this.ilegivel = false;
     try {
       const [r, receitas] = await Promise.all([
         listarTipologiasCatalogo(this.estudo.id),
         listarReceitasAvancado(this.estudo.id),
       ]);
-      this.ilegivel = algumaFalhou(r, receitas);
       if (!r?.erro) this.tipologias = r.dados || [];
       if (!receitas?.erro) this.receitas = receitas.dados || [];
     } catch (e: any) {
-      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar tipologias', 'erro');
     }
     this.carregando = false;
@@ -200,7 +195,6 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   render(): TemplateResult {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     if (this.carregando) return html`<urbi-loading mensagem="Carregando tipologias..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('as tipologias deste estudo');
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
     return html`
       <urbi-card titulo="Tipologias do empreendimento">

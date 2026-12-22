@@ -1,5 +1,4 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -175,7 +174,6 @@ export class ViabFluxoVer extends LitElement {
   @state() private faseFiltro = '';
   /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
   @state() private fundingIlegivel = false;
-  @state() private ilegivel = false;
   /** View das colunas da tabela e dos gráficos (#127) — sempre uma das duas. */
   @state() private visao: 'mensal' | 'anual' = 'mensal';
   /**
@@ -366,7 +364,6 @@ export class ViabFluxoVer extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
     try {
       const [receitas, custos, curvas, crono, params, operacoes, tipologias] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
@@ -380,9 +377,6 @@ export class ViabFluxoVer extends LitElement {
       // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
-      // Fluxo que não foi lido não é fluxo vazio, nem vira dossiê (`dados` fica nulo).
-      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, tipologias);
-      if (this.ilegivel) { this.dados = null; this.calc = null; this.carregando = false; return; }
       this.dados = {
         receitas: receitas?.erro ? [] : (receitas.dados || []),
         custos: custos?.erro ? [] : (custos.dados || []),
@@ -396,7 +390,6 @@ export class ViabFluxoVer extends LitElement {
       };
       this._recalcular();
     } catch (e: any) {
-      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar o fluxo', 'erro');
     }
     this.carregando = false;
@@ -544,7 +537,6 @@ export class ViabFluxoVer extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Calculando fluxo de caixa..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('os dados do fluxo de caixa deste estudo');
     const c = this.calc;
     if (!c || (c.linhasReceita.length === 0 && c.linhasCusto.length === 0)) {
       return html`

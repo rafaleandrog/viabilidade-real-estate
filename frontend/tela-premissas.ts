@@ -1,5 +1,4 @@
 import { motivoBloqueioTrocaModoArea, valorNoModoArea } from './cascata-modo-area.js';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
@@ -394,7 +393,6 @@ export class ViabTelaPremissas extends LitElement {
   // persistência otimista, como `tela-empreendimento-tipologias.ts`), não faz
   // parte do "Salvar premissas" único.
   @state() private produtos: any[] = [];
-  @state() private produtosIlegiveis = false;
   // ⚠️ #711, rodada 5 (achado P1 do Codex): `produtos` começa `[]` ANTES do
   // fetch em `_init` terminar — janela síncrona em que `_ctxConversao()` já
   // calcula VGV como 0, só que é um 0 PROVISÓRIO (catálogo ainda não
@@ -685,20 +683,14 @@ export class ViabTelaPremissas extends LitElement {
     this.produtos = [];
     this._catalogoCarregado = false;
     this._produtosLidos = false;
-    this.produtosIlegiveis = false;
     try {
       // A ordem das chamadas (benchmarks, config, produtos) é a que os testes de
       // corrida (#597) enumeram — não a reordene.
       const [bm, cfg, prod] = await Promise.all([
         listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
         listarProdutosPreliminar(this.estudo.id).then((r) => {
-          // Lança: o catálogo fica "não lido" (nunca vazio), pelo mesmo `catch` da rede.
-          if (algumaFalhou(r)) throw new Error(r.mensagem || 'Falha ao ler os produtos');
           if (respostaAindaVale(id, this.estudo?.id)) { this.produtos = r?.dados || []; this._produtosLidos = true; }
           return r;
-        }).catch((e) => {
-          if (respostaAindaVale(id, this.estudo?.id)) this.produtosIlegiveis = true;
-          throw e;
         }),
       ]);
       if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
@@ -1119,7 +1111,6 @@ export class ViabTelaPremissas extends LitElement {
   // #781, #784), e um default silencioso mostraria a base errada num dos tipos
   // sem nada ficar vermelho. Apagar o argumento na chamada vira `TS2554`.
   private _renderTabelaProdutos(dis: boolean, lot: boolean): TemplateResult {
-    if (this.produtosIlegiveis) return avisoLeitura('os produtos do estudo');
     if (this.produtos.length === 0) {
       return html`
         <div class="prod-vazio">

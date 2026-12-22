@@ -8,20 +8,7 @@ import '../../viabilidade-config-curvas.js';
 import '../../viabilidade-config-benchmarks.js';
 import '../../viabilidade-config-mercado.js';
 import '../../tela-proforma.js';
-import '../../tela-graficos.js';
-import '../../tela-premissas.js';
 import '../../tela-cenarios.js';
-import '../../tela-fluxo-ver.js';
-import '../../tela-fluxo-custos.js';
-import '../../tela-fluxo-receitas.js';
-import '../../tela-fluxo-cronograma.js';
-import '../../tela-funding.js';
-import '../../tela-empreendimento-tipologias.js';
-import '../../tela-empreendimento-info.js';
-import '../../tela-analise-mercado.js';
-import '../../tela-resumo.js';
-import '../../tela-estudo.js';
-import { EstudoAvancadoContexto } from '../../estudo-avancado-contexto.js';
 
 const PRELIMINAR = { id: 1, nome: 'Estudo', nivel_analise: 'preliminar', tipo_empreendimento: 'loteamento', status: 'rascunho' };
 const AVANCADO = { ...PRELIMINAR, nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' };
@@ -37,26 +24,13 @@ interface Cenario {
 const DOS_FLUXOS = ['/avancado/receitas', '/avancado/custos', '/avancado/curvas', '/avancado/cronograma', '/avancado/parametros'];
 
 export const CENARIOS: Cenario[] = [
-  { nome: 'Estudo', tag: 'viab-tela-estudo', props: { estudoId: 1 }, rotas: ['/estudos/1'] },
   { nome: 'Painel', tag: 'viab-tela-dashboard', props: { aba: 'estudos' }, rotas: ['/estudos'] },
   { nome: 'Curvas', tag: 'viabilidade-config-curvas', props: {}, rotas: ['/avancado/curvas?com_uso=1'] },
   { nome: 'Benchmark', tag: 'viabilidade-config-benchmarks', props: { tipoFixo: 'loteamento' }, rotas: ['/benchmarks'] },
   { nome: 'Regiões', tag: 'viabilidade-config-mercado', props: {}, rotas: ['/mercado/regioes'] },
   { nome: 'Proforma', tag: 'viab-tela-proforma', props: { estudo: PRELIMINAR }, rotas: ['/preliminar/produtos'] },
   { nome: 'Sensibilidade', tag: 'viab-tela-proforma', props: { estudo: PRELIMINAR, secao: 'cenarios' }, rotas: ['/preliminar/produtos'] },
-  { nome: 'Gráficos', tag: 'viab-tela-graficos', props: { estudo: PRELIMINAR }, rotas: ['/preliminar/produtos'] },
-  { nome: 'Premissas', tag: 'viab-tela-premissas', props: { estudo: PRELIMINAR, editavel: true, secao: 'produtos' }, rotas: ['/preliminar/produtos'] },
   { nome: 'Cenários', tag: 'viab-tela-cenarios', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/avancado/cenarios'] },
-  { nome: 'Fluxo de Caixa', tag: 'viab-fluxo-ver', props: { estudo: AVANCADO }, rotas: [...DOS_FLUXOS, '/avancado/tipologias'] },
-  { nome: 'Custos', tag: 'viab-fluxo-custos', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/avancado/fases?tipo=cronograma', '/avancado/tipologias'] },
-  { nome: 'Receitas', tag: 'viab-fluxo-receitas', props: { estudo: AVANCADO, editavel: true }, rotas: ['/avancado/fases?tipo=receita', '/avancado/tipologias', '/avancado/cronograma', '/avancado/parametros'] },
-  { nome: 'Cronograma', tag: 'viab-fluxo-cronograma', props: { estudo: AVANCADO, editavel: true }, rotas: ['/avancado/parametros', '/avancado/cronograma', '/avancado/fases?tipo=cronograma'] },
-  { nome: 'Funding', tag: 'viab-funding', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/avancado/funding'] },
-  { nome: 'Tipologias', tag: 'viab-empreendimento-tipologias', props: { estudo: AVANCADO, editavel: true }, rotas: ['/avancado/tipologias', '/avancado/receitas'] },
-  { nome: 'Anexos', tag: 'viab-empreendimento-info', props: { estudo: AVANCADO, editavel: true }, rotas: ['/empreendimento/documentos'] },
-  { nome: 'Mercado (Preliminar)', tag: 'viab-tela-analise-mercado', props: { estudo: PRELIMINAR, editavel: true }, rotas: ['/analise-mercado', '/mercado/regioes', '/preliminar/produtos', '/apelo-comercial'] },
-  { nome: 'Mercado (Avançado)', tag: 'viab-tela-analise-mercado', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/analise-mercado', '/mercado/regioes'] },
-  { nome: 'Resumo', tag: 'viab-tela-resumo', props: { estudo: AVANCADO }, rotas: DOS_FLUXOS },
 ];
 
 let derrubada: { rota: string; comoRejeicao: boolean } | null = null;
@@ -67,7 +41,8 @@ function api(rota: string, o?: any): Promise<any> {
   if (metodo !== 'GET') escritas.push(`${metodo} ${rota}`);
   const caminho = derrubada?.rota.includes('?') ? rota : rota.split('?')[0];
   if (derrubada && caminho.endsWith(derrubada.rota)) {
-    if (derrubada.comoRejeicao) return Promise.reject(new Error('sem rede'));
+    // O caminho do SDK: `api()` lança em não-2xx, com `status`.
+    if (derrubada.comoRejeicao) return Promise.reject(Object.assign(new Error('Falha'), { status: 500, codigo: 'ERRO_INTERNO' }));
     return Promise.resolve({ erro: true, status: 500, codigo: 'ERRO_INTERNO', mensagem: 'Falha' });
   }
   return Promise.resolve({ dados: [], total: 0, parametros: {}, analise: null, regiao: null, coletas: [], apelo: null, documentos: [] });
@@ -89,7 +64,7 @@ async function extras(raiz: HTMLElement): Promise<Record<string, any>> {
     .map((n) => n.getAttribute('mensagem') ?? (n.textContent ?? '').trim());
 
   // Dossiê do Preliminar: sem o catálogo, nenhum documento sem receita.
-  derrubada = { rota: '/preliminar/produtos', comoRejeicao: false };
+  derrubada = { rota: '/preliminar/produtos', comoRejeicao: true };
   let escrito = '';
   let fechada = false;
   const abrir = window.open;
@@ -100,13 +75,9 @@ async function extras(raiz: HTMLElement): Promise<Record<string, any>> {
   avisados.length = 0;
   await (customElements.get('viab-tela-proforma') as any).exportarDossie({ ...PRELIMINAR });
   window.open = abrir;
-  // O estudo que NÃO existe continua dizendo isso, sem o aviso de falha.
   derrubada = null;
-  globais.api = async () => ({ erro: true, status: 404, codigo: 'ESTUDO_NAO_ENCONTRADO', mensagem: 'Estudo não encontrado' });
-  const inexistente = await montarCenario(raiz, CENARIOS.find((c) => c.nome === 'Estudo')!);
-  globais.api = api;
 
-  return { inexistente, janela, dossie: { fechada, montado: escrito.length > 500, avisados: [...avisados] } };
+  return { janela, dossie: { fechada, montado: escrito.length > 500, avisados: [...avisados] } };
 }
 
 /** Todo nó, atravessando os shadow roots. */
@@ -134,15 +105,6 @@ async function montarCenario(raiz: HTMLElement, c: Cenario): Promise<Retrato> {
   escritas = [];
   const el = document.createElement(c.tag) as any;
   Object.assign(el, c.props);
-  if (c.tag === 'viab-tela-resumo') {
-    // O Resumo lê pelo contexto do estudo, com os leitores de verdade sobre este `api`.
-    const hospedeiro = Object.assign(new EventTarget(), {
-      addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true),
-    });
-    const contexto = new EstudoAvancadoContexto(hospedeiro as any);
-    contexto.definirEstudo({ ...AVANCADO });
-    el.contexto = contexto;
-  }
   raiz.appendChild(el);
   await assentar(el);
   const todos = nos(el);
@@ -174,11 +136,12 @@ export const caso = {
       derrubada = null;
       medida[`${c.nome} | sem falha`] = await montarCenario(raiz, c);
       for (const rota of c.rotas) {
-        derrubada = { rota, comoRejeicao: false };
-        medida[`${c.nome} | ${rota}`] = await montarCenario(raiz, c);
+        // Os dois jeitos de a leitura falhar: o SDK lança; e a resposta resolvida com `{ erro }`.
+        for (const comoRejeicao of [true, false]) {
+          derrubada = { rota, comoRejeicao };
+          medida[`${c.nome} | ${rota} | ${comoRejeicao ? 'lança' : 'resolve'}`] = await montarCenario(raiz, c);
+        }
       }
-      derrubada = { rota: c.rotas[0], comoRejeicao: true };
-      medida[`${c.nome} | sem rede`] = await montarCenario(raiz, c);
     }
     medida['extras'] = await extras(raiz) as any;
     // O harness mede o que ficou na tela: o Painel com a lista não lida.

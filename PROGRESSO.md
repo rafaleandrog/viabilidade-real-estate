@@ -10,12 +10,10 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 estudos lia "Nenhum estudo ainda" e era convidado a cadastrar de novo.
 
 - `frontend/leitura.ts`: a conferência (`algumaFalhou`) e o aviso (`avisoLeitura`), um só texto.
-- Painel, Curvas, Benchmark, Regiões (e a janela de coletas), Proforma e sensibilidade, Gráficos,
-  Premissas (catálogo), Cenários, Fluxo de Caixa e Resultados, Custos, Receitas, Cronograma, Funding,
-  Tipologias, anexos do Empreendimento, Análise de Mercado (e o Apelo), Resumo e a página do estudo.
-- Sem leitura, nada é gravado sozinho: Funding não cria a operação de financiamento, Custos não cria
-  as linhas obrigatórias nem alinha a Construção, Benchmark não semeia; o Dossiê do Preliminar não
-  sai sem o catálogo.
+- As seis telas da issue: Painel, Curvas, Benchmark, Proforma do Preliminar (e a sensibilidade),
+  Regiões (e a janela de coletas) e Cenários do Avançado.
+- Sem leitura, nada é gravado sozinho (Benchmark não semeia) e o Dossiê do Preliminar não sai sem o
+  catálogo. A mesma falha em outras telas ficou fora, em issue própria.
 - `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
 
 Nada de `schema.json`, migração ou `versao`; nenhum número muda.

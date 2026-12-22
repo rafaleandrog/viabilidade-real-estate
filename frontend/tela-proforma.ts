@@ -551,7 +551,7 @@ export class ViabTelaProforma extends LitElement {
     // ela continua fechando com o cap: as duas permutas do resultado são as
     // EFETIVAS, então a soma reconstrói a base sem estourá-la.
     const vgvBruto = vgvBrutoDeProforma(p);
-    if (this.produtosIlegiveis) return avisoLeitura('os produtos do estudo');
+    if (this.produtosIlegiveis) return avisoLeitura('os dados do estudo');
     return html`
       ${this.secao === 'proforma'
         ? (p.semProdutos ? this._renderSemProdutos('Proforma') : html`
@@ -1034,7 +1034,7 @@ export class ViabTelaProforma extends LitElement {
   private async _apeloDepoisDoInit() {
     await this._pronto;
     // Catálogo que não foi lido não vira dossiê sem receita.
-    if (this.produtosIlegiveis) throw new Error('Não foi possível ler os produtos do estudo. Recarregue a página antes de exportar.');
+    if (this.produtosIlegiveis) throw new Error('Não foi possível ler os dados do estudo. Recarregue a página antes de exportar.');
     return carregarApelo(this.estudo.id);
   }
 

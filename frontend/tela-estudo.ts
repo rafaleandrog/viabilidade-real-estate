@@ -1,5 +1,4 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { avisoLeitura } from './leitura.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
@@ -119,26 +118,19 @@ export class ViabTelaEstudo extends LitElement {
 
   private _cargas = new SequenciaDeCargas();
 
-  /** A leitura do estudo falhou: não é o mesmo que o estudo não existir. */
-  @state() private ilegivel = false;
-
   private async _carregar() {
     if (!this.estudoId) return;
     const id = this.estudoId;
     this.carregando = true;
-    this.ilegivel = false;
     // Só o ÚLTIMO pedido é aplicado (resposta, erro e `carregando`): resposta
     // velha — de outro estudo ou do mesmo, recarregado depois — é descartada.
     const carga = await this._cargas.carregar(() => buscarEstudo(id));
     if (!carga.ultimo) return;
     if ('erro' in carga) {
-      this.ilegivel = true;
       console.error('Erro ao carregar estudo:', carga.erro);
     } else {
       const estudo = carga.resposta;
       try {
-        // Só estas respostas dizem que o estudo não existe ou não é de quem pede.
-        this.ilegivel = !!estudo?.erro && !['ESTUDO_NAO_ENCONTRADO', 'SEM_PERMISSAO', 'ID_INVALIDO'].includes(estudo.codigo);
         if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.estudo = null; this._estudoSalvo = null; }
         else {
           // Recarga do mesmo estudo (terreno do Núcleo alterado, troca de
@@ -153,7 +145,6 @@ export class ViabTelaEstudo extends LitElement {
           if (relatorio) this.relatorioDerivacao = relatorio;
         }
       } catch (e) {
-        this.ilegivel = true;
         console.error('Erro ao carregar estudo:', e);
       }
     }
@@ -169,8 +160,8 @@ export class ViabTelaEstudo extends LitElement {
         <urbi-shell-page titulo="Estudo">
           <urbi-botao-voltar slot="voltar" rotulo="Voltar aos estudos"
             @urbi:voltar=${() => urbiVerso.navegarSub('/')}></urbi-botao-voltar>
-          ${this.ilegivel ? avisoLeitura('o estudo') : html`<urbi-estado-vazio icone="fa-solid fa-file-circle-xmark"
-            mensagem="Estudo não encontrado ou sem acesso."></urbi-estado-vazio>`}
+          <urbi-estado-vazio icone="fa-solid fa-file-circle-xmark"
+            mensagem="Estudo não encontrado ou sem acesso."></urbi-estado-vazio>
         </urbi-shell-page>`;
     }
 

@@ -137,7 +137,8 @@ tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (
 
 ### Quando a tela não consegue ler
 
-Se uma leitura falha (erro do servidor ou falta de rede), a tela mostra o aviso **Não foi possível
+No Painel, nas Curvas, nos Benchmarks, nas Regiões, na Proforma do Preliminar e nos Cenários do
+Avançado, uma leitura que falha (erro do servidor ou falta de rede) mostra o aviso **Não foi possível
 ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
 Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
 
