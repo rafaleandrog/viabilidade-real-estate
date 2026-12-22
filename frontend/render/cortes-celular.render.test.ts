@@ -50,7 +50,7 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
   for (const l of LARGURAS) {
     const m = a.extra?.[String(l)] as any;
     assert.deepEqual(m?.kpis.map((k: string) => k.replace(/^Última coleta=.*/, 'Última coleta')), [
-      'Regiões monitoradas=2', 'Na coleta diária=1', 'Coletas em 30 dias=7', 'Última coleta', 'Itens nas últimas coletas=42',
+      'Regiões monitoradas=2', 'Na coleta diária=1', 'Itens coletados em 30 dias=7', 'Última coleta', 'Itens nas últimas coletas=42',
     ], `em ${l}px a fileira de KPIs não chegou à tela`);
     assert.match(m?.kpis[3] ?? '', /=21\/12, \d\d:\d\d$/);
     assert.deepEqual(
