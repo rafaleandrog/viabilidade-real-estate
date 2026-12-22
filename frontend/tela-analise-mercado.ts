@@ -6,6 +6,7 @@ import './apelo-blocos.js';
 import {
   fraseDeLeitura, linhasDeColetas, medidorDePreco, numeroOuNulo, resultadoDaColeta, ultimaColeta, type LinhaColeta,
 } from './mercado-leitura.js';
+import { regiaoAtiva } from './regioes-resumo.js';
 import { calcularProforma, vgvBrutoDeProforma, type ProformaInput } from './proforma.js';
 import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
@@ -395,11 +396,11 @@ export class ViabTelaAnaliseMercado extends LitElement {
         <urbi-prosa papel="dica" inline>${u
           ? `Última coleta: ${u.quando} · ${u.resultado}`
           : 'Esta região ainda não foi coletada.'}</urbi-prosa>
-        ${this.editavel && this.regiao.ativa ? html`
+        ${this.editavel && regiaoAtiva(this.regiao) ? html`
           <urbi-botao variante="secundario" pequeno icone="fa-solid fa-rotate"
             ?carregando=${this.coletando} @click=${() => this._coletar()}>Coletar agora</urbi-botao>` : nothing}
       </urbi-linha>
-      ${this.regiao.ativa ? nothing : html`
+      ${regiaoAtiva(this.regiao) ? nothing : html`
         <urbi-prosa papel="dica">A coleta desta região está desligada pelo administrador.</urbi-prosa>`}
     `;
   }

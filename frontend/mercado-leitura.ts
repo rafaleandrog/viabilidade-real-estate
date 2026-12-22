@@ -5,6 +5,7 @@
 
 import { compararProjetoMercado } from './analise-mercado.js';
 import { fmtPct, fmtR$ } from './viab-format.js';
+import { dataColeta } from './regioes-resumo.js';
 
 /**
  * A nota do Apelo é GRAVADA de 1 a 5, com uma casa (é a escala que a IA usa), e EXIBIDA de
@@ -180,13 +181,10 @@ export function resultadoDaColeta(status: unknown, itens: unknown, msg: unknown)
 
 /** A última coleta da região: data e hora no fuso do navegador, e o resultado. */
 export function ultimaColeta(regiao: any): { quando: string; resultado: string; ok: boolean } | null {
-  const t = Date.parse(String(regiao?.ultima_coleta_em ?? ''));
-  if (Number.isNaN(t)) return null;
+  if (Number.isNaN(Date.parse(String(regiao?.ultima_coleta_em ?? '')))) return null;
   const { texto, ok } = resultadoDaColeta(regiao.ultima_coleta_status, regiao.ultima_coleta_itens, regiao.ultima_coleta_msg);
   return {
-    quando: new Date(t).toLocaleString('pt-BR', {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    }),
+    quando: dataColeta(regiao.ultima_coleta_em),
     resultado: texto,
     ok,
   };
