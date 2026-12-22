@@ -115,7 +115,8 @@ export function casoPainel(nome: string, variante: Variante) {
         banners: [...sr.querySelectorAll('urbi-banner')].map((b) => ({ variante: b.getAttribute('variante'), texto: texto(b) })),
         curva: (() => {
           const g = sr.querySelector('urbi-grafico-area') as any;
-          return g ? { pontos: g.series?.[0]?.valores?.length ?? 0, categorias: g.categorias?.length ?? 0, altura: g.getAttribute('altura') } : null;
+          return g ? { pontos: g.series?.[0]?.valores?.length ?? 0, categorias: g.categorias?.length ?? 0, altura: g.getAttribute('altura'),
+            titulo: g.getAttribute('titulo'), formato: g.getAttribute('formato'), valores: g.series?.[0]?.valores ?? [] } : null;
         })(),
         botao: texto(sr.querySelector('urbi-botao')),
       });

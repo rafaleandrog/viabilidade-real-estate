@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { marcos, resolverColisoesRotulos, type RotuloTopo } from './fluxo-graficos.js';
+import { graficoFluxoAcumulado, marcos, resolverColisoesRotulos, type RotuloTopo } from './fluxo-graficos.js';
 import type { EventoCrono } from './fluxo-shared.js';
+import type { FluxoCalc } from './fluxo-caixa-motor.js';
 
 // #582: rótulos de marco (Lançamento, Início/Fim Obra) se sobrepunham quando
 // caíam a poucos meses um do outro — `graficoFluxoAcumulado` não tinha
@@ -109,4 +110,20 @@ test('marcos(): cronograma típico de LOTEAMENTO — os três marcos no mesmo m�
   const m = marcos(crono);
   assert.equal(m.length, 3);
   assert.ok(m.every((x) => x.mes === 10), 'os três marcos devem coincidir no mesmo mês');
+});
+
+// Todo texto e valor que o template publica, inclusive nos templates aninhados.
+const textoDe = (v: any): string => (v?.strings
+  ? v.strings.map((s: string, i: number) => s + (i < v.values.length ? textoDe(v.values[i]) : '')).join('')
+  : Array.isArray(v) ? v.map(textoDe).join('') : typeof v === 'symbol' ? '' : String(v));
+
+test('graficoFluxoAcumulado: sem data de início o payback sai só com M+N, nunca "null"', () => {
+  const c = (paybackData: string | null) => ({
+    prazo: 4, fluxoAcumulado: [-10, -5, 0, 5], paybackMes: 2, paybackData, mesExposicaoMaxima: 0, exposicaoMaxima: -10,
+    meses: ['M+0', 'M+1', 'M+2', 'M+3'],
+  } as unknown as FluxoCalc);
+  const sem = textoDe(graficoFluxoAcumulado(c(null), null, []));
+  assert.match(sem, /Payback: M\+2/);
+  assert.doesNotMatch(sem, /null/);
+  assert.match(textoDe(graficoFluxoAcumulado(c('mar/28'), '2028-01-01', [])), /Payback: mar\/28 · M\+2/);
 });

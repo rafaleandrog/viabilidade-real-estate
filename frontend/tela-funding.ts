@@ -676,7 +676,7 @@ export class ViabFunding extends LitElement {
     const mes = (m: number | null) => (m == null ? '—' : rotuloMesRelativo(this.dataInicio, m));
     return html`
       <urbi-prosa papel="secao">Financiamento à produção — resumo</urbi-prosa>
-      <urbi-grid class="indicadores" min="140px">
+      <urbi-grid class="indicadores" min="200px">
         ${this._kpi('Custo financiável total', fmtR$Kpi(ind.custoFinanciavelTotal))}
         ${this._kpi('% financiado', fmtPct(ind.percentualFinanciado * 100))}
         ${this._kpi('Principal máximo previsto', fmtR$Kpi(ind.principalMaximoPrevisto))}

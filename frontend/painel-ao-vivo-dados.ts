@@ -86,6 +86,7 @@ export interface ValoresPainel {
   tir: string;
   vpl: string;
   payback: string;
+  /** Magnitude, sem sinal, como no Resumo, em Cenários e no Fluxo de Caixa. */
   exposicao: string;
   /** Variante do cartão do Resultado: verde se positivo, vermelho se negativo. */
   varianteResultado: '' | 'sucesso' | 'erro';
@@ -112,7 +113,7 @@ export function valoresPainel(ind: IndicadoresAoVivo, dataInicio: string | null 
     tir: ind.tir === null ? SEM_VALOR : `${fmtPct(ind.tir)} a.a.`,
     vpl: ind.vpl === null ? SEM_VALOR : fmtR$Kpi(ind.vpl),
     payback,
-    exposicao: ind.exposicaoMaxima === null ? SEM_VALOR : fmtR$Kpi(ind.exposicaoMaxima),
+    exposicao: ind.exposicaoMaxima === null ? SEM_VALOR : fmtR$Kpi(Math.abs(ind.exposicaoMaxima)),
     varianteResultado: r === null ? '' : r >= 0 ? 'sucesso' : 'erro',
   };
 }

@@ -109,7 +109,7 @@ export class ViabApeloFontes extends LitElement {
     if (this.editavel) {
       colunas.push({ id: 'acoes', label: 'Ação', valor: () => '', largura: '110px',
         render: (l: LinhaFonte) => html`
-          <urbi-botao variante="perigo" compacto .ariaLabel=${`Remover ${l.fonte}`} @click=${() => this._remover(l.id)}>Remover</urbi-botao>` });
+          <urbi-botao variante="perigo" pequeno .ariaLabel=${`Remover ${l.fonte}`} @click=${() => this._remover(l.id)}>Remover</urbi-botao>` });
     }
     return html`
       <urbi-card titulo="Fontes do apelo">

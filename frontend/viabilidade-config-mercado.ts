@@ -7,7 +7,7 @@ import {
   removerRegiaoMercado, listarColetasMercado, lerColetasRecentesMercado,
 } from './viabilidade-api.js';
 import {
-  coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type SerieRegiao,
+  coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type JanelaColetas, type SerieRegiao,
 } from './regioes-resumo.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
@@ -35,6 +35,8 @@ export class ViabConfigMercado extends LitElement {
   @state() private carregando = true;
   /** Coletas dos últimos 30 dias por região; `null` = a leitura não veio. */
   @state() private recentes: SerieRegiao[] | null = null;
+  /** A janela que o servidor mediu: é o eixo das curvas dos cartões. */
+  @state() private janela: JanelaColetas | null = null;
   @state() private editando: any = null;
   @state() private formNome = '';
   @state() private formUf = 'DF';
@@ -69,7 +71,8 @@ export class ViabConfigMercado extends LitElement {
       const [r, recentes] = await Promise.all([listarRegioesMercado(), this._lerRecentes()]);
       this.ilegivel = algumaFalhou(r);
       this.regioes = r?.erro ? [] : (r.dados || []);
-      this.recentes = recentes;
+      this.recentes = recentes?.regioes ?? null;
+      this.janela = recentes?.janela ?? null;
     } catch (e: any) {
       this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar as regiões', 'erro');
@@ -78,10 +81,11 @@ export class ViabConfigMercado extends LitElement {
   }
 
   // Falha aqui não esconde a lista: o KPI sai `—` e os cartões, sem curva.
-  private async _lerRecentes(): Promise<SerieRegiao[] | null> {
+  private async _lerRecentes(): Promise<{ regioes: SerieRegiao[]; janela: JanelaColetas | null } | null> {
     try {
       const r = await lerColetasRecentesMercado();
-      return Array.isArray(r?.regioes) ? r.regioes : null;
+      if (!Array.isArray(r?.regioes)) return null;
+      return { regioes: r.regioes, janela: r.desde && r.ate ? { desde: r.desde, ate: r.ate } : null };
     } catch {
       return null;
     }
@@ -141,7 +145,7 @@ export class ViabConfigMercado extends LitElement {
   private _cartao(r: any): TemplateResult {
     const situacao = situacaoColeta(r.ultima_coleta_status);
     const ativa = regiaoAtiva(r);
-    const curva = curvaColetas(r.id, this.recentes);
+    const curva = curvaColetas(r.id, this.recentes, this.janela);
     return html`
       <urbi-card expandir data-regiao=${r.id} titulo=${r.uf ? `${r.nome}/${r.uf}` : r.nome}>
         <urbi-linha justificar="entre" alinhar="centro" quebrar>

@@ -39,6 +39,10 @@ test('painel ao vivo: os cinco blocos, com os números do contexto', { skip: pul
   assert.equal(a.curva.pontos, x.indicadores.acumulado.length);
   assert.equal(a.curva.categorias, a.curva.pontos);
   assert.equal(a.curva.altura, '150px');
+  // Em milhões, e o título diz isso: em reais cheios o eixo cortava o rótulo (e o "-").
+  assert.equal(a.curva.titulo, 'Fluxo de caixa acumulado (R$ milhões)');
+  assert.equal(a.curva.formato, 'numero');
+  assert.deepEqual(a.curva.valores, x.indicadores.acumulado.map((v: number) => v / 1e6));
   // 3. Os cinco termos, nessa ordem, nenhum vazio nem "—" (todas as leituras deram certo).
   assert.deepEqual(a.termos.map((t: string[]) => t[0]), ROTULOS);
   for (const [rotulo, valor] of a.termos) {

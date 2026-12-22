@@ -63,8 +63,11 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
     );
     assert.match(m?.cartoes[0].data ?? '', /21\/12\/2026.*42 item/);
     assert.match(m?.cartoes[1].data ?? '', /^—/);
-    // Curva só na região com série; a outra não desenha gráfico vazio.
-    assert.deepEqual(m?.cartoes.map((c: any) => c.curva), [['08/12,21/12=3,4'], []], `em ${l}px a curva`);
+    // Curva só na região com série; a outra não desenha gráfico vazio. O eixo é a janela
+    // inteira do servidor (07 a 22/12), com lacuna nos dias sem registro.
+    const CURVA = `${Array.from({ length: 16 }, (_, i) => `${String(7 + i).padStart(2, '0')}/12`).join(',')}`
+      + `=${Array.from({ length: 16 }, (_, i) => ({ 1: 3, 14: 4 } as Record<number, number>)[i] ?? 'lacuna').join(',')}`;
+    assert.deepEqual(m?.cartoes.map((c: any) => c.curva), [[CURVA], []], `em ${l}px a curva`);
     assert.equal(m?.editarMarcado, false, `em ${l}px a edição abriu marcada numa região pausada`);
   }
 });

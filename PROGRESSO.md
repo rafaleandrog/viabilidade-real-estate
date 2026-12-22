@@ -4,6 +4,25 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18: fechamento (issue 1097)
+
+Sem mudança em `schema.json`, migração, `versao` ou motor de cálculo.
+
+- **Conferência final** das 13 telas e da janela do Funding contra a proposta, em 1360, 900 e 390 px e nos dois
+  temas: `historico/rodada-18/final/LEIA.md`. Registro da rodada em `historico/rodada-18/planejamento.md`.
+- **Defeitos achados e consertados aqui:** "Payback: null" no gráfico acumulado sem data de início; exposição máxima
+  com sinal trocado e eixo cortado no painel "Resultado ao vivo" (a curva passou a R$ milhões); número de issue na nota da
+  Proforma do Avançado; valor quebrado no meio do número nos indicadores do Financiamento à produção e no resumo da
+  janela do Funding; botão "Remover" das fontes do Apelo menor que o texto; curva das regiões, que agora tem os
+  30 dias no eixo e deixa lacuna no dia sem registro.
+- **Smoke** (`scripts/celular/rodar.mjs`): sem corte em todas as rotas, nas quatro larguras e nos dois temas. O script
+  ganhou os ícones da instância nas fotos e a rota da janela do Funding.
+- **Não executado:** `scripts/conferir-estudo.ts` no estudo 82. Falta o token da instância. Os 16 arquivos que ele usa,
+  com o motor inteiro, são idênticos aos do commit que gerou a referência, salvo comentários.
+- **Aberto:** issue 1141, o eixo em reais cheios cortado em Custos, Análise Financeira e Funding. É anterior à rodada.
+
+---
+
 ## 2026-12-22 — Rodada 18, fase 16b: guias relidos, pedidos à plataforma e verificação na instância
 
 Só documentação (itens 5, 7 e 8 da fase 16). Nenhum código, número, `schema.json`, migração ou
