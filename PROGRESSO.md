@@ -17,6 +17,7 @@ itens da fase 16 ficam para a sessão final.
 - **O que a medição mostrou:** 18 das 27 regras miravam células que o `urbi-tabela` desenha na shadow root dele, onde o
   CSS da tela não chega (Custos e a lista de estudos). Nunca tiveram efeito; as classes seguem no template.
 - **Não varridos:** `viabilidade-config-mercado.ts` e `tela-analise-mercado.ts`, em edição noutra sessão.
+
 ## 2026-12-22 — Regiões monitoradas: coletas em 30 dias e curva por região (issue 1136)
 
 Sobra da fase 14.4. Só leitura: sem `schema.json`, migração ou `versao`, e a coleta não foi tocada.
