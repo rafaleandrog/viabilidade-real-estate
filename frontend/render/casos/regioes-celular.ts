@@ -46,7 +46,7 @@ export const caso = {
     }
   },
   /** Roda no navegador: o que a aba de fato publicou. */
-  async medir(raiz: HTMLElement): Promise<{ kpis: string[]; cartoes: any[]; editarMarcado: boolean }> {
+  async medir(raiz: HTMLElement): Promise<{ kpis: string[]; cartoes: any[]; editarMarcado: boolean | null }> {
     const el = raiz.querySelector('viabilidade-config-mercado') as any;
     const sr = el.shadowRoot as ShadowRoot;
     const texto = (e: Element | null) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -64,7 +64,9 @@ export const caso = {
     // desmarcado, como o selo, senão salvar sem tocar nele a poria na coleta.
     (sr.querySelectorAll('urbi-card[data-regiao]')[1].querySelectorAll('urbi-botao')[1] as HTMLElement).click();
     await el.updateComplete;
-    const editarMarcado = !!sr.querySelector('urbi-checkbox')?.hasAttribute('marcado');
+    // `null` = a janela nem abriu: não pode se passar por "desmarcado".
+    const interruptor = sr.querySelector('urbi-checkbox');
+    const editarMarcado = interruptor ? interruptor.hasAttribute('marcado') : null;
     el.editando = null;
     await el.updateComplete;
     return { ...medida, editarMarcado };
