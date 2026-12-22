@@ -22,6 +22,20 @@ Sem mudança em `schema.json`, migração ou `versao`.
 
 ---
 
+## 2026-12-22 — Regiões monitoradas: coletas em 30 dias e curva por região (issue 1136)
+
+Sobra da fase 14.4. Só leitura: sem `schema.json`, migração ou `versao`, e a coleta não foi tocada.
+
+- **Rota nova** `GET /mercado/coletas-recentes` (`backend/rotas/mercado-series.ts`, em arquivo próprio):
+  uma varredura de `mercado_coletas` na janela de 30 dias, agrupada por região e dia. Liberada a
+  quem lê, como a listagem de regiões.
+- **"Coleta" é o item gravado**, o que "Ver coletas" lista. Rodada que não acha nada não deixa linha,
+  então não há como contar rodadas sem dado novo.
+- **Tela:** KPI "Coletas em 30 dias" (`—` se a leitura falhar, nunca zero) e, no cartão,
+  `urbi-grafico-linha` só com dois ou mais dias registrados; dia sem item não vira zero.
+- **Teste existente alterado:** o contador de funções do wrapper em `api-caminho-relativo.test.ts`
+  (83 → 84) e o caso `regioes-celular` com o teste dele.
+
 ## 2026-12-22 — Rodada 18, fase 14.4: aba Regiões monitoradas em cartões (issue 1095)
 
 Só o item 14.4. Mesmas regiões e mesmas ações; nenhum campo gravado, rota, número, `schema.json`,

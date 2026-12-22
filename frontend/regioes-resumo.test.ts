@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataColeta, resumoRegioes, situacaoColeta } from './regioes-resumo.js';
+import { dataColeta, resumoRegioes, situacaoColeta, coletasRecentes, curvaColetas } from './regioes-resumo.js';
 
 test('resumo das regiões: conta, soma e escolhe a coleta mais recente', () => {
   const r = resumoRegioes([
@@ -27,4 +27,22 @@ test('situação da coleta: rótulo e cor por status', () => {
   assert.deepEqual(situacaoColeta('sem_ia'), { rotulo: 'IA indisponível', cor: 'alerta' });
   assert.deepEqual(situacaoColeta('erro'), { rotulo: 'erro', cor: 'erro' });
   assert.deepEqual(situacaoColeta(null), { rotulo: 'ainda não coletada', cor: 'padrao' });
+});
+
+test('coletasRecentes: soma só as regiões listadas; sem leitura é null, não zero', () => {
+  const series = [{ regiao_id: 1, coletas: 3, serie: [] }, { regiao_id: 9, coletas: 5, serie: [] }];
+  assert.equal(coletasRecentes([{ id: 1 }, { id: 2 }], series), 3);
+  assert.equal(coletasRecentes([{ id: 1 }], []), 0);
+  assert.equal(coletasRecentes([{ id: 1 }], null), null);
+});
+
+test('curvaColetas: só com dois ou mais dias; rótulo dd/mm; sem zero inventado', () => {
+  const series = [
+    { regiao_id: 1, coletas: 7, serie: [{ data: '2026-12-08', itens: 3 }, { data: '2026-12-21', itens: 4 }] },
+    { regiao_id: 2, coletas: 1, serie: [{ data: '2026-12-09', itens: 1 }] },
+  ];
+  assert.deepEqual(curvaColetas(1, series), { categorias: ['08/12', '21/12'], series: [{ rotulo: 'Itens', valores: [3, 4] }] });
+  assert.equal(curvaColetas(2, series), null);
+  assert.equal(curvaColetas(3, series), null);
+  assert.equal(curvaColetas(1, null), null);
 });

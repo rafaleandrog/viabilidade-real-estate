@@ -18,6 +18,13 @@ export const caso = {
     'urbi-botao.icone',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grafico-linha.categorias',
+    'urbi-grafico-linha.formato',
+    'urbi-grafico-linha.legenda',
+    'urbi-grafico-linha.marcadores',
+    'urbi-grafico-linha.minY',
+    'urbi-grafico-linha.series',
+    'urbi-grafico-linha.titulo',
     'urbi-grid.min',
     'urbi-kpi.formato',
     'urbi-linha.alinhar',
@@ -27,7 +34,10 @@ export const caso = {
     'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
-    (globalThis as any).urbiVerso.api = async () => ({
+    (globalThis as any).urbiVerso.api = async (rota: string) => (rota.endsWith('/coletas-recentes') ? {
+      // A primeira região tem série; a segunda não tem registro na janela.
+      regioes: [{ regiao_id: 1, coletas: 7, serie: [{ data: '2026-12-08', itens: 3 }, { data: '2026-12-21', itens: 4 }] }],
+    } : {
       dados: [
         { id: 1, nome: 'Plano Piloto e Sudoeste', uf: 'DF', ativa: true, ordem: 0,
           palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte',
@@ -58,6 +68,8 @@ export const caso = {
         situacao: texto(c.querySelector('[data-campo="situacao"]')),
         data: texto(c.querySelector('[data-campo="data"]')),
         botoes: c.querySelectorAll('urbi-botao').length,
+        curva: [...c.querySelectorAll('urbi-grafico-linha')].map((g: any) =>
+          `${(g.categorias || []).join(',')}=${(g.series || [])[0]?.valores.join(',')}`),
       })),
     };
     // Abre a edição da região sem valor de `ativa`: o interruptor tem de sair
