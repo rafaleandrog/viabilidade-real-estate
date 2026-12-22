@@ -99,3 +99,19 @@ test('#200 uma região quebrada não impede as outras de serem processadas', asy
   assert.equal(atualizados.length, 2, 'as duas regiões precisam ter status gravado');
   assert.equal((r.resultado as any).regioes, 2);
 });
+
+test('#1121 a coleta grava o preço por m² do item que o traz, e vazio no que não traz', async () => {
+  const { ctx, criados } = ctxFake({
+    regioes: [{ id: 3, nome: 'Águas Claras', uf: 'DF', ativa: true }],
+    params: { mercado_busca_url: 'https://exemplo.test/buscar' },
+    ia: { itens: [
+      { titulo: 'Apartamento', resumo: 'x', relevancia: 5, tipo: 'anuncio', preco: 850000, area_m2: 100 },
+      { titulo: 'Obra na avenida', resumo: 'x', relevancia: 4 },
+    ] },
+  });
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('conteúdo')) as typeof fetch;
+  try { assert.equal((await coletaMercadoDiaria(ctx)).ok, true); } finally { globalThis.fetch = original; }
+  assert.deepEqual(criados.map((c) => [c.tabela, c.dados.titulo, c.dados.preco_m2]),
+    [['mercado_coletas', 'Apartamento', 8500], ['mercado_coletas', 'Obra na avenida', null]]);
+});

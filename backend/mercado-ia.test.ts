@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizarIndicador, normalizarAnalise, normalizarItemColeta,
+  precoM2DaColeta, faixaPrecoColetas, umAnoAntes,
   termosBusca, montarContextoAnalise, EIXOS_RELEVANCIA, CAMPOS_INDICADOR,
 } from './mercado-ia.js';
 
@@ -95,6 +96,64 @@ test('#200 relevância é limitada a 0..5 e tipo desconhecido vira noticia', () 
   assert.equal(r?.relevancia, 5);
   assert.equal(r?.tipo, 'noticia');
   assert.equal(normalizarItemColeta({ titulo: 'Y', relevancia: 4, tipo: 'anuncio' })?.tipo, 'anuncio');
+});
+
+// ── Preço por m² da coleta ──
+
+test('#1121 preço por m²: o que veio pronto, ou preço ÷ área do item', () => {
+  assert.equal(precoM2DaColeta({ preco_m2: 9100 }), 9100);
+  assert.equal(precoM2DaColeta({ preco: 850000, area_m2: 88 }), 9659.09, 'duas casas, as da coluna');
+  assert.equal(precoM2DaColeta({ preco: 850000, area_m2: 88, preco_m2: 9500 }), 9500, 'o pronto vence');
+  assert.equal(precoM2DaColeta({ preco: 850000, area_m2: 100, preco_m2: null }), 8500);
+  assert.equal(normalizarItemColeta({ titulo: 'X', relevancia: 3, preco: 500000, area_m2: 50 })?.preco_m2, 10000);
+});
+
+test('#1121 preço por m²: sem o dado fica vazio, nada é estimado', () => {
+  for (const b of [null, undefined, {}, { preco: 850000 }, { area_m2: 88 }, { preco: 850000, area_m2: null }]) {
+    assert.equal(precoM2DaColeta(b), null, JSON.stringify(b));
+  }
+  assert.equal(normalizarItemColeta({ titulo: 'X', relevancia: 3 })?.preco_m2, null, 'o item entra, sem preço');
+});
+
+test('#1121 preço por m²: entrada suja não vira número plausível', () => {
+  const sujos = ['', ' ', '7.900', '7900', 'R$ 7.900', '1e3', '0x10', 0, -7900, NaN, Infinity, true, [7900], { v: 1 }];
+  for (const s of sujos) {
+    assert.equal(precoM2DaColeta({ preco_m2: s }), null, `preco_m2 = ${JSON.stringify(s)}`);
+    assert.equal(precoM2DaColeta({ preco: s, area_m2: 88 }), null, `preco = ${JSON.stringify(s)}`);
+    assert.equal(precoM2DaColeta({ preco: 850000, area_m2: s }), null, `area_m2 = ${JSON.stringify(s)}`);
+  }
+  assert.equal(precoM2DaColeta({ preco_m2: 1e10 }), null, 'não cabe em decimal(12,2): derrubaria a gravação da região');
+  assert.equal(precoM2DaColeta({ preco_m2: 0.001 }), null, 'arredonda a zero');
+});
+
+test('#1121 faixa: menor e maior dos últimos 12 meses, com ao menos três itens', () => {
+  const c = (id: number, preco_m2: unknown, data_coleta = '2026-12-10', url = `https://x.test/${id}`) => ({ id, preco_m2, data_coleta, url });
+  const desde = umAnoAntes('2026-12-22');
+  assert.equal(desde, '2025-12-22');
+  assert.deepEqual(faixaPrecoColetas([c(1, '9100.00'), c(2, 7200), c(3, '8000.50')], desde),
+    { menor: 7200, maior: 9100, itens: 3 }, 'o decimal do banco chega como texto');
+  assert.deepEqual(faixaPrecoColetas([c(1, 9100), c(2, 7200)], desde), { menor: null, maior: null, itens: 2 });
+  assert.deepEqual(faixaPrecoColetas([c(1, 9100), c(2, 7200), c(3, null), c(4, ''), c(5, 0), c(6, 1, '2025-12-21')], desde),
+    { menor: null, maior: null, itens: 2 }, 'sem preço, preço inválido e item antigo não contam');
+});
+
+test('#1121 faixa: o mesmo anúncio coletado em vários dias conta uma vez, com o preço mais recente', () => {
+  const dia = (id: number, data_coleta: string, preco_m2: number, url: string, titulo = 'T') => ({ id, data_coleta, preco_m2, url, titulo });
+  const a = [dia(1, '2026-12-01', 5000, 'https://x.test/a'), dia(2, '2026-12-03', 8000, 'https://x.test/a'), dia(3, '2026-12-02', 6000, 'https://x.test/a')];
+  assert.deepEqual(faixaPrecoColetas(a, '2025-12-22'), { menor: null, maior: null, itens: 1 });
+  const b = [...a, dia(4, '2026-12-01', 9000, '', 'Lote A'), dia(5, '2026-12-02', 9000, '', 'LOTE A'), dia(6, '2026-12-01', 7000, '', 'Lote B')];
+  assert.deepEqual(faixaPrecoColetas(b, '2025-12-22'), { menor: 7000, maior: 9000, itens: 3 });
+  // Vale o mais recente, não o maior: o anúncio que baixou de 8000 para 6500 leva a faixa junto. No mesmo dia, o último gravado.
+  const baixou = [...b, dia(7, '2026-12-04', 6400, 'https://x.test/a'), dia(8, '2026-12-04', 6500, 'https://x.test/a')];
+  for (const ordem of [baixou, [...baixou].reverse()]) {
+    assert.deepEqual(faixaPrecoColetas(ordem, '2025-12-22'), { menor: 6500, maior: 9000, itens: 3 });
+  }
+});
+
+test('#1121 faixa: URLs que só diferem na caixa são anúncios diferentes', () => {
+  const c = (id: number, preco_m2: number, url: string) => ({ id, preco_m2, data_coleta: '2026-12-10', url });
+  assert.deepEqual(faixaPrecoColetas([c(1, 7000, 'https://x.test/AbC'), c(2, 8000, 'https://x.test/abc'), c(3, 9000, 'https://x.test/z')], '2025-12-22'),
+    { menor: 7000, maior: 9000, itens: 3 });
 });
 
 // ── Termos de busca ──

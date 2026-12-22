@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fraseDeLeitura, fatoresDoApelo, linhasDeFontes, linhasDeColetas, dataCurta, numeroOuNulo,
-  notaApeloExibida, notaApeloFmt, NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO,
+  medidorDePreco, notaApeloExibida, notaApeloFmt, NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO,
 } from './mercado-leitura.js';
 
 const texto = (t: { texto: string }[] | null) => t?.map((x) => x.texto).join('') ?? null;
@@ -79,4 +79,26 @@ test('coletas: preço por m² ausente é null; data curta', () => {
   assert.equal(dataCurta('hoje'), 'hoje');
   assert.equal(numeroOuNulo(''), null);
   assert.equal(numeroOuNulo(0), 0);
+});
+
+test('medidor de preço: arco do menor ao maior preço da região, agulha no projeto', () => {
+  const faixa = { menor: 6150, maior: 9980, itens: 5 };
+  const m = medidorDePreco(8108, faixa);
+  assert.deepEqual([m.min, m.max, m.valor, m.fora], [6150, 9980, 8108, null]);
+  assert.deepEqual(m.faixas, [{ ate: 9980, cor: 'var(--cor-info)' }]);
+  assert.deepEqual(m.faixa, faixa);
+  assert.equal(medidorDePreco(8107.996, faixa).valor, 8108, 'o centro do medidor sai em centavos, como o texto');
+  assert.equal(medidorDePreco(12000, faixa).fora, 'acima');
+  assert.equal(medidorDePreco(5000, faixa).fora, 'abaixo');
+});
+
+test('medidor de preço: sem faixa o arco é neutro; sem preço não há marcador', () => {
+  for (const f of [null, undefined, {}, { menor: null, maior: null, itens: 2 }, { menor: 7000, maior: null }]) {
+    const m = medidorDePreco(8108, f);
+    assert.deepEqual([m.min, m.max, m.faixas, m.faixa, m.fora], [0, 16216, [], null, null]);
+  }
+  assert.equal(medidorDePreco(null, { menor: 6150, maior: 9980, itens: 5 }).valor, null);
+  const iguais = medidorDePreco(8108, { menor: 8000, maior: 8000, itens: 3 });
+  assert.ok(iguais.min < iguais.max, 'o primitivo recusa min >= max');
+  assert.deepEqual([iguais.faixa?.menor, iguais.fora], [8000, 'acima'], 'a faixa de um preço só continua dita');
 });

@@ -500,6 +500,7 @@
         "fonte":         { "tipo": "texto", "limite": 200 },
         "publicado_em":  { "tipo": "texto", "limite": 30 },
         "relevancia":    { "tipo": "inteiro", "padrao": 0 },
+        "preco_m2":      { "tipo": "decimal", "precisao": 12, "escala": 2 },
         "bruto":         { "tipo": "json" }
       },
       "indices": [["regiao_id"], ["data_coleta"]]

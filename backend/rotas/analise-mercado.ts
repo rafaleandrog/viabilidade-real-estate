@@ -3,7 +3,7 @@ import { acessoLeituraEstudo, acessoEscritaEstudo, acessoNegado } from '../permi
 import { idDeRota } from './coercao-numerica.js';
 import {
   SCHEMA_ANALISE, instrucoesSistemaAnalise, montarContextoAnalise,
-  normalizarAnalise, CAMPOS_INDICADOR,
+  normalizarAnalise, CAMPOS_INDICADOR, faixaPrecoColetas, umAnoAntes, type FaixaPrecoRegiao,
 } from '../mercado-ia.js';
 
 // Rotas da ANÁLISE DE MERCADO (#199) — leitura do snapshot de mercado de um
@@ -39,6 +39,7 @@ rotasAnaliseMercado.get('/estudos/:id/analise-mercado', async (req: Request, res
     // Coletas recentes da região do estudo — o material que a análise usa e que
     // o usuário precisa ver para julgar a procedência do que a IA respondeu.
     let coletas: any[] = [];
+    let faixaPreco: FaixaPrecoRegiao | null = null;
     if (regiao) {
       const c = await req.dados!.listar('mercado_coletas', {
         filtros: { regiao_id: regiao.id }, por_pagina: 30,
@@ -46,9 +47,15 @@ rotasAnaliseMercado.get('/estudos/:id/analise-mercado', async (req: Request, res
       coletas = (c.dados ?? [])
         .sort((a: any, b: any) => String(b.data_coleta).localeCompare(String(a.data_coleta)))
         .slice(0, 15);
+      // A faixa usa TODOS os itens com preço dos últimos 12 meses, não só os 15 listados.
+      const desde = umAnoAntes(new Date().toISOString().slice(0, 10));
+      const comPreco = await req.dados!.varrerTudo('mercado_coletas', {
+        filtros: { regiao_id: regiao.id, 'data_coleta[gte]': desde, 'preco_m2[nulo]': 'false' },
+      });
+      faixaPreco = faixaPrecoColetas(comPreco, desde);
     }
     // Ausência de snapshot NÃO é 404: o estudo existe, só nunca rodou a análise.
-    res.json({ analise: r.dados[0] ?? null, regiao, coletas });
+    res.json({ analise: r.dados[0] ?? null, regiao, coletas, faixa_preco: faixaPreco });
   } catch (e: any) {
     console.error('Erro em GET analise-mercado:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
