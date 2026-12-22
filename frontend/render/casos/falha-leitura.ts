@@ -28,9 +28,9 @@ export const CENARIOS: Cenario[] = [
   { nome: 'Curvas', tag: 'viabilidade-config-curvas', props: {}, rotas: ['/avancado/curvas?com_uso=1'] },
   { nome: 'Benchmark', tag: 'viabilidade-config-benchmarks', props: { tipoFixo: 'loteamento' }, rotas: ['/benchmarks'] },
   { nome: 'Regiões', tag: 'viabilidade-config-mercado', props: {}, rotas: ['/mercado/regioes'] },
-  { nome: 'Proforma', tag: 'viab-tela-proforma', props: { estudo: PRELIMINAR }, rotas: ['/preliminar/produtos', '/benchmarks'] },
+  { nome: 'Proforma', tag: 'viab-tela-proforma', props: { estudo: PRELIMINAR }, rotas: ['/preliminar/produtos', '/benchmarks', '/config'] },
   { nome: 'Sensibilidade', tag: 'viab-tela-proforma', props: { estudo: PRELIMINAR, secao: 'cenarios' }, rotas: ['/preliminar/produtos'] },
-  { nome: 'Cenários', tag: 'viab-tela-cenarios', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/avancado/cenarios'] },
+  { nome: 'Cenários', tag: 'viab-tela-cenarios', props: { estudo: AVANCADO, editavel: true }, rotas: [...DOS_FLUXOS, '/avancado/cenarios', '/benchmarks'] },
 ];
 
 let derrubada: { rota: string; comoRejeicao: boolean } | null = null;

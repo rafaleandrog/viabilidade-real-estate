@@ -614,14 +614,16 @@ export class ViabTelaDashboard extends LitElement {
                 title=${this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados'}
                 @click=${() => { this.mostrarArquivados = !this.mostrarArquivados; }}
               ></urbi-botao>
-              ${this._podeCriar ? html`
-                <urbi-botao
-                  slot="actions"
-                  variante="primario"
-                  pequeno
-                  icone="fa-solid fa-plus"
-                  @click=${this._abrirForm}
-                >Criar estudo</urbi-botao>` : nothing}`
+              <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
+              ${this.estudosIlegiveis ? nothing : html`
+                ${this._podeCriar ? html`
+                  <urbi-botao
+                    slot="actions"
+                    variante="primario"
+                    pequeno
+                    icone="fa-solid fa-plus"
+                    @click=${this._abrirForm}
+                  >Criar estudo</urbi-botao>` : nothing}`}`
           : nothing}
 
         <urbi-abas

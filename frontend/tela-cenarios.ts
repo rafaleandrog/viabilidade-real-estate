@@ -208,7 +208,7 @@ export class ViabTelaCenarios extends LitElement {
       ]);
       // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
-      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, cens);
+      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, bm, cens);
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
       this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
