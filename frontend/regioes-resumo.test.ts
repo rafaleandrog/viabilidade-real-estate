@@ -9,7 +9,7 @@ test('resumo das regiões: conta, soma e escolhe a coleta mais recente', () => {
     { ativa: null, ultima_coleta_em: null, ultima_coleta_itens: null },
   ]);
   assert.deepEqual(r, {
-    total: 3, naColetaDiaria: 2, ultimaColeta: '2026-12-21T09:10:00.000Z', itensUltimasColetas: 12,
+    total: 3, naColetaDiaria: 1, ultimaColeta: '2026-12-21T09:10:00.000Z', itensUltimasColetas: 12,
   });
 });
 

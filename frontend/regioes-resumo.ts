@@ -14,6 +14,9 @@ export interface ResumoRegioes {
 
 const instante = (iso: unknown): number => Date.parse(String(iso ?? ''));
 
+/** Mesmo critério da coleta diária (`filtros: { ativa: true }`): sem valor, não entra. */
+export const regiaoAtiva = (r: { ativa?: unknown }): boolean => !!r.ativa;
+
 export function resumoRegioes(regioes: any[]): ResumoRegioes {
   let ultimaColeta: string | null = null;
   let itens = 0;
@@ -26,7 +29,7 @@ export function resumoRegioes(regioes: any[]): ResumoRegioes {
   }
   return {
     total: regioes.length,
-    naColetaDiaria: regioes.filter((r) => r.ativa !== false).length,
+    naColetaDiaria: regioes.filter(regiaoAtiva).length,
     ultimaColeta,
     itensUltimasColetas: itens,
   };

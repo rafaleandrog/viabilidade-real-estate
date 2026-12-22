@@ -5,7 +5,7 @@ import {
   urbiVerso, listarRegioesMercado, criarRegiaoMercado, atualizarRegiaoMercado,
   removerRegiaoMercado, listarColetasMercado,
 } from './viabilidade-api.js';
-import { dataColeta, resumoRegioes, situacaoColeta } from './regioes-resumo.js';
+import { dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta } from './regioes-resumo.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
 // `telas_config.mercado_regioes`. Injetada pelo shell na área de config, sem
@@ -115,7 +115,7 @@ export class ViabConfigMercado extends LitElement {
 
   private _cartao(r: any): TemplateResult {
     const situacao = situacaoColeta(r.ultima_coleta_status);
-    const ativa = r.ativa !== false;
+    const ativa = regiaoAtiva(r);
     return html`
       <urbi-card expandir data-regiao=${r.id} titulo=${r.uf ? `${r.nome}/${r.uf}` : r.nome}>
         <urbi-linha justificar="entre" alinhar="centro" quebrar>
