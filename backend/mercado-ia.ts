@@ -301,31 +301,36 @@ export function chaveDaColeta(c: any): string {
 }
 
 /**
- * O que a coleta acrescenta ao que já foi guardado no mesmo dia. Repetir a coleta não
- * duplica o anúncio; ele entra de novo quando o preço por m² difere do último guardado,
- * inclusive ao voltar a um valor anterior. Voltar sem preço não é novidade.
+ * O que a coleta acrescenta ao que já foi guardado no mesmo dia. O anúncio é a URL mais o
+ * título, porque uma página de lista traz vários na mesma URL, e entra uma vez por coleta.
+ * Já guardado, só entra de novo com preço por m² diferente do último dele, inclusive ao
+ * voltar a um valor anterior. Voltar sem preço não é novidade.
  *
- * Vários preços na mesma chave dentro do lote são itens diferentes da mesma página, e aí
- * não há "último preço": cada um entra só se ainda não estiver guardado.
+ * A IA pode reescrever o título: com o mesmo preço do último item da URL, é o mesmo anúncio.
  */
-export function itensNovos<T extends { preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
+export function itensNovos<T extends { titulo: string; preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
   const preco = (c: any) => numeroEstrito(c?.preco_m2);
-  const ultimo = new Map<string, number | null>();
-  const jaGuardados = new Set<string>();
-  for (const g of [...guardados].sort((a, b) => Number(a.id) - Number(b.id))) {
-    ultimo.set(chaveDaColeta(g), preco(g));
-    jaGuardados.add(`${chaveDaColeta(g)}|${preco(g) ?? ''}`);
+  const anuncio = (c: any) => `${chaveDaColeta(c)}|${String(c?.titulo ?? '').trim().toLowerCase()}`;
+  const conhecidos = new Set(guardados.map(anuncio));
+  const ultimoDoAnuncio = new Map<string, number>();
+  const ultimoDaUrl = new Map<string, number>();
+  for (const g of [...guardados].sort((x, y) => Number(x.id) - Number(y.id))) {
+    const p = preco(g);
+    if (p === null) continue;
+    ultimoDoAnuncio.set(anuncio(g), p);
+    ultimoDaUrl.set(chaveDaColeta(g), p);
   }
-  const lote = new Map<string, Map<number | null, T>>();
-  for (const i of itens) {
-    const k = chaveDaColeta(i);
-    const precos = lote.get(k) ?? new Map<number | null, T>();
-    if (!precos.has(preco(i))) precos.set(preco(i), i);
-    lote.set(k, precos);
-  }
-  return [...lote].flatMap(([k, precos]) => [...precos].filter(([p]) => (precos.size === 1
-    ? !ultimo.has(k) || (p !== null && ultimo.get(k) !== p)
-    : !jaGuardados.has(`${k}|${p ?? ''}`))).map(([, item]) => item));
+  const noLote = new Set<string>();
+  // Com preço primeiro: se a mesma coleta traz o anúncio com e sem preço, fica o que informa.
+  return [...itens].sort((x, y) => Number(preco(x) === null) - Number(preco(y) === null)).filter((i) => {
+    const k = anuncio(i);
+    if (noLote.has(k)) return false;
+    noLote.add(k);
+    const p = preco(i);
+    return p === null
+      ? !conhecidos.has(k)
+      : ultimoDoAnuncio.get(k) !== p && ultimoDaUrl.get(chaveDaColeta(i)) !== p;
+  });
 }
 
 /**

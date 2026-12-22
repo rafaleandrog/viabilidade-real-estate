@@ -214,10 +214,16 @@ test('#1120 itens novos do dia: compara com o ÚLTIMO preço guardado do anúnci
   assert.deepEqual(precos([a(null)], [g(1, '8000.00')]), [], 'voltar sem preço não é novidade');
 });
 
-test('#1120 itens novos do dia: repetido no lote entra uma vez; preços diferentes na mesma página, todos', () => {
-  const a = (preco_m2: number) => ({ url: 'https://exemplo.test/lista', titulo: 'A', fonte: 'f', preco_m2 });
-  assert.deepEqual(itensNovos([a(8000), a(8000)], []).length, 1);
-  assert.deepEqual(itensNovos([a(8000), a(9000)], []).map((i) => i.preco_m2), [8000, 9000]);
-  const guardados = [{ id: 1, ...a(8000) }, { id: 2, ...a(9000) }];
-  assert.deepEqual(itensNovos([a(8000), a(9000)], guardados), [], 'repetir a mesma página não duplica');
+test('#1120 itens novos do dia: página de lista tem vários anúncios na mesma URL', () => {
+  const url = 'https://exemplo.test/lista';
+  const i = (titulo: string, preco_m2: number | null) => ({ url, titulo, fonte: 'f', preco_m2 });
+  const resumo = (itens: any[], guardados: any[]) => itensNovos(itens, guardados).map((x) => `${x.titulo}:${x.preco_m2}`);
+  assert.deepEqual(resumo([i('A', 8000), i('B', 9000), i('A', 8000)], []), ['A:8000', 'B:9000'], 'repetido no lote entra uma vez');
+  const g = [{ id: 1, ...i('A', 8000) }, { id: 2, ...i('B', 9000) }, { id: 3, ...i('Notícia', null) }];
+  assert.deepEqual(resumo([i('A', 8000), i('B', 9000)], g), [], 'repetir a página não duplica');
+  assert.deepEqual(resumo([i('A', 8000)], g), [], 'B saiu do ar: A continua conhecido');
+  assert.deepEqual(resumo([i('A', null), i('A', 8000)], g), [], 'com e sem preço na mesma coleta');
+  assert.deepEqual(resumo([i('A', null), i('A', 7500)], g), ['A:7500'], 'fica o que tem preço');
+  assert.deepEqual(resumo([i('B reescrito', 9000)], g), [], 'título reescrito com o mesmo preço');
+  assert.deepEqual(resumo([i('Notícia 1', null), i('Notícia 2', null)], []), ['Notícia 1:null', 'Notícia 2:null'], 'sem preço, o título distingue');
 });
