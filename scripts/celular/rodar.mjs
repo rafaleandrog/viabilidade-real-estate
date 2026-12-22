@@ -176,6 +176,19 @@ async function semear() {
       grupo: 'terreno', categoria: 'Preço', subcategoria: 'Permuta física', permuta_tipologia_id: t0.id, permuta_quantidade: 3,
     });
   }
+  // Benchmarks: semeia os padrão e grava os limites de quatro indicadores, senão a
+  // aba Benchmark não desenharia medidor nenhum. `margem_bruta` fica sem limites de
+  // propósito: é o cartão que mostra só os números.
+  await j('POST', '/benchmarks/semear', {});
+  for (const b of (await j('GET', '/benchmarks')).dados) {
+    const limites = {
+      resultado_final: [0, 15, 25, 40], margem_liquida: [0, 12, 20, 40],
+      roi: [18, 25, 32, 40], custo_obras_vgv: [0, 35, 45, 60],
+    }[b.campo];
+    if (!limites) continue;
+    const [medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max] = limites;
+    await j('PATCH', `/benchmarks/${b.id}`, { medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max });
+  }
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
   // os KPIs e os cartões nunca seriam medidos. A coleta não tem rota de escrita (quem a grava é
   // a rotina diária), então o resultado dela entra direto no banco em memória.
