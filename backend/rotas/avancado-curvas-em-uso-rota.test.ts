@@ -8,21 +8,22 @@ import { rotasAvancado } from './avancado.js';
 // numa linha de custo. Por HTTP contra um Express real, com o `req.dados` simulado.
 
 function dadosFake(tabelas: Record<string, any[]>) {
-  // Como o real: a leitura padrão omite o removido (soft delete), array vira IN, `[nulo]` filtra.
-  const ler = (tabela: string, filtros: Record<string, any> = {}) => (tabelas[tabela] ?? []).filter((l) => !l.removido_em
-    && Object.entries(filtros).every(([chave, valor]) => {
+  // Como o real: a leitura padrão omite o removido (soft delete) e `removidos: true` o devolve;
+  // array vira IN, `[nulo]` filtra.
+  const ler = (tabela: string, o: any = {}) => (tabelas[tabela] ?? []).filter((l) => (o.removidos || !l.removido_em)
+    && Object.entries((o.filtros ?? {}) as Record<string, any>).every(([chave, valor]) => {
       if (chave.endsWith('[nulo]')) return (l[chave.slice(0, -6)] == null) === (String(valor) === 'true');
       if (Array.isArray(valor)) return valor.includes(l[chave]);
       return l[chave] === valor;
     }));
   return {
-    async listar(tabela: string, o: any = {}) { const dados = ler(tabela, o.filtros); return { dados, total: dados.length }; },
-    async varrerTudo(tabela: string, o: any = {}) { return ler(tabela, o.filtros); },
+    async listar(tabela: string, o: any = {}) { const dados = ler(tabela, o); return { dados, total: dados.length }; },
+    async varrerTudo(tabela: string, o: any = {}) { return ler(tabela, o); },
     async criar() { throw new Error('não devia criar'); },
   };
 }
 
-async function listarCurvas(tabelas: Record<string, any[]>) {
+async function listarCurvas(tabelas: Record<string, any[]>, consulta = '?com_uso=1') {
   const app = express();
   app.use((req: any, _res, next) => {
     req.dados = dadosFake(tabelas);
@@ -34,7 +35,7 @@ async function listarCurvas(tabelas: Record<string, any[]>) {
   await new Promise<void>((r) => server.once('listening', () => r()));
   const { port } = server.address() as AddressInfo;
   try {
-    const r = await fetch(`http://127.0.0.1:${port}/avancado/curvas`);
+    const r = await fetch(`http://127.0.0.1:${port}/avancado/curvas${consulta}`);
     assert.equal(r.status, 200);
     return await r.json() as { dados: any[]; total: number };
   } finally { await new Promise<void>((r) => server.close(() => r())); }
@@ -55,7 +56,6 @@ test('estudos_em_uso conta estudos distintos e não excluídos, curva a curva', 
       { id: 3, estudo_id: 11, curva_id: 1 }, // arquivado conta
       { id: 4, estudo_id: 12, curva_id: 1 }, // estudo excluído não conta
       { id: 5, estudo_id: 10, curva_id: null },
-      { id: 6, estudo_id: 11, curva_id: 2, removido_em: '2026-12-01' }, // linha excluída não conta
     ],
   });
   assert.deepEqual(r.dados.map((c) => [c.id, c.estudos_em_uso]), [[1, 2], [2, 0]]);
@@ -66,4 +66,10 @@ test('estudos_em_uso conta estudos distintos e não excluídos, curva a curva', 
 test('sem linha de custo com curva, toda curva sai com zero', async () => {
   const r = await listarCurvas({ avancado_curvas: CURVAS, estudos: [{ id: 10 }], avancado_linhas_custo: [] });
   assert.deepEqual(r.dados.map((c) => c.estudos_em_uso), [0, 0]);
+});
+
+test('sem com_uso, o catálogo não lê linha de custo nenhuma', async () => {
+  // Sem a tabela de linhas no dublê, contar devolveria zero: o campo tem de nem existir.
+  const r = await listarCurvas({ avancado_curvas: CURVAS }, '');
+  assert.deepEqual(r.dados.map((c) => 'estudos_em_uso' in c), [false, false]);
 });

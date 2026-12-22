@@ -199,8 +199,9 @@ export function atualizarCronogramaLote(estudoId: number, eventos: Record<string
 }
 
 // ── Avançado: curvas de distribuição (globais) ──
-export function listarCurvas(): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas`);
+/** `comUso` pede `estudos_em_uso` em cada curva (só a aba Curvas do Painel mostra o número). */
+export function listarCurvas(comUso = false): Promise<any> {
+  return urbiVerso.api(`/avancado/curvas${comUso ? '?com_uso=1' : ''}`);
 }
 export function criarCurva(dados: Record<string, any>): Promise<any> {
   return urbiVerso.api(`/avancado/curvas`, { method: 'POST', body: JSON.stringify(dados) });

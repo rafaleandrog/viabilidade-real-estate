@@ -11,7 +11,8 @@ escolhida: duração, soma (com aviso fora de 100%), em quantos estudos está em
 Por mês (`urbi-grafico-area`) e a tabela por mês. A janela de edição é a de antes.
 
 - **`estudos_em_uso`**: `GET /avancado/curvas` passa a devolver, por curva, o número de estudos não
-  excluídos com linha de custo nela. Calculado na leitura; sem `schema.json`, migração nem `versao`.
+  excluídos com linha de custo nela, só quando pedido (`?com_uso=1`, o que a aba faz). Calculado na leitura;
+  sem `schema.json`, migração nem `versao`.
 - **Duplicar é botão novo** (a issue dizia "como hoje", e não existia): abre a janela como curva nova,
   com "nome (cópia)", e grava pelo `POST` de sempre.
 - **Sem o mini-gráfico na lista** (tabela de fidelidade, pedido P4 à plataforma); o eixo dos gráficos é

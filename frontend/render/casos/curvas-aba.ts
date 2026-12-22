@@ -55,9 +55,16 @@ export const caso = {
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const chamadas: Array<{ rota: string; metodo: string; corpo: any }> = [];
+    // Como o backend: a curva criada entra na leitura seguinte, e o uso só vem quando pedido.
+    const gravadas: any[] = [...CURVAS];
     (globalThis as any).urbiVerso.api = async (rota: string, o?: any) => {
-      chamadas.push({ rota, metodo: o?.method ?? 'GET', corpo: o?.body ? JSON.parse(o.body) : null });
-      return o?.method === 'POST' ? { id: 3 } : { dados: CURVAS, total: CURVAS.length };
+      const metodo = o?.method ?? 'GET';
+      const corpo = o?.body ? JSON.parse(o.body) : null;
+      chamadas.push({ rota, metodo, corpo });
+      if (metodo === 'POST') { gravadas.push({ id: 3, is_padrao: false, estudos_em_uso: 0, ...corpo }); return { id: 3 }; }
+      if (metodo !== 'GET') return { id: 2 };
+      const dados = rota.includes('com_uso=1') ? gravadas : gravadas.map(({ estudos_em_uso, ...c }) => c);
+      return { dados, total: dados.length };
     };
     // A altura que o shell dá à tela: sem ela os primitivos de layout (`flex: 1`, `min-height: 0`) colapsam.
     raiz.style.cssText = 'display:flex;flex-direction:column;height:1400px';
@@ -87,6 +94,26 @@ export const caso = {
     await el._salvar();
     await esperar(el);
     medida.posts = chamadas.filter((c) => c.metodo === 'POST');
+    medida.salva = retrato(sr);
+
+    // Editar e Excluir do detalhe, na curva 2: a janela de sempre grava por PATCH; excluir confirma.
+    const botao = (texto: string, raizBusca: ParentNode = sr) =>
+      [...raizBusca.querySelectorAll('urbi-botao')].find((b) => (b.textContent ?? '').trim() === texto) as HTMLElement;
+    el.selecionadaId = 2;
+    await esperar(el);
+    botao('Editar').click();
+    await esperar(el);
+    medida.editar = sr.querySelector('urbi-modal')?.getAttribute('title') ?? '';
+    el.formValores = [{ mes: 1, pct: 70 }, { mes: 2, pct: 30 }];
+    await el._salvar();
+    await esperar(el);
+    medida.patches = chamadas.filter((c) => c.metodo === 'PATCH');
+    (sr.querySelector('.acoes-curva urbi-botao[variante="perigo"]') as HTMLElement).click();
+    await esperar(el);
+    medida.confirmacao = sr.querySelector('urbi-modal')?.getAttribute('title') ?? '';
+    botao('Excluir', sr.querySelector('urbi-modal')!).click();
+    await esperar(el);
+    medida.exclusoes = chamadas.filter((c) => c.metodo === 'DELETE').map((c) => c.rota);
     // Volta à primeira para o harness medir a tela inteira (soma certa, sem janela).
     el.selecionadaId = 1;
     await esperar(el);

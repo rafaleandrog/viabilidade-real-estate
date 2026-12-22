@@ -130,7 +130,7 @@ os estudos não excluídos, inclusive os arquivados, que têm ao menos uma linha
 
 **Nova curva** abre o editor (**Nome da curva**, **Adicionar mês**, **Tirar**). Na curva escolhida,
 **Editar** abre o mesmo editor, **Duplicar** o abre preenchido como uma curva nova ("nome (cópia)") e
-**Excluir** a apaga. A **Curva S** padrão, em doze meses, é criada sozinha na primeira leitura do
+**Excluir** pede confirmação antes de apagar (as linhas de custo que usavam a curva voltam para a distribuição Linear). A **Curva S** padrão, em doze meses, é criada sozinha na primeira leitura do
 catálogo e não pode ser excluída; **Criar Curva S padrão** só a recria se por algum motivo ela
 faltar. A curva escolhida em cada linha de custo está descrita em
 [Estudo Avançado](avancado).
@@ -172,7 +172,7 @@ dispara a manutenção. Dentro de um estudo, o que vale é a função de membro 
 |---|---|---|
 | Parâmetros | `GET /config` — devolve `{ parametros }` com seis valores vigentes (todos menos o máximo de itens por região, que só a rotina lê) | qualquer usuário do app |
 | Benchmarks | `GET /benchmarks?tipo_empreendimento=…` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` (idempotente) | leitura para todos; escrita e semear só `admin` |
-| Curvas | `GET /avancado/curvas` (cria a Curva S se faltar; cada curva traz `estudos_em_uso`) · `POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` | escrita só `admin` |
+| Curvas | `GET /avancado/curvas` (cria a Curva S se faltar; com `?com_uso=1`, cada curva traz `estudos_em_uso`) · `POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` | escrita só `admin` |
 | Regiões | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` | escrita só `admin` |
 | Parâmetros dos lotes | `GET /lote-parametros` · `PUT /lote-parametros/:imovelId` (o corpo da atualização leva `base`, o registro visto; alterado por outra pessoa no intervalo, `400`) · `POST /lote-parametros/importar` (`{ itens }`, até 300, resultado por lote) | leitura: qualquer usuário do app; escrita: `escrita` ou `admin` (`403 SEM_PERMISSAO`) |
 | Manutenção | `POST /manutencao/arquivar-inativos` → `{ ok, arquivados, prazo_dias }` | só `admin` (`403 SEM_PERMISSAO`) |

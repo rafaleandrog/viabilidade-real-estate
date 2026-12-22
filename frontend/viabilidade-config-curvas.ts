@@ -65,7 +65,7 @@ export class ViabConfigCurvas extends LitElement {
   private async _carregar() {
     this.carregando = true;
     try {
-      const res = await listarCurvas();
+      const res = await listarCurvas(true);
       this.curvas = res?.dados || [];
     } catch (e) { console.error(e); }
     this.carregando = false;

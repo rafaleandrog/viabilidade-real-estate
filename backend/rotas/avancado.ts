@@ -750,6 +750,9 @@ rotasAvancado.get('/avancado/curvas', async (req: Request, res: Response) => {
     // Criação lazy da Curva S na primeira leitura (idempotente).
     await semearCurvaS(req);
     const r = await req.dados!.listar('avancado_curvas', { ordenar: 'nome', ordem: 'asc', por_pagina: 200 });
+    // O uso só é contado quando pedido: a contagem varre as linhas de custo, e o catálogo é lido
+    // por várias telas do Avançado que não mostram o número.
+    if (req.query.com_uso !== '1') { res.json(r); return; }
     const emUso = await estudosPorCurva(req);
     res.json({ ...r, dados: (r.dados as any[]).map((c) => ({ ...c, estudos_em_uso: emUso.get(Number(c.id)) ?? 0 })) });
   } catch (e: any) {

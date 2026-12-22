@@ -41,4 +41,12 @@ test('Curvas: o detalhe é o dos pontos gravados da curva escolhida; soma, uso e
   assert.deepEqual(m.posts[0].corpo, {
     nome: 'Antecipada com um nome comprido de curva de obra (cópia)', valores: [{ mes: 1, pct: 60 }, { mes: 2, pct: 40 }],
   });
+  assert.equal(m.salva.titulos[1], 'Antecipada com um nome comprido de curva de obra (cópia)', 'a curva salva fica aberta à direita');
+
+  assert.equal(m.editar, 'Editar curva');
+  assert.equal(m.patches.length, 1);
+  assert.equal(m.patches[0].rota, '/avancado/curvas/2');
+  assert.equal(m.confirmacao, 'Excluir curva', 'excluir pede confirmação');
+  assert.equal(m.exclusoes.length, 1);
+  assert.match(m.exclusoes[0], /^\/avancado\/curvas\/2/);
 });
