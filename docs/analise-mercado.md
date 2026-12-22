@@ -37,6 +37,10 @@ A página **Análise de mercado** do estudo Avançado mostra:
   posição (acima, abaixo ou alinhado, com a magnitude): **Preço de venda (R$/m²)**, **Custo de
   obra (R$/m²)** e **Velocidade de vendas (%/mês)**. A página não diz se estar acima é bom ou
   ruim: preço acima pode ser produto premium ou preço irreal; quem interpreta é você.
+- **Medidor de preço** — no mesmo cartão: o arco vai do menor ao maior preço por m² coletado na região
+  nos últimos 12 meses, e a agulha é o preço do projeto. Preço fora da faixa ganha um aviso e a agulha
+  para no extremo. O mesmo anúncio coletado em vários dias conta uma vez, com o preço mais recente. Com
+  menos de três itens com preço, o medidor aparece sem faixa e a página diz "amostra insuficiente".
 - **Sinais de risco** — ao lado do Projeto × mercado: os riscos que a IA apontou para a região, como
   avisos, classificados nos mesmos seis fatores do Apelo Comercial.
 - **Apelo comercial** — a nota geral (de 0 a 100) em medidor e a nota de cada fator, com **Recalcular**
@@ -48,8 +52,7 @@ A página **Análise de mercado** do estudo Avançado mostra:
 - **Indicadores macro** — IPCA (12 meses), Selic, INCC (12 meses) e as projeções Focus para IPCA e
   Selic, do retrato de mercado, com a fonte de cada um. O que não tem valor com fonte mostra `—`.
 - **Coletado sobre a região** — o material que a rotina diária guardou: item, tipo, preço por m² e
-  data da coleta. O preço por m² só aparece quando a coleta o traz; hoje a coleta não o grava e a
-  coluna mostra `—`.
+  data da coleta. O preço por m² só aparece quando o item o traz; sem ele a coluna mostra `—`.
 
 Quem só lê o estudo vê tudo isso, sem os botões **Analisar mercado**, **Recalcular**,
 **Adicionar fonte** e **Remover**.
@@ -90,6 +93,10 @@ de busca (nome, UF e palavras-chave), consulta uma fonte externa de busca, manda
 no slot barato — que classifica cada item num dos seis fatores, resume e pontua a relevância — e
 grava o resultado em `mercado_coletas`, registrando o estado da última coleta na própria região.
 
+**O preço por m² da coleta.** O item guarda `preco_m2` só quando o conteúdo traz o preço de venda por
+m² pronto, ou o preço e a área do mesmo imóvel (aí o valor é a divisão dos dois). Sem isso, ou com um
+valor que não seja número positivo, o campo fica vazio: nada é estimado.
+
 **O limite que define o desenho: a IA do UrbiVerso não navega na web.** Ela recebe texto e devolve
 JSON estruturado. Por isso, sem fonte externa configurada, a rotina **não** pergunta à IA o que ela
 sabe sobre a região: registra `sem_fonte_externa` e não grava item nenhum. Conteúdo vindo da
@@ -105,7 +112,7 @@ preenchido. Número sem procedência não chega à tela.
 
 | Rota | O que faz |
 |---|---|
-| `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas }`; `analise` é `null` (não 404) enquanto o retrato não existir |
+| `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas, faixa_preco }`; `analise` é `null` (não 404) enquanto o retrato não existir; `faixa_preco` é `{ menor, maior, itens }` da região em 12 meses, com `menor` e `maior` nulos abaixo de três itens, e `null` sem região vinculada |
 | `PATCH /estudos/:id/analise-mercado/regiao` | vincula ou desvincula a região monitorada (função de `editor`) |
 | `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância |
 | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` | as regiões monitoradas (escrita só `admin`) |

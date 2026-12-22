@@ -231,8 +231,9 @@ async function semear() {
       { tipo_dado: 'mercado', nome_arquivo: 'estudo-de-mercado-da-consultoria.pdf' },
     ]) await servidor.dados.criar('apelo_comercial_documentos', { apelo_id: apelo.id, ...d });
     for (const c of [
-      { tipo: 'anuncio', titulo: 'Lançamento 2 e 3 quartos na Av. das Águas', url: 'https://exemplo.test/a', data_coleta: '2026-12-10' },
-      { tipo: 'anuncio', titulo: 'Apartamento 88 m² pronto na Quadra 107', url: 'https://exemplo.test/b', data_coleta: '2026-12-10' },
+      { tipo: 'anuncio', titulo: 'Lançamento 2 e 3 quartos na Av. das Águas', url: 'https://exemplo.test/a', data_coleta: '2026-12-10', preco_m2: '12800.00' },
+      { tipo: 'anuncio', titulo: 'Apartamento 88 m² pronto na Quadra 107', url: 'https://exemplo.test/b', data_coleta: '2026-12-10', preco_m2: '15900.00' },
+      { tipo: 'anuncio', titulo: 'Cobertura com 3 suítes', url: 'https://exemplo.test/c', data_coleta: '2026-12-08', preco_m2: '18450.00' },
       { tipo: 'noticia', titulo: 'Novo empreendimento anunciado na região', url: '', data_coleta: '2026-12-09' },
     ]) await servidor.dados.criar('mercado_coletas', { regiao_id: reg0.id, resumo: '', ...c });
   }

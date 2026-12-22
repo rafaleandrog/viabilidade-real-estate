@@ -14,6 +14,7 @@ interface Medida {
   frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
   macro: string[]; coletas: number[];
+  medidorPreco: { rotulo: string; min: number; max: number; valor: number; faixas: number } | null; textoPreco: string;
 }
 
 async function medir(caso: string): Promise<{ m: Medida; a: any }> {
@@ -66,4 +67,22 @@ test('Mercado: estudo sem Apelo e sem análise mostra o estado vazio, sem zero',
   assert.deepEqual(m.fatores, [], 'nenhum fator' + relato(a));
   assert.deepEqual(m.fontes, [], 'nenhuma fonte' + relato(a));
   assert.ok(m.macro.every((t) => t.endsWith('=—')), 'macro só com "—"' + relato(a));
+});
+
+test('Mercado: medidor de preço com a faixa coletada na região', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina');
+  assert.deepEqual([m.medidorPreco?.min, m.medidorPreco?.max, m.medidorPreco?.faixas], [6150, 9980, 1], 'o arco vai do menor ao maior' + relato(a));
+  assert.ok((m.medidorPreco?.valor ?? 0) > 0, 'a agulha é o preço do projeto' + relato(a));
+  assert.match(m.textoPreco, /Menor preço coletado R\$\s?6\.150,00/, m.textoPreco);
+  assert.match(m.textoPreco, /Maior preço coletado R\$\s?9\.980,00/, m.textoPreco);
+  assert.match(m.textoPreco, /5 itens com preço/, m.textoPreco);
+  assert.doesNotMatch(m.textoPreco, /amostra insuficiente/, m.textoPreco);
+});
+
+test('Mercado: com menos de três itens com preço o medidor sai sem faixa e diz por quê', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-sem-faixa');
+  assert.deepEqual([m.medidorPreco?.min, m.medidorPreco?.faixas], [0, 0], 'arco neutro' + relato(a));
+  assert.ok((m.medidorPreco?.valor ?? 0) > 0, 'a agulha continua no preço do projeto' + relato(a));
+  assert.match(m.textoPreco, /amostra insuficiente/, m.textoPreco);
+  assert.doesNotMatch(m.textoPreco, /preço coletado/, m.textoPreco);
 });

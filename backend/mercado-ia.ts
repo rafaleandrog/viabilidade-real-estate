@@ -8,6 +8,7 @@
 // Coberto por backend/mercado-ia.test.ts.
 
 import { FATORES } from './apelo-comercial.js';
+import { numeroEstrito } from './rotas/coercao-numerica.js';
 
 /**
  * Eixos de relevância da coleta e da análise — são os MESMOS 6 fatores do
@@ -94,6 +95,9 @@ export const SCHEMA_TRIAGEM = {
           publicado_em: { type: 'string' },
           eixo: { type: 'string', enum: EIXOS_RELEVANCIA.map((e) => e.chave) },
           relevancia: { type: 'number', description: '0 a 5. Descarte o item se for 0.' },
+          preco: { type: ['number', 'null'], description: 'Preço total de VENDA do imóvel, em R$, escrito no conteúdo. null se não houver.' },
+          area_m2: { type: ['number', 'null'], description: 'Área do mesmo imóvel, em m², escrita no conteúdo. null se não houver.' },
+          preco_m2: { type: ['number', 'null'], description: 'Preço de VENDA por m², em R$/m², só se já vier escrito assim no conteúdo. null se não houver.' },
         },
         required: ['tipo', 'titulo', 'resumo', 'relevancia'],
       },
@@ -135,7 +139,11 @@ export function instrucoesSistemaTriagem(): string {
     'Para cada item recebido, produza título, resumo factual de 1–2 frases e classifique:',
     `- \`eixo\`: um de ${EIXOS_RELEVANCIA.map((e) => e.chave).join(', ')};`,
     '- `tipo`: `noticia` ou `anuncio` (anúncio de oferta de imóvel);',
-    '- `relevancia`: 0 a 5 para uma decisão de viabilidade imobiliária naquela região.',
+    '- `relevancia`: 0 a 5 para uma decisão de viabilidade imobiliária naquela região;',
+    '- `preco` e `area_m2`: o preço de venda em R$ e a área em m² do MESMO imóvel, como números simples',
+    '  (850000, não "R$ 850 mil"), só quando os dois estiverem escritos no conteúdo; `preco_m2`: só quando o',
+    '  preço por m² já vier escrito. Aluguel, faixa de preços ("de X a Y") e "a partir de" não são preço: use null.',
+    '  Não calcule nem estime nenhum dos três.',
     '',
     'Não invente item, URL, fonte nem data: use apenas o que veio no conteúdo. Se o conteúdo não',
     'permitir preencher um campo, deixe-o vazio. Itens irrelevantes recebem relevancia 0.',
@@ -252,10 +260,65 @@ export function normalizarAnalise(bruto: any): AnaliseNormalizada {
   };
 }
 
+/** Maior valor que cabe na coluna `mercado_coletas.preco_m2` (`decimal(12,2)`). */
+const PRECO_M2_MAXIMO = 9_999_999_999.99;
+
+/**
+ * Único leitor de preço e área que vêm da IA: só `number` finito e positivo passa.
+ * Texto NÃO passa, nem numérico: "7.900" em português é 7900 e viraria 7,9.
+ */
+const positivo = (v: unknown): number | null =>
+  (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+
+/**
+ * Preço por m² de um item da coleta: o que veio pronto ou, sem ele, preço ÷ área do
+ * próprio item. Sem o dado é `null` — nada é estimado.
+ */
+export function precoM2DaColeta(bruto: any): number | null {
+  const preco = positivo(bruto?.preco);
+  const area = positivo(bruto?.area_m2);
+  const v = positivo(bruto?.preco_m2) ?? (preco !== null && area !== null ? preco / area : null);
+  if (v === null) return null;
+  const centavos = Math.round(v * 100) / 100;
+  return centavos > 0 && centavos <= PRECO_M2_MAXIMO ? centavos : null;
+}
+
+/** Abaixo disto a amostra não sustenta uma faixa de preço. */
+export const MINIMO_ITENS_FAIXA = 3;
+
+export interface FaixaPrecoRegiao { menor: number | null; maior: number | null; itens: number }
+
+/** Data de corte da faixa: o mesmo dia, um ano antes (`AAAA-MM-DD`). */
+export function umAnoAntes(hoje: string): string {
+  return `${Number(hoje.slice(0, 4)) - 1}${hoje.slice(4, 10)}`;
+}
+
+/**
+ * Menor e maior preço por m² coletados desde `desde`. A rotina roda todo dia e guarda de
+ * novo o mesmo anúncio, então cada anúncio (pela URL; sem ela, pelo título e pela fonte)
+ * conta uma vez, com o preço mais recente: três cópias não são três itens.
+ */
+export function faixaPrecoColetas(coletas: any[], desde: string): FaixaPrecoRegiao {
+  const porItem = new Map<string, { data: string; id: number; preco: number }>();
+  for (const c of coletas) {
+    const data = String(c?.data_coleta ?? '');
+    const preco = numeroEstrito(c?.preco_m2); // `decimal` chega do banco como texto
+    if (preco === null || preco <= 0 || data < desde) continue;
+    const url = String(c.url ?? '').trim();
+    const chave = (url || `${String(c.titulo ?? '').trim()}|${String(c.fonte ?? '').trim()}`).toLowerCase();
+    const id = Number(c.id) || 0;
+    const atual = porItem.get(chave);
+    if (!atual || data > atual.data || (data === atual.data && id > atual.id)) porItem.set(chave, { data, id, preco });
+  }
+  const precos = [...porItem.values()].map((x) => x.preco);
+  if (precos.length < MINIMO_ITENS_FAIXA) return { menor: null, maior: null, itens: precos.length };
+  return { menor: Math.min(...precos), maior: Math.max(...precos), itens: precos.length };
+}
+
 /** Normaliza um item da triagem diária. Devolve `null` se for descartável. */
 export function normalizarItemColeta(bruto: any): {
   tipo: 'noticia' | 'anuncio'; titulo: string; resumo: string;
-  url: string; fonte: string; publicado_em: string; relevancia: number;
+  url: string; fonte: string; publicado_em: string; relevancia: number; preco_m2: number | null;
 } | null {
   if (!bruto || typeof bruto !== 'object') return null;
   const titulo = String(bruto.titulo ?? '').trim();
@@ -273,6 +336,7 @@ export function normalizarItemColeta(bruto: any): {
     fonte: String(bruto.fonte ?? '').trim(),
     publicado_em: String(bruto.publicado_em ?? '').trim(),
     relevancia,
+    preco_m2: precoM2DaColeta(bruto),
   };
 }
 

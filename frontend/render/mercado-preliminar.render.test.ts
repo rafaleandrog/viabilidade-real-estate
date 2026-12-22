@@ -21,6 +21,7 @@ test('Preliminar: a aba Análise de Mercado mostra a página nova, sem chamar ro
     assert.equal(m.cartao, true, `${l}px: o cartão Projeto × mercado não apareceu`);
     assert.match(m.texto, /Preço de venda \(R\$\/m²\)/, `${l}px: ${m.texto}`);
     assert.match(m.texto, /R\$\s?\d/, `${l}px: o preço do projeto não veio do cálculo do Preliminar: ${m.texto}`);
+    assert.match(m.texto, /Menor preço coletado R\$\s?6\.150,00/, `${l}px: a faixa da região não chegou ao Preliminar: ${m.texto}`);
     assert.deepEqual(m.rotas.filter((r: string) => r.includes('/avancado/')), [],
       `${l}px: o Preliminar chamou rota do Avançado (422 NIVEL_INVALIDO): ${m.rotas}`);
   }
