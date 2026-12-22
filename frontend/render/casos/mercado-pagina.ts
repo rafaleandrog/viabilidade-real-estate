@@ -109,13 +109,15 @@ export function casoDe(nome: string, modo: 'cheio' | 'vazio', editavel: boolean)
       const fontes = pag?.querySelector('viab-apelo-fontes')?.shadowRoot;
       const botoes = (r: any) => Array.from(r?.querySelectorAll('urbi-botao') ?? [])
         .map((b: any) => (b.textContent || '').trim());
+      const med = nota?.querySelector('urbi-grafico-medidor') as any;
       return {
+        escala: med ? { min: med.min, max: med.max, faixas: med.faixas.map((f: any) => `${f.ate} ${f.cor}`) } : null,
         frase: (Array.from(pag?.querySelectorAll('urbi-prosa') ?? []) as any[])
           .map((p: any) => (p.textContent || '').trim().replace(/\s+/g, ' '))
           .find((t: string) => t.startsWith('O projeto está') || t.startsWith('O apelo')) ?? null,
-        notaGeral: (nota?.querySelector('urbi-grafico-medidor') as any)?.valor ?? null,
+        notaGeral: med?.valor ?? null,
         fatores: Array.from(nota?.querySelectorAll('urbi-kpi') ?? [])
-          .map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}`),
+          .map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}${k.getAttribute('variante') === 'alerta' ? ' (alerta)' : ''}`),
         vazioApelo: !!nota?.querySelector('urbi-estado-vazio'),
         botoesApelo: botoes(nota), botoesFontes: botoes(fontes),
         botoesPagina: botoes(pag).filter((t) => /Analisar|Refazer|Coletar/.test(t)),
