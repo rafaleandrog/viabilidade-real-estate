@@ -20,6 +20,63 @@ Por mês (`urbi-grafico-area`) e a tabela por mês. A janela de edição é a de
 - **Arquivos**: `frontend/curva-pontos.ts` (os pontos e a soma, fora do componente), caso de render
   `curvas-aba`, entrada do `urbi-2x1` no espelho de UI e, no smoke, uma curva longa em uso.
 - Guia: `docs/administracao.md`. A issue 1095 segue aberta pelas outras abas.
+## 2026-12-22 — Rodada 18, fase 14.2: aba Benchmark em cartões com medidor (issue 1095)
+
+Nenhum número muda; sem backend, `schema.json`, migração nem `versao`. Só a aba Benchmark (as outras
+abas da fase 14 vão em PRs próprios).
+
+- **Tela** (`frontend/viabilidade-config-benchmarks.ts`): seletor do tipo em `urbi-abas`
+  (Incorporação primeiro, como na proposta; antes abria em Loteamento); um `urbi-card` por indicador
+  de meta com os campos à esquerda e o `urbi-grafico-medidor` à direita (embaixo no celular); a tabela
+  de sensibilidade embaixo. As tabelas de meta e de faixas saíram, com o CSS próprio da tela.
+- **Agulha na meta**: `montarMedidorDaMeta` (`frontend/medidor-faixas.ts`) exige meta e os quatro
+  limites preenchidos e em ordem crescente, e tira as faixas de `montarMedidor`, a função do Resumo e
+  dos Gráficos. Sem isso, o cartão mostra só os números.
+- **Gravação**: igual à de antes (cada campo grava a própria coluna ao mudar). Novo: a tela muda antes
+  da resposta, para o medidor acompanhar a digitação, e volta ao valor gravado se o servidor recusar.
+  As gravações da mesma coluna saem uma por vez, e a carga da lista espera as pendentes e a semeadura (achado do App
+  do Codex e da lente L1 na revisão: em paralelo, a tela podia terminar diferente do servidor).
+- **Troca de tipo**: só a carga mais recente entra na tela; a descartada não gasta a semeadura.
+- **Desvios declarados**: "Novo indicador" fica no título da seção, e não no cabeçalho do Painel, para
+  não mexer em `tela-dashboard.ts`; o medidor é o arco do primitivo, não a barra do mock-up (Fase 0).
+- **Testes**: casos `benchmark-cartoes` e `benchmark-cartoes-leitura`; `medidor-faixas.test.ts` ganhou
+  três testes e `benchmarks-troca-tipo.test.ts` cobre a ordem das respostas. Nenhum teste existente teve asserção alterada (só um comentário em `tabelas-multiline`).
+  `scripts/celular/rodar.mjs` semeia os benchmarks com limites. Capturas em
+  `historico/rodada-18/fase-14-2/`.
+- Guias: `docs/benchmarks.md` e `docs/administracao.md`.
+
+---
+
+## 2026-12-22 — Rodada 18, fase 14.1: aba Terrenos do Painel com detalhe ao lado (issue 1095)
+
+Só o item 14.1; Benchmark, Curvas e Regiões são de outras sessões. Nenhum campo gravado muda e nenhum
+número muda; sem `schema.json`, migração, rota nova nem `versao`.
+
+- **Lista e detalhe** em `urbi-2x1` (empilha até 900 px, e a tela rola até o detalhe). Selecionar um
+  terreno mostra os dados, os parâmetros do lote e os estudos que o usam, sem abrir janela; editar
+  segue na janela de antes, agora pelo botão **Editar parâmetros** (ou **Ver parâmetros** para quem lê).
+  Entra a busca por nome, rua, número, quadra ou conjunto. Módulo fora do ar mostra o aviso de antes.
+- **A lista ficou com cinco colunas** (imóvel, tipo, área, coeficiente máximo, vínculo): oito não cabem
+  em meia tela em 1360 px, e o vínculo ficava fora da vista. Coeficiente mínimo, gabarito e área máxima
+  construída estão no detalhe.
+- **Estudos do terreno:** `GET /estudos` passa a devolver `imoveis` por estudo, com uma varredura para a
+  lista inteira e só dos estudos que a permissão já deixou passar. `estudosDoTerreno` casa id **e** tipo
+  (gleba 7 não é lote 7); terreno manual não é vínculo. A aba só lê os estudos quando há seleção.
+- **Criar estudo** abre a janela do Painel com o terreno, a origem e o tipo definidos; salvar cria,
+  vincula e grava a área. Se o vínculo falhar, avisa e abre o estudo, sem deixar criar um segundo.
+- **Diferenças da proposta:** um botão "Criar estudo" (o nível se escolhe na janela) em vez de dois; sem
+  croqui e sem "Abrir no Núcleo", porque a plataforma não dá a imagem nem o endereço; a linha selecionada
+  é marcada por um selo, porque a `urbi-tabela` não tem estado de seleção.
+- **Espelho de UI:** entra o `urbi-2x1`, escrito à mão a partir do SDK 93.0.0 (nota no `LEIA.md`).
+- **Ferramenta de smoke:** rota `/terrenos/detalhe`, que seleciona um lote, com vínculos na semeadura.
+- **Testes existentes alterados (o merge é do dono):** `painel-terrenos.render.test.ts` e os casos
+  `painel-terrenos-*` e `painel-abas-lazy-terrenos` (a janela abre pelo detalhe, três parâmetros são lidos
+  do detalhe, e mudam as declarações de props do stub).
+- Guias: `docs/README.md`, `docs/administracao.md` e `docs/modelo-de-dados.md`. Capturas em
+  `historico/rodada-18/fase-14-1/`.
+
+---
+
 ## 2026-12-22 — Rodada 18: nota do Apelo fora de 1 a 5 aparece como "—" (seguimento da issue 1119)
 
 `notaApeloExibida` devolve `null` para nota gravada fora de 1 a 5, em vez de levá-la a 0 ou 100; vale na

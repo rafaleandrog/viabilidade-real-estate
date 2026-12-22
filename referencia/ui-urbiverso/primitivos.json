@@ -4136,7 +4136,7 @@
     "urbi-2x1": {
       "classe": "Urbi2x1",
       "arquivo": "node_modules/@urbiverso/sdk/dist/index.d.ts",
-      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 14) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class Urbi2x1; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-2x1, não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML, e reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout que a doc declara. As zonas internas (esquerda/direita) e o empilhamento no celular moram no markup interno, que o espelho não carrega.",
+      "origem_manual": "Entrada escrita à mão (Rodada 18, fase 14.1) a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class Urbi2x1; SDK 93.0.0) e de docs/ui-componentes-layout.md § urbi-2x1 (tabela de props), não do monorepo; a próxima execução do sincronizador a substitui. O .d.ts não traz nome de atributo nem reflect: o atributo é o que a doc escreve no HTML quando ela o escreve, e senão o default do Lit (nome em minúsculas); reflect fica false (sem fonte). O :host é o contrato base de UrbiPrimitivoDeLayout que a doc declara (§ Sobre os primitivos de layout); o :host próprio do primitivo não tem fonte no SDK.",
       "base": "UrbiPrimitivoDeLayout",
       "linhagem": [
         "UrbiPrimitivoDeLayout",

@@ -187,6 +187,19 @@ async function semear() {
       grupo: 'obra', categoria: 'Construção', orcamento_valor: 1_000_000, orcamento_unidade: 'rs', distribuicao_modo: 'fixo', curva_id: curva.id,
     });
   }
+  // Benchmarks: semeia os padrão e grava os limites de quatro indicadores, senão a
+  // aba Benchmark não desenharia medidor nenhum. `margem_bruta` fica sem limites de
+  // propósito: é o cartão que mostra só os números.
+  await j('POST', '/benchmarks/semear', {});
+  for (const b of (await j('GET', '/benchmarks')).dados) {
+    const limites = {
+      resultado_final: [0, 15, 25, 40], margem_liquida: [0, 12, 20, 40],
+      roi: [18, 25, 32, 40], custo_obras_vgv: [0, 35, 45, 60],
+    }[b.campo];
+    if (!limites) continue;
+    const [medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max] = limites;
+    await j('PATCH', `/benchmarks/${b.id}`, { medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max });
+  }
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
   // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
   // a rotina diária), então o resultado dela entra direto no banco em memória.
@@ -234,6 +247,15 @@ async function semear() {
       { tipo: 'noticia', titulo: 'Novo empreendimento anunciado na região', url: '', data_coleta: '2026-12-09' },
     ]) await servidor.dados.criar('mercado_coletas', { regiao_id: reg0.id, resumo: '', ...c });
   }
+  // Terrenos: o vínculo entra direto no banco em memória, porque `POST /imoveis` confere o
+  // imóvel no módulo, que o smoke só simula no navegador (`pagina.html`). Sem ele, o detalhe
+  // do terreno nunca mostraria a lista de estudos.
+  for (const [estudo_id, imovel_nucleo_id, tipo_imovel] of [[lot.id, 101, 'gleba'], [inc.id, 201, 'lote'], [av.id, 201, 'lote']]) {
+    await servidor.dados.criar('estudo_imoveis', { estudo_id, imovel_nucleo_id, tipo_imovel });
+  }
+  await servidor.dados.criar('lote_parametros', {
+    imovel_nucleo_id: 201, parcelamento_id: 1, area_m2: 5400, coef_minimo: 1, coef_maximo: 6, gabarito_maximo: 18, uos: 'CSIIR 2', uso: 'Residencial e comercial',
+  });
   return { inc: inc.id, lot: lot.id, av: av.id };
 }
 
@@ -245,7 +267,7 @@ function rotasPadrao({ inc, lot, av }) {
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
     'funding/linha-financiamento', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
-  return ['/', '/terrenos', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
+  return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
 
 // ── 4. sonda ────────────────────────────────────────────────────────────────
@@ -391,6 +413,23 @@ try {
         }, linhaFunding);
         if (aberta.erro) throw new Error(`${aberta.erro} em ${rota}`);
         if (!aberta.detalhe) throw new Error(`o detalhe da linha ${aberta.id} do Funding não apareceu em ${rota}`);
+      }
+      // Rodada 18, fase 14.1: `/terrenos/detalhe` seleciona o primeiro lote da tabela
+      // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele,
+      // com a lista de estudos preenchida pelo vínculo da semeadura.
+      if (rota === '/terrenos/detalhe') {
+        const blocos = await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-DASHBOARD') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const tela = achar(document);
+          const tabela = tela?.shadowRoot?.querySelector('urbi-2x1 urbi-tabela');
+          const linha = tabela?.linhas?.find((l) => l._tipo === 'lote');
+          if (!linha) return { cartoes: 0, estudos: 0 };
+          tabela.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha }, bubbles: true, composed: true }));
+          await new Promise((r) => setTimeout(r, 1200));
+          const det = tela.shadowRoot.querySelector('#detalhe-terreno');
+          return { cartoes: det.querySelectorAll('urbi-card').length, estudos: det.querySelector('urbi-lista')?.itens?.length ?? 0 };
+        });
+        if (blocos.cartoes !== 3 || !blocos.estudos) throw new Error(`o detalhe do terreno devia ter 3 blocos e ao menos um estudo: ${JSON.stringify(blocos)}`);
       }
       // Rodada 18, fase 4: toda página do Avançado tem a barra de etapas, e a
       // lista lateral de páginas não volta — conferido com os primitivos reais.

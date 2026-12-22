@@ -6,7 +6,7 @@
 
 import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoBase, montarCaso } from './painel-terrenos-regularizacao.js';
-import { REGISTRO } from './painel-terrenos-parametros.js';
+import { REGISTRO, abrirModalDoLote } from './painel-terrenos-parametros.js';
 
 export interface MedidaTrocaAba {
   modalAbriu: boolean;
@@ -41,11 +41,7 @@ export const caso = {
       if (opts?.method === 'PUT') { putUrl = rota; return new Promise((r) => { liberar = r; }); }
       return apiAnterior(rota, opts);
     };
-    const tabela = el.shadowRoot.querySelector('urbi-tabela') as any;
-    const linha = (tabela.linhas as any[]).find((l) => l.id_legivel === 'LOTE-NORMAL');
-    tabela.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha }, bubbles: true, composed: true }));
-    await el.updateComplete;
-    const modal = el.shadowRoot.querySelector('viab-lote-parametros') as any;
+    const modal = await abrirModalDoLote(el, 'LOTE-NORMAL');
     const modalAbriu = !!modal;
     modal.dispatchEvent(new CustomEvent('viab-parametros-salvar', {
       detail: { imovelId: 3, corpo: { coef_maximo: 4 } }, bubbles: true, composed: true,
