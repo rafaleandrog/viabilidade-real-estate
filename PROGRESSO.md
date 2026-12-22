@@ -4,6 +4,21 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18, fase 16b: guias relidos, pedidos à plataforma e verificação na instância
+
+Só documentação (itens 5, 7 e 8 da fase 16). Nenhum código, número, `schema.json`, migração ou
+`versao`.
+
+- **Guias** relidos contra as funções que desenham as telas. Corrigidos `README.md`,
+  `administracao.md`, `analise-mercado.md`,
+  `apelo-comercial.md` (descrevia um botão e um cartão que não existem), `avancado.md`,
+  `exportacao.md` e `permissoes.md`.
+- **`historico/rodada-18/pedidos-plataforma.md`**: os pedidos com texto pronto, conferidos contra o
+  SDK 93.0.0.
+- **`historico/rodada-18/verificacao-instancia.md`**: o que só se confere na instância.
+- **Medido de passagem:** `mercado_busca_url` e `mercado_busca_chave` não estão no manifesto, então a
+  coleta diária termina em "sem fonte externa" e não grava item nem preço. A conferência de
+  `preco_m2` no banco real depende de declarar essa fonte.
 ## 2026-12-22 — Rodada 18: botão "Coletar agora" na Análise de mercado (issue 1120)
 
 Sem mudança em `schema.json`, migração ou `versao`.

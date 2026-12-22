@@ -21,8 +21,9 @@ análise de mercado for usada, cadastrar as regiões monitoradas.
 ### Permissão do Núcleo
 
 Em *Admin → Apps → viabilidade → Núcleo*, conceda ao app a leitura de **imóveis** e de
-**parcelamentos**. Enquanto a de **imóveis** não existir, a criação de
-estudo avisa e só o terreno manual fica disponível. A de parcelamentos tem dois efeitos:
+**parcelamentos**. Enquanto a de **imóveis** não existir, só o
+terreno manual funciona: a aba **Terrenos** do Painel e a busca de terreno dentro do estudo avisam
+que falta a leitura. A de parcelamentos tem dois efeitos:
 
 - **Parcelamentos** sustenta o filtro do seletor de lotes da Incorporação: lotes de parcelamento em
   regularização fundiária ou vinculado a um setor habitacional ficam de fora. Sem ela, o seletor
@@ -143,8 +144,9 @@ monitoradas*). No alto ficam cinco números: **Regiões monitoradas**, **Na cole
 ativas), **Itens coletados em 30 dias**, **Última coleta** (a mais recente entre as regiões) e **Itens nas
 últimas coletas** (a soma do que a última coleta de cada região guardou).
 
-**Itens coletados em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído — os mesmos
-que **Ver coletas** lista. Uma rodada que não encontra nada não grava item e não entra na conta.
+**Itens coletados em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído.
+**Ver coletas** mostra no máximo 50 itens por região, então a lista pode ter menos do que o número
+conta. Uma rodada que não encontra nada não grava item e não aumenta o número.
 Se a contagem não puder ser lida, o número aparece como `—`.
 
 Cada região é um cartão, com **Ativa** ou **Pausada**, a situação da última coleta (**ok**, **sem
@@ -153,8 +155,8 @@ o número de itens da última coleta e a mensagem que ela deixou. A região com 
 dias da janela mostra também a curva **Itens por dia, 30 dias**; dia sem item não é desenhado como
 zero. Quem administra cria a região em
 **Adicionar região** e, no cartão, usa **Ver coletas**, **Editar região** e **Remover região**. Os
-campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e o interruptor **Ativa
-(entra na coleta diária)**, que desligado também tira o botão **Coletar agora** dos estudos da região.
+campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e a caixa **Ativa
+(entra na coleta diária)**, que desmarcada também tira o botão **Coletar agora** dos estudos da região.
 É a região que um estudo vincula na página **Análise de mercado**. Ver
 [Análise de Mercado](analise-mercado).
 
@@ -185,10 +187,10 @@ dispara a manutenção. Dentro de um estudo, o que vale é a função de membro 
 
 | Recurso | Rotas | Quem |
 |---|---|---|
-| Parâmetros | `GET /config` — devolve `{ parametros }` com seis valores vigentes (todos menos o máximo de itens por região, que só a rotina lê) | qualquer usuário do app |
+| Parâmetros | `GET /config` — devolve `{ parametros }` com seis valores vigentes (todos menos o máximo de itens por região, que a coleta lê no servidor) | qualquer usuário do app |
 | Benchmarks | `GET /benchmarks?tipo_empreendimento=…` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` (idempotente) | leitura para todos; escrita e semear só `admin` |
 | Curvas | `GET /avancado/curvas` (cria a Curva S se faltar; com `?com_uso=1`, cada curva traz `estudos_em_uso`) · `POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` | escrita só `admin` |
-| Regiões | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` | escrita só `admin` |
+| Regiões | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` | escrita só `admin` |
 | Parâmetros dos lotes | `GET /lote-parametros` · `PUT /lote-parametros/:imovelId` (o corpo da atualização leva `base`, o registro visto; alterado por outra pessoa no intervalo, `400`) · `POST /lote-parametros/importar` (`{ itens }`, até 300, resultado por lote) | leitura: qualquer usuário do app; escrita: `escrita` ou `admin` (`403 SEM_PERMISSAO`) |
 | Manutenção | `POST /manutencao/arquivar-inativos` → `{ ok, arquivados, prazo_dias }` | só `admin` (`403 SEM_PERMISSAO`) |
 
