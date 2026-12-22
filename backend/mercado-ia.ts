@@ -293,6 +293,28 @@ export function umAnoAntes(hoje: string): string {
   return `${Number(hoje.slice(0, 4)) - 1}${hoje.slice(4, 10)}`;
 }
 
+/** Identidade de um anúncio entre coletas: a URL; sem ela, título e fonte. */
+export function chaveDaColeta(c: any): string {
+  // A URL entra como veio: caminho e query diferenciam maiúscula, e juntar dois anúncios perderia um preço.
+  return String(c?.url ?? '').trim()
+    || `${String(c?.titulo ?? '').trim()}|${String(c?.fonte ?? '').trim()}`.toLowerCase();
+}
+
+/**
+ * Os itens que ainda não estão entre os já guardados no mesmo dia. Repetir a coleta não
+ * duplica o anúncio; se o preço por m² mudou (ou apareceu), o item entra de novo.
+ */
+export function itensNovos<T extends { preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
+  const chave = (c: any) => `${chaveDaColeta(c)}|${numeroEstrito(c?.preco_m2) ?? ''}`;
+  const vistos = new Set(guardados.map(chave));
+  return itens.filter((i) => {
+    const k = chave(i);
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
+
 /**
  * Menor e maior preço por m² coletados desde `desde`. A rotina roda todo dia e guarda de
  * novo o mesmo anúncio, então cada anúncio (pela URL; sem ela, pelo título e pela fonte)
@@ -304,9 +326,7 @@ export function faixaPrecoColetas(coletas: any[], desde: string): FaixaPrecoRegi
     const data = String(c?.data_coleta ?? '');
     const preco = numeroEstrito(c?.preco_m2); // `decimal` chega do banco como texto
     if (preco === null || preco <= 0 || data < desde) continue;
-    const url = String(c.url ?? '').trim();
-    // A URL entra como veio: caminho e query diferenciam maiúscula, e juntar dois anúncios perderia um preço.
-    const chave = url || `${String(c.titulo ?? '').trim()}|${String(c.fonte ?? '').trim()}`.toLowerCase();
+    const chave = chaveDaColeta(c);
     const id = Number(c.id) || 0;
     const atual = porItem.get(chave);
     if (!atual || data > atual.data || (data === atual.data && id > atual.id)) porItem.set(chave, { data, id, preco });

@@ -165,6 +165,33 @@ export function linhasDeColetas(coletas: any[] | null | undefined): LinhaColeta[
   }));
 }
 
+const plural = (n: number): string => `${n} ${n === 1 ? 'item coletado' : 'itens coletados'}`;
+
+/**
+ * O que dizer de uma coleta: quantos itens entraram ou por que nenhum entrou. O motivo é o
+ * que o servidor gravou; sem ele, um texto que ao menos diz que não deu certo.
+ */
+export function resultadoDaColeta(status: unknown, itens: unknown, msg: unknown): { texto: string; ok: boolean } {
+  const n = numeroOuNulo(itens) ?? 0;
+  const motivo = String(msg ?? '').trim();
+  if (status === 'ok') return { texto: n > 0 ? plural(n) : (motivo || plural(0)), ok: true };
+  return { texto: motivo || 'A coleta não foi concluída', ok: false };
+}
+
+/** A última coleta da região: data e hora no fuso do navegador, e o resultado. */
+export function ultimaColeta(regiao: any): { quando: string; resultado: string; ok: boolean } | null {
+  const t = Date.parse(String(regiao?.ultima_coleta_em ?? ''));
+  if (Number.isNaN(t)) return null;
+  const { texto, ok } = resultadoDaColeta(regiao.ultima_coleta_status, regiao.ultima_coleta_itens, regiao.ultima_coleta_msg);
+  return {
+    quando: new Date(t).toLocaleString('pt-BR', {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    }),
+    resultado: texto,
+    ok,
+  };
+}
+
 export interface MedidorPreco {
   /** Preço médio do projeto (R$/m²), o marcador; `null` = sem medidor. */
   valor: number | null;

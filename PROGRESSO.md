@@ -4,6 +4,24 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18: botão "Coletar agora" na Análise de mercado (issue 1120)
+
+Sem mudança em `schema.json`, migração ou `versao`.
+
+- **Rota** `POST /estudos/:id/analise-mercado/coletar` (editor): roda para a região do estudo a mesma função da
+  rotina diária (`coletarERegistrar`, `backend/rotinas.ts`). `sem_fonte_externa` é resultado (200 com o motivo),
+  não erro.
+- **Trava** em memória, por região, dentro dessa função: cobre o clique repetido, a página reaberta e o encontro com
+  a rotina, que pula a região em curso. Não cobre dois processos do servidor; para isso seria preciso coluna nova.
+- **Sem duplicata no dia**: com o botão, coletar duas vezes no dia vira uso normal, então a coleta não guarda de
+  novo o anúncio que já entrou naquele dia, salvo preço por m² diferente (`itensNovos`). Vale também para a rotina.
+- **Tela**: data, hora e resultado da última coleta no cartão "Coletado sobre a região", e o botão para quem edita.
+  Depois da coleta a página relê a lista, a data e a faixa de preço. Região com a coleta desligada não tem o botão.
+- **Fica valendo**: nenhuma instância tem fonte externa configurada, então hoje o botão responde "sem fonte". A
+  confirmar na instância: uma coleta real, inclusive se o tempo dela cabe no limite do proxy.
+
+---
+
 ## 2026-12-22 — Rodada 18: preço por m² na coleta de mercado e faixa no medidor (issue 1121)
 
 Tem migração (`044`, só acrescenta a coluna) e `versao` `0.1.42` → `0.1.43`, autorizadas na guarda-chuva da

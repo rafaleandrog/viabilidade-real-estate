@@ -52,11 +52,17 @@ A página **Análise de mercado** do estudo Avançado mostra:
   um texto adicional). Quem edita também remove uma fonte.
 - **Indicadores macro** — IPCA (12 meses), Selic, INCC (12 meses) e as projeções Focus para IPCA e
   Selic, do retrato de mercado, com a fonte de cada um. O que não tem valor com fonte mostra `—`.
-- **Coletado sobre a região** — o material que a rotina diária guardou: item, tipo, preço por m² e
-  data da coleta. O preço por m² só aparece quando o item o traz; sem ele a coluna mostra `—`.
+- **Coletado sobre a região** — o material guardado pela coleta: item, tipo, preço por m² e
+  data. O preço por m² só aparece quando o item o traz; sem ele a coluna mostra `—`. No topo do cartão
+  ficam a data e a hora da última coleta da região e o resultado dela: quantos itens entraram ou por que
+  nenhum entrou.
+- **Coletar agora** — no mesmo cartão: roda na hora a coleta da região do estudo, sem esperar a rotina
+  diária, e atualiza a lista, a data e a faixa de preço. Pode levar alguns minutos. Enquanto uma coleta
+  da região está em curso, outro pedido é recusado. O botão não aparece sem região vinculada nem quando
+  o administrador desligou a coleta da região (a página avisa).
 
-Quem só lê o estudo vê tudo isso, sem os botões **Analisar mercado**, **Recalcular**,
-**Adicionar fonte** e **Remover**.
+Quem só lê o estudo vê tudo isso, sem os botões **Analisar mercado**, **Coletar agora**,
+**Recalcular**, **Adicionar fonte** e **Remover**.
 
 **Analisar mercado** gera o retrato (e **Refazer análise** o substitui). A análise é sempre sob
 demanda, nunca ao abrir a página, porque custa IA. Um aviso fixo lembra que a página não é
@@ -94,12 +100,17 @@ de busca (nome, UF e palavras-chave), consulta uma fonte externa de busca, manda
 no slot barato — que classifica cada item num dos seis fatores, resume e pontua a relevância — e
 grava o resultado em `mercado_coletas`, registrando o estado da última coleta na própria região.
 
+**Coletar agora.** O botão da página do estudo roda a mesma coleta da rotina, só para a região do
+estudo, e consome IA como ela. As duas não coletam a mesma região ao mesmo tempo: a rotina pula a região
+que alguém está coletando pelo botão. Repetir a coleta no mesmo dia não duplica item: o anúncio já
+guardado naquele dia só entra de novo se o preço por m² mudou.
+
 **O preço por m² da coleta.** O item guarda `preco_m2` só quando o conteúdo traz o preço de venda por
 m² pronto, ou o preço e a área do mesmo imóvel (aí o valor é a divisão dos dois). Sem isso, ou com um
 valor que não seja número positivo, o campo fica vazio: nada é estimado.
 
 **O limite que define o desenho: a IA do UrbiVerso não navega na web.** Ela recebe texto e devolve
-JSON estruturado. Por isso, sem fonte externa configurada, a rotina **não** pergunta à IA o que ela
+JSON estruturado. Por isso, sem fonte externa configurada, a coleta **não** pergunta à IA o que ela
 sabe sobre a região: registra `sem_fonte_externa` e não grava item nenhum. Conteúdo vindo da
 memória do modelo entraria no app com aparência de notícia apurada. Hoje o manifesto não declara os
 parâmetros da fonte de busca, então a rotina roda nesse modo em toda instância.
@@ -116,6 +127,7 @@ preenchido. Número sem procedência não chega à tela.
 | `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas, faixa_preco }`; `analise` é `null` (não 404) enquanto o retrato não existir; `faixa_preco` é `{ menor, maior, itens }` da região em 12 meses, com `menor` e `maior` nulos abaixo de três itens, e `null` sem região vinculada |
 | `PATCH /estudos/:id/analise-mercado/regiao` | vincula ou desvincula a região monitorada (função de `editor`) |
 | `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância |
+| `POST /estudos/:id/analise-mercado/coletar` | coleta agora a região do estudo (função de `editor`) e devolve `{ status, itens, msg }`; `status` é `ok`, `sem_fonte_externa`, `sem_ia` ou `erro`, todos com 200, porque a coleta rodou. `409 COLETA_EM_CURSO` se a região já está sendo coletada; `422 SEM_REGIAO` ou `REGIAO_PAUSADA` se não há o que coletar |
 | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` | as regiões monitoradas (escrita só `admin`) |
 | `GET /mercado/regioes/:rid/coletas` | o que a rotina guardou para a região |
 
