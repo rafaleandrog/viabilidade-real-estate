@@ -19,6 +19,9 @@ function ctxFake(opts: {
         if (tabela === 'mercado_regioes') return { dados: regioes, total: regioes.length };
         return { dados: [], total: 0 };
       },
+      async varrerTudo(_t: string, o: any) {
+        return criados.map((c) => c.dados).filter((c) => c.regiao_id === o.filtros.regiao_id && c.data_coleta === o.filtros.data_coleta);
+      },
       async criar(tabela: string, dados: any) { criados.push({ tabela, dados }); return { id: 1, ...dados }; },
       async atualizar(tabela: string, id: number, dados: any) { atualizados.push({ tabela, id, dados }); return { id, ...dados }; },
     },
@@ -114,4 +117,25 @@ test('#1121 a coleta grava o preço por m² do item que o traz, e vazio no que n
   try { assert.equal((await coletaMercadoDiaria(ctx)).ok, true); } finally { globalThis.fetch = original; }
   assert.deepEqual(criados.map((c) => [c.tabela, c.dados.titulo, c.dados.preco_m2]),
     [['mercado_coletas', 'Apartamento', 8500], ['mercado_coletas', 'Obra na avenida', null]]);
+});
+
+test('#1120 repetir a coleta no mesmo dia não duplica o anúncio, e o preço que mudou entra', async () => {
+  const anuncio = { titulo: 'Apartamento', resumo: 'x', relevancia: 5, url: 'https://exemplo.test/a', preco_m2: 8000 };
+  const ia = { itens: [anuncio] };
+  const { ctx, criados, atualizados } = ctxFake({
+    regioes: [{ id: 3, nome: 'Águas Claras', uf: 'DF', ativa: true }],
+    params: { mercado_busca_url: 'https://exemplo.test/buscar' }, ia,
+  });
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('conteúdo')) as typeof fetch;
+  try {
+    await coletaMercadoDiaria(ctx);
+    await coletaMercadoDiaria(ctx);
+    assert.equal(criados.length, 1);
+    assert.deepEqual([atualizados[1].dados.ultima_coleta_status, atualizados[1].dados.ultima_coleta_itens], ['ok', 0]);
+    assert.match(atualizados[1].dados.ultima_coleta_msg, /já foram coletados hoje/);
+    ia.itens = [{ ...anuncio, preco_m2: 7500 }];
+    await coletaMercadoDiaria(ctx);
+  } finally { globalThis.fetch = original; }
+  assert.deepEqual(criados.map((c) => c.dados.preco_m2), [8000, 7500]);
 });

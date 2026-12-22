@@ -419,6 +419,10 @@ export function rodarAnaliseMercado(estudoId: number, projeto: Record<string, an
     method: 'POST', body: JSON.stringify({ projeto }),
   });
 }
+/** "Coletar agora" (#1120): a coleta da rotina diária, só para a região do estudo. */
+export function coletarMercadoAgora(estudoId: number): Promise<any> {
+  return urbiVerso.api(`/estudos/${estudoId}/analise-mercado/coletar`, { method: 'POST' });
+}
 export function definirRegiaoMercado(estudoId: number, regiaoId: number | null): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/analise-mercado/regiao`, {
     method: 'PATCH', body: JSON.stringify({ regiao_mercado_id: regiaoId }),

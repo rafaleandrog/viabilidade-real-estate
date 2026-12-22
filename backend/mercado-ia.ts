@@ -293,6 +293,42 @@ export function umAnoAntes(hoje: string): string {
   return `${Number(hoje.slice(0, 4)) - 1}${hoje.slice(4, 10)}`;
 }
 
+/** Identidade de um anúncio entre coletas: a URL; sem ela, título e fonte. */
+export function chaveDaColeta(c: any): string {
+  // A URL entra como veio: caminho e query diferenciam maiúscula, e juntar dois anúncios perderia um preço.
+  return String(c?.url ?? '').trim()
+    || `${String(c?.titulo ?? '').trim()}|${String(c?.fonte ?? '').trim()}`.toLowerCase();
+}
+
+/**
+ * O que a coleta acrescenta ao que já foi guardado no mesmo dia. O anúncio é a URL mais o
+ * título, porque uma página de lista traz vários na mesma URL, e entra uma vez por coleta.
+ * Já guardado, só entra de novo com preço por m² diferente do último dele, inclusive ao
+ * voltar a um valor anterior. Voltar sem preço não é novidade.
+ *
+ * Se a IA reescrever o título, o anúncio entra como outro: uma linha a mais na lista é
+ * melhor que perder um preço. A faixa conta a URL uma vez.
+ */
+export function itensNovos<T extends { titulo: string; preco_m2: number | null }>(itens: T[], guardados: any[]): T[] {
+  const preco = (c: any) => numeroEstrito(c?.preco_m2);
+  const anuncio = (c: any) => `${chaveDaColeta(c)}|${String(c?.titulo ?? '').trim().toLowerCase()}`;
+  const conhecidos = new Set(guardados.map(anuncio));
+  const ultimo = new Map<string, number>();
+  for (const g of [...guardados].sort((x, y) => Number(x.id) - Number(y.id))) {
+    const p = preco(g);
+    if (p !== null) ultimo.set(anuncio(g), p);
+  }
+  const noLote = new Set<string>();
+  // Com preço primeiro: se a mesma coleta traz o anúncio com e sem preço, fica o que informa.
+  return [...itens].sort((x, y) => Number(preco(x) === null) - Number(preco(y) === null)).filter((i) => {
+    const k = anuncio(i);
+    if (noLote.has(k)) return false;
+    noLote.add(k);
+    const p = preco(i);
+    return p === null ? !conhecidos.has(k) : ultimo.get(k) !== p;
+  });
+}
+
 /**
  * Menor e maior preço por m² coletados desde `desde`. A rotina roda todo dia e guarda de
  * novo o mesmo anúncio, então cada anúncio (pela URL; sem ela, pelo título e pela fonte)
@@ -304,9 +340,7 @@ export function faixaPrecoColetas(coletas: any[], desde: string): FaixaPrecoRegi
     const data = String(c?.data_coleta ?? '');
     const preco = numeroEstrito(c?.preco_m2); // `decimal` chega do banco como texto
     if (preco === null || preco <= 0 || data < desde) continue;
-    const url = String(c.url ?? '').trim();
-    // A URL entra como veio: caminho e query diferenciam maiúscula, e juntar dois anúncios perderia um preço.
-    const chave = url || `${String(c.titulo ?? '').trim()}|${String(c.fonte ?? '').trim()}`.toLowerCase();
+    const chave = chaveDaColeta(c);
     const id = Number(c.id) || 0;
     const atual = porItem.get(chave);
     if (!atual || data > atual.data || (data === atual.data && id > atual.id)) porItem.set(chave, { data, id, preco });
