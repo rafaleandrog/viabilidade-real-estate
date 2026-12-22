@@ -124,7 +124,7 @@ export class ViabConfigMercado extends LitElement {
       <urbi-grid min="140px">
         <urbi-kpi rotulo="Regiões monitoradas" .valor=${resumo.total}></urbi-kpi>
         <urbi-kpi rotulo="Na coleta diária" .valor=${resumo.naColetaDiaria}></urbi-kpi>
-        <urbi-kpi rotulo="Coletas em 30 dias" formato=${recentes === null ? 'texto' : 'numero'}
+        <urbi-kpi rotulo="Itens coletados em 30 dias" formato=${recentes === null ? 'texto' : 'numero'}
           .valor=${recentes ?? '—'}></urbi-kpi>
         <urbi-kpi rotulo="Última coleta" formato="texto" .valor=${dataColeta(resumo.ultimaColeta, true)}></urbi-kpi>
         <urbi-kpi rotulo="Itens nas últimas coletas" .valor=${resumo.itensUltimasColetas}></urbi-kpi>

@@ -17,6 +17,10 @@ itens da fase 16 ficam para a sessão final.
 - **O que a medição mostrou:** 18 das 27 regras miravam células que o `urbi-tabela` desenha na shadow root dele, onde o
   CSS da tela não chega (Custos e a lista de estudos). Nunca tiveram efeito; as classes seguem no template.
 - **Não varridos:** `viabilidade-config-mercado.ts` e `tela-analise-mercado.ts`, em edição noutra sessão.
+## 2026-12-22 — Regiões monitoradas: rótulo do indicador de 30 dias (seguimento)
+
+O KPI passa a se chamar "Itens coletados em 30 dias", que é o que ele conta. Rodada sem item não
+deixa linha em `mercado_coletas`, então contar rodadas exigiria gravar dado novo.
 
 ## 2026-12-22 — Regiões monitoradas: coletas em 30 dias e curva por região (issue 1136)
 
