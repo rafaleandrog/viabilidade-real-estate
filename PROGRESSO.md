@@ -9,8 +9,8 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 Só documentação (itens 5, 7 e 8 da fase 16). Nenhum código, número, `schema.json`, migração ou
 `versao`.
 
-- **Guias** relidos contra as funções que desenham as telas, menos `analise-mercado.md`,
-  que outra sessão editava e fica para a sessão final. Corrigidos `README.md`, `administracao.md`,
+- **Guias** relidos contra as funções que desenham as telas. Corrigidos `README.md`,
+  `administracao.md`, `analise-mercado.md`,
   `apelo-comercial.md` (descrevia um botão e um cartão que não existem), `avancado.md`,
   `exportacao.md` e `permissoes.md`.
 - **`historico/rodada-18/pedidos-plataforma.md`**: os pedidos com texto pronto, conferidos contra o

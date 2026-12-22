@@ -1,12 +1,12 @@
 ---
 titulo: Análise de Mercado
-descricao: Como a página Análise de mercado do estudo Avançado compara os números do projeto com os do mercado da região monitorada, de onde vem cada lado, o que a rotina diária coleta e o que a IA pode e não pode fazer.
+descricao: Como a página Análise de mercado do estudo compara os números do projeto com os do mercado da região monitorada, de onde vem cada lado, o que a coleta guarda e o que a IA pode e não pode fazer.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
 # Análise de Mercado
 
-> Uma página dos estudos Avançado e Preliminar que põe lado a lado o preço, o custo de obra e a velocidade de vendas do projeto e os do mercado da região monitorada — o lado projeto derivado do próprio estudo, o lado mercado gerado por IA sobre o que a rotina diária coletou.
+> Uma página dos estudos Avançado e Preliminar que põe lado a lado o preço, o custo de obra e a velocidade de vendas do projeto e os do mercado da região monitorada — o lado projeto derivado do próprio estudo, o lado mercado gerado por IA sobre o que foi coletado.
 
 ## O que é
 
@@ -26,7 +26,7 @@ cópia envelheceria no instante em que qualquer outra página fosse editada.
 
 ## Para usuários
 
-A página **Análise de mercado** do estudo Avançado mostra:
+A página **Análise de mercado**, igual nos estudos Avançado e Preliminar, mostra:
 
 - **Frase de leitura** — no topo: o preço do projeto por m², a diferença para o preço de mercado da
   região e a nota do apelo. Só com o que está gravado; sem dado, a frase não aparece.
@@ -61,14 +61,15 @@ A página **Análise de mercado** do estudo Avançado mostra:
   da região está em curso, outro pedido é recusado. O botão não aparece sem região vinculada nem quando
   o administrador desligou a coleta da região (a página avisa).
 
-Quem só lê o estudo vê tudo isso, sem os botões **Analisar mercado**, **Coletar agora**,
-**Recalcular**, **Adicionar fonte** e **Remover**.
+Quem só lê o estudo vê tudo isso, sem o seletor **Região monitorada** e sem os botões **Analisar
+mercado**, **Coletar agora**, **Recalcular**, **Adicionar fonte** e **Remover**.
 
 **Analisar mercado** gera o retrato (e **Refazer análise** o substitui). A análise é sempre sob
 demanda, nunca ao abrir a página, porque custa IA. Um aviso fixo lembra que a página não é
 recomendação de investimento.
 
-Como o lado projeto é derivado:
+Como o lado projeto é derivado no Avançado (no Preliminar, o preço é o VGV de tabela sobre a área
+vendável, o custo de obra é o custo de obras sobre a mesma área e não há velocidade de vendas):
 
 | Indicador | Fórmula | Observação |
 |---|---|---|
@@ -87,11 +88,11 @@ página avisa que a referência é mais ampla; **sem dado do projeto**, o indica
 
 ## Para administradores
 
-As **Regiões monitoradas** (nome, UF, palavras-chave e o interruptor de coleta) ficam na aba do
+As **Regiões monitoradas** (nome, UF, palavras-chave e a caixa **Ativa**) ficam na aba do
 Painel e em *Admin → Apps → viabilidade → Regiões monitoradas*; o botão **Ver coletas** mostra o
-que a rotina guardou para cada uma. Excluir uma região apaga também as coletas dela, e os estudos
+que foi coletado para cada uma, até 50 itens. Excluir uma região apaga também as coletas dela, e os estudos
 que estavam vinculados a ela ficam **Não vinculada**; os retratos já gerados permanecem. Para só
-parar a coleta sem perder o histórico, desligue o interruptor em vez de excluir. Ver
+parar a coleta sem perder o histórico, desmarque a caixa **Ativa** em vez de excluir. Ver
 [Administração](administracao).
 
 **A rotina diária.** O manifesto declara a rotina **Coleta diária de mercado**, que o shell dispara

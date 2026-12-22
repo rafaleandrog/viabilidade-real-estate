@@ -81,7 +81,7 @@ Precisa da IA habilitada para o app.
 
 **Hoje a coleta não grava preço, e isso não é defeito da instalação:** os parâmetros da fonte de busca
 (`mercado_busca_url` e `mercado_busca_chave`) não estão no manifesto, então a rotina diária termina em
-"sem fonte externa" sem gravar item.
+"sem fonte externa" sem gravar item. O botão **Coletar agora** usa a mesma fonte.
 
 1. Em **Painel → Regiões monitoradas**, depois de a rotina diária rodar, veja o cartão de uma região
    ativa.
@@ -89,11 +89,19 @@ Precisa da IA habilitada para o app.
      recentes, **Itens coletados em 30 dias** mostra `0` (ou `—` se a contagem falhar) e não há curva.
 2. Num estudo, em **Análise de mercado**, escolha essa região em **Região monitorada**.
    - Esperado: "Faixa de preço da região: amostra insuficiente." e nenhum erro de leitura.
+3. No cartão **Coletado sobre a região**, clique em **Coletar agora**.
+   - Esperado hoje: aviso de erro "Sem fonte de busca configurada…" e, no alto do cartão, a data e a
+     hora da última coleta com essa mesma mensagem.
+4. Em **Regiões monitoradas**, desmarque **Ativa (entra na coleta diária)** na região e reabra o
+   estudo em **Análise de mercado**.
+   - Esperado: o botão **Coletar agora** some e aparece "A coleta desta região está desligada pelo
+     administrador.". Marque a caixa de novo ao terminar.
 
 **Só dá para conferir depois que houver fonte de busca:** em **Regiões monitoradas**, o KPI
 **Itens coletados em 30 dias** (esperado: a soma dos itens que **Ver coletas** lista nos últimos 30 dias, o
 de hoje incluído — a lista para em 50 por região, então a comparação só vale abaixo disso) e, no cartão de uma região com itens em dois ou mais dias, a curva **Itens por dia,
 30 dias** (dia sem item não aparece como zero); a coluna `preco_m2` sendo gravada no banco
-real, a faixa (menor e maior preço) e o medidor com três ou mais itens. Um botão de coleta manual,
-se já estiver na release, usa a mesma fonte e não muda isso. O passo 2 acima mostra que a
-rota responde; não prova que a coluna foi criada. Declarar a fonte de busca é trabalho à parte.
+real, a faixa (menor e maior preço) e o medidor com três ou mais itens. Confira também uma coleta
+real pelo **Coletar agora**: os itens entram na lista e o tempo da chamada cabe no limite do proxy da
+instância (pode levar minutos; se a tela der erro de tempo esgotado, recarregue e veja se os itens
+entraram). O passo 2 acima mostra que a rota responde; não prova que a coluna foi criada. Declarar a fonte de busca é trabalho à parte.
