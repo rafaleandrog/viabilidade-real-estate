@@ -11,11 +11,11 @@ descricao: Os valores de referência por tipo de empreendimento — indicadores 
 ## O que é
 
 Benchmarks são registro geral do app, um conjunto para Loteamento e outro para Incorporação. Cada
-registro é um indicador identificado por `campo`, e há três famílias:
+registro é um indicador identificado por `campo`, e há duas famílias:
 
 | Família | Indicadores | O que guardam |
 |---|---|---|
-| **Meta** | `margem_liquida`, `roi`, `custo_obras_vgv`, `resultado_final`, `margem_bruta` e, só no Loteamento, `eficiencia_aproveitamento` | **Valor** e **Regra** (*atingir ou superar* ou *não exceder*), mais os limites do medidor |
+| **Meta** | `margem_liquida`, `roi`, `custo_obras_vgv`, `resultado_final`, `margem_bruta` e, só no Loteamento, `eficiencia_aproveitamento` | **Meta** e **Regra** (*atingir ou superar* ou *não exceder*), mais os limites do medidor |
 | **Sensibilidade** | `preco`, `permuta_fisica`, `permuta_financeira`, `custo_obras` e, para os cenários do Avançado, `velocidade` | **Var + (%)** e **Var − (%)** |
 
 O indicador `margem_bruta` existe no conjunto, mas nenhuma tela o lê hoje: o app não calcula uma
@@ -25,7 +25,7 @@ margem bruta, e o medidor correspondente fica declaradamente sem fonte.
 
 Os benchmarks aparecem em três lugares dos estudos:
 
-1. **Validação de indicadores.** Cada indicador de meta compara o valor calculado com o **Valor**
+1. **Validação de indicadores.** Cada indicador de meta compara o valor calculado com a **Meta**
    pela **Regra**: *atingir ou superar* (Resultado final ≥ 25 %, por exemplo) fica verde quando
    atingido e vermelho quando não; *não exceder* (Custo obras / VGV ≤ 35 %) o inverso. É a cor dos
    cards de KPI e dos medidores da aba Gráficos, cujas faixas vêm de **Mín**, **Faixa 1 até**,
@@ -39,14 +39,37 @@ Os benchmarks aparecem em três lugares dos estudos:
    **Var −** de `preco`, `custo_obras` e `velocidade` (velocidade de vendas) são os limites dos
    controles e os valores do otimista e do pessimista (15 % quando não há benchmark; a velocidade
    fica sempre entre −90 % e +500 %).
-3. **Piso do preço sugerido.** O **Valor** de `resultado_final` é o piso que o preço sugerido por
+3. **Piso do preço sugerido.** A **Meta** de `resultado_final` é o piso que o preço sugerido por
    m² precisa atingir (ver [Fórmulas da Proforma](formulas)).
 
 ## Para administradores
 
-A tela fica na aba **Benchmark** do Painel e em *Admin → Apps → viabilidade → Benchmarks*, com as
-fichas **Loteamento** e **Incorporação** e três seções — **Indicador de Benchmark**, **Indicador de
-Sensibilidade** e **Faixas do medidor**. Na primeira abertura por quem pode escrever, os indicadores
+A tela fica na aba **Benchmark** do Painel e em *Admin → Apps → viabilidade → Benchmarks*. No topo,
+**Incorporação** e **Loteamento** escolhem o tipo de empreendimento.
+
+- **Indicador de Benchmark**: um cartão por indicador de meta, com os campos (**Meta**, **Regra**,
+  **Mín**, **Faixa 1 até**, **Faixa 2 até** e **Máx**) e, ao lado, o medidor desenhado com o que está
+  neles. Aqui a agulha marca a **meta** (o rótulo diz "Meta: 25%"); dentro de um estudo, ela marca o
+  valor do estudo. As faixas são as mesmas nos dois lugares. O medidor só aparece com a meta e os
+  quatro limites preenchidos, em ordem crescente; sem isso, o cartão mostra só os números. Meta fora
+  do intervalo entre **Mín** e **Máx** recebe o aviso **Meta fora da escala**.
+- **Indicador de Sensibilidade**: a tabela com **Var + (%)** e **Var − (%)** de cada variável.
+
+Cada campo é gravado assim que muda, e o medidor acompanha o que se digita sem esperar a gravação. Se
+o servidor recusar, a tela avisa e o campo volta ao valor gravado.
+
+| Cartão | `campo` |
+|---|---|
+| Resultado final | `resultado_final` |
+| Margem líquida | `margem_liquida` |
+| Margem bruta | `margem_bruta` |
+| ROI | `roi` |
+| Custo obras / VGV | `custo_obras_vgv` |
+| Vendável / gleba (só Loteamento) | `eficiencia_aproveitamento` |
+
+Um indicador criado em **Novo indicador** aparece com o identificador digitado.
+
+Na primeira abertura por quem pode escrever, os indicadores
 padrão que faltam são semeados nos dois tipos. Numa instância cujos benchmarks já existiam, a
 abertura da tela por quem pode escrever semeia só o indicador `velocidade` quando ele falta; os
 outros indicadores apagados não voltam, a não ser que a lista de um tipo fique vazia (aí o semear de
