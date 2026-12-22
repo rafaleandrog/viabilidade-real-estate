@@ -105,7 +105,8 @@ export class ViabFundingJanela extends LitElement {
       margin: 0 0 6px; font-size: var(--texto-rotulo); text-transform: uppercase;
       letter-spacing: 0.05em; color: var(--cor-texto-sec);
     }
-    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    /* 150px por cartão: abaixo disso o valor em reais cheios quebra no meio do número. */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
     .kpi {
       background: var(--cor-superficie); border: 1px solid var(--cor-borda);
       border-radius: var(--raio-md); padding: 8px 10px; min-width: 0;
@@ -121,7 +122,6 @@ export class ViabFundingJanela extends LitElement {
     .rodape .pendencias { font-size: 0.78rem; color: var(--cor-erro); }
     @media (max-width: 1000px) {
       .colunas { grid-template-columns: minmax(0, 1fr); }
-      .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     }
   `];
 

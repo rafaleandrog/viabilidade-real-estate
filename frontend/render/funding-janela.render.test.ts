@@ -38,6 +38,8 @@ test('Funding: a janela de operação cria e edita só ao confirmar, com resumo 
   for (const [largura, e] of Object.entries(esperado)) {
     const x = (a.extra as any)?.[largura];
     assert.ok(x, `sem medida extra em ${largura}px` + relato(a));
+    assert.ok(x.resumoSemQuebra.valores >= 4, `o resumo não foi medido em ${largura}px`);
+    assert.equal(x.resumoSemQuebra.quebrados, 0, `valor de oito dígitos quebra no meio do número em ${largura}px`);
     for (const modo of ['geoCriar', 'geoEditar']) {
       for (const tema of ['0', '1']) {
         const g = x[modo][tema];

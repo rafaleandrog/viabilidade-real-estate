@@ -255,11 +255,21 @@ export const caso = {
     clicar((await abrirLinha(ge, DIVIDA.id)).querySelector('urbi-botao.editar'));
     await esperar(ge, 2);
     const geoEditar = await geometriaNosTemas(ge);
+    // Valor do resumo que ocupa mais de uma linha: com o cartão estreito, "R$ 15.000.000,00"
+    // quebra no meio do número.
+    const valores = [...jr(ge).querySelectorAll<HTMLElement>('.kpi .val')];
+    const quebrados = valores.map((v) => {
+      const r = document.createRange();
+      v.textContent = 'R$ 15.000.000,00';
+      r.selectNodeContents(v);
+      return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size;
+    }).filter((linhas) => linhas > 1).length;
+    const resumoSemQuebra = { valores: valores.length, quebrados };
     ge.remove();
 
     if (window.innerWidth !== 900) {
       montagem.remove();
-      return { geoCriar, geoEditar };
+      return { geoCriar, geoEditar, resumoSemQuebra };
     }
 
     // ── Criação: abrir, nada gravado, foco no seletor de tipo ──
@@ -528,7 +538,7 @@ export const caso = {
     montagem.remove();
 
     return {
-      geoCriar, geoEditar,
+      geoCriar, geoEditar, resumoSemQuebra,
       abrir, etapaAporte, resumoInicial, resumoComValor, graficoComValor, ancora, escritasAoDigitar,
       regra, recusa, focoRecusa, focoSemAviso, criar, emCurso, emCursoDepois, cancelar, escNao, escSim, paginaLeitura, editar,
       nomeVazio, salvar, remover, alvoFantasma, leitor,

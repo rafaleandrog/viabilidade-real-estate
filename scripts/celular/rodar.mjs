@@ -119,6 +119,23 @@ async function subirServidor() {
     req.modulos = {};
     next();
   }, rotas);
+  // Os ícones que os primitivos pedem vêm da instância, só leitura: sem eles a foto sai com
+  // buraco no lugar do ícone. Falha não entra no cache nem derruba o smoke.
+  const icones = new Map();
+  app.get('/api/shell/icones/*', async (req, res) => {
+    const caminho = req.originalUrl;
+    try {
+      if (!icones.has(caminho)) {
+        const r = await fetch(new URL(caminho, instancia));
+        const corpo = await r.text();
+        if (!r.ok) return res.status(r.status).type('application/json').send(corpo);
+        icones.set(caminho, corpo);
+      }
+      return res.type('application/json').send(icones.get(caminho));
+    } catch (e) {
+      return res.status(502).json({ erro: `ícone ${caminho}: ${e.message}` });
+    }
+  });
   app.get('/api/shell/apps/viabilidade/roles/usuarios', (_q, r) => r.json([]));
   app.use('/api', (req, res) => res.status(404).json({ erro: 'smoke: rota fora do app — ' + req.path }));
   app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
@@ -272,7 +289,7 @@ function rotasPadrao({ inc, lot, av }) {
   const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
-    'funding/linha-financiamento', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
+    'funding/linha-financiamento', 'funding/janela', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -421,6 +438,22 @@ try {
         if (aberta.erro) throw new Error(`${aberta.erro} em ${rota}`);
         if (!aberta.detalhe) throw new Error(`o detalhe da linha ${aberta.id} do Funding não apareceu em ${rota}`);
       }
+      // `funding/janela` abre a janela de edição da primeira operação, pelo mesmo
+      // caminho do botão "Editar" da linha.
+      if (/\/funding\/janela$/.test(rota)) {
+        const aberta = await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const tela = achar(document);
+          const op = tela?.operacoes?.find((o) => o.tipo !== 'financiamento_producao');
+          if (!op) return 'sem operação para editar';
+          tela._abrirJanela('editar', op);
+          await tela.updateComplete;
+          await new Promise((r) => setTimeout(r, 800));
+          const jan = tela.shadowRoot.querySelector('viab-funding-janela');
+          return jan?.shadowRoot?.querySelector('urbi-modal') ? '' : 'a janela não abriu';
+        });
+        if (aberta) throw new Error(`${aberta} em ${rota}`);
+      }
       // Rodada 18, fase 14.1: `/terrenos/detalhe` seleciona o primeiro lote da tabela
       // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele,
       // com a lista de estudos preenchida pelo vínculo da semeadura.
@@ -494,7 +527,8 @@ try {
       let aviso = '';
       if (fotos) {
         mkdirSync(fotos, { recursive: true });
-        const TETO = 8000;
+        // A janela aberta é fixa na tela: esticada, ela iria parar milhares de px abaixo.
+        const TETO = /\/funding\/janela$/.test(rota) ? altura : 8000;
         await pag.setViewportSize({ width: largura, height: TETO });
         await pag.waitForTimeout(300);
         const fundo = Math.max(await pag.evaluate(fundoDoConteudo), altura);
