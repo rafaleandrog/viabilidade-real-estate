@@ -23,7 +23,13 @@ test('nota do apelo: gravada de 1 a 5, exibida de 0 a 100', () => {
   assert.deepEqual([4.2, '4.2', 4.6, 3.1].map(notaApeloExibida), [80, 80, 90, 53], 'texto do banco vale como número');
   assert.deepEqual([null, undefined, '', 'ótimo', NaN].map(notaApeloExibida), [null, null, null, null, null],
     'ausente é ausente, nunca zero');
-  assert.deepEqual([0, 9].map(notaApeloExibida), [0, 100], 'fora da escala gravada não sai de 0 a 100');
+  assert.deepEqual([0, 0.9, 5.1, 9, -1, Infinity].map(notaApeloExibida), [null, null, null, null, null, null],
+    'fora de 1 a 5 não vira 0 nem 100');
+  assert.equal(notaApeloFmt(0), '—');
+  assert.equal(fraseDeLeitura(null, null, 9), null, 'nota inválida não entra na frase');
+  assert.equal(texto(fraseDeLeitura(8000, null, 0))!.includes('apelo'), false);
+  assert.deepEqual(fatoresDoApelo({ resultado: { fatores: [{ nome: 'A', nota_consolidada: 0 }] } }),
+    [{ nome: 'A', nota: '—', alerta: false }], 'nota inválida não acende o alerta');
   assert.equal(notaApeloFmt(4.2), '80 de 100');
   assert.equal(notaApeloFmt(null), '—');
 });

@@ -144,6 +144,8 @@ test('Apelo: score, nota por fator, justificativa e as quatro listas — lista v
   assert.deepEqual(s.kpis, [
     { rotulo: 'Score geral', valor: '80 de 100' }, { rotulo: 'Localização', valor: '88 de 100' }, { rotulo: 'Demanda', valor: '73 de 100' },
   ]);
+  const invalida = secaoApelo({ score_geral: 0, resultado: { fatores: [{ nome: 'Demanda', nota_consolidada: 9 }] } }, 'Apelo')!;
+  assert.deepEqual(invalida.kpis!.map((k) => k.valor), ['—', '—'], 'nota fora de 1 a 5 não vira 0 nem 100');
   assert.deepEqual(s.paragrafos, ['Localização: Bem servida.']);
   const html = htmlDossie({ nome: 'x', tipo: 'incorporacao', status: 'rascunho', nivel: 'Preliminar', secoes: [s] });
   assert.ok(html.includes('Vantagens') && html.includes('Riscos') && html.includes('Ganhos'));
