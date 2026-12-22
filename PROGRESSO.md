@@ -19,6 +19,7 @@ estudos lia "Nenhum estudo ainda" e era convidado a cadastrar de novo.
 - `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
 
 Nada de `schema.json`, migração ou `versao`; nenhum número muda.
+
 ## 2026-12-22 — Caixas de seleção ativas em estudo só leitura (issue 1144)
 
 Sem mudança em backend, `schema.json`, migração ou `versao`.
