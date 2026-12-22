@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18, achado de QA: falha de leitura não vira tela vazia (issue 1145)
+
+`urbiVerso.api` resolve `{ erro }` em resposta não-2xx, e as telas liam `res?.dados || []`: quem tinha
+estudos lia "Nenhum estudo ainda" e era convidado a cadastrar de novo.
+
+- `frontend/leitura.ts`: a conferência (`algumaFalhou`) e o aviso (`avisoLeitura`), um só texto.
+- Painel, Curvas, Benchmark, Regiões (e a janela de coletas), Proforma e sensibilidade, Gráficos,
+  Premissas (catálogo), Cenários, Fluxo de Caixa e Resultados, Custos, Receitas, Cronograma, Funding,
+  Tipologias, anexos do Empreendimento, Análise de Mercado (e o Apelo), Resumo e a página do estudo.
+- Sem leitura, nada é gravado sozinho: Funding não cria a operação de financiamento, Custos não cria
+  as linhas obrigatórias nem alinha a Construção, Benchmark não semeia; o Dossiê do Preliminar não
+  sai sem o catálogo.
+- `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
+
+Nada de `schema.json`, migração ou `versao`; nenhum número muda.
+
 ## 2026-12-22 — Rodada 18: fechamento (issue 1097)
 
 Sem mudança em `schema.json`, migração, `versao` ou motor de cálculo.
