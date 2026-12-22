@@ -19,6 +19,24 @@ Só documentação (itens 5, 7 e 8 da fase 16). Nenhum código, número, `schema
 - **Medido de passagem:** `mercado_busca_url` e `mercado_busca_chave` não estão no manifesto, então a
   coleta diária termina em "sem fonte externa" e não grava item nem preço. A conferência de
   `preco_m2` no banco real depende de declarar essa fonte.
+## 2026-12-22 — Rodada 18: botão "Coletar agora" na Análise de mercado (issue 1120)
+
+Sem mudança em `schema.json`, migração ou `versao`.
+
+- **Rota** `POST /estudos/:id/analise-mercado/coletar` (editor): roda para a região do estudo a mesma função da
+  rotina diária (`coletarERegistrar`, `backend/rotinas.ts`). `sem_fonte_externa` é resultado (200 com o motivo),
+  não erro.
+- **Trava** em memória, por região, dentro dessa função: cobre o clique repetido, a página reaberta e o encontro com
+  a rotina, que pula a região em curso. Não cobre dois processos do servidor; para isso seria preciso coluna nova.
+- **Sem duplicata no dia**: com o botão, coletar duas vezes no dia vira uso normal, então a coleta não guarda de
+  novo o anúncio que já entrou naquele dia, salvo preço por m² diferente do último (`itensNovos`). Vale também para a rotina.
+- **Tela**: data, hora e resultado da última coleta no cartão "Coletado sobre a região", e o botão para quem edita.
+  Depois da coleta a página relê a lista, a data e a faixa de preço. Região com a coleta desligada não tem o botão.
+- **Fica valendo**: nenhuma instância tem fonte externa configurada, então hoje o botão responde "sem fonte". A
+  confirmar na instância: uma coleta real, inclusive se o tempo dela cabe no limite do proxy.
+
+---
+
 ## 2026-12-22 — Rodada 18, fase 16, item 2: limpeza do CSS morto (issue 1097, parcial)
 
 Só CSS e comentário de CSS: nenhum template, número, `schema.json`, migração ou `versao` muda. Os demais
@@ -33,6 +51,9 @@ itens da fase 16 ficam para a sessão final.
   CSS da tela não chega (Custos e a lista de estudos). Nunca tiveram efeito; as classes seguem no template.
 - **Não varridos:** `tela-analise-mercado.ts` e `mercado-leitura.ts`, em edição noutra sessão; nenhum dos dois declara
   regra própria hoje.
+
+---
+
 ## 2026-12-22 — Regiões monitoradas: rótulo do indicador de 30 dias (seguimento)
 
 O KPI passa a se chamar "Itens coletados em 30 dias", que é o que ele conta. Rodada sem item não
@@ -69,6 +90,9 @@ migração ou `versao` muda, e a coleta não foi tocada.
   sem valor gravado em `ativa`, ela é pausada (antes a janela abria marcada).
 - **Teste existente alterado (o merge é do dono):** o caso `regioes-celular` e o teste dele em
   `cortes-celular.render.test.ts`, que mediam o rolador da tabela.
+
+---
+
 ## 2026-12-22 — Rodada 18: preço por m² na coleta de mercado e faixa no medidor (issue 1121)
 
 Tem migração (`044`, só acrescenta a coluna) e `versao` `0.1.42` → `0.1.43`, autorizadas na guarda-chuva da
@@ -88,6 +112,9 @@ rodada. Nenhuma mudança no motor de cálculo do estudo; sem release nem tag.
 - **Fica valendo**: a rotina segue sem fonte externa configurada, então nenhuma instância grava item ainda; a faixa
   aparece quando houver fonte. A confirmar na instância: sincronização do `schema.json` e a coleta real com IA.
 - Guias: `docs/analise-mercado.md` e `docs/modelo-de-dados.md`. Capturas em `historico/rodada-18/mercado-preco/`.
+
+---
+
 ## 2026-12-22 — Rodada 18: notificação do Apelo de 0 a 100 (issue 1131)
 
 O evento `apelo_comercial_concluido` ganhou o campo `nota_geral` (a nota convertida por

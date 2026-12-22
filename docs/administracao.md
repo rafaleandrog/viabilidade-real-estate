@@ -85,7 +85,7 @@ próxima execução da rotina ou da manutenção), sem reinstalar.
 |---|---|---|
 | **Alíquota do RET** | 4 % | a alíquota fixa aplicada na Proforma do Preliminar quando o estudo está **Sujeito a RET**; lida ao abrir Premissas, Resultado e Gráficos. O Avançado não a usa: a alíquota do RET dele é a do próprio estudo, em Custos › Financeiro |
 | **Prazo de arquivamento** | 30 dias | dias sem movimentação (exceto Aprovado) até a manutenção arquivar o estudo |
-| **Máximo de itens por região** | 10 | teto de itens guardados por região a cada coleta diária |
+| **Máximo de itens por região** | 10 | teto de itens guardados por região a cada coleta, da rotina ou do botão **Coletar agora** |
 | **Alíquota padrão de imposto** (não RET) | 7 % | declarado e devolvido por `GET /config`; nenhuma tela o lê hoje |
 | **Corretagem padrão** | 5 % | idem |
 | **Marketing padrão** | 1 % | idem |
@@ -156,7 +156,8 @@ dias da janela mostra também a curva **Itens por dia, 30 dias**; dia sem item n
 zero. Quem administra cria a região em
 **Adicionar região** e, no cartão, usa **Ver coletas**, **Editar região** e **Remover região**. Os
 campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e a caixa **Ativa
-(entra na coleta diária)**. É a região que um estudo vincula na página **Análise de mercado**. Ver
+(entra na coleta diária)**, que desmarcada também tira o botão **Coletar agora** dos estudos da região.
+É a região que um estudo vincula na página **Análise de mercado**. Ver
 [Análise de Mercado](analise-mercado).
 
 ### Rotina diária de mercado
@@ -186,7 +187,7 @@ dispara a manutenção. Dentro de um estudo, o que vale é a função de membro 
 
 | Recurso | Rotas | Quem |
 |---|---|---|
-| Parâmetros | `GET /config` — devolve `{ parametros }` com seis valores vigentes (todos menos o máximo de itens por região, que só a rotina lê) | qualquer usuário do app |
+| Parâmetros | `GET /config` — devolve `{ parametros }` com seis valores vigentes (todos menos o máximo de itens por região, que a coleta lê no servidor) | qualquer usuário do app |
 | Benchmarks | `GET /benchmarks?tipo_empreendimento=…` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` (idempotente) | leitura para todos; escrita e semear só `admin` |
 | Curvas | `GET /avancado/curvas` (cria a Curva S se faltar; com `?com_uso=1`, cada curva traz `estudos_em_uso`) · `POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` | escrita só `admin` |
 | Regiões | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` | escrita só `admin` |

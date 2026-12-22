@@ -38,18 +38,39 @@ const COLETAS = [
   { titulo: 'Novo empreendimento', tipo: 'noticia', url: '', data_coleta: '2026-12-09' },
 ];
 
-type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro';
+type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro' | 'coletar' | 'pausada';
+
+const REGIAO = { id: 3, nome: 'Águas Claras', uf: 'DF', ativa: true };
+/** Depois de "Coletar agora": o que o servidor passa a devolver. */
+const DEPOIS = {
+  regiao: { ...REGIAO, ultima_coleta_em: '2026-12-22T12:00:00Z', ultima_coleta_status: 'ok', ultima_coleta_itens: 1, ultima_coleta_msg: '' },
+  coletas: [...COLETAS, { titulo: 'Item novo', tipo: 'anuncio', url: '', data_coleta: '2026-12-22', preco_m2: 5_000 }],
+  faixa_preco: { menor: 5_000, maior: 9_980, itens: 6 },
+};
+
+/** Coletas pedidas e avisos mostrados, para a medida. */
+let pedidos: string[] = [];
+let avisos: string[] = [];
+let soltarColeta: () => void = () => {};
 
 function api(modo: Modo) {
-  return async (rota: string) => {
+  return async (rota: string, opcoes?: any) => {
+    if (rota.endsWith('/analise-mercado/coletar')) {
+      pedidos.push(`${opcoes?.method} ${rota}`);
+      await new Promise<void>((r) => { soltarColeta = r; });
+      return modo === 'cheio'
+        ? { status: 'sem_fonte_externa', itens: 0, msg: 'Sem fonte de busca configurada.' }
+        : { status: 'ok', itens: 1, msg: '' };
+    }
     if (rota.includes('/apelo-comercial')) {
       return modo !== 'vazio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
     }
     if (rota.includes('/analise-mercado')) {
+      if (modo === 'coletar' && pedidos.length > 0) return { analise: ANALISE, ...DEPOIS };
       if (modo === 'erro') return { erro: true, status: 500, codigo: 'ERRO_INTERNO', mensagem: 'Falha' };
       return modo !== 'vazio'
-        ? { analise: ANALISE, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: COLETAS,
-          faixa_preco: modo === 'cheio' ? { menor: 6_150, maior: 9_980, itens: 5 } : { menor: null, maior: null, itens: 2 } }
+        ? { analise: ANALISE, regiao: modo === 'pausada' ? { ...REGIAO, ativa: false } : REGIAO, coletas: COLETAS,
+          faixa_preco: modo !== 'sem-faixa' ? { menor: 6_150, maior: 9_980, itens: 5 } : { menor: null, maior: null, itens: 2 } }
         : { analise: null, regiao: null, coletas: [] };
     }
     if (rota.includes('/receitas')) return { dados: modo !== 'vazio' ? RECEITAS : [] };
@@ -92,7 +113,10 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
     ],
     aceitaNaoReproduzido: aceita(modo, editavel),
     async montar(raiz: HTMLElement): Promise<void> {
+      pedidos = [];
+      avisos = [];
       (globalThis as any).urbiVerso.api = api(modo);
+      (globalThis as any).urbiVerso.notificar = (texto: string, tipo: string) => { avisos.push(`${tipo}: ${texto}`); };
       const el = document.createElement('viab-tela-analise-mercado') as any;
       el.estudo = { ...ESTUDO, id: 1, nivel_analise: 'avancado' };
       el.editavel = editavel;
@@ -114,12 +138,30 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
       const fontes = pag?.querySelector('viab-apelo-fontes')?.shadowRoot;
       const botoes = (r: any) => Array.from(r?.querySelectorAll('urbi-botao') ?? [])
         .map((b: any) => (b.textContent || '').trim());
+      const cartaoColetas = pag?.querySelector('urbi-card[titulo="Coletado sobre a região"]');
+      const textoColetas = () => (Array.from(cartaoColetas?.querySelectorAll('urbi-prosa') ?? []) as any[])
+        .map((p) => (p.textContent || '').trim()).filter((t) => /coleta/i.test(t)).join(' | ');
+      const coletas = { antes: textoColetas(), depois: '', carregando: false, solto: false, pedidos, avisos };
+      const botao = (Array.from(cartaoColetas?.querySelectorAll('urbi-botao') ?? []) as any[])
+        .find((b) => /Coletar agora/.test(b.textContent || ''));
+      if (botao && (modo === 'coletar' || modo === 'cheio')) {
+        botao.click();
+        botao.click();
+        await el.updateComplete;
+        coletas.carregando = botao.hasAttribute('carregando');
+        soltarColeta();
+        for (let i = 0; i < 50 && el.coletando; i++) await new Promise((r) => setTimeout(r, 5));
+        await el.updateComplete;
+        coletas.solto = !botao.hasAttribute('carregando');
+        coletas.depois = textoColetas();
+      }
       const med = nota?.querySelector('urbi-grafico-medidor') as any;
       const preco = pag?.querySelector('urbi-card[titulo="Projeto × mercado"]');
       const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
         medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
         textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        coletar: coletas,
         escala: med ? { min: med.min, max: med.max, faixas: med.faixas.map((f: any) => `${f.ate} ${f.cor}`) } : null,
         frase: (Array.from(pag?.querySelectorAll('urbi-prosa') ?? []) as any[])
           .map((p: any) => (p.textContent || '').trim().replace(/\s+/g, ' '))

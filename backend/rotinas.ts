@@ -1,6 +1,6 @@
 import type { ContextoListener, ResultadoRotinaApp } from '@urbiverso/sdk';
 import {
-  SCHEMA_TRIAGEM, instrucoesSistemaTriagem, termosBusca, normalizarItemColeta,
+  SCHEMA_TRIAGEM, instrucoesSistemaTriagem, termosBusca, normalizarItemColeta, itensNovos,
 } from './mercado-ia.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -30,6 +30,13 @@ import {
 // investimento"), e por isso não existe esse caminho no código.
 // ─────────────────────────────────────────────────────────────────────────
 
+/** O que a coleta usa do contexto: a rotina e a rota "Coletar agora" têm os mesmos três. */
+export type ContextoColeta = Pick<ContextoListener, 'dados' | 'ia' | 'parametros'>;
+
+export interface ConfigColeta { url: string; chave: string; max: number }
+
+export interface ResultadoColeta { status: string; itens: number; msg: string }
+
 const MAX_TERMOS_POR_REGIAO = 4;
 const TIMEOUT_BUSCA_MS = 15_000;
 
@@ -53,7 +60,7 @@ function hoje(): string {
  * aqui de propósito: no dia em que o tipo certo for confirmado, basta redeclarar
  * os dois parâmetros no manifesto e a coleta volta a buscar, sem tocar em código.
  */
-async function param(ctx: ContextoListener, slug: string): Promise<string> {
+async function param(ctx: ContextoColeta, slug: string): Promise<string> {
   try {
     const v = await ctx.parametros?.obter(slug);
     return v === null || v === undefined ? '' : String(v);
@@ -93,10 +100,10 @@ async function buscarExterno(url: string, chave: string, termo: string): Promise
 
 /** Coleta de UMA região. Isolada para que uma região quebrada não derrube as outras. */
 async function coletarRegiao(
-  ctx: ContextoListener,
+  ctx: ContextoColeta,
   regiao: any,
-  cfg: { url: string; chave: string; max: number },
-): Promise<{ status: string; itens: number; msg: string }> {
+  cfg: ConfigColeta,
+): Promise<ResultadoColeta> {
   const termos = termosBusca(regiao).slice(0, MAX_TERMOS_POR_REGIAO);
   if (termos.length === 0) return { status: 'erro', itens: 0, msg: 'Região sem nome' };
   if (!cfg.url) {
@@ -132,7 +139,11 @@ async function coletarRegiao(
     .slice(0, cfg.max);
 
   const data = hoje();
-  for (const item of itens) {
+  // A coleta pode rodar mais de uma vez no dia (rotina, "Rodar agora", "Coletar agora").
+  const novos = itensNovos(itens, itens.length === 0 ? [] : await ctx.dados!.varrerTudo('mercado_coletas', {
+    filtros: { regiao_id: regiao.id, data_coleta: data },
+  }));
+  for (const item of novos) {
     await ctx.dados!.criar('mercado_coletas', {
       regiao_id: regiao.id,
       data_coleta: data,
@@ -148,9 +159,54 @@ async function coletarRegiao(
     });
   }
   return {
-    status: 'ok', itens: itens.length,
-    msg: itens.length === 0 ? 'Busca respondeu, mas nada relevante foi encontrado' : '',
+    status: 'ok', itens: novos.length,
+    msg: itens.length === 0 ? 'Busca respondeu, mas nada relevante foi encontrado'
+      : novos.length === 0 ? 'Nada novo: os itens encontrados já foram coletados hoje' : '',
   };
+}
+
+/** Fonte externa e teto de itens, dos parâmetros da app. */
+export async function configColeta(ctx: ContextoColeta): Promise<ConfigColeta> {
+  return {
+    url: (await param(ctx, 'mercado_busca_url')).trim(),
+    chave: (await param(ctx, 'mercado_busca_chave')).trim(),
+    max: Math.max(1, Math.round(Number(await param(ctx, 'mercado_busca_max_itens')) || 10)),
+  };
+}
+
+/** Regiões com coleta em curso NESTE processo, venha ela da rotina ou do botão. */
+const emCurso = new Set<number>();
+
+/**
+ * Coleta uma região e grava o estado da execução nela. É o caminho único da rotina diária
+ * e da rota "Coletar agora". Devolve `null`, sem fazer nada, quando a região já está sendo
+ * coletada. A trava é em memória: cobre o clique repetido, a página reaberta e o encontro
+ * com a rotina; não cobre outro processo do servidor.
+ */
+export async function coletarERegistrar(
+  ctx: ContextoColeta, regiao: any, cfg: ConfigColeta,
+): Promise<ResultadoColeta | null> {
+  const id = Number(regiao.id);
+  if (emCurso.has(id)) return null;
+  emCurso.add(id);
+  try {
+    let res: ResultadoColeta;
+    try {
+      res = await coletarRegiao(ctx, regiao, cfg);
+    } catch (e: any) {
+      // Uma região que explode não pode impedir as outras de coletar.
+      res = { status: 'erro', itens: 0, msg: String(e?.message ?? e).slice(0, 300) };
+    }
+    await ctx.dados!.atualizar('mercado_regioes', id, {
+      ultima_coleta_em: new Date().toISOString(),
+      ultima_coleta_status: res.status,
+      ultima_coleta_itens: res.itens,
+      ultima_coleta_msg: res.msg,
+    });
+    return res;
+  } finally {
+    emCurso.delete(id);
+  }
 }
 
 /** Handler da rotina diária (`HandlerRotinaApp`). */
@@ -164,30 +220,15 @@ export async function coletaMercadoDiaria(ctx: ContextoListener): Promise<Result
       return { ok: true, resultado: { resumo: 'Nenhuma região monitorada ativa', regioes: 0 } };
     }
 
-    const cfg = {
-      url: (await param(ctx, 'mercado_busca_url')).trim(),
-      chave: (await param(ctx, 'mercado_busca_chave')).trim(),
-      max: Math.max(1, Math.round(Number(await param(ctx, 'mercado_busca_max_itens')) || 10)),
-    };
+    const cfg = await configColeta(ctx);
 
     let totalItens = 0;
     const porStatus: Record<string, number> = {};
     for (const regiao of regioes) {
-      let res: { status: string; itens: number; msg: string };
-      try {
-        res = await coletarRegiao(ctx, regiao, cfg);
-      } catch (e: any) {
-        // Uma região que explode não pode impedir as outras de coletar.
-        res = { status: 'erro', itens: 0, msg: String(e?.message ?? e).slice(0, 300) };
-      }
+      // `null`: alguém disparou "Coletar agora" nesta região, e essa coleta já registra o resultado.
+      const res = await coletarERegistrar(ctx, regiao, cfg) ?? { status: 'em_curso', itens: 0, msg: '' };
       totalItens += res.itens;
       porStatus[res.status] = (porStatus[res.status] ?? 0) + 1;
-      await ctx.dados.atualizar('mercado_regioes', regiao.id, {
-        ultima_coleta_em: new Date().toISOString(),
-        ultima_coleta_status: res.status,
-        ultima_coleta_itens: res.itens,
-        ultima_coleta_msg: res.msg,
-      });
     }
 
     const semFonte = porStatus['sem_fonte_externa'] ?? 0;

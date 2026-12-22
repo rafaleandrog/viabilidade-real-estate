@@ -200,9 +200,9 @@ async function semear() {
     const [medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max] = limites;
     await j('PATCH', `/benchmarks/${b.id}`, { medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max });
   }
-  // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
-  // os KPIs e os cartões nunca seriam medidos. A coleta não tem rota de escrita (quem a grava é
-  // a rotina diária), então o resultado dela entra direto no banco em memória.
+  // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio, e
+  // os KPIs e os cartões nunca seriam medidos. A coleta busca numa fonte externa, que aqui não
+  // existe, então o resultado dela entra direto no banco em memória.
   for (const [i, r] of [
     { nome: 'Plano Piloto e Sudoeste', uf: 'DF', palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte' },
     { nome: 'Goiânia Setor Marista', uf: 'GO', palavras_chave: '' },
