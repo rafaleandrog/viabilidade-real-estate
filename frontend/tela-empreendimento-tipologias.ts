@@ -300,7 +300,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
         </td>
         ${lote ? nothing : html`
           <td class="tipo">
-            <urbi-select .valor=${t.tipo_unidade || 'apartamento'} .opcoes=${TIPOS_UNIDADE_INC}
+            <urbi-select .valor=${t.tipo_unidade || 'apartamento'} .opcoes=${TIPOS_UNIDADE_INC} ?desabilitado=${dis}
               @urbi:select-change=${(e: CustomEvent) => this._salvar(t, { tipo_unidade: e.detail.valor })}
             ></urbi-select>
           </td>`}

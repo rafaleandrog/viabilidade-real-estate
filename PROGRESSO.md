@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Caixas de seleção ativas em estudo só leitura (issue 1144)
+
+Sem mudança em backend, `schema.json`, migração ou `versao`.
+
+- Em Tipologias (Tipo) e em Custos (categoria, subcategoria, distribuição e cronograma) os `urbi-select` não
+  recebiam `desabilitado`. Passam a usar o mesmo `dis = !this.editavel` dos campos vizinhos.
+- Conferidos os demais `urbi-select`, `urbi-checkbox` e `urbi-toggle` das telas do estudo: já seguem a permissão,
+  só aparecem a quem pode escrever, ou só filtram a exibição.
+- **Servidor:** não mudou. Ele aceita a escrita do aprovador em estudo Aprovado, Reprovado ou Arquivado de propósito
+  (`exigirEscrita`; `docs/permissoes.md`). A tela do fluxo é que trata esses status como só leitura.
+- Caso de render `selects-so-leitura`, com controle em edição; sem a fiação ele fica vermelho.
+
 ## 2026-12-22 — Rodada 18: fechamento (issue 1097)
 
 Sem mudança em `schema.json`, migração, `versao` ou motor de cálculo.
