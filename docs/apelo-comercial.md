@@ -1,6 +1,6 @@
 ---
 titulo: Apelo Comercial (IA)
-descricao: A avaliação qualitativa do imóvel por IA no estudo Preliminar — seis fatores pontuados de 1 a 5 a partir dos documentos e do texto anexados ao estudo, um score geral e um relatório.
+descricao: A avaliação qualitativa do imóvel por IA no estudo Preliminar — seis fatores com nota de 0 a 100 a partir dos documentos e do texto anexados ao estudo, um score geral e um relatório.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
@@ -27,7 +27,8 @@ uma grava a outra lê. As fontes anexadas também aparecem no Data room.
    consulta o modelo com um esquema de resposta estruturado.
 3. O card **Resultado** mostra o **Score geral**, o score de cada fator e o relatório; o evento
    `apelo_comercial_concluido` é publicado, e os editores e aprovadores do estudo o recebem (os
-   leitores são inscritos só nas mudanças de status).
+   leitores são inscritos só nas mudanças de status). A notificação traz o score na escala em que ele
+   é gravado, de 1 a 5.
 4. Se a IA não devolver **nenhuma** nota utilizável, a análise não é dada como concluída: aparece a
    mensagem "A IA não devolveu notas utilizáveis; tente de novo", o resultado anterior continua na
    tela e nenhum evento é publicado. Basta analisar de novo.
@@ -47,7 +48,12 @@ justificativa; sem dado suficiente a nota fica nula. A avaliação é comparativ
 critério numérico rígido.
 
 **Scores.** O score de cada fator é a média das quatro notas; o **Score geral** é a média de todas
-as notas válidas. O relatório traz vantagens, desvantagens, ganhos e riscos de prosseguir.
+as notas válidas. A tela e o [Dossiê do projeto](exportacao) mostram essas notas **de 0 a 100**, em
+número inteiro: `(nota − 1) × 25`, ou seja, 1 aparece como 0, 3 como 50 e 5 como 100. Nota ausente ou
+fora de 1 a 5 aparece como `—`. No medidor, a
+nota até 38 fica na faixa vermelha, até 63 na de alerta e acima disso na verde; o fator com nota
+abaixo de 63 aparece em alerta. Um texto escrito pela IA (justificativa ou relatório) pode citar a
+nota na escala dela, de 1 a 5. O relatório traz vantagens, desvantagens, ganhos e riscos de prosseguir.
 
 **Limites.** Só o que for anexado entra: a IA não navega na web nem abre URLs. O framework de IA
 precisa estar habilitado para o app na instância; caso contrário a análise responde
@@ -65,7 +71,8 @@ Escrever exige a função de `editor` no estudo; em estudo Aprovado, Reprovado o
 JSON, `score_localizacao`, `score_infraestrutura`, `score_vetor_crescimento`, `score_concorrencia`,
 `score_demanda`, `score_seguranca_juridica`, `score_geral`); as fontes, em
 `apelo_comercial_documentos`. Dentro de `resultado`, `fatores` e `relatorio` são a resposta já
-normalizada, e `bruto` é a resposta da IA como veio, para comparar as duas.
+normalizada, e `bruto` é a resposta da IA como veio, para comparar as duas. Todas as notas gravadas e
+as devolvidas pela API estão **de 1 a 5**; a conversão para 0 a 100 é só de exibição.
 
 Cada fator tem uma chave fixa (`localizacao`, `infraestrutura`, `vetor_crescimento`,
 `concorrencia`, `demanda`, `seguranca_juridica`), informada à IA no prompt e no esquema de
@@ -73,8 +80,8 @@ resposta. A resposta é casada com os seis fatores pela chave exata; se ela não
 pelo nome sem acento, maiúsculas e pontuação ("Infraestrutura no Entorno" casa com
 `infraestrutura`); e, só quando vierem exatamente seis fatores sem nenhum casado, pela posição. Nota
 fora de 1 a 5, ou que não seja número, conta como ausente. O evento
-`apelo_comercial_concluido` leva o `score_geral` calculado, nunca um zero no lugar de score
-ausente.
+`apelo_comercial_concluido` leva o `score_geral` calculado, na escala gravada (1 a 5), nunca um zero
+no lugar de score ausente.
 
 ## Veja também
 

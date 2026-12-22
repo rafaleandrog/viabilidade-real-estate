@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fraseDeLeitura, fatoresDoApelo, linhasDeFontes, linhasDeColetas, dataCurta, numeroOuNulo,
+  notaApeloExibida, notaApeloFmt, NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO,
 } from './mercado-leitura.js';
 
 const texto = (t: { texto: string }[] | null) => t?.map((x) => x.texto).join('') ?? null;
@@ -10,11 +11,41 @@ test('frase de leitura: só com o que está gravado', () => {
   assert.equal(fraseDeLeitura(null, null, null), null, 'sem dado a frase não aparece');
   assert.equal(fraseDeLeitura(null, 8000, null), null);
   const completa = texto(fraseDeLeitura(8108, 7640, 4.2))!;
-  assert.match(completa, /^O projeto está a R\$.*8\.108,00\/m², 6,1% acima do preço médio de mercado da região, com apelo comercial de 4,2 de 5\.$/);
+  assert.match(completa, /^O projeto está a R\$.*8\.108,00\/m², 6,1% acima do preço médio de mercado da região, com apelo comercial de 80 de 100\.$/);
   assert.match(texto(fraseDeLeitura(7000, 7640, null))!, /abaixo/);
   assert.equal(texto(fraseDeLeitura(8000, null, null))!.includes('mercado'), false, 'sem mercado, sem comparação');
-  assert.equal(texto(fraseDeLeitura(null, null, 3))!, 'O apelo comercial do projeto é de 3 de 5.');
-  assert.equal(texto(fraseDeLeitura(null, null, 0))!, 'O apelo comercial do projeto é de 0 de 5.', 'zero gravado é zero');
+  assert.equal(texto(fraseDeLeitura(null, null, 3))!, 'O apelo comercial do projeto é de 50 de 100.');
+  assert.equal(texto(fraseDeLeitura(null, null, 1))!, 'O apelo comercial do projeto é de 0 de 100.', 'a pior nota é zero, e zero aparece');
+});
+
+test('nota do apelo: gravada de 1 a 5, exibida de 0 a 100', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(notaApeloExibida), [0, 25, 50, 75, 100]);
+  assert.deepEqual([4.2, '4.2', 4.6, 3.1].map(notaApeloExibida), [80, 80, 90, 53], 'texto do banco vale como número');
+  assert.deepEqual([null, undefined, '', 'ótimo', NaN].map(notaApeloExibida), [null, null, null, null, null],
+    'ausente é ausente, nunca zero');
+  assert.deepEqual([0, 0.9, 5.1, 9, -1, Infinity].map(notaApeloExibida), [null, null, null, null, null, null],
+    'fora de 1 a 5 não vira 0 nem 100');
+  assert.equal(notaApeloFmt(0), '—');
+  assert.equal(fraseDeLeitura(null, null, 9), null, 'nota inválida não entra na frase');
+  assert.equal(texto(fraseDeLeitura(8000, null, 0))!.includes('apelo'), false);
+  assert.deepEqual(fatoresDoApelo({ resultado: { fatores: [{ nome: 'A', nota_consolidada: 0 }] } }),
+    [{ nome: 'A', nota: '—', alerta: false }], 'nota inválida não acende o alerta');
+  assert.equal(notaApeloFmt(4.2), '80 de 100');
+  assert.equal(notaApeloFmt(null), '—');
+});
+
+test('nota do apelo: a faixa de cor de cada nota não muda com a escala', () => {
+  assert.deepEqual([NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO], [38, 63, 100]);
+  const faixa = (v: number, cortes: number[]) => cortes.findIndex((c) => v <= c);
+  let anterior = -1;
+  for (let d = 10; d <= 50; d++) {
+    const exibida = notaApeloExibida(d / 10)!;
+    assert.ok(exibida > anterior, `${d / 10}: notas gravadas diferentes saem diferentes, na mesma ordem`);
+    anterior = exibida;
+    assert.equal(faixa(exibida, [NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO]), faixa(d / 10, [2.5, 3.5, 5]), `${d / 10}`);
+    const [f] = fatoresDoApelo({ resultado: { fatores: [{ nome: 'A', nota_consolidada: d / 10 }] } });
+    assert.equal(f.alerta, d / 10 < 3.5, `alerta em ${d / 10}`);
+  }
 });
 
 test('fatores do apelo: nota ausente é null, não zero', () => {
@@ -22,7 +53,7 @@ test('fatores do apelo: nota ausente é null, não zero', () => {
     { nome: 'A', nota_consolidada: 4.6 }, { nome: 'B', nota_consolidada: 3.1 }, { nome: 'C', nota_consolidada: null },
     { nome: 'D', nota_consolidada: '' },
   ] } });
-  assert.deepEqual(f.map((x) => [x.nota, x.alerta]), [[4.6, false], [3.1, true], [null, false], [null, false]]);
+  assert.deepEqual(f.map((x) => [x.nota, x.alerta]), [['90 de 100', false], ['53 de 100', true], ['—', false], ['—', false]]);
   assert.deepEqual(fatoresDoApelo(null), []);
 });
 

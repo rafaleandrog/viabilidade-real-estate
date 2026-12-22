@@ -39,7 +39,7 @@ A página **Análise de mercado** do estudo Avançado mostra:
   ruim: preço acima pode ser produto premium ou preço irreal; quem interpreta é você.
 - **Sinais de risco** — ao lado do Projeto × mercado: os riscos que a IA apontou para a região, como
   avisos, classificados nos mesmos seis fatores do Apelo Comercial.
-- **Apelo comercial** — a nota geral (de 1 a 5) em medidor e a nota de cada fator, com **Recalcular**
+- **Apelo comercial** — a nota geral (de 0 a 100) em medidor e a nota de cada fator, com **Recalcular**
   (a mesma análise por IA do Preliminar, sobre as fontes anexadas; precisa de ao menos uma fonte). Fator
   sem nota mostra `—`. Estudo sem análise de apelo mostra o estado vazio.
 - **Fontes do apelo** — ao lado do Apelo: a lista das fontes anexadas (fonte, tipo e arquivo; "Só

@@ -4,7 +4,7 @@ import {
   urbiVerso, uploadDocumentoApelo, anexarDocumentoApelo, removerDocumentoApelo, analisarApelo,
 } from './viabilidade-api.js';
 import {
-  fatoresDoApelo, linhasDeFontes, numeroOuNulo, notaFmt, NOTA_MAXIMA_APELO, NOTA_ALERTA_APELO,
+  fatoresDoApelo, linhasDeFontes, notaApeloExibida, NOTA_MAXIMA_APELO, NOTA_ALERTA_APELO, NOTA_CRITICA_APELO,
   OPCOES_TIPO_FONTE, type LinhaFonte,
 } from './mercado-leitura.js';
 
@@ -31,7 +31,7 @@ export class ViabApeloNota extends LitElement {
   @state() private analisando = false;
 
   render(): TemplateResult {
-    const nota = numeroOuNulo(this.apelo?.score_geral);
+    const nota = notaApeloExibida(this.apelo?.score_geral);
     const fatores = fatoresDoApelo(this.apelo);
     return html`
       <urbi-card titulo="Apelo comercial">
@@ -52,14 +52,14 @@ export class ViabApeloNota extends LitElement {
             <urbi-grafico-medidor rotulo="Nota geral" .min=${0} .max=${NOTA_MAXIMA_APELO} .valor=${nota}
               formato="numero"
               .faixas=${[
-                { ate: 2.5, cor: 'var(--cor-erro)' },
+                { ate: NOTA_CRITICA_APELO, cor: 'var(--cor-erro)' },
                 { ate: NOTA_ALERTA_APELO, cor: 'var(--cor-alerta)' },
                 { ate: NOTA_MAXIMA_APELO, cor: 'var(--cor-sucesso)' },
               ]}></urbi-grafico-medidor>
           </urbi-grid>
           <urbi-grid min="140px">
             ${fatores.map((f) => html`
-              <urbi-kpi rotulo=${f.nome} formato="texto" .valor=${f.nota === null ? '—' : `${notaFmt(f.nota)} de ${NOTA_MAXIMA_APELO}`}
+              <urbi-kpi rotulo=${f.nome} formato="texto" .valor=${f.nota}
                 variante=${f.alerta ? 'alerta' : ''}></urbi-kpi>`)}
           </urbi-grid>`}
       </urbi-card>`;

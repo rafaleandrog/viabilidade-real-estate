@@ -31,6 +31,7 @@ import {
 } from './analise-mercado.js';
 import { areaPrivativaTotalLinhas, rotuloMesRelativo, type EventoCrono } from './fluxo-shared.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
+import { notaApeloFmt } from './mercado-leitura.js';
 import { secaoTemConteudo, type DadosDossie, type DossieKpi, type DossieSecao, type DossieTabela } from './dossie.js';
 
 const n = (v: any): number => Number(v) || 0;
@@ -51,6 +52,7 @@ const somenteComDado = (lista: (DossieSecao | null)[]): DossieSecao[] =>
 /**
  * O resultado da análise de Apelo Comercial, como a tela de Análise de Mercado o desenha: o score geral, a
  * nota consolidada de cada fator (+ a justificativa geral dele) e as quatro listas do relatório.
+ * As notas saem de 0 a 100, pela mesma conversão da tela.
  * `apelo` é `res.apelo` de `GET /estudos/:id/apelo-comercial`; sem `resultado` (nenhuma análise
  * rodou) a tela mostra estado vazio e o dossiê omite a seção.
  */
@@ -59,8 +61,8 @@ export function secaoApelo(apelo: any, titulo: string): DossieSecao | null {
   if (!r) return null;
   const fatores: any[] = Array.isArray(r.fatores) ? r.fatores : [];
   const kpis: DossieKpi[] = [
-    { rotulo: 'Score geral', valor: texto(apelo?.score_geral ?? '—') || '—' },
-    ...fatores.map((f) => ({ rotulo: texto(f?.nome), valor: texto(f?.nota_consolidada ?? '—') || '—' })),
+    { rotulo: 'Score geral', valor: notaApeloFmt(apelo?.score_geral) },
+    ...fatores.map((f) => ({ rotulo: texto(f?.nome), valor: notaApeloFmt(f?.nota_consolidada) })),
   ];
   const lista = (t: string, itens: unknown) =>
     ({ titulo: t, itens: (Array.isArray(itens) ? itens : []).map(texto).filter((i) => i !== '') });
