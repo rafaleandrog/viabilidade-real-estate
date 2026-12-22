@@ -4,6 +4,23 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18, fase 14.4: aba Regiões monitoradas em cartões (issue 1095)
+
+Só o item 14.4. Mesmas regiões e mesmas ações; nenhum campo gravado, rota, número, `schema.json`,
+migração ou `versao` muda, e a coleta não foi tocada.
+
+- **Quatro KPIs** (regiões monitoradas, na coleta diária, última coleta, itens nas últimas coletas) e
+  um `urbi-card` por região, com selo Ativa/Pausada, selo da situação da coleta, palavras-chave, data,
+  itens, mensagem e os três botões de antes. A tabela em HTML próprio saiu, com o CSS dela. O aviso de
+  fonte externa não configurada continua no topo e na mensagem de cada região.
+- **Ficou de fora, por falta de dado na lista:** a contagem de coletas por período e a curva de evolução.
+  `GET /mercado/regioes` traz só a última coleta de cada região; a série fica nas coletas de cada uma,
+  que a rota corta em 50 linhas.
+- **Cálculo puro** em `frontend/regioes-resumo.ts`, com teste.
+- **Região ativa tem um critério só** no KPI, no selo e na janela de edição, o mesmo da coleta diária:
+  sem valor gravado em `ativa`, ela é pausada (antes a janela abria marcada).
+- **Teste existente alterado (o merge é do dono):** o caso `regioes-celular` e o teste dele em
+  `cortes-celular.render.test.ts`, que mediam o rolador da tabela.
 ## 2026-12-22 — Rodada 18: preço por m² na coleta de mercado e faixa no medidor (issue 1121)
 
 Tem migração (`044`, só acrescenta a coluna) e `versao` `0.1.42` → `0.1.43`, autorizadas na guarda-chuva da
