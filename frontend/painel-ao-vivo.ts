@@ -29,6 +29,7 @@
 
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { ESCALA_MILHOES } from './fluxo-graficos.js';
 import { rotuloMesRelativo } from './fluxo-shared.js';
 import type { EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import type { IndicadoresAoVivo } from './indicadores-ao-vivo.js';
@@ -115,11 +116,13 @@ export class ViabPainelAoVivo extends LitElement {
 
   private _curva(ind: IndicadoresAoVivo, dataInicio: string | null) {
     if (ind.acumulado.length === 0) return nothing;
+    // Em milhões: o eixo do primitivo não comporta reais cheios e cortava o rótulo pela
+    // esquerda, levando o "-" dos valores negativos.
     const categorias = ind.acumulado.map((_, i) => rotuloMesRelativo(dataInicio, i));
     return html`
-      <urbi-grafico-area titulo="Fluxo de caixa acumulado" formato="moeda" altura="150px" legenda="nunca"
+      <urbi-grafico-area titulo="Fluxo de caixa acumulado (R$ milhões)" formato="numero" altura="150px" legenda="nunca"
         .categorias=${categorias}
-        .series=${[{ rotulo: 'Fluxo acumulado', valores: ind.acumulado }]}></urbi-grafico-area>`;
+        .series=${[{ rotulo: 'Fluxo acumulado', valores: ind.acumulado.map((v) => v / ESCALA_MILHOES) }]}></urbi-grafico-area>`;
   }
 
   private _renderPreliminar() {

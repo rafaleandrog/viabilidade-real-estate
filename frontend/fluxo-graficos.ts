@@ -409,7 +409,8 @@ export function graficoFluxoAcumulado(
     ...marcosGrafico.map((m) => ({ x: x(col(m.mes)) + 3, y: padT + 8, texto: m.rotulo, cor: corTexto })),
     ...(c.paybackMes !== null ? [{
       x: x(col(c.paybackMes)) + 3, y: padT + 20,
-      texto: `Payback: ${c.paybackData} · M+${c.paybackMes}`,
+      // Sem data de início do projeto não há nome de mês (`paybackData` é nulo).
+      texto: c.paybackData ? `Payback: ${c.paybackData} · M+${c.paybackMes}` : `Payback: M+${c.paybackMes}`,
       cor: 'var(--cor-sucesso)',
     }] : []),
     ...(iExp >= 0 ? [{

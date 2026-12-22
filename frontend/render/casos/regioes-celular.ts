@@ -36,6 +36,7 @@ export const caso = {
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => (rota.endsWith('/coletas-recentes') ? {
       // A primeira região tem série; a segunda não tem registro na janela.
+      desde: '2026-12-07', ate: '2026-12-22',
       regioes: [{ regiao_id: 1, coletas: 7, serie: [{ data: '2026-12-08', itens: 3 }, { data: '2026-12-21', itens: 4 }] }],
     } : {
       dados: [
@@ -69,7 +70,7 @@ export const caso = {
         data: texto(c.querySelector('[data-campo="data"]')),
         botoes: c.querySelectorAll('urbi-botao').length,
         curva: [...c.querySelectorAll('urbi-grafico-linha')].map((g: any) =>
-          `${(g.categorias || []).join(',')}=${(g.series || [])[0]?.valores.join(',')}`),
+          `${(g.categorias || []).join(',')}=${(g.series || [])[0]?.valores.map((v: number | null) => v ?? 'lacuna').join(',')}`),
       })),
     };
     // Abre a edição da região sem valor de `ativa`: o interruptor tem de sair

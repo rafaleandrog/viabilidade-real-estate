@@ -692,8 +692,7 @@ export class ViabFluxoVer extends LitElement {
         </table>
         </div>
         <p class="sec">Área privativa: ${fmtNum(p.areaPrivativa)} m² · Margem sobre Receita Bruta: ${fmtPctOuIndef(p.margemPct)}.
-          A coluna "Margem" do Painel de estudos usa esta mesma linha — "= Resultado", sem permutas
-          (para a linha do Avançado; ver o atributo "title" da célula no Painel — #443).
+          A coluna "Margem" do Painel de estudos usa esta mesma linha — "= Resultado", sem permutas.
           Esta proforma é desalavancada: nenhuma ponta do funding entra aqui — nem liberações e aportes
           na receita, nem amortização e juros no custo. “Despesas Financeiras” vale só as linhas de custo
           que você classificou nesse grupo. Quem quiser ler o efeito do funding lê a aba Fluxo de Caixa,
