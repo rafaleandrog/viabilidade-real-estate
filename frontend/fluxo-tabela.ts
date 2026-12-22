@@ -119,7 +119,6 @@ export const estiloFluxoTabela = css`
     .kpi-var, .kpi-info { margin-top: 3px; }
   }
   .kpi-card.erro .valor { color: var(--cor-erro); }
-  .kpi-card.alerta .valor { color: var(--cor-alerta); }
   .kpi-card.sucesso .valor { color: var(--cor-sucesso); }
   .kpi-var {
     margin-top: 6px;

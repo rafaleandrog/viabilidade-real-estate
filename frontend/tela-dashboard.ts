@@ -236,8 +236,6 @@ export class ViabTelaDashboard extends LitElement {
   static styles = [estiloPrimitivo, estiloConteudo, css`
     .form-campos { display: flex; flex-direction: column; gap: 12px; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-    .cel-nome { font-weight: 600; }
-    .cel-criador { display: inline-flex; align-items: center; }
     .nivel-campo label { display: block; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); margin-bottom: 6px; }
     .nivel-badges { display: flex; gap: 6px; }
     .nivel-apoio { margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }

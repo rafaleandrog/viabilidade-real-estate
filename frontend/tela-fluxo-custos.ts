@@ -424,42 +424,6 @@ export class ViabFluxoCustos extends LitElement {
     .ret-box > urbi-select { min-width: 0; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
     .total-valor { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-    .orc { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-    .orc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
-    .orc-badges urbi-badge { cursor: pointer; }
-    .orc-badges .cu-badge-dis { cursor: default; opacity: 0.6; }
-    .orc viab-num { width: 110px; }
-    /* #336: campos de tipologia + quantidade lado a lado (não empilhados) na
-       linha de Permuta física — antes o select de tipologia não tinha
-       largura própria e esticava até o min-content do nome mais longo,
-       fazendo a coluna Orçamento crescer. Largura própria em cada campo
-       evita o esticamento e mantém o total comparável ao das outras
-       linhas do grupo (badges + viab-num de 110px), sem alargar a coluna. */
-    .orc-permuta-fisica { display: flex; align-items: center; gap: 6px; }
-    .orc-permuta-fisica urbi-select { width: 130px; }
-    .orc-permuta-fisica viab-num { width: 90px; }
-    .res-calc { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cor-texto-sec); font-size: 0.85rem; }
-    .mes-calc { white-space: nowrap; color: var(--cor-texto-sec); }
-    /* Cadeado das colunas travadas: urbi-icone, no lugar do emoji. */
-    .cadeado { font-size: 0.75rem; margin-left: 4px; }
-    /* #261: só nas colunas Início/Duração, mesma largura reservada de
-       .campo-mes — sem isso, a coluna "pulava" de largura entre linhas
-       travadas (.mes-calc, sem largura própria) e editáveis (.campo-mes,
-       140px), quebrando o alinhamento vertical quando linhas ancoradas e
-       customizadas aparecem juntas no mesmo grupo. Escopado com uma classe
-       própria (em vez de alargar .mes-calc genérico) porque a mesma classe
-       também é reusada na coluna Distribuição, onde 140px cortaria o texto. */
-    .mes-calc.mes-crono { display: inline-flex; align-items: center; gap: 4px; width: 140px; }
-    /* #174: 80px cortava o número + sufixo ("º mês"/"meses") do viab-num, que
-       fica DENTRO do span junto com o emoji — duas regras conflitantes
-       existiam para .campo-mes (80px nas duas), unificadas aqui. */
-    .campo-mes { display: inline-flex; align-items: center; gap: 4px; width: 140px; }
-    .campo-mes viab-num { width: 100%; }
-    /* #194: modo de distribuição do Preço do Terreno + curva (só em "Fixo"), empilhados. */
-    .dist-preco { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-    /* #459: os dois checkboxes de dedução da permuta financeira, lado a lado —
-       mesmo layout da tela do autor (aba #43 da planilha de bugs). */
-    .permuta-flags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
     /* #192: gráficos de avanço da obra (barras mensais + área acumulada) + tabela mensal. */
     .avanco-ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
