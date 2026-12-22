@@ -21,8 +21,9 @@ análise de mercado for usada, cadastrar as regiões monitoradas.
 ### Permissão do Núcleo
 
 Em *Admin → Apps → viabilidade → Núcleo*, conceda ao app a leitura de **imóveis** e de
-**parcelamentos**. Enquanto a de **imóveis** não existir, a criação de
-estudo avisa e só o terreno manual fica disponível. A de parcelamentos tem dois efeitos:
+**parcelamentos**. Enquanto a de **imóveis** não existir, só o
+terreno manual funciona: a aba **Terrenos** do Painel e a busca de terreno dentro do estudo avisam
+que falta a leitura. A de parcelamentos tem dois efeitos:
 
 - **Parcelamentos** sustenta o filtro do seletor de lotes da Incorporação: lotes de parcelamento em
   regularização fundiária ou vinculado a um setor habitacional ficam de fora. Sem ela, o seletor
@@ -143,8 +144,9 @@ monitoradas*). No alto ficam cinco números: **Regiões monitoradas**, **Na cole
 ativas), **Coletas em 30 dias**, **Última coleta** (a mais recente entre as regiões) e **Itens nas
 últimas coletas** (a soma do que a última coleta de cada região guardou).
 
-**Coletas em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído — os mesmos
-que **Ver coletas** lista. Uma rodada que não encontra nada não grava item e não entra na conta.
+**Coletas em 30 dias** conta os itens gravados nos últimos 30 dias, o de hoje incluído. **Ver coletas** mostra no
+máximo 50 itens por região, então a lista pode ter menos do que o número conta. Uma rodada que não encontra
+nada não grava item e não aumenta o número.
 Se a contagem não puder ser lida, o número aparece como `—`.
 
 Cada região é um cartão, com **Ativa** ou **Pausada**, a situação da última coleta (**ok**, **sem

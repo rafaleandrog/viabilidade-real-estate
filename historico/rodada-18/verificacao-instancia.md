@@ -92,7 +92,7 @@ Precisa da IA habilitada para o app.
 
 **Só dá para conferir depois que houver fonte de busca:** em **Regiões monitoradas**, o KPI
 **Coletas em 30 dias** (esperado: a soma dos itens que **Ver coletas** lista nos últimos 30 dias, o
-de hoje incluído) e, no cartão de uma região com itens em dois ou mais dias, a curva **Itens por dia,
+de hoje incluído — a lista para em 50 por região, então a comparação só vale abaixo disso) e, no cartão de uma região com itens em dois ou mais dias, a curva **Itens por dia,
 30 dias** (dia sem item não aparece como zero); a coluna `preco_m2` sendo gravada no banco
 real, a faixa (menor e maior preço) e o medidor com três ou mais itens. Um botão de coleta manual,
 se já estiver na release, usa a mesma fonte e não muda isso. O passo 2 acima mostra que a
