@@ -10,6 +10,7 @@ import { avisarSeGravou } from './estudo-alterado.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
+import { minDaFileira } from './grade-fileira.js';
 
 // Sub-aba "Empreendimento → Informações" (nível Avançado · Lote 4 · #16).
 //
@@ -112,7 +113,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     // da grade, porque grava os campos de mais de um cartão.
     return html`
       <urbi-stack>
-        <urbi-grid min="440px">
+        <urbi-grid min=${minDaFileira('440px', 2)}>
           <urbi-card titulo="Informações do empreendimento">
             <div class="grid">
               <div class="campo matricula">

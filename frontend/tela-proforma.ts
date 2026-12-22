@@ -77,6 +77,7 @@ type VarSens = VariavelSensibilidade;
 // no lugar do par `tipo`/`natureza` da tabela principal.
 export type { NaturezaSensibilidade } from './sensibilidade-tabela.js';
 import type { NaturezaSensibilidade } from './sensibilidade-tabela.js';
+import { minDaFileira } from './grade-fileira.js';
 
 /**
  * #568 — célula monetária da tabela de CENÁRIOS.
@@ -981,7 +982,7 @@ export class ViabTelaProforma extends LitElement {
               this._varPosAjustada = null;
             }}
           ></urbi-select>
-          <urbi-grid min="220px">
+          <urbi-grid min=${minDaFileira('220px', 2)}>
             <urbi-slider label="Variação do cenário Bear" sufixo="%" step="1" min="0" .max=${Math.max(50, varNegBase)} .valor=${varNeg}
               @urbi:slider-input=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}
               @urbi:slider-change=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}></urbi-slider>
