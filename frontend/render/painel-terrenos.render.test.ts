@@ -199,6 +199,7 @@ test('Terrenos: selecionar mostra o detalhe e os estudos vinculados, sem abrir j
   assert.deepEqual(m.busca, ['LOTE-SEM-PARCELAMENTO'], 'a busca acha pela rua, sem caixa' + relato(a));
   assert.equal(m.relidosNaVolta, 2, 'voltar à aba com um terreno selecionado relê os estudos' + relato(a));
   assert.match(m.falha, /Não foi possível ler os estudos deste terreno \(sem acesso\)/, 'falha de leitura não vira "nenhum estudo"' + relato(a));
+  assert.deepEqual(m.depoisDaCorrida, ['Vinculado ao lote A', 'Vinculado ao lote B'], 'a leitura atrasada não sobrescreve a mais nova' + relato(a));
 });
 
 test('Terrenos: "Criar estudo" abre a janela com o terreno, cria e vincula', { skip: pular ?? false }, async () => {

@@ -23,6 +23,8 @@ const ESTUDOS = [
 
 let lidas = 0;
 let falhar = false;
+/** Quando definida, a próxima leitura só responde (com lista vazia) depois que ela resolver. */
+let espera: Promise<void> | null = null;
 
 export const caso = {
   nome: 'painel-terrenos-detalhe',
@@ -39,7 +41,11 @@ export const caso = {
     const u = (globalThis as any).urbiVerso;
     const anterior = u.api;
     u.api = async (rota: string, opts?: any) => {
-      if (/^\/estudos(\?|$)/.test(rota)) { lidas++; return falhar ? { erro: true, mensagem: 'sem acesso' } : { dados: ESTUDOS, total: ESTUDOS.length }; }
+      if (/^\/estudos(\?|$)/.test(rota)) {
+        lidas++;
+        if (espera) { const e = espera; espera = null; await e; return { dados: [], total: 0 }; }
+        return falhar ? { erro: true, mensagem: 'sem acesso' } : { dados: ESTUDOS, total: ESTUDOS.length };
+      }
       return anterior(rota, opts);
     };
   },
@@ -83,6 +89,14 @@ export const caso = {
     falhar = false;
     await voltar();
     await selecionarTerreno(el, 'LOTE-NORMAL');
-    return { estudosLidosAntes, vazio, gleba, lote, selecionados, modal, estudosLidosDepois, navegou, semEstudos, busca, relidosNaVolta, falha };
+    // Duas leituras no ar, a primeira responde por último: a resposta velha é descartada.
+    let soltar = () => {};
+    espera = new Promise<void>((r) => { soltar = r; });
+    await voltar();
+    await voltar();
+    soltar();
+    await assentar(el);
+    const depoisDaCorrida = estudosDe(painel());
+    return { estudosLidosAntes, vazio, gleba, lote, selecionados, modal, estudosLidosDepois, navegou, semEstudos, busca, relidosNaVolta, falha, depoisDaCorrida };
   },
 };

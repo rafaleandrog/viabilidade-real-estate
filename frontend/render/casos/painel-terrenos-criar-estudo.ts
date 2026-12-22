@@ -39,6 +39,8 @@ export const caso = {
     const salvar = async (m: any) => {
       campo(m, 'urbi-input', 'Nome do estudo').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Torre' }, bubbles: true, composed: true }));
       await assentar(el);
+      // Clique duplo: o segundo não pode criar outro estudo.
+      botaoDe(m, /Salvar|Criar/).click();
       botaoDe(m, /Salvar|Criar/).click();
       await assentar(el); await assentar(el);
     };

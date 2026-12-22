@@ -1317,6 +1317,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _salvar = async () => {
+    if (this.salvando) return;
     if (!this.form.nome?.trim()) { this.formErro = 'Informe o nome do estudo.'; return; }
     this.salvando = true;
     this.formErro = '';

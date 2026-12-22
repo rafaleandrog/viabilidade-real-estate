@@ -391,19 +391,21 @@ try {
         if (!aberta.detalhe) throw new Error(`o detalhe da linha ${aberta.id} do Funding não apareceu em ${rota}`);
       }
       // Rodada 18, fase 14.1: `/terrenos/detalhe` seleciona o primeiro lote da tabela
-      // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele.
+      // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele,
+      // com a lista de estudos preenchida pelo vínculo da semeadura.
       if (rota === '/terrenos/detalhe') {
         const blocos = await pag.evaluate(async () => {
           const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-DASHBOARD') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
           const tela = achar(document);
           const tabela = tela?.shadowRoot?.querySelector('urbi-2x1 urbi-tabela');
           const linha = tabela?.linhas?.find((l) => l._tipo === 'lote');
-          if (!linha) return 0;
+          if (!linha) return { cartoes: 0, estudos: 0 };
           tabela.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha }, bubbles: true, composed: true }));
           await new Promise((r) => setTimeout(r, 1200));
-          return tela.shadowRoot.querySelectorAll('#detalhe-terreno urbi-card').length;
+          const det = tela.shadowRoot.querySelector('#detalhe-terreno');
+          return { cartoes: det.querySelectorAll('urbi-card').length, estudos: det.querySelector('urbi-lista')?.itens?.length ?? 0 };
         });
-        if (blocos !== 3) throw new Error(`o detalhe do terreno devia ter 3 blocos e tem ${blocos}`);
+        if (blocos.cartoes !== 3 || !blocos.estudos) throw new Error(`o detalhe do terreno devia ter 3 blocos e ao menos um estudo: ${JSON.stringify(blocos)}`);
       }
       // Rodada 18, fase 4: toda página do Avançado tem a barra de etapas, e a
       // lista lateral de páginas não volta — conferido com os primitivos reais.
