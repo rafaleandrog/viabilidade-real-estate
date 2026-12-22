@@ -85,11 +85,15 @@ Precisa da IA habilitada para o app.
 
 1. Em **Painel → Regiões monitoradas**, depois de a rotina diária rodar, veja o cartão de uma região
    ativa.
-   - Esperado: selo **sem fonte externa** e a mensagem "Sem fonte de busca configurada".
+   - Esperado: selo **sem fonte externa** e a mensagem "Sem fonte de busca configurada". Sem coletas
+     recentes, **Coletas em 30 dias** mostra `0` (ou `—` se a contagem falhar) e não há curva.
 2. Num estudo, em **Análise de mercado**, escolha essa região em **Região monitorada**.
    - Esperado: "Faixa de preço da região: amostra insuficiente." e nenhum erro de leitura.
 
-**Só dá para conferir depois que houver fonte de busca:** a coluna `preco_m2` sendo gravada no banco
+**Só dá para conferir depois que houver fonte de busca:** em **Regiões monitoradas**, o KPI
+**Coletas em 30 dias** (esperado: a soma dos itens que **Ver coletas** lista nos últimos 30 dias, o
+de hoje incluído) e, no cartão de uma região com itens em dois ou mais dias, a curva **Itens por dia,
+30 dias** (dia sem item não aparece como zero); a coluna `preco_m2` sendo gravada no banco
 real, a faixa (menor e maior preço) e o medidor com três ou mais itens. Um botão de coleta manual,
 se já estiver na release, usa a mesma fonte e não muda isso. O passo 2 acima mostra que a
 rota responde; não prova que a coluna foi criada. Declarar a fonte de busca é trabalho à parte.

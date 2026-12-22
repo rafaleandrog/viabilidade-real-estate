@@ -153,7 +153,7 @@ o número de itens da última coleta e a mensagem que ela deixou. A região com 
 dias da janela mostra também a curva **Itens por dia, 30 dias**; dia sem item não é desenhado como
 zero. Quem administra cria a região em
 **Adicionar região** e, no cartão, usa **Ver coletas**, **Editar região** e **Remover região**. Os
-campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e o interruptor **Ativa
+campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e a caixa **Ativa
 (entra na coleta diária)**. É a região que um estudo vincula na página **Análise de mercado**. Ver
 [Análise de Mercado](analise-mercado).
 
