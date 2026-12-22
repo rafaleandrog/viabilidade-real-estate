@@ -139,10 +139,17 @@ faltar. A curva escolhida em cada linha de custo está descrita em
 ### Regiões monitoradas
 
 Aba **Regiões monitoradas** do Painel (também em *Admin → Apps → viabilidade → Regiões
-monitoradas*). Cada região tem **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e o
-interruptor **Ativa (entra na coleta diária)**, que desligado também tira o botão **Coletar agora**
-dos estudos da região. É a região que um estudo vincula na página
-**Análise de mercado**; **Ver coletas** mostra o que a coleta guardou para ela. Ver
+monitoradas*). No alto ficam quatro números: **Regiões monitoradas**, **Na coleta diária** (as
+ativas), **Última coleta** (a mais recente entre as regiões) e **Itens nas últimas coletas** (a soma
+do que a última coleta de cada região guardou; não é um total por período).
+
+Cada região é um cartão, com **Ativa** ou **Pausada**, a situação da última coleta (**ok**, **sem
+fonte externa**, **IA indisponível**, **erro** ou **ainda não coletada**), as palavras-chave, a data e
+o número de itens da última coleta e a mensagem que ela deixou. Quem administra cria a região em
+**Adicionar região** e, no cartão, usa **Ver coletas**, **Editar região** e **Remover região**. Os
+campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e o interruptor **Ativa
+(entra na coleta diária)**, que desligado também tira o botão **Coletar agora** dos estudos da região.
+É a região que um estudo vincula na página **Análise de mercado**. Ver
 [Análise de Mercado](analise-mercado).
 
 ### Rotina diária de mercado

@@ -201,7 +201,7 @@ async function semear() {
     await j('PATCH', `/benchmarks/${b.id}`, { medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max });
   }
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio e a
-  // tabela nunca seria medida. A coleta não tem rota de escrita (quem a grava é
+  // os KPIs e os cartões nunca seriam medidos. A coleta não tem rota de escrita (quem a grava é
   // a rotina diária), então o resultado dela entra direto no banco em memória.
   for (const [i, r] of [
     { nome: 'Plano Piloto e Sudoeste', uf: 'DF', palavras_chave: 'apartamento lançamento Sudoeste Noroeste Asa Norte' },
@@ -209,7 +209,7 @@ async function semear() {
   ].entries()) {
     const reg = await j('POST', '/mercado/regioes', { ...r, ativa: true, ordem: i });
     await servidor.dados.atualizar('mercado_regioes', reg.id, i === 0
-      ? { ultima_coleta_status: 'ok', ultima_coleta_itens: 42, ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' }
+      ? { ultima_coleta_em: '2026-12-21T09:10:00.000Z', ultima_coleta_status: 'ok', ultima_coleta_itens: 42, ultima_coleta_msg: 'Coleta diária concluída com 42 anúncios de três portais' }
       : { ultima_coleta_status: 'sem_fonte_externa', ultima_coleta_itens: 0, ultima_coleta_msg: 'Nenhuma fonte externa configurada para esta região' });
   }
   // Análise de mercado do Avançado, com o Apelo dentro (Rodada 18, fase 12): sem

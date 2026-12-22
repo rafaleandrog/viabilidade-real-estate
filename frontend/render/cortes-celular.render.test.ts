@@ -38,8 +38,8 @@ for (const caso of ['tipologias-celular', 'grupo-badge-legado', 'reconciliacao-c
 }
 
 // Regiões monitoradas: a tabela passava da tela e a coluna de ações saía
-// cortada. Achado pelo smoke de celular quando ele passou a semear regiões.
-test('celular (regioes-celular): a tabela de regiões rola no próprio wrapper', { skip: pular ?? false }, async () => {
+// cortada. Hoje é um cartão por região, com a fileira de KPIs por cima.
+test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'regioes-celular', larguras: LARGURAS });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
@@ -49,7 +49,20 @@ test('celular (regioes-celular): a tabela de regiões rola no próprio wrapper',
   assert.deepEqual(larguraComOverflowDeDocumento(a), [], 'o documento rolou na horizontal' + relato(a));
   for (const l of LARGURAS) {
     const m = a.extra?.[String(l)] as any;
-    assert.equal(m?.linhas, 2, `em ${l}px a tabela não desenhou as duas regiões`);
-    assert.equal(m?.rola, true, `em ${l}px a tabela de regiões não está num scroller declarado`);
+    assert.deepEqual(m?.kpis.map((k: string) => k.replace(/^Última coleta=.*/, 'Última coleta')), [
+      'Regiões monitoradas=2', 'Na coleta diária=1', 'Última coleta', 'Itens nas últimas coletas=42',
+    ], `em ${l}px a fileira de KPIs não chegou à tela`);
+    assert.match(m?.kpis[2] ?? '', /=21\/12, \d\d:\d\d$/);
+    assert.deepEqual(
+      m?.cartoes.map((c: any) => [c.titulo, c.ativa, c.situacao, c.botoes]),
+      [
+        ['Plano Piloto e Sudoeste/DF', 'Ativa', 'ok', 3],
+        ['Goiânia Setor Marista/GO', 'Pausada', 'sem fonte externa', 3],
+      ],
+      `em ${l}px os cartões das regiões não saíram como esperado`,
+    );
+    assert.match(m?.cartoes[0].data ?? '', /21\/12\/2026.*42 item/);
+    assert.match(m?.cartoes[1].data ?? '', /^—/);
+    assert.equal(m?.editarMarcado, false, `em ${l}px a edição abriu marcada numa região pausada`);
   }
 });

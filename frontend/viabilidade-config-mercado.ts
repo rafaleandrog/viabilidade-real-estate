@@ -5,6 +5,7 @@ import {
   urbiVerso, listarRegioesMercado, criarRegiaoMercado, atualizarRegiaoMercado,
   removerRegiaoMercado, listarColetasMercado,
 } from './viabilidade-api.js';
+import { dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta } from './regioes-resumo.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
 // `telas_config.mercado_regioes`. Injetada pelo shell na área de config, sem
@@ -42,18 +43,6 @@ export class ViabConfigMercado extends LitElement {
   static styles = [estiloConteudo, css`
     .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .topo h2 { margin: 0; }
-    /* No celular as quatro colunas (com os três botões de ação, que não
-       quebram) passam da tela: a tabela rola dentro do próprio wrapper em vez
-       de ser cortada na borda. */
-    .regioes-rolagem { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--cor-borda-sutil); font-size: 0.85rem; }
-    th { color: var(--cor-texto-sec); font-weight: 600; }
-    td.acoes { text-align: right; white-space: nowrap; }
-    .chaves { color: var(--cor-texto-sec); font-size: 0.8rem; overflow-wrap: anywhere; }
-    .status-ok { color: var(--cor-sucesso); }
-    .status-alerta { color: var(--cor-alerta); }
-    .status-erro { color: var(--cor-erro); }
     .form-linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
     .coleta { border-bottom: 1px solid var(--cor-borda-sutil); padding: 8px 0; }
@@ -100,19 +89,12 @@ export class ViabConfigMercado extends LitElement {
         ? html`<urbi-estado-vazio icone="fa-solid fa-location-dot"
             mensagem="Nenhuma região monitorada. Adicione as regiões administrativas ou bairros que interessam aos seus estudos."></urbi-estado-vazio>`
         : html`
-          <div class="regioes-rolagem"><table>
-            <thead>
-              <tr>
-                <th>Região</th>
-                <th>Palavras-chave</th>
-                <th>Última coleta</th>
-                ${!this.somenteLeitura ? html`<th></th>` : nothing}
-              </tr>
-            </thead>
-            <tbody>
-              ${this.regioes.map((r) => this._linha(r))}
-            </tbody>
-          </table></div>`}
+          <urbi-stack>
+            ${this._renderResumo()}
+            <urbi-grid min="260px">
+              ${this.regioes.map((r) => this._cartao(r))}
+            </urbi-grid>
+          </urbi-stack>`}
 
       ${this.editando ? this._renderForm() : nothing}
       ${this.removerAlvo ? this._renderConfirm() : nothing}
@@ -120,38 +102,43 @@ export class ViabConfigMercado extends LitElement {
     `;
   }
 
-  private _linha(r: any): TemplateResult {
-    const status = String(r.ultima_coleta_status || '');
-    const classe = status === 'ok' ? 'status-ok'
-      : status === 'sem_fonte_externa' || status === 'sem_ia' ? 'status-alerta'
-      : status === 'erro' ? 'status-erro' : '';
-    const rotulo: Record<string, string> = {
-      ok: 'ok', sem_fonte_externa: 'sem fonte externa', sem_ia: 'IA indisponível', erro: 'erro',
-    };
+  private _renderResumo(): TemplateResult {
+    const resumo = resumoRegioes(this.regioes);
     return html`
-      <tr>
-        <td>
-          <strong>${r.nome}</strong>${r.uf ? html`/${r.uf}` : nothing}
-          ${!r.ativa ? html` <urbi-badge cor="alerta">inativa</urbi-badge>` : nothing}
-        </td>
-        <td class="chaves">${String(r.palavras_chave || '').trim() || '— (usa termos padrão)'}</td>
-        <td>
-          ${status ? html`
-            <span class=${classe}>${rotulo[status] ?? status}</span>
-            · ${r.ultima_coleta_itens ?? 0} item(ns)
-            ${r.ultima_coleta_msg ? html`<br /><span class="nota">${r.ultima_coleta_msg}</span>` : nothing}`
-            : html`<span class="nota">ainda não coletada</span>`}
-        </td>
+      <urbi-grid min="140px">
+        <urbi-kpi rotulo="Regiões monitoradas" .valor=${resumo.total}></urbi-kpi>
+        <urbi-kpi rotulo="Na coleta diária" .valor=${resumo.naColetaDiaria}></urbi-kpi>
+        <urbi-kpi rotulo="Última coleta" formato="texto" .valor=${dataColeta(resumo.ultimaColeta, true)}></urbi-kpi>
+        <urbi-kpi rotulo="Itens nas últimas coletas" .valor=${resumo.itensUltimasColetas}></urbi-kpi>
+      </urbi-grid>`;
+  }
+
+  private _cartao(r: any): TemplateResult {
+    const situacao = situacaoColeta(r.ultima_coleta_status);
+    const ativa = regiaoAtiva(r);
+    return html`
+      <urbi-card expandir data-regiao=${r.id} titulo=${r.uf ? `${r.nome}/${r.uf}` : r.nome}>
+        <urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-badge data-campo="ativa" cor=${ativa ? 'sucesso' : 'padrao'}>${ativa ? 'Ativa' : 'Pausada'}</urbi-badge>
+          <urbi-badge data-campo="situacao" cor=${situacao.cor}>${situacao.rotulo}</urbi-badge>
+        </urbi-linha>
+        <urbi-prosa papel="secundario">${String(r.palavras_chave || '').trim() || '— (usa termos padrão)'}</urbi-prosa>
+        <urbi-linha justificar="entre" quebrar>
+          <urbi-prosa papel="dica" inline>Última coleta</urbi-prosa>
+          <urbi-prosa inline data-campo="data">${dataColeta(r.ultima_coleta_em)}${r.ultima_coleta_status
+            ? ` · ${r.ultima_coleta_itens ?? 0} item(ns)` : nothing}</urbi-prosa>
+        </urbi-linha>
+        ${r.ultima_coleta_msg ? html`<urbi-prosa papel="dica">${r.ultima_coleta_msg}</urbi-prosa>` : nothing}
         ${!this.somenteLeitura ? html`
-          <td class="acoes">
+          <urbi-linha justificar="fim">
             <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-list" .ariaLabel=${'Ver coletas'} title="Ver coletas"
               @click=${() => this._verColetas(r)}></urbi-botao>
             <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" .ariaLabel=${'Editar região'} title="Editar região"
               @click=${() => this._editar(r)}></urbi-botao>
             <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover região'} title="Remover região"
               @click=${() => this.removerAlvo = r}></urbi-botao>
-          </td>` : nothing}
-      </tr>
+          </urbi-linha>` : nothing}
+      </urbi-card>
     `;
   }
 
@@ -165,7 +152,7 @@ export class ViabConfigMercado extends LitElement {
     this.formNome = r.nome || '';
     this.formUf = r.uf || 'DF';
     this.formChaves = r.palavras_chave || '';
-    this.formAtiva = r.ativa !== false;
+    this.formAtiva = regiaoAtiva(r);
   }
 
   private _renderForm(): TemplateResult {
