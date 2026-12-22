@@ -67,11 +67,11 @@ export function criarCaso(nome: string, somenteLeitura: boolean) {
       const cartao = (i: number) => raiz.querySelectorAll('urbi-card')[i];
       const ler = (i: number) => {
         const m = cartao(i).querySelector('urbi-grafico-medidor') as any;
-        return m && { rotulo: m.getAttribute('rotulo'), min: m.min, max: m.max, valor: m.valor, faixas: m.faixas };
+        return m && { rotulo: m.getAttribute('rotulo'), min: m.min, max: m.max, valor: m.valor, faixas: m.faixas, formato: m.getAttribute('formato') };
       };
       const inicial = [0, 1, 2, 3].map((i) => ({
         titulo: cartao(i).getAttribute('titulo'), medidor: ler(i),
-        foraEscala: !!cartao(i).querySelector('urbi-badge'), texto: cartao(i).textContent!.replace(/\s+/g, ' ').trim(),
+        aviso: cartao(i).querySelector('urbi-badge')?.textContent!.trim() ?? null, texto: cartao(i).textContent!.replace(/\s+/g, ' ').trim(),
       }));
       const linhasSensibilidade = (raiz.querySelector('urbi-tabela') as any).linhas.map((l: any) => l.campo);
       const escrita = { campos: raiz.querySelectorAll('viab-num, urbi-select').length, botoes: raiz.querySelectorAll('urbi-botao').length };
@@ -99,7 +99,10 @@ export function criarCaso(nome: string, somenteLeitura: boolean) {
       for (const [rotulo, valor] of [['Meta', 1], ['Mín', 2], ['Faixa 2 até', 3], ['Máx', null]] as const) await mudar(1, rotulo, valor);
       cartao(1).querySelector('urbi-select')!.dispatchEvent(
         new CustomEvent('urbi:select-change', { detail: { valor: 'atingir_ou_superar' }, bubbles: true, composed: true }));
+      await el.updateComplete;
       const gravacoes = g.__gravacoes.map((x: any) => ({ rota: x.rota, corpo: x.corpo }));
+      // A troca de tipo espera as gravações pendentes.
+      for (const x of g.__gravacoes) x.resolver({ id: 2 });
 
       let vazou = false;
       document.addEventListener('urbi:aba-selecionar', () => { vazou = true; });

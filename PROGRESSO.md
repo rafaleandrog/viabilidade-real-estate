@@ -18,11 +18,13 @@ abas da fase 14 vão em PRs próprios).
   dos Gráficos. Sem isso, o cartão mostra só os números.
 - **Gravação**: igual à de antes (cada campo grava a própria coluna ao mudar). Novo: a tela muda antes
   da resposta, para o medidor acompanhar a digitação, e volta ao valor gravado se o servidor recusar.
-- **Troca de tipo**: a resposta atrasada do tipo anterior não entra mais na lista do tipo aberto.
+  As gravações da mesma coluna saem uma por vez, e a carga da lista espera as pendentes (achado do App
+  do Codex e da lente L1 na revisão: em paralelo, a tela podia terminar diferente do servidor).
+- **Troca de tipo**: só a carga mais recente entra na tela; a descartada não gasta a semeadura.
 - **Desvios declarados**: "Novo indicador" fica no título da seção, e não no cabeçalho do Painel, para
   não mexer em `tela-dashboard.ts`; o medidor é o arco do primitivo, não a barra do mock-up (Fase 0).
 - **Testes**: casos `benchmark-cartoes` e `benchmark-cartoes-leitura`; `medidor-faixas.test.ts` ganhou
-  três testes e `benchmarks-troca-tipo.test.ts` cobre a resposta atrasada. Nenhum teste existente teve asserção alterada (só um comentário em `tabelas-multiline`).
+  três testes e `benchmarks-troca-tipo.test.ts` cobre a ordem das respostas. Nenhum teste existente teve asserção alterada (só um comentário em `tabelas-multiline`).
   `scripts/celular/rodar.mjs` semeia os benchmarks com limites. Capturas em
   `historico/rodada-18/fase-14-2/`.
 - Guias: `docs/benchmarks.md` e `docs/administracao.md`.

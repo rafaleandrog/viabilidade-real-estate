@@ -66,6 +66,10 @@ export class ViabConfigBenchmarks extends LitElement {
   @state() private removerId: number | null = null;
   // Última versão confirmada pelo servidor, por id (ver `_patch`).
   private _gravados = new Map<number, any>();
+  // Gravações em andamento, em ordem, por linha e coluna (ver `_patch`).
+  private _fila = new Map<string, Promise<void>>();
+  // Só a carga mais recente escreve na tela.
+  private _carga = 0;
   // #13: garante uma única tentativa de auto-seed por instância (evita re-semear
   // ao trocar de tipo se um tipo ficar legitimamente vazio após o seed).
   private _semeadoTentado = false;
@@ -82,10 +86,13 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    // Trocar de tipo com a lista anterior a caminho: a resposta velha não entra.
+    const carga = ++this._carga;
     const tipo = this.tipo;
     try {
+      // Ler antes de a gravação chegar traria o valor antigo de volta.
+      if (this._fila.size) await Promise.all(this._fila.values());
       let res = await listarBenchmarks(tipo);
+      if (carga !== this._carga) return;
       let itens = res?.dados || [];
       // #13: auto-seed silencioso no 1º acesso (sem botão). Seed é idempotente e
       // admin-only no backend — só tenta para quem pode escrever (não somenteLeitura).
@@ -103,11 +110,11 @@ export class ViabConfigBenchmarks extends LitElement {
           itens = res?.dados || [];
         } catch (e) { console.error(e); }
       }
-      if (tipo !== this.tipo) return;
+      if (carga !== this._carga) return;
       this.itens = itens;
       this._gravados = new Map(itens.map((b: any) => [b.id, b]));
     } catch (e) { console.error(e); }
-    if (tipo === this.tipo) this.carregando = false;
+    if (carga === this._carga) this.carregando = false;
   }
 
   private _num(v: any): number | null {
@@ -305,22 +312,30 @@ export class ViabConfigBenchmarks extends LitElement {
 
   /**
    * Muda a linha na tela e grava o campo. A tela muda ANTES da gravação, para o
-   * medidor acompanhar o que se digita; se a gravação falhar, o campo volta ao
-   * último valor confirmado pelo servidor, a não ser que já tenha mudado de novo.
+   * medidor acompanhar o que se digita. As gravações da mesma coluna saem uma de
+   * cada vez, na ordem em que foram digitadas: em paralelo, uma resposta fora de
+   * ordem deixaria a tela diferente do servidor.
    */
-  private async _patch(id: number, dados: Record<string, any>) {
+  private _patch(id: number, dados: Record<string, any>): Promise<void> {
     this._aplicar(id, dados);
+    const chave = `${id}:${Object.keys(dados).join()}`;
+    const vez: Promise<void> = (this._fila.get(chave) ?? Promise.resolve())
+      .then(() => this._gravar(id, dados, () => this._fila.get(chave) === vez))
+      .finally(() => { if (this._fila.get(chave) === vez) this._fila.delete(chave); });
+    this._fila.set(chave, vez);
+    return vez;
+  }
+
+  /** Recusada, a última edição da coluna volta ao gravado; se há outra na fila, ela decide. */
+  private async _gravar(id: number, dados: Record<string, any>, ultima: () => boolean) {
     try {
       const res = await atualizarBenchmark(id, dados);
       if (res?.erro) throw new Error(res.mensagem || 'Erro ao salvar');
       this._gravados.set(id, { ...this._gravados.get(id), ...dados });
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-      const atual = this.itens.find((b) => b.id === id);
       const gravado = this._gravados.get(id);
-      if (!atual || !gravado) return;
-      const voltar = Object.keys(dados).filter((k) => atual[k] === dados[k]);
-      this._aplicar(id, Object.fromEntries(voltar.map((k) => [k, gravado[k]])));
+      if (gravado && ultima()) this._aplicar(id, Object.fromEntries(Object.keys(dados).map((k) => [k, gravado[k]])));
     }
   }
 

@@ -33,13 +33,13 @@ test('Benchmark: um cartão por meta, com o medidor nas faixas gravadas e a agul
   const m = await medir('benchmark-cartoes');
   assert.deepEqual(m.inicial.map((c: any) => c.titulo), ['Margem líquida', 'Custo obras / VGV', 'ROI', 'Resultado final']);
   assert.deepEqual(m.inicial[0].medidor, {
-    rotulo: 'Meta: 18%', min: 0, max: 40, valor: 18,
+    rotulo: 'Meta: 18%', min: 0, max: 40, valor: 18, formato: 'porcentagem',
     faixas: [{ ate: 12, cor: COR.erro }, { ate: 20, cor: COR.alerta }, { ate: 40, cor: COR.sucesso }],
   });
   // O desenho é o de `montarMedidor`, a função que o Resumo chama.
   const doResumo = montarMedidor({ regra_comparacao: 'nao_exceder', valor: 35, medidor_min: 0, medidor_faixa1_ate: 30, medidor_faixa2_ate: 45, medidor_max: 60 }, 35)!;
   assert.deepEqual(m.inicial[1].medidor.faixas, doResumo.faixas);
-  assert.deepEqual(m.inicial.map((c: any) => c.foraEscala), [false, false, true, false]);
+  assert.deepEqual(m.inicial.map((c: any) => c.aviso), [null, null, 'Meta fora da escala', null]);
   assert.equal(m.inicial[3].medidor, null, 'sem os quatro limites não há medidor');
   assert.match(m.inicial[3].texto, /Sem medidor/);
   assert.deepEqual(m.linhasSensibilidade, ['preco', 'permuta_fisica', 'permuta_financeira', 'custo_obras', 'velocidade']);
