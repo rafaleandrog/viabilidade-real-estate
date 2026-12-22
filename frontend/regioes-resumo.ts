@@ -70,16 +70,33 @@ export function coletasRecentes(regioes: any[], series: SerieRegiao[] | null): n
   return series.reduce((s, x) => s + (listadas.has(Number(x.regiao_id)) ? x.coletas : 0), 0);
 }
 
+/** A janela que o servidor mediu, em `AAAA-MM-DD` (as duas pontas entram). */
+export interface JanelaColetas { desde: string; ate: string }
+
+/** Todos os dias da janela, em ordem; vazio com ponta ilegível. */
+function diasDaJanela({ desde, ate }: JanelaColetas): string[] {
+  const fim = Date.parse(`${ate}T00:00:00Z`);
+  const dias: string[] = [];
+  for (let t = Date.parse(`${desde}T00:00:00Z`); t <= fim; t += 86_400_000) {
+    dias.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return dias;
+}
+
 /**
  * Curva de itens por dia de uma região, ou `null` com menos de dois dias de
- * registro (um ponto não é evolução). Dia sem registro não vira zero.
+ * registro (um ponto não é evolução). O eixo é a janela inteira, um dia por
+ * posição, para a distância entre dois registros aparecer. Dia sem registro é
+ * `null` — uma lacuna no primitivo —, nunca zero.
  */
-export function curvaColetas(regiaoId: unknown, series: SerieRegiao[] | null):
-  { categorias: string[]; series: { rotulo: string; valores: number[] }[] } | null {
+export function curvaColetas(regiaoId: unknown, series: SerieRegiao[] | null, janela: JanelaColetas | null):
+  { categorias: string[]; series: { rotulo: string; valores: (number | null)[] }[] } | null {
   const pontos = series?.find((x) => Number(x.regiao_id) === Number(regiaoId))?.serie ?? [];
-  if (pontos.length < 2) return null;
+  if (pontos.length < 2 || !janela) return null;
+  const porDia = new Map(pontos.map((p) => [p.data, p.itens]));
+  const dias = diasDaJanela(janela);
   return {
-    categorias: pontos.map((p) => `${p.data.slice(8, 10)}/${p.data.slice(5, 7)}`),
-    series: [{ rotulo: 'Itens', valores: pontos.map((p) => p.itens) }],
+    categorias: dias.map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`),
+    series: [{ rotulo: 'Itens', valores: dias.map((d) => porDia.get(d) ?? null) }],
   };
 }

@@ -36,13 +36,25 @@ test('coletasRecentes: soma só as regiões listadas; sem leitura é null, não 
   assert.equal(coletasRecentes([{ id: 1 }], null), null);
 });
 
-test('curvaColetas: só com dois ou mais dias; rótulo dd/mm; sem zero inventado', () => {
+test('curvaColetas: eixo de um dia por posição, lacuna (null) no dia sem registro', () => {
+  const janela = { desde: '2026-12-08', ate: '2026-12-13' };
   const series = [
-    { regiao_id: 1, coletas: 7, serie: [{ data: '2026-12-08', itens: 3 }, { data: '2026-12-21', itens: 4 }] },
+    { regiao_id: 1, coletas: 7, serie: [{ data: '2026-12-08', itens: 3 }, { data: '2026-12-12', itens: 4 }] },
     { regiao_id: 2, coletas: 1, serie: [{ data: '2026-12-09', itens: 1 }] },
   ];
-  assert.deepEqual(curvaColetas(1, series), { categorias: ['08/12', '21/12'], series: [{ rotulo: 'Itens', valores: [3, 4] }] });
-  assert.equal(curvaColetas(2, series), null);
-  assert.equal(curvaColetas(3, series), null);
-  assert.equal(curvaColetas(1, null), null);
+  assert.deepEqual(curvaColetas(1, series, janela), {
+    categorias: ['08/12', '09/12', '10/12', '11/12', '12/12', '13/12'],
+    series: [{ rotulo: 'Itens', valores: [3, null, null, null, 4, null] }],
+  });
+  assert.equal(curvaColetas(2, series, janela), null, 'um dia só não é evolução');
+  assert.equal(curvaColetas(3, series, janela), null);
+  assert.equal(curvaColetas(1, null, janela), null);
+  assert.equal(curvaColetas(1, series, null), null);
+});
+
+test('curvaColetas: a janela de 30 dias atravessa a virada do ano', () => {
+  const series = [{ regiao_id: 1, coletas: 2, serie: [{ data: '2026-12-31', itens: 1 }, { data: '2027-01-02', itens: 1 }] }];
+  const c = curvaColetas(1, series, { desde: '2026-12-10', ate: '2027-01-08' })!;
+  assert.equal(c.categorias.length, 30);
+  assert.deepEqual(c.series[0].valores.flatMap((v, i) => (v === null ? [] : [c.categorias[i]])), ['31/12', '02/01']);
 });

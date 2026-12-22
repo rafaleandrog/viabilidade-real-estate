@@ -6,7 +6,7 @@ import {
   removerRegiaoMercado, listarColetasMercado, lerColetasRecentesMercado,
 } from './viabilidade-api.js';
 import {
-  coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type SerieRegiao,
+  coletasRecentes, curvaColetas, dataColeta, regiaoAtiva, resumoRegioes, situacaoColeta, type JanelaColetas, type SerieRegiao,
 } from './regioes-resumo.js';
 
 // Tela de configuração das REGIÕES MONITORADAS (#200) — manifesto
@@ -34,6 +34,8 @@ export class ViabConfigMercado extends LitElement {
   @state() private carregando = true;
   /** Coletas dos últimos 30 dias por região; `null` = a leitura não veio. */
   @state() private recentes: SerieRegiao[] | null = null;
+  /** A janela que o servidor mediu: é o eixo das curvas dos cartões. */
+  @state() private janela: JanelaColetas | null = null;
   @state() private editando: any = null;
   @state() private formNome = '';
   @state() private formUf = 'DF';
@@ -75,6 +77,7 @@ export class ViabConfigMercado extends LitElement {
   private async _lerRecentes(): Promise<SerieRegiao[] | null> {
     try {
       const r = await lerColetasRecentesMercado();
+      this.janela = r?.desde && r?.ate ? { desde: r.desde, ate: r.ate } : null;
       return Array.isArray(r?.regioes) ? r.regioes : null;
     } catch {
       return null;
@@ -134,7 +137,7 @@ export class ViabConfigMercado extends LitElement {
   private _cartao(r: any): TemplateResult {
     const situacao = situacaoColeta(r.ultima_coleta_status);
     const ativa = regiaoAtiva(r);
-    const curva = curvaColetas(r.id, this.recentes);
+    const curva = curvaColetas(r.id, this.recentes, this.janela);
     return html`
       <urbi-card expandir data-regiao=${r.id} titulo=${r.uf ? `${r.nome}/${r.uf}` : r.nome}>
         <urbi-linha justificar="entre" alinhar="centro" quebrar>

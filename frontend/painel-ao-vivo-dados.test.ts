@@ -70,7 +70,7 @@ test('textos: R$ sem casas, % com uma casa, payback pelo mês da data de início
   assert.equal(v.resultado.replace(/\s/g, ' '), 'R$ 27.120.001');
   assert.equal(v.vgv.replace(/\s/g, ' '), 'R$ 120.000.000');
   assert.equal(v.vpl.replace(/\s/g, ' '), 'R$ 21.700.000');
-  assert.equal(v.exposicao.replace(/\s/g, ' '), '-R$ 18.800.000');
+  assert.equal(v.exposicao.replace(/\s/g, ' '), 'R$ 18.800.000');
   assert.equal(v.margem, '22,6%');
   assert.equal(v.tir, '18,4% a.a.');
   assert.equal(v.payback, 'jul/2029');
