@@ -15,6 +15,7 @@ interface Medida {
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
   macro: string[]; coletas: number[];
   medidorPreco: { rotulo: string; min: number; max: number; valor: number; faixas: number } | null; textoPreco: string;
+  coletar: { antes: string; depois: string; carregando: boolean; solto: boolean; pedidos: string[]; avisos: string[] };
 }
 
 async function medir(caso: string): Promise<{ m: Medida; a: any }> {
@@ -96,4 +97,27 @@ test('Mercado: falha ao ler a análise não vira "amostra insuficiente" nem conv
   const { m, a } = await medir('mercado-pagina-erro');
   assert.match(m.textoPreco, /Não foi possível ler a faixa de preço da região/, m.textoPreco + relato(a));
   assert.doesNotMatch(m.textoPreco, /amostra insuficiente|Vincule o estudo/, m.textoPreco);
+});
+
+test('Mercado: "Coletar agora" pede uma coleta, mostra o resultado e relê lista, data e faixa', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-coletar');
+  assert.ok(m.botoesPagina.includes('Coletar agora'), relato(a));
+  assert.equal(m.coletar.antes, 'Esta região ainda não foi coletada.');
+  assert.deepEqual(m.coletar.pedidos, ['POST /estudos/1/analise-mercado/coletar'], 'o segundo clique não pede outra coleta');
+  assert.deepEqual([m.coletar.carregando, m.coletar.solto], [true, true], 'carregando durante, solto depois');
+  assert.deepEqual(m.coletar.avisos, ['sucesso: 1 item coletado']);
+  assert.match(m.coletar.depois, /^Última coleta: 22\/12\/2026, \d{2}:\d{2} · 1 item coletado$/);
+  assert.deepEqual(m.coletas, [3], 'a lista foi relida' + relato(a));
+  assert.equal(m.medidorPreco?.min, 5000, 'a faixa de preço foi relida' + relato(a));
+});
+
+test('Mercado: coleta sem fonte externa mostra o motivo, não sucesso', { skip: pular ?? false }, async () => {
+  const { m } = await medir('mercado-pagina');
+  assert.deepEqual(m.coletar.avisos, ['erro: Sem fonte de busca configurada.']);
+});
+
+test('Mercado: região com a coleta desligada não oferece "Coletar agora"', { skip: pular ?? false }, async () => {
+  const { m } = await medir('mercado-pagina-pausada');
+  assert.ok(!m.botoesPagina.includes('Coletar agora'));
+  assert.match(m.coletar.antes, /A coleta desta região está desligada/);
 });

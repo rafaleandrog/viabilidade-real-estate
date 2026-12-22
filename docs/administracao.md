@@ -84,7 +84,7 @@ próxima execução da rotina ou da manutenção), sem reinstalar.
 |---|---|---|
 | **Alíquota do RET** | 4 % | a alíquota fixa aplicada na Proforma do Preliminar quando o estudo está **Sujeito a RET**; lida ao abrir Premissas, Resultado e Gráficos. O Avançado não a usa: a alíquota do RET dele é a do próprio estudo, em Custos › Financeiro |
 | **Prazo de arquivamento** | 30 dias | dias sem movimentação (exceto Aprovado) até a manutenção arquivar o estudo |
-| **Máximo de itens por região** | 10 | teto de itens guardados por região a cada coleta diária |
+| **Máximo de itens por região** | 10 | teto de itens guardados por região a cada coleta, da rotina ou do botão **Coletar agora** |
 | **Alíquota padrão de imposto** (não RET) | 7 % | declarado e devolvido por `GET /config`; nenhuma tela o lê hoje |
 | **Corretagem padrão** | 5 % | idem |
 | **Marketing padrão** | 1 % | idem |
@@ -154,7 +154,8 @@ dias da janela mostra também a curva **Itens por dia, 30 dias**; dia sem item n
 zero. Quem administra cria a região em
 **Adicionar região** e, no cartão, usa **Ver coletas**, **Editar região** e **Remover região**. Os
 campos são **Nome**, **UF**, **Palavras-chave** (separadas por vírgula) e o interruptor **Ativa
-(entra na coleta diária)**. É a região que um estudo vincula na página **Análise de mercado**. Ver
+(entra na coleta diária)**, que desligado também tira o botão **Coletar agora** dos estudos da região.
+É a região que um estudo vincula na página **Análise de mercado**. Ver
 [Análise de Mercado](analise-mercado).
 
 ### Rotina diária de mercado

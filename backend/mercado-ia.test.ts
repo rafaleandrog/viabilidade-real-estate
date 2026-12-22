@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizarIndicador, normalizarAnalise, normalizarItemColeta,
-  precoM2DaColeta, faixaPrecoColetas, umAnoAntes,
+  precoM2DaColeta, faixaPrecoColetas, itensNovos, umAnoAntes,
   termosBusca, montarContextoAnalise, EIXOS_RELEVANCIA, CAMPOS_INDICADOR,
 } from './mercado-ia.js';
 
@@ -200,4 +200,31 @@ test('#200 contexto lista as coletas com fonte e data', () => {
   assert.ok(ctx.includes('1 itens'));
   // Sem dado do projeto, as linhas correspondentes não aparecem inventadas.
   assert.ok(!ctx.includes('Preço praticado'));
+});
+
+test('#1120 itens novos do dia: compara com o ÚLTIMO preço guardado do anúncio', () => {
+  const a = (preco_m2: number | null) => ({ url: 'https://exemplo.test/a', titulo: 'A', fonte: 'f', preco_m2 });
+  const g = (id: number, preco_m2: string | null) => ({ id, url: 'https://exemplo.test/a', titulo: 'A', fonte: 'f', preco_m2 });
+  const precos = (itens: any[], guardados: any[]) => itensNovos(itens, guardados).map((i) => i.preco_m2);
+  assert.deepEqual(precos([a(8000)], []), [8000]);
+  assert.deepEqual(precos([a(8000)], [g(1, '8000.00')]), [], 'decimal do banco chega como texto');
+  // Fora de ordem de propósito: quem diz qual é o último é o id.
+  assert.deepEqual(precos([a(8000)], [g(2, '7500.00'), g(1, '8000.00')]), [8000], 'o preço que voltou entra');
+  assert.deepEqual(precos([a(8000)], [g(1, null)]), [8000], 'o preço que apareceu entra');
+  assert.deepEqual(precos([a(null)], [g(1, '8000.00')]), [], 'voltar sem preço não é novidade');
+});
+
+test('#1120 itens novos do dia: página de lista tem vários anúncios na mesma URL', () => {
+  const url = 'https://exemplo.test/lista';
+  const i = (titulo: string, preco_m2: number | null) => ({ url, titulo, fonte: 'f', preco_m2 });
+  const resumo = (itens: any[], guardados: any[]) => itensNovos(itens, guardados).map((x) => `${x.titulo}:${x.preco_m2}`);
+  assert.deepEqual(resumo([i('A', 8000), i('B', 9000), i('A', 8000)], []), ['A:8000', 'B:9000'], 'repetido no lote entra uma vez');
+  const g = [{ id: 1, ...i('A', 8000) }, { id: 2, ...i('B', 9000) }, { id: 3, ...i('Notícia', null) }];
+  assert.deepEqual(resumo([i('A', 8000), i('B', 9000)], g), [], 'repetir a página não duplica');
+  assert.deepEqual(resumo([i('A', 8000)], g), [], 'B saiu do ar: A continua conhecido');
+  assert.deepEqual(resumo([i('A', null), i('A', 8000)], g), [], 'com e sem preço na mesma coleta');
+  assert.deepEqual(resumo([i('A', null), i('A', 7500)], g), ['A:7500'], 'fica o que tem preço');
+  assert.deepEqual(resumo([i('A', 9000)], g), ['A:9000'], 'o preço de B não veta o preço novo de A');
+  assert.deepEqual(resumo([i('C', 9000)], g), ['C:9000'], 'anúncio novo com o mesmo preço de outro');
+  assert.deepEqual(resumo([i('Notícia 1', null), i('Notícia 2', null)], []), ['Notícia 1:null', 'Notícia 2:null'], 'sem preço, o título distingue');
 });

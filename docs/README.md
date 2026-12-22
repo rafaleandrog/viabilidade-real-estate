@@ -158,7 +158,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Membros | `GET /estudos/:id/membros` · `POST /estudos/:id/membros` · `PATCH /estudos/:id/membros/:usuarioId` · `PATCH /estudos/:id/membros/:usuarioId/remover` |
 | Terreno (Núcleo) | `GET /estudos/:id/imoveis` · `POST /estudos/:id/imoveis` · `PATCH /estudos/:id/imoveis/:vinculoId/remover` |
 | Apelo comercial | `GET`/`POST /estudos/:id/apelo-comercial` · `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` |
-| Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` |
+| Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `POST /estudos/:id/analise-mercado/coletar` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` |
 | Parâmetros dos lotes | `GET /lote-parametros` · `PUT /lote-parametros/:imovelId` (id do lote no módulo; cadastro exige número e área do lote; a atualização do modal leva `base`, o registro que a pessoa viu, e é recusada com `400` se outra pessoa o alterou antes (o cadastro, se alguém já cadastrou o lote); `403` sem nível de escrita) · `POST /lote-parametros/importar` (até 300 lotes, resultado por lote) |
 | Benchmarks | `GET /benchmarks` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` |
 | Configuração e manutenção | `GET /config` · `POST /manutencao/arquivar-inativos` |

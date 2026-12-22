@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fraseDeLeitura, fatoresDoApelo, linhasDeFontes, linhasDeColetas, dataCurta, numeroOuNulo,
-  medidorDePreco, notaApeloExibida, notaApeloFmt, NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO,
+  medidorDePreco, resultadoDaColeta, ultimaColeta, notaApeloExibida, notaApeloFmt, NOTA_CRITICA_APELO, NOTA_ALERTA_APELO, NOTA_MAXIMA_APELO,
 } from './mercado-leitura.js';
 
 const texto = (t: { texto: string }[] | null) => t?.map((x) => x.texto).join('') ?? null;
@@ -101,4 +101,20 @@ test('medidor de preço: sem faixa o arco é neutro; sem preço não há marcado
   const iguais = medidorDePreco(8108, { menor: 8000, maior: 8000, itens: 3 });
   assert.ok(iguais.min < iguais.max, 'o primitivo recusa min >= max');
   assert.deepEqual([iguais.faixa?.menor, iguais.fora], [8000, 'acima'], 'a faixa de um preço só continua dita');
+});
+
+test('#1120 resultado da coleta: itens, motivo gravado ou falha sem motivo', () => {
+  assert.deepEqual(resultadoDaColeta('ok', 1, ''), { texto: '1 item coletado', ok: true });
+  assert.deepEqual(resultadoDaColeta('ok', '7', ''), { texto: '7 itens coletados', ok: true });
+  assert.deepEqual(resultadoDaColeta('ok', 0, 'Nada novo'), { texto: 'Nada novo', ok: true });
+  assert.deepEqual(resultadoDaColeta('sem_fonte_externa', 0, 'Sem fonte'), { texto: 'Sem fonte', ok: false });
+  assert.deepEqual(resultadoDaColeta('erro', 0, null), { texto: 'A coleta não foi concluída', ok: false });
+});
+
+test('#1120 última coleta: só com data legível', () => {
+  assert.equal(ultimaColeta(null), null);
+  assert.equal(ultimaColeta({ ultima_coleta_em: null }), null);
+  const u = ultimaColeta({ ultima_coleta_em: '2026-12-22T12:00:00Z', ultima_coleta_status: 'ok', ultima_coleta_itens: 2 });
+  assert.match(u!.quando, /^22\/12\/2026, \d{2}:\d{2}$/);
+  assert.equal(u!.resultado, '2 itens coletados');
 });

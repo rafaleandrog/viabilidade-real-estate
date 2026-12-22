@@ -4,8 +4,9 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct } from './viab-format.js';
 import './apelo-blocos.js';
 import {
-  fraseDeLeitura, linhasDeColetas, medidorDePreco, numeroOuNulo, type LinhaColeta,
+  fraseDeLeitura, linhasDeColetas, medidorDePreco, numeroOuNulo, resultadoDaColeta, ultimaColeta, type LinhaColeta,
 } from './mercado-leitura.js';
+import { regiaoAtiva } from './regioes-resumo.js';
 import { calcularProforma, vgvBrutoDeProforma, type ProformaInput } from './proforma.js';
 import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
@@ -19,7 +20,7 @@ import {
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   buscarConfig, listarProdutosPreliminar,
-  buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, listarRegioesMercado, definirRegiaoMercado,
+  buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, coletarMercadoAgora, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -72,6 +73,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @state() private faixaPreco: any = undefined;
   @state() private regioes: any[] = [];
   @state() private analisando = false;
+  @state() private coletando = false;
   // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
   @state() private apelo: any = null;
   @state() private documentosApelo: any[] = [];
@@ -128,10 +130,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
         this.unidades = p.numUnidades;
       }
     }
-    this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
-    this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
-    this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
-    this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
+    this._aplicarMercado(mercado);
   }
 
   private async _carregar() {
@@ -181,14 +180,18 @@ export class ViabTelaAnaliseMercado extends LitElement {
       this.unidades = this.receitas.reduce(
         (s: number, l: any) => s + (l.tipologias ?? []).reduce(
           (si: number, t: any) => si + n(t.quantidade), 0), 0);
-      this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
-      this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
-      this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
-      this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
+      this._aplicarMercado(mercado);
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
     this.carregando = false;
+  }
+
+  private _aplicarMercado(mercado: any) {
+    this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
+    this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
+    this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
+    this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
   }
 
   private _aplicarApelo(res: any) {
@@ -353,7 +356,56 @@ export class ViabTelaAnaliseMercado extends LitElement {
     `;
   }
 
-  /** Material coletado pela rotina diária para a região do estudo. */
+  /**
+   * "Coletar agora" (#1120): roda a coleta da rotina só para a região do estudo e relê a
+   * página, porque a lista, a data e a faixa de preço dependem do que entrou. Relê também
+   * quando a coleta é recusada ou falha: a que estava em curso pode ter terminado.
+   */
+  private async _coletar() {
+    if (this.coletando) return;
+    this.coletando = true;
+    try {
+      const r = await coletarMercadoAgora(this.estudo.id);
+      if (r?.erro) {
+        urbiVerso.notificar(r.mensagem || 'Não foi possível coletar', 'erro');
+      } else {
+        const { texto, ok } = resultadoDaColeta(r?.status, r?.itens, r?.msg);
+        urbiVerso.notificar(texto, ok ? 'sucesso' : 'erro');
+      }
+    } catch (e: any) {
+      urbiVerso.notificar(e?.message || 'Não foi possível coletar', 'erro');
+    }
+    try {
+      const mercado = await buscarAnaliseMercado(this.estudo.id);
+      // Falha ao reler não apaga o que já estava na tela.
+      if (mercado?.erro) urbiVerso.notificar(mercado.mensagem || 'Não foi possível reler as coletas', 'erro');
+      else this._aplicarMercado(mercado);
+    } catch (e: any) {
+      urbiVerso.notificar(e?.message || 'Não foi possível reler as coletas', 'erro');
+    } finally {
+      this.coletando = false;
+    }
+  }
+
+  /** Data e resultado da última coleta da região e, para quem edita, "Coletar agora". */
+  private _renderUltimaColeta(): TemplateResult {
+    if (!this.regiao) return html`${nothing}`;
+    const u = ultimaColeta(this.regiao);
+    return html`
+      <urbi-linha justificar="entre" alinhar="centro" quebrar>
+        <urbi-prosa papel="dica" inline>${u
+          ? `Última coleta: ${u.quando} · ${u.resultado}`
+          : 'Esta região ainda não foi coletada.'}</urbi-prosa>
+        ${this.editavel && regiaoAtiva(this.regiao) ? html`
+          <urbi-botao variante="secundario" pequeno icone="fa-solid fa-rotate"
+            ?carregando=${this.coletando} @click=${() => this._coletar()}>Coletar agora</urbi-botao>` : nothing}
+      </urbi-linha>
+      ${regiaoAtiva(this.regiao) ? nothing : html`
+        <urbi-prosa papel="dica">A coleta desta região está desligada pelo administrador.</urbi-prosa>`}
+    `;
+  }
+
+  /** Material coletado para a região do estudo, pela rotina diária ou por "Coletar agora". */
   private _renderColetas(): TemplateResult {
     const linhas = linhasDeColetas(this.coletas);
     const colunas: any[] = [
@@ -369,6 +421,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     ];
     return html`
       <urbi-card titulo="Coletado sobre a região">
+        ${this._renderUltimaColeta()}
         <urbi-tabela .colunas=${colunas} .linhas=${linhas} responsivo="multiline"
           mensagem-vazio=${this.regiao
             ? 'Nada coletado ainda para esta região.'

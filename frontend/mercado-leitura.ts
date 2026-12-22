@@ -5,6 +5,7 @@
 
 import { compararProjetoMercado } from './analise-mercado.js';
 import { fmtPct, fmtR$ } from './viab-format.js';
+import { dataColeta } from './regioes-resumo.js';
 
 /**
  * A nota do Apelo é GRAVADA de 1 a 5, com uma casa (é a escala que a IA usa), e EXIBIDA de
@@ -163,6 +164,30 @@ export function linhasDeColetas(coletas: any[] | null | undefined): LinhaColeta[
     precoM2: numeroOuNulo(c.preco_m2),
     coleta: dataCurta(c.data_coleta),
   }));
+}
+
+const plural = (n: number): string => `${n} ${n === 1 ? 'item coletado' : 'itens coletados'}`;
+
+/**
+ * O que dizer de uma coleta: quantos itens entraram ou por que nenhum entrou. O motivo é o
+ * que o servidor gravou; sem ele, um texto que ao menos diz que não deu certo.
+ */
+export function resultadoDaColeta(status: unknown, itens: unknown, msg: unknown): { texto: string; ok: boolean } {
+  const n = numeroOuNulo(itens) ?? 0;
+  const motivo = String(msg ?? '').trim();
+  if (status === 'ok') return { texto: n > 0 ? plural(n) : (motivo || plural(0)), ok: true };
+  return { texto: motivo || 'A coleta não foi concluída', ok: false };
+}
+
+/** A última coleta da região: data e hora no fuso do navegador, e o resultado. */
+export function ultimaColeta(regiao: any): { quando: string; resultado: string; ok: boolean } | null {
+  if (Number.isNaN(Date.parse(String(regiao?.ultima_coleta_em ?? '')))) return null;
+  const { texto, ok } = resultadoDaColeta(regiao.ultima_coleta_status, regiao.ultima_coleta_itens, regiao.ultima_coleta_msg);
+  return {
+    quando: dataColeta(regiao.ultima_coleta_em),
+    resultado: texto,
+    ok,
+  };
 }
 
 export interface MedidorPreco {

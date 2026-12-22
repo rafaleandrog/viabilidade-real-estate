@@ -5,6 +5,7 @@ import {
   SCHEMA_ANALISE, instrucoesSistemaAnalise, montarContextoAnalise,
   normalizarAnalise, CAMPOS_INDICADOR, faixaPrecoColetas, umAnoAntes, type FaixaPrecoRegiao,
 } from '../mercado-ia.js';
+import { coletarERegistrar, configColeta, type ContextoColeta } from '../rotinas.js';
 
 // Rotas da ANÁLISE DE MERCADO (#199) — leitura do snapshot de mercado de um
 // estudo. A tabela `analise_mercado` guarda só o lado MERCADO (preço/custo por
@@ -168,6 +169,34 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado', async (req: Request, re
     res.json({ analise: salva, regiao, coletas: coletas.slice(0, 15) });
   } catch (e: any) {
     console.error('Erro em POST analise-mercado:', e);
+    erro(res, 500, 'ERRO_INTERNO', e.message);
+  }
+});
+
+// POST /estudos/:id/analise-mercado/coletar — "Coletar agora" (#1120): a mesma coleta da
+// rotina diária, só para a região do estudo. Exige editor, como toda escrita no estudo.
+//
+// O resultado da coleta (inclusive `sem_fonte_externa`) é 200: a coleta rodou e disse o que
+// aconteceu. Erro HTTP é só quando ela nem começou.
+rotasAnaliseMercado.post('/estudos/:id/analise-mercado/coletar', async (req: Request, res: Response) => {
+  try {
+    const estudoId = idDeRota(req.params.id);
+    if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
+    const acesso = await acessoEscritaEstudo(req, estudoId);
+    if (acessoNegado(acesso)) { erro(res, acesso.http, acesso.codigo, acesso.mensagem); return; }
+
+    const regiaoId = acesso.estudo.regiao_mercado_id ?? null;
+    const regiao = regiaoId ? await req.dados!.buscar('mercado_regioes', Number(regiaoId)) : null;
+    if (!regiao) { erro(res, 422, 'SEM_REGIAO', 'Vincule o estudo a uma região monitorada para coletar'); return; }
+    // Mesmo critério da rotina (`ativa: true`): o administrador desligou a coleta desta região.
+    if (!regiao.ativa) { erro(res, 422, 'REGIAO_PAUSADA', 'A coleta desta região está desligada'); return; }
+
+    const ctx: ContextoColeta = { dados: req.dados, ia: req.ia, parametros: req.parametros };
+    const resultado = await coletarERegistrar(ctx, regiao, await configColeta(ctx));
+    if (!resultado) { erro(res, 409, 'COLETA_EM_CURSO', 'Já há uma coleta em curso para esta região'); return; }
+    res.json(resultado);
+  } catch (e: any) {
+    console.error('Erro em POST analise-mercado/coletar:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
   }
 });
