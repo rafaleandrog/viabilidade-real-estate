@@ -18,7 +18,7 @@ rodada. Nenhuma mudança no motor de cálculo do estudo; sem release nem tag.
   guarda de novo a cada dia, conta uma vez, com o preço mais recente. Mínimo de três itens.
 - **Medidor** (`frontend/tela-analise-mercado.ts`, no Avançado e no Preliminar): arco do menor ao maior preço, de
   uma cor só, e agulha no preço do projeto; fora da faixa, um aviso. Sem faixa, arco neutro e "amostra insuficiente";
-  sem região vinculada, o convite a vincular.
+  sem região vinculada, o convite a vincular; com falha de leitura, a página diz que não leu.
   A página não tinha esse medidor: ele nasce aqui, no desenho aprovado na Fase 0.
 - **Fica valendo**: a rotina segue sem fonte externa configurada, então nenhuma instância grava item ainda; a faixa
   aparece quando houver fonte. A confirmar na instância: sincronização do `schema.json` e a coleta real com IA.

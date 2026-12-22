@@ -141,7 +141,7 @@ test('#1121 faixa: o mesmo anúncio coletado em vários dias conta uma vez, com 
   const dia = (id: number, data_coleta: string, preco_m2: number, url: string, titulo = 'T') => ({ id, data_coleta, preco_m2, url, titulo });
   const a = [dia(1, '2026-12-01', 5000, 'https://x.test/a'), dia(2, '2026-12-03', 8000, 'https://x.test/a'), dia(3, '2026-12-02', 6000, 'https://x.test/a')];
   assert.deepEqual(faixaPrecoColetas(a, '2025-12-22'), { menor: null, maior: null, itens: 1 });
-  const b = [...a, dia(4, '2026-12-01', 9000, '', 'Lote A'), dia(5, '2026-12-02', 9000, '', 'Lote A'), dia(6, '2026-12-01', 7000, '', 'Lote B')];
+  const b = [...a, dia(4, '2026-12-01', 9000, '', 'Lote A'), dia(5, '2026-12-02', 9000, '', 'LOTE A'), dia(6, '2026-12-01', 7000, '', 'Lote B')];
   assert.deepEqual(faixaPrecoColetas(b, '2025-12-22'), { menor: 7000, maior: 9000, itens: 3 });
   // Vale o mais recente, não o maior: o anúncio que baixou de 8000 para 6500 leva a faixa junto. No mesmo dia, o último gravado.
   const baixou = [...b, dia(7, '2026-12-04', 6400, 'https://x.test/a'), dia(8, '2026-12-04', 6500, 'https://x.test/a')];

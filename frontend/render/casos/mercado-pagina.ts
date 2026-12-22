@@ -38,7 +38,7 @@ const COLETAS = [
   { titulo: 'Novo empreendimento', tipo: 'noticia', url: '', data_coleta: '2026-12-09' },
 ];
 
-type Modo = 'cheio' | 'vazio' | 'sem-faixa';
+type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro';
 
 function api(modo: Modo) {
   return async (rota: string) => {
@@ -46,6 +46,7 @@ function api(modo: Modo) {
       return modo !== 'vazio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
     }
     if (rota.includes('/analise-mercado')) {
+      if (modo === 'erro') return { erro: true, status: 500, codigo: 'ERRO_INTERNO', mensagem: 'Falha' };
       return modo !== 'vazio'
         ? { analise: ANALISE, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: COLETAS,
           faixa_preco: modo === 'cheio' ? { menor: 6_150, maior: 9_980, itens: 5 } : { menor: null, maior: null, itens: 2 } }
@@ -78,6 +79,7 @@ function aceita(modo: Modo, editavel: boolean): string[] {
       'urbi-grafico-medidor.max', 'urbi-grafico-medidor.min');
     l.push('urbi-botao.desabilitado');
   }
+  if (modo === 'erro') tira('urbi-badge.cor');
   if (editavel) l.push('urbi-select.opcoes');
   return l;
 }

@@ -91,3 +91,9 @@ test('Mercado: com menos de três itens com preço o medidor sai sem faixa e diz
   assert.equal(m.medidorPreco?.rotulo, 'Preço do projeto (R$/m²)');
   assert.doesNotMatch(m.textoPreco, /preço coletado/, m.textoPreco);
 });
+
+test('Mercado: falha ao ler a análise não vira "amostra insuficiente" nem convite a vincular', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-erro');
+  assert.match(m.textoPreco, /Não foi possível ler a faixa de preço da região/, m.textoPreco + relato(a));
+  assert.doesNotMatch(m.textoPreco, /amostra insuficiente|Vincule o estudo/, m.textoPreco);
+});

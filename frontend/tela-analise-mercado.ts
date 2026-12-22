@@ -68,7 +68,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @state() private regiao: any = null;
   @state() private coletas: any[] = [];
   /** Menor e maior preço por m² coletados na região em 12 meses, do servidor. */
-  @state() private faixaPreco: any = null;
+  /** `null` = estudo sem região; `undefined` = a leitura falhou. */
+  @state() private faixaPreco: any = undefined;
   @state() private regioes: any[] = [];
   @state() private analisando = false;
   // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
@@ -130,7 +131,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
     this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
     this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
-    this.faixaPreco = mercado?.erro ? null : (mercado?.faixa_preco ?? null);
+    this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
   }
 
   private async _carregar() {
@@ -183,7 +184,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
       this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
       this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
-      this.faixaPreco = mercado?.erro ? null : (mercado?.faixa_preco ?? null);
+      this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
@@ -473,7 +474,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
       ${m.faixa === null
         ? html`<urbi-prosa papel="dica">${this.faixaPreco
           ? 'Faixa de preço da região: amostra insuficiente.'
-          : 'Vincule o estudo a uma região monitorada para ver a faixa de preço.'}</urbi-prosa>`
+          : this.faixaPreco === null
+            ? 'Vincule o estudo a uma região monitorada para ver a faixa de preço.'
+            : 'Não foi possível ler a faixa de preço da região.'}</urbi-prosa>`
         : html`
           ${m.fora ? html`<urbi-badge cor="info">Preço ${m.fora} da faixa coletada</urbi-badge>` : nothing}
           ${this._termo('Menor preço coletado', fmtR$(m.faixa.menor))}
