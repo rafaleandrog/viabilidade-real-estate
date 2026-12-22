@@ -95,6 +95,7 @@ export function curvaColetas(regiaoId: unknown, series: SerieRegiao[] | null, ja
   if (pontos.length < 2 || !janela) return null;
   const porDia = new Map(pontos.map((p) => [p.data, p.itens]));
   const dias = diasDaJanela(janela);
+  if (!dias.length) return null;
   return {
     categorias: dias.map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`),
     series: [{ rotulo: 'Itens', valores: dias.map((d) => porDia.get(d) ?? null) }],

@@ -255,12 +255,12 @@ export const caso = {
     clicar((await abrirLinha(ge, DIVIDA.id)).querySelector('urbi-botao.editar'));
     await esperar(ge, 2);
     const geoEditar = await geometriaNosTemas(ge);
-    // Valor do resumo que ocupa mais de uma linha: com o cartão estreito, "R$ 15.000.000,00"
+    // Valor do resumo que ocupa mais de uma linha: com o cartão estreito, "R$ 171.448.400,00"
     // quebra no meio do número.
     const valores = [...jr(ge).querySelectorAll<HTMLElement>('.kpi .val')];
     const quebrados = valores.map((v) => {
       const r = document.createRange();
-      v.textContent = 'R$ 15.000.000,00';
+      v.textContent = 'R$ 171.448.400,00';
       r.selectNodeContents(v);
       return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size;
     }).filter((linhas) => linhas > 1).length;

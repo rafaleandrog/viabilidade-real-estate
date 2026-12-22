@@ -125,6 +125,8 @@ async function subirServidor() {
   app.get('/api/shell/icones/*', async (req, res) => {
     const caminho = req.originalUrl;
     try {
+      // `..` no caminho não pode virar outra rota da instância.
+      if (!new URL(caminho, instancia).pathname.startsWith('/api/shell/icones/')) return res.status(404).end();
       if (!icones.has(caminho)) {
         const r = await fetch(new URL(caminho, instancia));
         const corpo = await r.text();

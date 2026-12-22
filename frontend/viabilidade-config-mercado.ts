@@ -66,7 +66,8 @@ export class ViabConfigMercado extends LitElement {
     try {
       const [r, recentes] = await Promise.all([listarRegioesMercado(), this._lerRecentes()]);
       this.regioes = r?.erro ? [] : (r.dados || []);
-      this.recentes = recentes;
+      this.recentes = recentes?.regioes ?? null;
+      this.janela = recentes?.janela ?? null;
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar as regiões', 'erro');
     }
@@ -74,11 +75,11 @@ export class ViabConfigMercado extends LitElement {
   }
 
   // Falha aqui não esconde a lista: o KPI sai `—` e os cartões, sem curva.
-  private async _lerRecentes(): Promise<SerieRegiao[] | null> {
+  private async _lerRecentes(): Promise<{ regioes: SerieRegiao[]; janela: JanelaColetas | null } | null> {
     try {
       const r = await lerColetasRecentesMercado();
-      this.janela = r?.desde && r?.ate ? { desde: r.desde, ate: r.ate } : null;
-      return Array.isArray(r?.regioes) ? r.regioes : null;
+      if (!Array.isArray(r?.regioes)) return null;
+      return { regioes: r.regioes, janela: r.desde && r.ate ? { desde: r.desde, ate: r.ate } : null };
     } catch {
       return null;
     }

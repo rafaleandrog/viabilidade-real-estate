@@ -50,6 +50,8 @@ test('curvaColetas: eixo de um dia por posição, lacuna (null) no dia sem regis
   assert.equal(curvaColetas(3, series, janela), null);
   assert.equal(curvaColetas(1, null, janela), null);
   assert.equal(curvaColetas(1, series, null), null);
+  assert.equal(curvaColetas(1, series, { desde: '2026-12-13', ate: '2026-12-08' }), null, 'pontas invertidas');
+  assert.equal(curvaColetas(1, series, { desde: 'x', ate: '2026-12-13' }), null, 'ponta ilegível');
 });
 
 test('curvaColetas: a janela de 30 dias atravessa a virada do ano', () => {

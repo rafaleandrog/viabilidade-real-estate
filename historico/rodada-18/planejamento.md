@@ -50,8 +50,8 @@ Issues que nasceram no meio e entraram na rodada:
 - **Telas**: `final/LEIA.md`. Nenhuma diferença por defeito criada pela rodada ficou aberta. A
   conferência achou defeitos pequenos, consertados no PR de fechamento, e um anterior à rodada, que
   virou a issue #1141 (eixo em reais cheios cortado).
-- **Smoke**: 42 rotas em 1360, 900, 390 e 360 px, escuro e claro, 336 medições, nenhum conteúdo
-  cortado. A janela de operação do Funding entrou como a 43ª rota.
+- **Smoke**: 43 rotas em 1360, 900, 390 e 360 px, escuro e claro, 344 medições, nenhum conteúdo
+  cortado. A 43ª rota, a janela de operação do Funding, entrou neste PR.
 - **Números**: `scripts/conferir-estudo.ts` **não foi executado**. Ele precisa de um token da
   instância que não existe no ambiente; fica para o dono. O que se mediu aqui: o script e tudo o
   que ele importa, 16 arquivos com o motor inteiro, são idênticos byte a byte aos do commit
@@ -63,14 +63,14 @@ Issues que nasceram no meio e entraram na rodada:
 
 ## O que as revisões acharam
 
-Contado pela API nos 32 PRs mergeados entre 1101 e 1140:
+Contado pela API nos 33 PRs mergeados entre 1101 e 1140:
 
 - **App do Codex**: um P1 e doze P2 em linha, nos PRs 1105, 1115, 1117, 1122, 1128, 1133 e 1135.
   Quase todos são de estado e ordem: o contexto não relia custos quando o cronograma mudava, as
   seções do Preliminar dividiam a mesma chave de recolhimento, duas gravações seguidas se
   atropelavam no Benchmark. Não há resposta dele nos PRs 1108 a 1113; no 1111 está escrito que o
   dono o dispensou.
-- **Kimi**: 58 rodadas atestadas. **Nativo**: 17, declaradas, nas sessões em que a instalação do
+- **Kimi**: 58 rodadas atestadas. **Nativo**: 20, declaradas, nas sessões em que a instalação do
   Kimi foi negada ou ele não estava presente. **Codex** como motor da rodada: 3.
 - Bloqueantes registrados em rodada: PRs 1101, 1102, 1103, 1104, 1105, 1106, 1111, 1128, 1133 e
   1135, todos zerados antes do merge.
