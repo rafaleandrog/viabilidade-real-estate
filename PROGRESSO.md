@@ -25,6 +25,22 @@ rodada. Nenhuma mudança no motor de cálculo do estudo; sem release nem tag.
 
 ---
 
+## 2026-12-22 — Rodada 18, fase 14.3: aba Curvas do Painel (issue 1095, só este item)
+
+A tabela saiu. A aba mostra a lista de curvas e, ao lado (`urbi-2x1`; empilhado no celular), a curva
+escolhida: duração, soma (com aviso fora de 100%), em quantos estudos está em uso, gráficos Acumulado e
+Por mês (`urbi-grafico-area`) e a tabela por mês. A janela de edição é a de antes.
+
+- **`estudos_em_uso`**: `GET /avancado/curvas` passa a devolver, por curva, o número de estudos não
+  excluídos com linha de custo nela, só quando pedido (`?com_uso=1`, o que a aba faz). Calculado na leitura;
+  sem `schema.json`, migração nem `versao`.
+- **Duplicar é botão novo** (a issue dizia "como hoje", e não existia): abre a janela como curva nova,
+  com "nome (cópia)", e grava pelo `POST` de sempre.
+- **Sem o mini-gráfico na lista** (tabela de fidelidade, pedido P4 à plataforma); o eixo dos gráficos é
+  o mês (M1, M2…), porque a curva não tem data.
+- **Arquivos**: `frontend/curva-pontos.ts` (os pontos e a soma, fora do componente), caso de render
+  `curvas-aba`, entrada do `urbi-2x1` no espelho de UI e, no smoke, uma curva longa em uso.
+- Guia: `docs/administracao.md`. A issue 1095 segue aberta pelas outras abas.
 ## 2026-12-22 — Rodada 18, fase 14.2: aba Benchmark em cartões com medidor (issue 1095)
 
 Nenhum número muda; sem backend, `schema.json`, migração nem `versao`. Só a aba Benchmark (as outras
