@@ -18,9 +18,10 @@ import {
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   buscarCronogramaAvancado, buscarParametrosAvancado, listarFundingOperacoes,
+  vincularImovel, buscarImovelNucleo, atualizarEstudo,
 } from './viabilidade-api.js';
 import {
-  coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao,
+  coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao, filtrarTerrenos, estudosDoTerreno,
 } from './terrenos-nucleo.js';
 import {
   indexarParametros, MAX_ITENS_IMPORTACAO, statusVinculo, registrosOrfaos, ROTULO_STATUS, paraNumero, areaMaxConstruida, type LoteNucleo, type StatusVinculo,
@@ -176,6 +177,10 @@ export function resumoListagem(
     : null;
 }
 
+const ROTULO_TIPO_TERRENO: Record<string, string> = { gleba: 'Gleba', lote: 'Lote' };
+const nomeTerreno = (t: any): string => t.id_legivel || `#${t.id}`;
+const areaTerreno = (t: any): string => `${fmtNum(Number(t.area) || 0)} m²`;
+
 @customElement('viab-tela-dashboard')
 export class ViabTelaDashboard extends LitElement {
   // BUG7-16: 'curvas' — dupla exposição igual ao Benchmark (aba de topo aqui +
@@ -201,6 +206,13 @@ export class ViabTelaDashboard extends LitElement {
   @state() private removerAlvo: any = null;
   @state() private terrenos: any[] = [];
   @state() private filtroTerreno = '';
+  @state() private buscaTerreno = '';
+  /** Terreno mostrado no painel de detalhe da aba Terrenos. */
+  @state() private terrenoSel: { id: number; _tipo: string } | null = null;
+  /** Estudos que a pessoa acessa, com os imóveis de cada um. `null` = ainda não lidos (só se lê ao selecionar um terreno). */
+  @state() private estudosTerreno: any[] | null = null;
+  @state() private estudosTerrenoErro = '';
+  private estudosTerrenoSeq = 0;
   @state() private terrenosCarregando = false;
   @state() private terrenosDisponivel = true;
   @state() private terrenosMotivo = '';
@@ -226,8 +238,6 @@ export class ViabTelaDashboard extends LitElement {
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .cel-nome { font-weight: 600; }
     .cel-criador { display: inline-flex; align-items: center; }
-    .filtros-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .filtros-bar urbi-select { min-width: 200px; }
     .nivel-campo label { display: block; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); margin-bottom: 6px; }
     .nivel-badges { display: flex; gap: 6px; }
     .nivel-apoio { margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
@@ -260,6 +270,8 @@ export class ViabTelaDashboard extends LitElement {
   updated(changed: Map<string, unknown>) {
     if (changed.has('aba') && this.aba === 'estudos') this._carregar();
     // Não recarrega com o PUT do modal em voo: o recarregamento zeraria `terrenoAberto` e o cache sob ele.
+    // De volta à aba, os estudos do terreno selecionado são relidos: um vínculo pode ter mudado lá fora.
+    if (changed.has('aba') && this.aba === 'terrenos' && this.terrenoSel) this._carregarEstudosTerreno();
     if (changed.has('aba') && this.aba === 'terrenos' && !this.terrenosCarregados && !this.terrenosCarregando
       && !this.parametrosSalvando) this._carregarTerrenos();
   }
@@ -318,6 +330,30 @@ export class ViabTelaDashboard extends LitElement {
       this.terrenosMotivo = e?.message || 'Indisponível';
     }
     this.terrenosCarregando = false;
+  }
+
+  private async _carregarEstudosTerreno() {
+    const seq = ++this.estudosTerrenoSeq;
+    this.estudosTerreno = null;
+    this.estudosTerrenoErro = '';
+    try {
+      const res = await listarEstudos({});
+      if (res?.erro || !Array.isArray(res?.dados)) throw new Error(res?.mensagem || 'resposta inesperada');
+      if (seq === this.estudosTerrenoSeq) this.estudosTerreno = res.dados;
+    } catch (e: any) {
+      if (seq === this.estudosTerrenoSeq) this.estudosTerrenoErro = e?.message || 'indisponível';
+    }
+  }
+
+  private async _selecionarTerreno(l: any) {
+    if (l?.id == null) return;
+    this.terrenoSel = { id: Number(l.id), _tipo: l._tipo };
+    if (this.estudosTerreno == null) this._carregarEstudosTerreno();
+    await this.updateComplete;
+    // Empilhado (o corte do `urbi-2x1`), o detalhe fica abaixo da lista inteira: sem rolar até ele, o toque pareceria não fazer nada.
+    if (matchMedia('(max-width: 900px)').matches) {
+      this.renderRoot.querySelector('#detalhe-terreno')?.scrollIntoView({ block: 'start' });
+    }
   }
 
   // O ciclo de salvamento do modal mora AQUI: se o modal sair da tela com o PUT em voo (troca de aba),
@@ -968,45 +1004,24 @@ export class ViabTelaDashboard extends LitElement {
       `;
     }
     const colunas = [
-      { id: 'tipo', label: 'Tipo', valor: (l: any) => (l._tipo === 'gleba' ? 'Gleba' : 'Lote') },
-      { id: 'nome', label: 'Imóvel', valor: (l: any) => l.id_legivel || `#${l.id}` },
-      { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => `${fmtNum(Number(l.area) || 0)} m²` },
-      ...[
-        { id: 'coef_minimo', label: 'Coef. mín.' },
-        { id: 'coef_maximo', label: 'Coef. máx.' },
-        { id: 'gabarito_maximo', label: 'Gabarito máx.' },
-      ].map((c) => ({
-        id: c.id, label: c.label, alinhamento: 'direita',
-        valor: (l: any) => {
-          if (l._tipo !== 'lote') return '—';
-          const v = paraNumero(this.parametros.get(Number(l.id))?.[c.id]);
-          return v == null ? '—' : fmtNum(v, 2);
-        },
-      })),
       {
-        // Área do lote no módulo × coeficiente máximo do registro.
-        id: 'area_max_construida', label: 'Área máx. construída', alinhamento: 'direita',
-        valor: (l: any) => {
-          if (l._tipo !== 'lote') return '—';
-          const reg = this.parametros.get(Number(l.id));
-          // Lote que mudou no módulo: o coeficiente é da identidade anterior e não se mistura à área de hoje.
-          if (statusVinculo(reg, l) === 'identificacao') return '—';
-          return fmtM2(areaMaxConstruida(l.area, reg?.coef_maximo));
-        },
+        id: 'nome', label: 'Imóvel',
+        // A tabela não tem estado de linha selecionada: o selo é o que marca o terreno do painel ao lado.
+        render: (l: any) => (this._ehSelecionado(l)
+          ? html`<urbi-linha quebrar><span>${nomeTerreno(l)}</span><urbi-badge cor="sucesso">Selecionado</urbi-badge></urbi-linha>`
+          : html`${nomeTerreno(l)}`),
       },
       {
-        id: 'vinculo', label: 'Vínculo', alinhamento: 'centro',
-        render: (l: any) => {
-          if (l._tipo !== 'lote') return html`<span>—</span>`;
-          const st: StatusVinculo = statusVinculo(this.parametros.get(Number(l.id)), l);
-          const cor = st === 'ok' ? 'sucesso' : st === 'sem-dados' ? 'padrao' : st === 'area' ? 'info' : 'alerta';
-          return html`<urbi-badge cor=${cor}>${ROTULO_STATUS[st]}</urbi-badge>`;
-        },
+        id: 'tipo', label: 'Tipo',
+        render: (l: any) => html`<urbi-badge cor=${l._tipo === 'gleba' ? 'info' : 'padrao'}>${ROTULO_TIPO_TERRENO[l._tipo]}</urbi-badge>`,
       },
+      { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => areaTerreno(l) },
+      // Meia tela não comporta os demais parâmetros sem rolar de lado: eles ficam no painel de detalhe.
+      { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: 'direita', valor: (l: any) => this._parametro(l, 'coef_maximo') },
+      { id: 'vinculo', label: 'Vínculo', alinhamento: 'centro', render: (l: any) => this._vinculoLote(l) },
     ];
-    const linhas = this.filtroTerreno
-      ? this.terrenos.filter((t) => t._tipo === this.filtroTerreno)
-      : this.terrenos;
+    const linhas = filtrarTerrenos(this.terrenos, this.filtroTerreno, this.buscaTerreno);
+    const selecionado = this.terrenos.find((t) => this._ehSelecionado(t));
     const podeEditar = ['escrita', 'admin'].includes(urbiVerso.contexto()?.nivel ?? '');
     const orfaos = registrosOrfaos([...this.parametros.values()], this.lotesTodos);
     return html`
@@ -1014,7 +1029,14 @@ export class ViabTelaDashboard extends LitElement {
         <urbi-banner variante="alerta">
           Lotes ocultos: sem saber quais parcelamentos são de regularização fundiária, ${this.terrenosAvisoLotes}
         </urbi-banner>` : nothing}
-      <div class="filtros-bar">
+      <urbi-linha quebrar>
+        <urbi-input
+          icone="fa-solid fa-magnifying-glass"
+          placeholder="Buscar terreno"
+          label="Buscar terreno"
+          .valor=${this.buscaTerreno}
+          @urbi:input-change=${(e: CustomEvent) => { this.buscaTerreno = String(e.detail.valor ?? ''); }}
+        ></urbi-input>
         <urbi-select
           label="Tipo de terreno"
           .valor=${this.filtroTerreno}
@@ -1029,23 +1051,34 @@ export class ViabTelaDashboard extends LitElement {
           <urbi-botao variante="fantasma" @click=${() => { this.importarResumo = null; this.parametrosErro = ''; this.importarAberto = true; }}>
             Importar coeficientes (CSV)
           </urbi-botao>` : nothing}
-      </div>
+      </urbi-linha>
       ${this.parametrosAviso ? html`
         <urbi-banner variante="alerta">Parâmetros dos lotes indisponíveis: ${this.parametrosAviso}</urbi-banner>` : nothing}
       ${orfaos.length ? html`
         <urbi-banner variante="alerta">${orfaos.length} registro(s) de parâmetros apontam para lote que não existe mais (ou foi
           removido) no módulo. Os valores ficam guardados, mas não aparecem na tabela.</urbi-banner>` : nothing}
-      <urbi-tabela
-        expandir
-        clicavel
-        responsivo="multiline"
-        .colunas=${colunas}
-        .linhas=${linhas}
-        @urbi:tabela-click=${(e: CustomEvent) => { const l = e.detail?.linha; if (l?.id != null && l._tipo === 'lote') this.loteAberto = l; }}
-        mensagem-vazio=${this.terrenosAvisoLotes
-          ? 'Nenhuma gleba cadastrada no Núcleo (os lotes estão ocultos, veja o aviso acima).'
-          : 'Nenhuma gleba ou lote (fora de regularização) cadastrado no Núcleo.'}
-      ></urbi-tabela>
+      <urbi-2x1>
+        <urbi-tabela
+          slot="esquerda"
+          expandir
+          clicavel
+          responsivo="multiline"
+          .colunas=${colunas}
+          .linhas=${linhas}
+          @urbi:tabela-click=${(e: CustomEvent) => this._selecionarTerreno(e.detail?.linha)}
+          mensagem-vazio=${this.buscaTerreno && this.terrenos.length > 0
+            ? 'Nenhum terreno bate com a busca e o filtro.'
+            : this.terrenosAvisoLotes
+              ? 'Nenhuma gleba cadastrada no Núcleo (os lotes estão ocultos, veja o aviso acima).'
+              : 'Nenhuma gleba ou lote (fora de regularização) cadastrado no Núcleo.'}
+        ></urbi-tabela>
+        <urbi-hospedeiro slot="direita" id="detalhe-terreno">
+          ${selecionado ? this._renderDetalheTerreno(selecionado, podeEditar) : html`
+            <urbi-estado-vazio icone="fa-solid fa-map-location-dot"
+              mensagem="Selecione um terreno"
+              submensagem="Os dados, os parâmetros e os estudos dele aparecem aqui."></urbi-estado-vazio>`}
+        </urbi-hospedeiro>
+      </urbi-2x1>
       ${this.loteAberto ? html`
         <viab-lote-parametros
           .lote=${this.loteAberto}
@@ -1070,6 +1103,97 @@ export class ViabTelaDashboard extends LitElement {
     `;
   }
 
+  private _ehSelecionado(t: any): boolean {
+    return this.terrenoSel != null && Number(t.id) === this.terrenoSel.id && t._tipo === this.terrenoSel._tipo;
+  }
+
+  /** Coeficiente ou gabarito do registro do lote; gleba e lote sem registro mostram "—". */
+  private _parametro(l: any, campo: string): string {
+    const v = l._tipo === 'lote' ? paraNumero(this.parametros.get(Number(l.id))?.[campo]) : null;
+    return v == null ? '—' : fmtNum(v, 2);
+  }
+
+  /** Área do lote no módulo × coeficiente máximo do registro. */
+  private _areaMaxConstruida(l: any): string {
+    if (l._tipo !== 'lote') return '—';
+    const reg = this.parametros.get(Number(l.id));
+    // Lote que mudou no módulo: o coeficiente é da identidade anterior e não se mistura à área de hoje.
+    if (statusVinculo(reg, l) === 'identificacao') return '—';
+    return fmtM2(areaMaxConstruida(l.area, reg?.coef_maximo));
+  }
+
+  private _vinculoLote(l: any): TemplateResult {
+    if (l._tipo !== 'lote') return html`<span>—</span>`;
+    const st: StatusVinculo = statusVinculo(this.parametros.get(Number(l.id)), l);
+    const cor = st === 'ok' ? 'sucesso' : st === 'sem-dados' ? 'padrao' : st === 'area' ? 'info' : 'alerta';
+    return html`<urbi-badge cor=${cor}>${ROTULO_STATUS[st]}</urbi-badge>`;
+  }
+
+  /** Painel de detalhe do terreno: dados do módulo, parâmetros do app (editar segue na janela) e os estudos que o usam. */
+  private _renderDetalheTerreno(t: any, podeEditar: boolean): TemplateResult {
+    const lote = t._tipo === 'lote';
+    const registro = lote ? this.parametros.get(Number(t.id)) : null;
+    const linha = (rotulo: string, valor: unknown) => html`
+      <urbi-linha justificar="entre">
+        <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
+        <urbi-prosa inline>${valor}</urbi-prosa>
+      </urbi-linha>`;
+    const [min, max] = [this._parametro(t, 'coef_minimo'), this._parametro(t, 'coef_maximo')];
+    const seHouver = (rotulo: string, valor: unknown) => (valor == null || valor === '' ? nothing : linha(rotulo, valor));
+    return html`
+      <urbi-card titulo=${nomeTerreno(t)}><urbi-stack>
+        ${linha('Tipo', ROTULO_TIPO_TERRENO[t._tipo])}
+        ${linha('Área', areaTerreno(t))}
+        ${seHouver('Rua', t.rua)}
+        ${seHouver('Número', t.numero_lote)}
+        ${seHouver('Quadra', t.quadra)}
+        ${seHouver('Conjunto', t.conjunto)}
+      </urbi-stack></urbi-card>
+      ${lote ? html`
+        <urbi-card titulo="Parâmetros do lote"><urbi-stack>
+          ${linha('Coeficiente (mín. – máx.)', min === max ? min : `${min} – ${max}`)}
+          ${linha('Gabarito máximo (pavimentos)', this._parametro(t, 'gabarito_maximo'))}
+          ${linha('Área máx. construída', this._areaMaxConstruida(t))}
+          ${seHouver('UOS', registro?.uos)}
+          ${seHouver('Uso', registro?.uso)}
+          ${linha('Vínculo', this._vinculoLote(t))}
+          <urbi-botao variante="secundario" bloco @click=${() => { this.loteAberto = t; }}>
+            ${podeEditar && !this.parametrosAviso ? 'Editar parâmetros' : 'Ver parâmetros'}
+          </urbi-botao>
+        </urbi-stack></urbi-card>` : nothing}
+      <urbi-card titulo="Estudos neste terreno"><urbi-stack>
+        ${this._renderEstudosDoTerreno(t)}
+        ${this._podeCriar ? html`
+          <urbi-botao variante="primario" bloco icone="fa-solid fa-plus"
+            @click=${() => this._abrirFormDoTerreno(t)}>Criar estudo</urbi-botao>` : nothing}
+      </urbi-stack></urbi-card>`;
+  }
+
+  private _renderEstudosDoTerreno(t: any): TemplateResult {
+    if (this.estudosTerrenoErro) {
+      return html`<urbi-banner variante="alerta">Não foi possível ler os estudos deste terreno (${this.estudosTerrenoErro}).</urbi-banner>`;
+    }
+    if (this.estudosTerreno == null) return html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`;
+    const estudos = estudosDoTerreno(this.estudosTerreno, t);
+    // A listagem só traz o que a pessoa acessa: "nenhum" não afirma que o terreno está livre.
+    if (estudos.length === 0) {
+      return html`<urbi-banner variante="info">Nenhum estudo a que você tem acesso usa este terreno.</urbi-banner>`;
+    }
+    return html`
+      <urbi-lista separador clicavel
+        .itens=${estudos}
+        .render_item=${(e: any) => html`
+          <urbi-linha justificar="entre" quebrar>
+            <urbi-prosa inline>${e.nome_exibicao || e.nome}</urbi-prosa>
+            <urbi-linha>
+              <urbi-prosa papel="dica" inline>${NIVEL_LABEL[e.nivel_analise] || e.nivel_analise}</urbi-prosa>
+              ${this._renderStatus(e)}
+            </urbi-linha>
+          </urbi-linha>`}
+        @urbi:lista-click=${(ev: CustomEvent) => { const id = ev.detail?.item?.id; if (id) urbiVerso.navegarSub(`/detalhe/${id}`); }}
+      ></urbi-lista>`;
+  }
+
   /** `POST /estudos` exige nível `escrita` ou `admin` no app — `podeCriarEstudo`. */
   private get _podeCriar(): boolean {
     return podeCriarEstudo(urbiVerso.contexto()?.nivel);
@@ -1085,6 +1209,15 @@ export class ViabTelaDashboard extends LitElement {
     this.mostrarForm = true;
   };
 
+  /** A mesma janela, com o terreno já escolhido: o tipo do imóvel decide o tipo de empreendimento (o servidor recusa outro). */
+  private _abrirFormDoTerreno(t: any) {
+    this._abrirForm();
+    this.form = {
+      ...this.form, terreno: t, origem_terreno: 'nucleo',
+      tipo_empreendimento: t._tipo === 'gleba' ? 'loteamento' : 'incorporacao',
+    };
+  }
+
   private _renderForm(): TemplateResult {
     return html`
       <urbi-modal title="Criar estudo" @urbi-modal:close=${() => this.mostrarForm = false}>
@@ -1097,8 +1230,13 @@ export class ViabTelaDashboard extends LitElement {
             @urbi:input-change=${(e: CustomEvent) => this.form = { ...this.form, nome: e.detail.valor }}
           ></urbi-input>
 
+          ${this.form.terreno ? html`
+            <urbi-input label="Terreno" desabilitado
+              .valor=${`${nomeTerreno(this.form.terreno)} · ${areaTerreno(this.form.terreno)}`}></urbi-input>` : nothing}
+
           <urbi-select
             label="Tipo de empreendimento"
+            ?desabilitado=${!!this.form.terreno}
             .valor=${this.form.tipo_empreendimento}
             .opcoes=${[
               { valor: 'loteamento', rotulo: 'Loteamento' },
@@ -1126,6 +1264,7 @@ export class ViabTelaDashboard extends LitElement {
 
           <urbi-select
             label="Origem do terreno"
+            ?desabilitado=${!!this.form.terreno}
             .valor=${this.form.origem_terreno}
             .opcoes=${[
               { valor: 'manual', rotulo: 'Inserir novo (manual)' },
@@ -1167,10 +1306,22 @@ export class ViabTelaDashboard extends LitElement {
     `;
   }
 
+  /** Põe o terreno no estudo recém-criado: o vínculo e a área do cadastro do imóvel, como a tela do estudo grava. */
+  private async _vincularTerreno(estudoId: number, terreno: any): Promise<void> {
+    // `urbiVerso.api` também RESOLVE com `{ erro: true }`.
+    const conferir = (r: any) => { if (r?.erro) throw new Error(r.mensagem || 'resposta de erro do servidor'); return r; };
+    const id = Number(terreno.id);
+    conferir(await vincularImovel(estudoId, id, terreno._tipo));
+    const area = Number(conferir(await buscarImovelNucleo(id))?.area) || 0;
+    conferir(await atualizarEstudo(estudoId, { area_terreno_nucleo: area }));
+  }
+
   private _salvar = async () => {
+    if (this.salvando) return;
     if (!this.form.nome?.trim()) { this.formErro = 'Informe o nome do estudo.'; return; }
     this.salvando = true;
     this.formErro = '';
+    const terreno = this.form.terreno;
     try {
       const res = await criarEstudo({
         nome: this.form.nome.trim(),
@@ -1180,8 +1331,18 @@ export class ViabTelaDashboard extends LitElement {
         uf: this.form.uf || null,
       });
       if (res?.erro) { this.formErro = res.mensagem || 'Erro ao criar estudo'; return; }
+      let falhaTerreno = '';
+      if (terreno && res?.id) {
+        try { await this._vincularTerreno(res.id, terreno); }
+        catch (e: any) { falhaTerreno = e?.message || 'indisponível'; }
+      }
       this.mostrarForm = false;
-      urbiVerso.notificar('Estudo criado (rascunho).', 'sucesso');
+      // O estudo já existe: a falha do vínculo não volta para a janela (salvar de novo criaria um segundo estudo).
+      if (falhaTerreno) {
+        urbiVerso.notificar(`Estudo criado, mas o terreno não foi vinculado por completo (${falhaTerreno}). Confira o terreno dentro do estudo.`, 'alerta');
+      } else {
+        urbiVerso.notificar('Estudo criado (rascunho).', 'sucesso');
+      }
       if (res?.id) urbiVerso.navegarSub(`/detalhe/${res.id}`);
     } catch (e: any) {
       this.formErro = e?.message || 'Erro ao criar estudo';

@@ -40,8 +40,9 @@ lotes de parcelamento vinculado a setor habitacional.
 
 Na aba **Terrenos** do Painel, cada lote tem **coeficiente de aproveitamento mínimo e máximo** e **gabarito máximo**,
 guardados no próprio app e ligados ao lote do módulo imobiliário pelo id dele, sem escrever nada no módulo. O id é
-único: um lote não pode ter dois registros. Quem tem nível de escrita edita um lote clicando na linha, ou importa vários
-de uma vez em **Importar coeficientes (CSV)**. A tabela mostra também a **área máxima construída** de cada lote: a área
+único: um lote não pode ter dois registros. Quem tem nível de escrita edita um lote selecionando a linha
+e clicando em **Editar parâmetros** no detalhe ao lado, ou importa vários de uma vez em **Importar coeficientes
+(CSV)**. A tabela mostra o coeficiente máximo e o vínculo; o detalhe traz os demais valores e a **área máxima construída** do lote: a área
 do lote no módulo multiplicada pelo coeficiente máximo (vazia quando não há coeficiente máximo ou quando o lote mudou
 no módulo e o vínculo ainda não foi reconfirmado).
 
