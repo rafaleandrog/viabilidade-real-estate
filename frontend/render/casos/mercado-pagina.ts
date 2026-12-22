@@ -111,7 +111,7 @@ export function casoDe(nome: string, modo: 'cheio' | 'vazio', editavel: boolean)
         .map((b: any) => (b.textContent || '').trim());
       const med = nota?.querySelector('urbi-grafico-medidor') as any;
       return {
-        escala: med ? { min: med.min, max: med.max, faixas: med.faixas.map((f: any) => f.ate) } : null,
+        escala: med ? { min: med.min, max: med.max, faixas: med.faixas.map((f: any) => `${f.ate} ${f.cor}`) } : null,
         frase: (Array.from(pag?.querySelectorAll('urbi-prosa') ?? []) as any[])
           .map((p: any) => (p.textContent || '').trim().replace(/\s+/g, ' '))
           .find((t: string) => t.startsWith('O projeto está') || t.startsWith('O apelo')) ?? null,

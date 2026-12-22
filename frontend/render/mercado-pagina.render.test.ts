@@ -11,7 +11,7 @@ import { naoDeclaradas, declaracoesOciosas, motivoParaPular, relato } from './ap
 const pular = await motivoParaPular();
 
 interface Medida {
-  frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: number[] } | null; fatores: string[]; vazioApelo: boolean;
+  frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
   macro: string[]; coletas: number[];
 }
@@ -32,7 +32,7 @@ test('Mercado: estudo com Apelo mostra a nota, os fatores e as fontes gravadas',
   assert.equal(m.notaGeral, 80, 'a nota geral gravada (4,2), de 0 a 100' + relato(a));
   assert.deepEqual(m.fatores, ['Localização=90 de 100', 'Concorrência=53 de 100 (alerta)', 'Demanda=—'],
     'um KPI por fator; nota ausente é "—", nunca zero' + relato(a));
-  assert.deepEqual(m.escala, { min: 0, max: 100, faixas: [38, 63, 100] },
+  assert.deepEqual(m.escala, { min: 0, max: 100, faixas: ['38 var(--cor-erro)', '63 var(--cor-alerta)', '100 var(--cor-sucesso)'] },
     'o medidor e as faixas de cor na escala de 0 a 100' + relato(a));
   assert.deepEqual(m.fontes, ['estudo.pdf|Mercado|estudo.pdf', 'Anúncios da região|Anúncios|Só texto'],
     'as fontes anexadas, a de só texto incluída' + relato(a));
