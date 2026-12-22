@@ -38,17 +38,21 @@ const COLETAS = [
   { titulo: 'Novo empreendimento', tipo: 'noticia', url: '', data_coleta: '2026-12-09' },
 ];
 
-function api(modo: 'cheio' | 'vazio') {
+type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro';
+
+function api(modo: Modo) {
   return async (rota: string) => {
     if (rota.includes('/apelo-comercial')) {
-      return modo === 'cheio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
+      return modo !== 'vazio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
     }
     if (rota.includes('/analise-mercado')) {
-      return modo === 'cheio'
-        ? { analise: ANALISE, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: COLETAS }
+      if (modo === 'erro') return { erro: true, status: 500, codigo: 'ERRO_INTERNO', mensagem: 'Falha' };
+      return modo !== 'vazio'
+        ? { analise: ANALISE, regiao: { id: 3, nome: 'Águas Claras', uf: 'DF' }, coletas: COLETAS,
+          faixa_preco: modo === 'cheio' ? { menor: 6_150, maior: 9_980, itens: 5 } : { menor: null, maior: null, itens: 2 } }
         : { analise: null, regiao: null, coletas: [] };
     }
-    if (rota.includes('/receitas')) return { dados: modo === 'cheio' ? RECEITAS : [] };
+    if (rota.includes('/receitas')) return { dados: modo !== 'vazio' ? RECEITAS : [] };
     if (rota.includes('/cronograma')) return { dados: CRONO };
     if (rota.includes('/mercado/regioes')) return { dados: [{ id: 3, nome: 'Águas Claras', uf: 'DF' }] };
     return { dados: [] };
@@ -66,7 +70,7 @@ const BASE = [
   'urbi-tabela.responsivo', 'urbi-tabela.mensagemVazio',
 ];
 
-function aceita(modo: 'cheio' | 'vazio', editavel: boolean): string[] {
+function aceita(modo: Modo, editavel: boolean): string[] {
   let l = [...BASE];
   const tira = (...x: string[]) => { l = l.filter((p) => !x.includes(p)); };
   if (!editavel) tira('urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante');
@@ -75,11 +79,12 @@ function aceita(modo: 'cheio' | 'vazio', editavel: boolean): string[] {
       'urbi-grafico-medidor.max', 'urbi-grafico-medidor.min');
     l.push('urbi-botao.desabilitado');
   }
+  if (modo === 'erro') tira('urbi-badge.cor');
   if (editavel) l.push('urbi-select.opcoes');
   return l;
 }
 
-export function casoDe(nome: string, modo: 'cheio' | 'vazio', editavel: boolean) {
+export function casoDe(nome: string, modo: Modo, editavel: boolean) {
   return {
     nome,
     exigir: [
@@ -110,7 +115,11 @@ export function casoDe(nome: string, modo: 'cheio' | 'vazio', editavel: boolean)
       const botoes = (r: any) => Array.from(r?.querySelectorAll('urbi-botao') ?? [])
         .map((b: any) => (b.textContent || '').trim());
       const med = nota?.querySelector('urbi-grafico-medidor') as any;
+      const preco = pag?.querySelector('urbi-card[titulo="Projeto × mercado"]');
+      const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
+        medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
+        textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         escala: med ? { min: med.min, max: med.max, faixas: med.faixas.map((f: any) => `${f.ate} ${f.cor}`) } : null,
         frase: (Array.from(pag?.querySelectorAll('urbi-prosa') ?? []) as any[])
           .map((p: any) => (p.textContent || '').trim().replace(/\s+/g, ' '))

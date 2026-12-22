@@ -152,16 +152,49 @@ export function dataCurta(v: unknown): string {
 }
 
 /**
- * Linhas da tabela "Coletado sobre a região". O preço por m² só aparece se a
- * coleta o trouxer (`preco_m2`, na coluna ou no `bruto`): hoje a rotina não o
- * grava, e a coluna fica em "—" em vez de um número inventado.
+ * Linhas da tabela "Coletado sobre a região". O preço por m² só aparece se a coleta o
+ * trouxe (`preco_m2`); sem ele a coluna fica em "—", nunca um número inventado.
  */
 export function linhasDeColetas(coletas: any[] | null | undefined): LinhaColeta[] {
   return (Array.isArray(coletas) ? coletas : []).filter((c) => c != null).map((c) => ({
     item: String(c.titulo ?? '').trim() || '—',
     url: String(c.url ?? '').trim(),
     tipo: c.tipo === 'anuncio' ? 'Anúncio' : 'Notícia',
-    precoM2: numeroOuNulo(c.preco_m2) ?? numeroOuNulo(c.bruto?.preco_m2),
+    precoM2: numeroOuNulo(c.preco_m2),
     coleta: dataCurta(c.data_coleta),
   }));
+}
+
+export interface MedidorPreco {
+  /** Preço médio do projeto (R$/m²), o marcador; `null` = sem medidor. */
+  valor: number | null;
+  min: number;
+  max: number;
+  faixas: { ate: number; cor: string }[];
+  /** Menor e maior preço coletados; `null` com amostra insuficiente. */
+  faixa: { menor: number; maior: number; itens: number } | null;
+  /** O preço do projeto está fora da faixa (a agulha para no extremo). */
+  fora: 'acima' | 'abaixo' | null;
+}
+
+/**
+ * Medidor de preço: arco do menor ao maior preço por m² coletado na região nos últimos
+ * 12 meses (`faixa_preco`, calculada no servidor) e agulha no preço do projeto. Uma cor
+ * só, porque a página não diz se estar acima ou abaixo é bom ou ruim. Sem faixa, ou com
+ * os itens todos no mesmo preço (o primitivo recusa `min >= max`), o arco é neutro, de
+ * zero ao dobro do preço do projeto.
+ */
+export function medidorDePreco(precoProjeto: number | null, faixaPreco: any): MedidorPreco {
+  // Em centavos, como o resto da página: o primitivo mostraria a média crua (12.959,996).
+  const bruto = numeroOuNulo(precoProjeto);
+  const valor = bruto === null ? null : Math.round(bruto * 100) / 100;
+  const menor = numeroOuNulo(faixaPreco?.menor);
+  const maior = numeroOuNulo(faixaPreco?.maior);
+  const faixa = menor !== null && maior !== null
+    ? { menor, maior, itens: numeroOuNulo(faixaPreco?.itens) ?? 0 } : null;
+  const fora = faixa === null || valor === null ? null
+    : valor > faixa.maior ? 'acima' : valor < faixa.menor ? 'abaixo' : null;
+  return faixa !== null && faixa.maior > faixa.menor
+    ? { valor, min: faixa.menor, max: faixa.maior, faixas: [{ ate: faixa.maior, cor: 'var(--cor-info)' }], faixa, fora }
+    : { valor, min: 0, max: (valor ?? 0) * 2, faixas: [], faixa, fora };
 }

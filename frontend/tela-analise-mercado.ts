@@ -4,7 +4,7 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct } from './viab-format.js';
 import './apelo-blocos.js';
 import {
-  fraseDeLeitura, linhasDeColetas, numeroOuNulo, type LinhaColeta,
+  fraseDeLeitura, linhasDeColetas, medidorDePreco, numeroOuNulo, type LinhaColeta,
 } from './mercado-leitura.js';
 import { calcularProforma, vgvBrutoDeProforma, type ProformaInput } from './proforma.js';
 import { impostoDoEstudoAvancado, type EventoCrono } from './fluxo-shared.js';
@@ -67,6 +67,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
   // #200: região monitorada do estudo, coletas da rotina diária e estado do botão.
   @state() private regiao: any = null;
   @state() private coletas: any[] = [];
+  /** Menor e maior preço por m² coletados na região em 12 meses, do servidor. */
+  /** `null` = estudo sem região; `undefined` = a leitura falhou. */
+  @state() private faixaPreco: any = undefined;
   @state() private regioes: any[] = [];
   @state() private analisando = false;
   // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
@@ -128,6 +131,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
     this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
     this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
+    this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
   }
 
   private async _carregar() {
@@ -180,6 +184,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
       this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
       this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
+      this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
@@ -238,6 +243,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       <urbi-grid min="420px">
         <urbi-card titulo="Projeto × mercado">
           ${this._comparacao('Preço de venda (R$/m²)', precoProjeto, lerIndicador(m, 'preco_medio_m2'), fmtR$)}
+          ${this._medidorPreco(precoProjeto)}
           ${this._comparacao('Custo de obra (R$/m²)', custoProjeto, lerIndicador(m, 'custo_obra_m2'), fmtR$)}
           ${this._comparacao('Velocidade de vendas (%/mês)', vsoProjeto, lerIndicador(m, 'vso_pct'), fmtPct)}
           <urbi-prosa papel="dica">
@@ -453,6 +459,29 @@ export class ViabTelaAnaliseMercado extends LitElement {
             : `${fmtPct(Math.abs(cmp.deltaPct))} ${cmp.posicao} do mercado (${fmt(Math.abs(cmp.delta))})`}
         </urbi-prosa>` : nothing}
       ${mercado.observacao ? html`<urbi-prosa papel="dica">${mercado.observacao}</urbi-prosa>` : nothing}
+    `;
+  }
+
+  /** O preço do projeto dentro da faixa de preços coletada na região (12 meses). */
+  private _medidorPreco(precoProjeto: number | null): TemplateResult {
+    const m = medidorDePreco(precoProjeto, this.faixaPreco);
+    return html`
+      ${m.valor === null ? nothing : html`
+        <urbi-grid min="260px">
+          <urbi-grafico-medidor rotulo=${m.faixa ? 'Preço do projeto na faixa da região (R$/m²)' : 'Preço do projeto (R$/m²)'}
+            .min=${m.min} .max=${m.max} .valor=${m.valor} .faixas=${m.faixas} formato="numero"></urbi-grafico-medidor>
+        </urbi-grid>`}
+      ${m.faixa === null
+        ? html`<urbi-prosa papel="dica">${this.faixaPreco
+          ? 'Faixa de preço da região: amostra insuficiente.'
+          : this.faixaPreco === null
+            ? 'Vincule o estudo a uma região monitorada para ver a faixa de preço.'
+            : 'Não foi possível ler a faixa de preço da região.'}</urbi-prosa>`
+        : html`
+          ${m.fora ? html`<urbi-badge cor="info">Preço ${m.fora} da faixa coletada</urbi-badge>` : nothing}
+          ${this._termo('Menor preço coletado', fmtR$(m.faixa.menor))}
+          ${this._termo('Maior preço coletado', fmtR$(m.faixa.maior))}
+          <urbi-prosa papel="dica">Faixa de ${m.faixa.itens} itens com preço coletados na região nos últimos 12 meses.</urbi-prosa>`}
     `;
   }
 

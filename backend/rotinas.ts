@@ -143,6 +143,7 @@ async function coletarRegiao(
       fonte: item.fonte,
       publicado_em: item.publicado_em,
       relevancia: item.relevancia,
+      preco_m2: item.preco_m2,
       bruto: { modelo: resposta.modelo },
     });
   }

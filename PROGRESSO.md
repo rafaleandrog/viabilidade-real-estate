@@ -4,6 +4,25 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18: preço por m² na coleta de mercado e faixa no medidor (issue 1121)
+
+Tem migração (`044`, só acrescenta a coluna) e `versao` `0.1.42` → `0.1.43`, autorizadas na guarda-chuva da
+rodada. Nenhuma mudança no motor de cálculo do estudo; sem release nem tag.
+
+- **Dado**: `mercado_coletas.preco_m2` (`decimal(12,2)`, opcional). Sem backfill: as coletas antigas não
+  guardaram preço nem área.
+- **Extração** (`precoM2DaColeta`, `backend/mercado-ia.ts`): o preço por m² pronto ou preço ÷ área do item. Só
+  número finito e positivo que caiba na coluna passa; texto é recusado, inclusive numérico ("7.900" viraria 7,9).
+- **Faixa** (`faixaPrecoColetas`): calculada no servidor sobre todos os itens com preço da região nos últimos 12
+  meses (o `GET` da análise ganha `faixa_preco`; a lista da página continua com 15). O mesmo anúncio, que a rotina
+  guarda de novo a cada dia, conta uma vez, com o preço mais recente. Mínimo de três itens.
+- **Medidor** (`frontend/tela-analise-mercado.ts`, no Avançado e no Preliminar): arco do menor ao maior preço, de
+  uma cor só, e agulha no preço do projeto; fora da faixa, um aviso. Sem faixa, arco neutro e "amostra insuficiente";
+  sem região vinculada, o convite a vincular; com falha de leitura, a página diz que não leu.
+  A página não tinha esse medidor: ele nasce aqui, no desenho aprovado na Fase 0.
+- **Fica valendo**: a rotina segue sem fonte externa configurada, então nenhuma instância grava item ainda; a faixa
+  aparece quando houver fonte. A confirmar na instância: sincronização do `schema.json` e a coleta real com IA.
+- Guias: `docs/analise-mercado.md` e `docs/modelo-de-dados.md`. Capturas em `historico/rodada-18/mercado-preco/`.
 ## 2026-12-22 — Rodada 18: notificação do Apelo de 0 a 100 (issue 1131)
 
 O evento `apelo_comercial_concluido` ganhou o campo `nota_geral` (a nota convertida por
