@@ -8,6 +8,9 @@
  * qualquer comprimento CSS: com `100% / (colunas + 1)`, uma coluna além do teto
  * nunca cabe (faltaria o espaço entre elas), e as que restam dividem a largura.
  * Enquanto a página é estreita vale `minimo`, e a grade quebra como antes.
+ *
+ * `colunas` é o teto: a quantidade de itens, ou menos quando a fileira cheia
+ * partiria valores em reais ou deixaria um item sozinho na segunda linha.
  */
 export function minDaFileira(minimo: string, colunas: number): string {
   return `max(${minimo}, 100% / ${Math.max(1, Math.trunc(colunas)) + 1})`;

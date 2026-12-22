@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { minDaFileira } from './grade-fileira.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import './viab-num.js';
 import { fmtR$, fmtPct } from './viab-format.js';
@@ -462,7 +463,7 @@ export class ViabTelaCenarios extends LitElement {
         ${this._renderControles()}
         <urbi-stack>
           ${comFunding ? html`<urbi-prosa papel="dica">Resultado, margem, TIR, VPL, payback e exposição do fluxo de caixa após funding.</urbi-prosa>` : nothing}
-          <urbi-grid min="200px">
+          <urbi-grid min=${minDaFileira('200px', kpis.length)}>
             ${kpis.map((k) => html`
               <urbi-kpi data-kpi=${k.chave} rotulo=${k.rotulo} formato="texto" .valor=${k.valor}
                 variante=${k.variante} title=${k.titulo || nothing}></urbi-kpi>`)}

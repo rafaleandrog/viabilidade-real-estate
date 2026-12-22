@@ -16,7 +16,8 @@ Achado da QA (issue #1143). Só interface; nenhum número, `schema.json`, migra�
 - **Onde:** as telas da issue, mais três com o mesmo vazio: os controles de Cenários do Preliminar,
   as faixas e partes dentro das leituras de Receitas e os quatro cartões de Informações, que em
   1920 px ficavam em 3 + 1. Medidores do Resumo, fatores do Apelo e indicadores da operação aberta
-  no Funding ganharam teto, porque o cartão que os contém ficou mais largo.
+  no Funding ganharam teto, porque o cartão que os contém ficou mais largo. Os sete indicadores de
+  Cenários do Avançado também ganharam: neles o vazio só aparece acima de 1920 px.
 - **Fica como está:** o medidor sozinho em Mercado e no Apelo. Ali a grade só limita a largura do
   arco; sem ela o arco cresceria até a largura do cartão.
 - **Prova:** `frontend/render/grades-sem-coluna-vazia.render.test.ts` lê o `min` que cada tela
