@@ -23,11 +23,11 @@ abrir um pedido, confira se a versão atual já o atende. Os identificadores P1 
 
 - **Falta:** em `UrbiAba`, (a) um campo `estado?: 'sucesso' | 'aviso' | 'erro'` que pinte o `icone`
   com o token da variante (✓ verde, ! âmbar), (b) um nome acessível por aba, separado do rótulo, e
-  (c) um contador próprio. No celular, a aba ativa deveria sempre ser rolada para a vista.
+  (c) um contador próprio.
 - **Por que o app não contorna:** só o `dot` tem cor de estado; o ícone sai na cor do texto. Sem nome
   acessível por aba, o leitor de tela só ouve o rótulo, então o app escreve a contagem nele
-  ("Viabilidade · 2 pendências"). A rolagem da barra é interna ao primitivo.
-- **Precisaria:** os três campos em `UrbiAba` e a rolagem até a ativa na primeira pintura.
+  ("Viabilidade · 2").
+- **Precisaria:** os três campos em `UrbiAba`.
 - **SDK 93.0.0:** `UrbiAba` declara `id`, `label`, `icone`, `avatar`, `dot`, `cor` e `reordenavel`.
 
 ### P7 · medidor em barra reta
@@ -125,13 +125,14 @@ abrir um pedido, confira se a versão atual já o atende. Os identificadores P1 
 - **Precisaria:** teclado no `clicavel`, documentado. O bundle da instância já aceita `icone`,
   `selecionavel` e `selecionado`, que só chegam à app com o pin num SDK que os declare.
 
-### P14 · `urbi-tabela`: linha selecionada e cor de célula
+### P14 · `urbi-tabela`: linha selecionada
 
-- **Falta:** um estado de linha selecionada (visual e acessível) e um meio de pintar o valor de uma
-  célula por variante (negativo em vermelho).
+- **Falta:** um estado de linha selecionada (visual e acessível).
 - **Por que o app não contorna:** há `classeLinha`, mas a classe fica no shadow DOM da tabela, fora do
   alcance do CSS da app. Na aba Terrenos a linha escolhida leva o selo "Selecionado".
-- **SDK 93.0.0:** `UrbiTabela` não tem prop de seleção; `UrbiColunaTabela` não tem variante de célula.
+- **SDK 93.0.0:** `UrbiTabela` não tem prop de seleção. A cor de uma célula não entra no
+  pedido: `UrbiColunaTabela.render` devolve um template, que já pode usar `urbi-prosa` ou
+  `urbi-badge` para pintar o valor.
 
 ## Fora desta lista
 
