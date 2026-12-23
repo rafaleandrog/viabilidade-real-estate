@@ -154,6 +154,7 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
 
 /** Telas com leitura própria do estudo (`_carregar`), que `recarregarPaginas` refaz. */
 export const PAGINAS_QUE_RELEEM = [
+  'viab-empreendimento-info',
   'viab-fluxo-ver', 'viab-tela-cenarios', 'viab-funding', 'viab-fluxo-receitas', 'viab-fluxo-custos',
   'viab-empreendimento-tipologias', 'viab-tela-analise-mercado',
 ] as const;
@@ -425,18 +426,21 @@ export class ViabTelaAvancado extends LitElement {
         .ativa=${ativa}
         @urbi:aba-selecionar=${(e: CustomEvent) => {
           const id = e.detail?.id || subs[0]?.id;
-          this.subAtiva = { ...this.subAtiva, [topo]: id };
-          // #251: leva a subaba para a URL (slug da página + id da subaba) →
-          // deep link e histórico. tela-estudo faz o navegarSub com o estudoId.
-          this.dispatchEvent(new CustomEvent('viab:subaba-topo', {
-            detail: { aba: slugDoId(topo), sub: id }, bubbles: true, composed: true,
-          }));
+          this._irParaSub(topo, id);
         }}
       >
         ${subs.map((s) => html`
           <urbi-hospedeiro slot=${s.id}>${this._renderSubConteudo(topo, s.id)}</urbi-hospedeiro>`)}
       </urbi-abas>
     `;
+  }
+
+  /** Mostra a sub-aba e leva-a para a URL (#251): deep link e histórico, via `tela-estudo`. */
+  private _irParaSub(topo: AbaTopo, id: string) {
+    this.subAtiva = { ...this.subAtiva, [topo]: id };
+    this.dispatchEvent(new CustomEvent('viab:subaba-topo', {
+      detail: { aba: slugDoId(topo), sub: id }, bubbles: true, composed: true,
+    }));
   }
 
   private _renderSubConteudo(topo: AbaTopo, sub?: string): TemplateResult {
@@ -450,7 +454,8 @@ export class ViabTelaAvancado extends LitElement {
           return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':
         default:
-          return html`<viab-empreendimento-info .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
+          return html`<viab-empreendimento-info .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}
+            @viab:abrir-data-room=${() => this._irParaSub('empreendimento', 'data-room')}></viab-empreendimento-info>`;
       }
     }
     if (topo === 'viabilidade') {

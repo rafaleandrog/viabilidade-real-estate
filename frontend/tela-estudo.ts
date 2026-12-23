@@ -18,7 +18,7 @@ import {
   type ItemRelatorioDerivacao,
 } from './relatorio-derivacao.js';
 
-import { algumRascunhoPendente, avisarSaidaSeNaoSalvo, rascunhoDoEstudo, type EventoRascunho, type RascunhoEstudo } from './premissas-rascunho.js';
+import { algumRascunhoPendente, avisarSaidaSeNaoSalvo, rascunhoDoEstudo, REGISTRO_UNICO, type EventoRascunho, type RascunhoEstudo } from './premissas-rascunho.js';
 import { avisoDaGravacao, gravacaoEmCurso, gravarRascunho } from './rascunho-gravacao.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
@@ -353,11 +353,12 @@ export class ViabTelaEstudo extends LitElement {
     const subtitulo = [
       NIVEL_LABEL[this.estudo.nivel_analise] || 'Preliminar',
       TIPO_LABEL[this.estudo.tipo_empreendimento] || this.estudo.tipo_empreendimento,
-      this.estudo.uf || '',
+      // Título e UF do cabeçalho são os gravados: o digitado em Informações ainda não vale.
+      this._estudoSalvo?.uf || '',
       p.funcao ? `sua função: ${p.funcao}` : '',
     ].filter(Boolean).join(' · ');
     return html`
-      <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this.estudo)}
+      <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this._estudoSalvo)}
         .subtitulo=${subtitulo}
         @viab:terreno-alterado=${() => this._carregar()}
         @viab:antes-de-exportar=${(e: CustomEvent<DetalheAntesDeExportar>) => { e.detail.resposta = this._podeExportar(); }}>
@@ -708,13 +709,15 @@ export class ViabTelaEstudo extends LitElement {
 
   private _abrirEditarNome = () => {
     this.editarAlvo = true;
-    this.editarNome = String(this.estudo?.nome ?? '');
+    this.editarNome = String(this._estudoSalvo?.nome ?? '');
     this.editarErro = '';
   };
 
   private _salvarNome = async () => {
-    const estudo = this.estudo;
+    // O SALVO: o nome digitado em Informações e ainda não gravado não é o nome do estudo.
+    const estudo = this._estudoSalvo;
     if (!estudo) return;
+    const id = this.estudoId;
     // MESMO parser do portão (`montarPatchEstudo`), importado do módulo
     // compartilhado — não uma segunda regra de validação escrita aqui.
     const limpo = nomeEstudoLimpo(this.editarNome);
@@ -726,13 +729,21 @@ export class ViabTelaEstudo extends LitElement {
     this.salvandoNome = true;
     this.editarErro = '';
     try {
-      const res = await atualizarEstudo(this.estudoId, { nome: limpo });
+      const rascunho = this._rascunho;
+      // Uma gravação em curso pode estar levando o nome digitado em Informações: o lápis vai depois.
+      if (rascunho) await gravacaoEmCurso(rascunho);
+      const res = await atualizarEstudo(id, { nome: limpo });
       if (res?.erro) { this.editarErro = res.mensagem || 'Erro ao renomear'; return; }
+      // O gravado pelo lápis vale: o nome que estava por salvar sai do rascunho.
+      rascunho?.descartar('estudo', REGISTRO_UNICO, ['nome']);
       // A resposta do PATCH é a linha gravada. Espalhar sobre o que já foi
       // carregado preserva o que ela não devolve (ex.: `membros`, `_permissao`),
       // e recompor mantém por cima o que ainda não foi salvo.
-      this._estudoSalvo = { ...this._estudoSalvo, ...res };
-      this._recompor();
+      // Outro estudo aberto no meio do caminho: a resposta não é dele.
+      if (this.estudoId === id) {
+        this._estudoSalvo = { ...this._estudoSalvo, ...res };
+        this._recompor();
+      }
       this.editarAlvo = false;
       urbiVerso.notificar('Nome do estudo atualizado.', 'sucesso');
     } catch (e: any) {

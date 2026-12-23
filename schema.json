@@ -16,6 +16,7 @@
         "autor_id":            { "tipo": "referencia", "tabela_ref": "shell.usuarios", "campos_incluir": ["nome as autor_nome", "avatar_url as autor_avatar_url"] },
         "notas":               { "tipo": "texto_longo" },
         "matricula":           { "tipo": "texto", "limite": 100 },
+        "cidade":              { "tipo": "texto", "limite": 100 },
         "descricao":           { "tipo": "texto_longo" },
 
         "origem_terreno":      { "tipo": "texto", "limite": 10, "opcoes": ["nucleo", "manual"], "padrao": "manual" },

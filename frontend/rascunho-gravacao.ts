@@ -16,6 +16,7 @@ import type { ParteEstudo } from './estudo-alterado.js';
 import { parseMesAno } from './fluxo-shared.js';
 import { erroAliquotaImposto } from './imposto-regime.js';
 import { erroJurosTabelaEstudo } from './financeiro-juros.js';
+import { LIMITE_NOME_ESTUDO, nomeEstudoLimpo } from './estudo-status.js';
 import type { RascunhoEstudo, RegistroPendente, TipoRegistro } from './premissas-rascunho.js';
 import { validarObrigatorios } from './premissas-validacao.js';
 import { baseProdutosM2, type ProformaInput } from './proforma.js';
@@ -94,6 +95,10 @@ function separarErros(dados: Record<string, any>, conferir: Record<string, (v: a
   return { dados: validos, erros };
 }
 
+/** Nome vazio ou longo demais fica por salvar, com o motivo (a rota o recusaria). */
+const erroNome = (v: unknown): string | null =>
+  (nomeEstudoLimpo(v) === null ? `informe um nome de 1 a ${LIMITE_NOME_ESTUDO} caracteres` : null);
+
 /**
  * O Preliminar só grava as Premissas com os obrigatórios preenchidos e os produtos
  * somando 100% da base. O catálogo conferido é o relido do servidor com as mudanças
@@ -112,7 +117,11 @@ function bloqueioPremissas(r: RegistroPendente, ctx: Contexto): Pedido['bloqueio
 
 const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
   estudo: (r, ctx) => ({
-    ...separarErros(r.dados, { juros_tabela_aa_padrao: erroJurosTabelaEstudo }),
+    ...separarErros(r.dados, {
+      juros_tabela_aa_padrao: erroJurosTabelaEstudo,
+      nome: erroNome,
+      cidade: (v) => (String(v ?? '').trim().length > 100 ? 'use até 100 caracteres' : null),
+    }),
     bloqueio: bloqueioPremissas(r, ctx),
     enviar: (corpo) => atualizarEstudo(ctx.estudoId, corpo),
     corpo: (dados) => Object.fromEntries(Object.entries(dados).map(([k, v]) => [k, limpo(v)])),

@@ -2,51 +2,189 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
-  urbiVerso,
-  listarDocumentosEmpreendimento, uploadDocumentoEmpreendimento,
-  anexarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
+  urbiVerso, buscarApelo, buscarCronogramaAvancado, buscarParametrosAvancado,
+  listarDocumentosEmpreendimento, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
 import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
-import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
+import { deveRecarregarDataRoom, enderecoParaAbrir, ICONE_FAMILIA, respostaDaCargaVale, type ItemDataRoom } from './data-room.js';
+import { enderecoParaBaixar } from './data-room-painel.js';
+import {
+  anexosDaPagina, dadosEmLeitura, opcoesUf, SEM_DADO, type LeiturasInformacoes,
+} from './informacoes-dados.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
-import { deveRecarregarDataRoom } from './data-room.js';
-import './viab-imagem-principal.js';
-import { minDaFileira } from './grade-fileira.js';
 
-// Sub-aba "Empreendimento → Informações" (nível Avançado · Lote 4 · #16).
+// Sub-aba "Empreendimento → Informações" (nível Avançado): uma página para ver.
 //
-// Dados de identificação do empreendimento + anexos. Matrícula e descrição são
-// campos novos na tabela `estudos` (gravados via PATCH /estudos/:id). Os anexos
-// (imagem principal, renders, plantas) vivem em `estudo_documentos` e usam o
-// mesmo fluxo de upload do Apelo Comercial.
+// No alto, as imagens do Data room; depois os dados do estudo, dos quais só nome,
+// matrícula, cidade, UF e descrição são editáveis aqui (gravados pelo "Salvar
+// alterações" do topo); e os projetos e links. Arquivo e link se acrescentam e
+// removem só no Data room.
 
-// A imagem principal (capa) tem card próprio com prévia (viab-imagem-principal,
-// S7 · #89); aqui ficam só os demais anexos (renders, plantas).
-const CATEGORIAS: { id: string; rotulo: string; accept: string; dica: string }[] = [
-  { id: 'render', rotulo: 'Renders', accept: 'image/*', dica: 'Imagens de perspectiva/render.' },
-  { id: 'planta', rotulo: 'Plantas baixas', accept: 'image/*,.pdf', dica: 'Plantas em PDF ou imagem.' },
-];
+/** Os campos do terreno que o "Alterar terreno" edita. */
+const CAMPOS_TERRENO = ['terreno_manual_nome', 'terreno_manual_area', 'coef_aproveitamento_basico', 'coef_aproveitamento_maximo'];
+
+/** Estudos com o terreno aberto para edição. Fora do componente: trocar o imóvel recarrega o estudo e remonta a página. */
+const terrenoAberto = new Set<number>();
+
+interface Anexos { docs: any[] | null; apelo: any[] | null }
 
 @customElement('viab-empreendimento-info')
 export class ViabEmpreendimentoInfo extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
   @property({ type: Boolean }) podeEditar = false;
-  /** true quando a sub-aba Informações é a visível; a volta a ela relê os anexos e a imagem. */
+  /** true quando a sub-aba Informações é a visível; a volta a ela relê tudo. */
   @property({ type: Boolean }) ativa = true;
 
   @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
   private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
 
-  @state() private documentos: any[] = [];
-  @state() private carregando = true;
-  /** O estudo cujos anexos estão na tela: outro estudo relê do zero. */
+  @state() private anexos: Anexos | null = null;
+  @state() private lido: LeiturasInformacoes = {};
+  /** Imagens cujo arquivo o navegador não conseguiu mostrar, pelo endereço. */
+  @state() private falhas = new Set<string>();
+  @state() private ampliada: ItemDataRoom | null = null;
+
+  /** O estudo cujos dados estão na tela: outro estudo relê do zero. */
   private _idCarregado: number | null = null;
   private ativaAntes = true;
-  /** Só a leitura mais recente desenha; uma remoção também invalida as que estão em voo. */
-  private seqDocumentos = 0;
+  /** Só a leitura mais recente desenha. */
+  private seqCarga = 0;
+
+  static styles = [estiloPrimitivo, estiloConteudo, css`
+    .fileira { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; }
+    .imagem { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 280px; }
+    .imagem img { display: block; height: 160px; max-width: 260px; object-fit: cover; border-radius: var(--raio, 6px); }
+    .legenda { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); overflow-wrap: anywhere; text-align: center; }
+    .ampliada { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
+    .dados { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+    .dado { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+    .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
+    .valor { font-size: var(--texto-corpo, 0.8125rem); overflow-wrap: anywhere; }
+    .campos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-bottom: 16px; }
+    .campo { display: flex; flex-direction: column; gap: 4px; }
+    .campo.nome urbi-input { width: 320px; max-width: 100%; }
+    .campo.matricula urbi-input, .campo.cidade urbi-input { width: 220px; }
+    .campo.uf urbi-select { width: 110px; }
+    .descricao { max-width: 720px; margin-bottom: 16px; }
+    .descricao .valor { white-space: pre-wrap; }
+    .rodape { margin-top: 16px; }
+    urbi-banner { display: block; margin-bottom: 16px; }
+  `];
+
+  updated() {
+    const id = this.estudo?.id ?? null;
+    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, id !== null && id === this._idCarregado);
+    this.ativaAntes = this.ativa;
+    if (this.estudo?.nivel_analise !== 'avancado') return;
+    if (id !== null && id !== this._idCarregado) {
+      this._idCarregado = id;
+      this.anexos = null;
+      this.lido = {};
+      this.falhas = new Set();
+      this.ampliada = null;
+      this._carregar();
+    } else if (voltou) this._carregar();
+  }
+
+  /** Relê tudo o que a página mostra e é de outra página. `recarregarPaginas` chama depois de salvar. */
+  async _carregar(): Promise<void> {
+    const id = this.estudo?.id;
+    if (id == null || this.estudo.nivel_analise !== 'avancado') return;
+    const seq = ++this.seqCarga;
+    const pedidos = await Promise.allSettled([
+      listarDocumentosEmpreendimento(id),
+      buscarApelo(id),
+      listarTipologiasCatalogo(id),
+      buscarCronogramaAvancado(id),
+      buscarParametrosAvancado(id),
+    ]);
+    if (!respostaDaCargaVale(seq, this.seqCarga, id, this.estudo?.id)) return;
+    // Resposta com `erro` é falha, como a exceção: nunca vira lista vazia.
+    const [docs, apelo, tipologias, crono, parametros] = pedidos.map((p) =>
+      (p.status === 'fulfilled' && p.value && !p.value.erro ? p.value : null));
+    this.anexos = { docs: docs ? docs.dados || [] : null, apelo: apelo ? apelo.documentos || [] : null };
+    this.lido = {
+      tipologias: tipologias ? tipologias.dados || [] : null,
+      cronograma: crono ? crono.dados || [] : null,
+      parametros,
+    };
+    // Endereço novo pode carregar: o que falhou antes tenta de novo.
+    this.falhas = new Set();
+  }
+
+  render(): TemplateResult {
+    if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
+    const { imagens, projetosELinks } = anexosDaPagina(this.anexos?.docs, this.anexos?.apelo);
+    return html`
+      <urbi-grid sem-expandir min="100%" gap="16px">
+        ${this._renderImagens(imagens)}
+        ${this._renderDados()}
+        ${this._renderTerreno()}
+        ${this._renderProjetos(projetosELinks)}
+      </urbi-grid>
+      ${this.ampliada ? this._renderAmpliada(this.ampliada) : nothing}
+    `;
+  }
+
+  private _atalhoDataRoom(): TemplateResult {
+    return html`<urbi-botao class="atalho" variante="texto" pequeno icone="fa-solid fa-folder-open"
+      @click=${() => this.dispatchEvent(new CustomEvent('viab:abrir-data-room'))}>Abrir o Data room</urbi-botao>`;
+  }
+
+  private _semArquivo(i: ItemDataRoom): boolean {
+    return !i.disponivel || !i.url || this.falhas.has(i.url);
+  }
+
+  private _falhou(url: string) {
+    this.falhas = new Set([...this.falhas, url]);
+  }
+
+  private _renderImagens(imagens: ItemDataRoom[]): TemplateResult {
+    let corpo: TemplateResult;
+    if (!this.anexos) corpo = html`<urbi-loading mensagem="Carregando imagens..."></urbi-loading>`;
+    else if (this.anexos.docs === null) corpo = html`<p class="sec">Não foi possível carregar as imagens.</p>`;
+    else if (imagens.length === 0) {
+      corpo = html`<urbi-linha quebrar alinhar="centro">
+        <span class="sec">Nenhuma imagem. Elas se acrescentam no Data room.</span>${this._atalhoDataRoom()}
+      </urbi-linha>`;
+    } else {
+      corpo = html`<div class="fileira" role="list">
+        ${imagens.map((i) => html`
+          <div class="imagem" role="listitem">
+            ${this._semArquivo(i)
+              ? html`<urbi-badge cor="alerta">Imagem indisponível</urbi-badge>`
+              : html`<urbi-botao variante="fantasma" .ariaLabel=${`Ampliar ${i.nome}`} title="Ampliar"
+                  @click=${() => { this.ampliada = i; }}>
+                  <img src=${i.url!} alt=${i.nome} @error=${() => this._falhou(i.url!)}>
+                </urbi-botao>`}
+            <span class="legenda">${i.nome}${i.principal ? ' (principal)' : ''}</span>
+          </div>`)}
+      </div>`;
+    }
+    return html`<urbi-card class="imagens" titulo="Imagens do projeto">${corpo}</urbi-card>`;
+  }
+
+  private _renderAmpliada(i: ItemDataRoom): TemplateResult {
+    return html`
+      <urbi-modal .title=${i.nome} maxWidth="960px" @urbi-modal:close=${() => { this.ampliada = null; }}>
+        ${this._semArquivo(i)
+          ? html`<p class="sec">Não foi possível mostrar ${i.nome}.</p>`
+          : html`<img class="ampliada" src=${i.url!} alt=${i.nome} @error=${() => this._falhou(i.url!)}>`}
+        ${i.url ? html`<urbi-linha justificar="fim">
+          <urbi-botao variante="secundario" icone="fa-solid fa-download"
+            @click=${() => this._abrir(enderecoParaBaixar(i.url!))}>Baixar</urbi-botao>
+        </urbi-linha>` : nothing}
+      </urbi-modal>`;
+  }
+
+  private _abrir(endereco: string) {
+    window.open(endereco, '_blank', 'noopener,noreferrer');
+  }
+
+  // ── Dados ──────────────────────────────────────────────────────────────────
 
   /** O campo como está na tela: o digitado, ou o salvo. */
   private _valor(campo: string): any { return this.rascunho.aplicar('estudo', this.estudo)[campo]; }
@@ -56,190 +194,148 @@ export class ViabEmpreendimentoInfo extends LitElement {
     return v === null || v === undefined || v === '' ? null : Number(v);
   }
   private _mudar(campo: string, rotulo: string, valor: any): void {
+    if (!this.editavel) return;
     this.rascunho.mudar({ tipo: 'estudo', id: REGISTRO_UNICO, rotulo }, campo, valor, this.estudo[campo]);
   }
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    .grid { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
-    .campo { display: flex; flex-direction: column; gap: 4px; }
-    /* #678 removeu o campo "Nome do empreendimento", mas a classe .campo.nome
-       segue em uso por "Nome do terreno" manual (_renderTerreno) — a regra
-       fica, sem ela esse campo perde a largura fixa e destoa de .matricula. */
-    .campo.nome urbi-input { width: 280px; }
-    .campo.matricula urbi-input { width: 220px; }
-    .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
-    .descricao { margin-top: 16px; }
-    .cat { margin-top: 8px; }
-    .cat h4 { margin: 0 0 2px; font-size: var(--texto-corpo, 0.8125rem); }
-    .cat p.dica { margin: 0 0 8px; font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
-    .docs { display: flex; flex-direction: column; }
-    .doc { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--cor-borda-sutil); }
-  `];
-
-  updated() {
-    const id = this.estudo?.id ?? null;
-    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, id !== null && id === this._idCarregado);
-    this.ativaAntes = this.ativa;
-    if (voltou) this._carregarDocumentos();
-    if (id !== null && id !== this._idCarregado) {
-      this._idCarregado = id;
-      this.documentos = [];
-      this.carregando = true;
-      this._carregarDocumentos();
-    }
+  private _leitura(rotulo: string, valor: string, classe = ''): TemplateResult {
+    return html`<div class="dado ${classe}"><span class="rotulo">${rotulo}</span><span class="valor">${valor}</span></div>`;
   }
 
-  /** `carregando` nasce true e só vale na primeira leitura: reler não troca a lista pelo aviso. */
-  private async _carregarDocumentos() {
-    const seq = ++this.seqDocumentos;
-    try {
-      const res = await listarDocumentosEmpreendimento(this.estudo.id);
-      if (seq !== this.seqDocumentos) return;
-      if (res?.erro) urbiVerso.notificar(res.mensagem || 'Erro ao carregar anexos', 'erro');
-      else this.documentos = res.dados || [];
-    } catch (e: any) {
-      if (seq !== this.seqDocumentos) return;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar anexos', 'erro');
-    }
-    this.carregando = false;
-  }
-
-  render(): TemplateResult {
-    if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
-    const dis = !this.editavel;
-    // Rodada 18, fase 7: os quatro cartões em duas colunas no desktop e uma no
-    // celular (`urbi-grid`). Os campos são gravados pelo "Salvar alterações" do
-    // cabeçalho do estudo; anexos e imagem, na hora.
+  private _campoTexto(classe: string, campo: string, rotulo: string): TemplateResult {
+    if (!this.editavel) return this._leitura(rotulo, this._texto(campo).trim() || SEM_DADO, classe);
     return html`
-      <urbi-stack>
-        <urbi-grid min=${minDaFileira('440px', 2)}>
-          <urbi-card titulo="Informações do empreendimento">
-            <div class="grid">
-              <div class="campo matricula">
-                <span class="rotulo">Matrícula</span>
-                <urbi-input ?desabilitado=${dis} placeholder="Nº da matrícula" .valor=${this._texto('matricula')}
-                  @urbi:input-change=${(e: CustomEvent) => this._mudar('matricula', 'Matrícula', e.detail.valor)}
-                ></urbi-input>
-              </div>
-            </div>
-
-            <div class="descricao">
-              <urbi-textarea label="Descrição" rows="4" ?desabilitado=${dis}
-                placeholder="Descrição do empreendimento"
-                .valor=${this._texto('descricao')}
-                @urbi:input-change=${(e: CustomEvent) => this._mudar('descricao', 'Descrição', e.detail.valor)}
-              ></urbi-textarea>
-            </div>
-          </urbi-card>
-
-          <urbi-card titulo="Imagem principal">
-            <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel} .ativa=${this.ativa}></viab-imagem-principal>
-          </urbi-card>
-
-          ${this._renderTerreno(dis)}
-
-          <urbi-card titulo="Anexos">
-            ${this.carregando
-              ? html`<urbi-loading mensagem="Carregando anexos..."></urbi-loading>`
-              : CATEGORIAS.map((c) => this._renderCategoria(c, dis))}
-          </urbi-card>
-        </urbi-grid>
-      </urbi-stack>
-    `;
+      <div class="campo ${classe}">
+        <urbi-input label=${rotulo} .valor=${this._texto(campo)}
+          @urbi:input-change=${(e: CustomEvent) => this._mudar(campo, rotulo, e.detail.valor)}></urbi-input>
+      </div>`;
   }
 
-  private _renderCategoria(cat: { id: string; rotulo: string; accept: string; dica: string }, dis: boolean): TemplateResult {
-    const docs = this.documentos.filter((d) => d.categoria === cat.id);
+  private _renderEditaveis(): TemplateResult {
+    const uf = this._texto('uf');
+    const descricao = this._texto('descricao');
     return html`
-      <div class="cat">
-        <h4>${cat.rotulo}</h4>
-        <p class="dica">${cat.dica}</p>
-        ${docs.length === 0 ? html`<p class="sec">Nenhum arquivo.</p>` : html`
-          <div class="docs">
-            ${docs.map((d) => html`
-              <div class="doc">
-                <span><strong>${d.nome || d.nome_arquivo || 'arquivo'}</strong></span>
-                ${!dis ? html`
-                  <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover arquivo'} title="Remover arquivo"
-                    @click=${() => this._remover(d.id)}></urbi-botao>` : nothing}
-              </div>`)}
-          </div>`}
-        ${!dis ? html`
-          <urbi-seletor-arquivo
-            texto="Adicionar arquivo"
-            accept=${cat.accept}
-            @urbi:seletor-arquivo-change=${(e: CustomEvent) => this._arquivo(e, cat.id)}
-          ></urbi-seletor-arquivo>` : nothing}
+      <div class="campos">
+        ${this._campoTexto('nome', 'nome', 'Nome')}
+        ${this._campoTexto('matricula', 'matricula', 'Matrícula')}
+        ${this._campoTexto('cidade', 'cidade', 'Cidade')}
+        ${this.editavel ? html`
+          <div class="campo uf">
+            <urbi-select label="UF" .valor=${uf} .opcoes=${opcoesUf(uf)}
+              @urbi:select-change=${(e: CustomEvent) => this._mudar('uf', 'UF', e.detail.valor)}></urbi-select>
+          </div>` : this._leitura('UF', uf || SEM_DADO, 'uf')}
       </div>
-    `;
+      <div class="descricao">
+        ${this.editavel ? html`
+          <urbi-textarea label="Descrição" rows="4" .valor=${descricao}
+            @urbi:input-change=${(e: CustomEvent) => this._mudar('descricao', 'Descrição', e.detail.valor)}></urbi-textarea>`
+          : this._leitura('Descrição', descricao.trim() || SEM_DADO)}
+      </div>`;
   }
 
-  private _renderTerreno(dis: boolean): TemplateResult {
-    const nucleo = this.estudo.origem_terreno === 'nucleo';
+  private _renderDados(): TemplateResult {
+    const porSalvar = this.rascunho.dados('estudo');
+    const CAMPO_DO_DADO: Record<string, string> = {
+      'terreno-nome': 'terreno_manual_nome', 'terreno-area': 'terreno_manual_area',
+      'coef-minimo': 'coef_aproveitamento_basico', 'coef-maximo': 'coef_aproveitamento_maximo',
+    };
+    return html`
+      <urbi-card class="gerais" titulo="Dados gerais">
+        ${this._renderEditaveis()}
+        <div class="dados">
+          ${dadosEmLeitura(this.rascunho.aplicar('estudo', this.estudo), this.lido).map((d) =>
+            this._leitura(CAMPO_DO_DADO[d.id] in porSalvar ? `${d.rotulo} (por salvar)` : d.rotulo, d.valor, d.id))}
+        </div>
+        ${this._podeAlterarTerreno && !this._terrenoAberto ? html`
+          <div class="rodape">
+            <urbi-botao class="alterar-terreno" variante="secundario" pequeno icone="fa-solid fa-pen"
+              @click=${() => { terrenoAberto.add(this.estudo.id); this.requestUpdate(); }}>Alterar terreno</urbi-botao>
+          </div>` : nothing}
+      </urbi-card>`;
+  }
+
+  // ── Terreno ────────────────────────────────────────────────────────────────
+
+  private get _nucleo(): boolean { return this.estudo?.origem_terreno === 'nucleo'; }
+
+  /** Manual: nome, área e coeficientes. Núcleo: os imóveis (só em rascunho) e os coeficientes. */
+  private get _podeAlterarTerreno(): boolean {
+    if (!this.editavel) return false;
+    return !this._nucleo || this.estudo.status === 'rascunho' || this.estudo.tipo_empreendimento === 'incorporacao';
+  }
+
+  private get _terrenoAberto(): boolean {
+    if (!this._podeAlterarTerreno) return false;
+    const pendente = this.rascunho.dados('estudo');
+    return terrenoAberto.has(this.estudo.id) || CAMPOS_TERRENO.some((c) => c in pendente);
+  }
+
+  private _numeroTerreno(campo: string, rotulo: string, sufixo = ''): TemplateResult {
+    return html`<viab-num label=${rotulo} sufixo=${sufixo}
+      .valor=${this._numero(campo)}
+      @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(campo, rotulo, e.detail.valor)}></viab-num>`;
+  }
+
+  /** Os imóveis vinculados do Núcleo, para ver; e os campos do terreno, depois de "Alterar terreno". */
+  private _renderTerreno(): TemplateResult {
+    const aberto = this._terrenoAberto;
+    if (!this._nucleo && !aberto) return html`${nothing}`;
     const inc = this.estudo.tipo_empreendimento === 'incorporacao';
     return html`
-      <urbi-card titulo="Dados do terreno">
-        ${nucleo
-          ? html`<viab-terreno-nucleo
-              .estudo=${this.estudo}
-              .editavel=${this.editavel && this.estudo.status === 'rascunho'}
-            ></viab-terreno-nucleo>`
-          : html`
-              <div class="grid">
-                <div class="campo nome">
-                  <span class="rotulo">Nome do terreno</span>
-                  <urbi-input ?desabilitado=${dis} .valor=${this._texto('terreno_manual_nome')}
-                    @urbi:input-change=${(e: CustomEvent) => this._mudar('terreno_manual_nome', 'Nome do terreno', e.detail.valor)}
-                  ></urbi-input>
-                </div>
-                <viab-num label="Área do terreno" sufixo="m²" ?desabilitado=${dis}
-                  .valor=${this._numero('terreno_manual_area')}
-                  @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('terreno_manual_area', 'Área do terreno', e.detail.valor)}
-                ></viab-num>
-              </div>`}
-        ${inc ? html`
-          <div class="grid" style="margin-top:12px">
-            <viab-num label="Coeficiente mínimo" ?desabilitado=${dis}
-              .valor=${this._numero('coef_aproveitamento_basico')}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('coef_aproveitamento_basico', 'Coeficiente mínimo', e.detail.valor)}
-            ></viab-num>
-            <viab-num label="Coeficiente máximo" ?desabilitado=${dis}
-              .valor=${this._numero('coef_aproveitamento_maximo')}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('coef_aproveitamento_maximo', 'Coeficiente máximo', e.detail.valor)}
-            ></viab-num>
+      <urbi-card class="terreno" titulo=${this._nucleo ? 'Imóveis vinculados' : 'Alterar terreno'}>
+        ${this._nucleo ? html`
+          <viab-terreno-nucleo .estudo=${this.estudo}
+            .editavel=${aberto && this.estudo.status === 'rascunho'}></viab-terreno-nucleo>` : nothing}
+        ${aberto ? html`
+          <div class="campos">
+            ${this._nucleo ? nothing : html`
+              ${this._campoTexto('terreno-nome-campo', 'terreno_manual_nome', 'Nome do terreno')}
+              ${this._numeroTerreno('terreno_manual_area', 'Área do terreno', 'm²')}`}
+            ${inc ? html`
+              ${this._numeroTerreno('coef_aproveitamento_basico', 'Coeficiente mínimo')}
+              ${this._numeroTerreno('coef_aproveitamento_maximo', 'Coeficiente máximo')}` : nothing}
           </div>` : nothing}
-      </urbi-card>
-    `;
+      </urbi-card>`;
   }
 
-  private async _arquivo(e: CustomEvent, categoria: string) {
-    const file: File | null = e.detail?.arquivo ?? (e.detail?.arquivos?.[0] ?? null);
-    if (!file) return;
-    // O estudo pode mudar enquanto o arquivo sobe: o anexo é do estudo em que foi escolhido.
-    const estudoId = this.estudo.id;
-    try {
-      const up = await uploadDocumentoEmpreendimento(file);
-      if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(estudoId, {
-        upload_id: up.upload_id, categoria, secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name), nome_arquivo: file.name,
-      });
-      if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
-      urbiVerso.notificar('Arquivo anexado.', 'sucesso');
-      this._carregarDocumentos();
-    } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro no upload', 'erro');
-    }
+  // ── Projetos e links ───────────────────────────────────────────────────────
+
+  private _colunas(): any[] {
+    return [
+      { id: 'nome', label: 'Nome', valor: (i: ItemDataRoom) => i.nome,
+        render: (i: ItemDataRoom) => html`<urbi-icone classe=${ICONE_FAMILIA[i.familia]} aria-hidden="true"></urbi-icone> ${i.nome}` },
+      { id: 'acoes', label: 'Ações', semRotuloMobile: true, largura: '220px', valor: () => '', render: (i: ItemDataRoom) => {
+        const abre = enderecoParaAbrir(i);
+        const baixa = !abre && i.url ? enderecoParaBaixar(i.url) : null;
+        return html`
+          <urbi-linha quebrar alinhar="centro">
+            ${abre && i.disponivel ? html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`Abrir ${i.nome}`}
+              @click=${() => this._abrir(abre)}>Abrir</urbi-botao>` : nothing}
+            ${baixa && i.disponivel ? html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`Baixar ${i.nome}`}
+              @click=${() => this._abrir(baixa)}>Baixar</urbi-botao>` : nothing}
+            ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
+          </urbi-linha>`;
+      } },
+    ];
   }
 
-  private async _remover(docId: number) {
-    try {
-      const res = await removerDocumentoEmpreendimento(this.estudo.id, docId);
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this.documentos = this.documentos.filter((d) => d.id !== docId);
-      urbiVerso.notificar('Arquivo removido.', 'sucesso');
-      this._carregarDocumentos();
-    } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro ao remover', 'erro');
+  private _renderProjetos(itens: ItemDataRoom[]): TemplateResult {
+    let corpo: TemplateResult;
+    if (!this.anexos) corpo = html`<urbi-loading mensagem="Carregando..."></urbi-loading>`;
+    else {
+      const incompleta = this.anexos.docs === null || this.anexos.apelo === null;
+      corpo = html`
+        ${itens.length === 0
+          ? incompleta ? nothing : html`<p class="sec">Nenhum projeto ou link.</p>`
+          : html`<urbi-tabela class="itens" .colunas=${this._colunas()} .linhas=${itens} responsivo="multiline"></urbi-tabela>`}
+        ${incompleta ? html`<p class="sec">Não foi possível carregar parte dos arquivos; a lista pode estar incompleta.</p>` : nothing}`;
     }
+    return html`
+      <urbi-card class="projetos" titulo="Projetos e links">
+        ${corpo}
+        <urbi-linha quebrar alinhar="centro">
+          <span class="sec">Arquivos e links se acrescentam e removem no Data room.</span>${this._atalhoDataRoom()}
+        </urbi-linha>
+      </urbi-card>`;
   }
 }
