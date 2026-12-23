@@ -190,7 +190,9 @@ test('Informações: estudo lido sem a coluna da cidade mostra "—" e salva os 
 });
 
 test('Informações: terreno digitado tem cidade; o do módulo mostra os imóveis, e a falha dele aparece em texto', opcoes, async () => {
-  const { terreno } = await lapis();
+  const { terreno, imoveis } = await lapis();
+  // Um ilegível não apaga o nome do outro, e a resposta de outro estudo não entra neste.
+  assert.deepEqual(imoveis, { parcial: 'Q11-L01, #12', deOutro: 'Q11-L01, #12' });
   const digitado = {
     nome: 'Quadra 12', imoveis: null, cidade: 'Goiânia', area: '12.500,00 m²', campoCidade: true, aviso: false,
     porSalvar: ['Anápolis', 'ligado', 0], corpos: [{ terreno_manual_cidade: 'Anápolis' }],

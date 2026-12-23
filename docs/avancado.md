@@ -165,16 +165,17 @@ De cima para baixo:
   tem aparece como "—". Quem só lê o estudo vê os campos como texto. Do terreno digitado aparecem nome,
   cidade e área; do terreno vindo do módulo imobiliário, os imóveis vinculados e a área somada, sem cidade.
 - **Alterar terreno**: o botão abre os campos do terreno (nome, cidade, área e, na
-  Incorporação, coeficientes; com o terreno vindo do módulo imobiliário, a escolha dos imóveis, só em Rascunho). Os valores digitados aparecem nos dados
+  Incorporação, coeficientes). Com o terreno vindo do módulo imobiliário, abre a escolha dos imóveis, só em
+  Rascunho, e os coeficientes da Incorporação. Os valores digitados aparecem nos dados
   gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
   **Imóveis vinculados** mostra os imóveis e a soma das áreas; em Rascunho, se a soma diverge da
   área do estudo, traz o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar).
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
-  imagens da faixa, com **Abrir** ou **Baixar**. As fontes do Apelo aparecem só pelo nome: não
+  imagens da faixa, com **Abrir** ou **Baixar**. Os arquivos das fontes do Apelo aparecem só pelo nome: não
   abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.
 
-O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome digitado em Informações e ainda não
-salvo é descartado.
+O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome que já estava digitado em Informações
+e por salvar é descartado.
 
 #### Data room
 

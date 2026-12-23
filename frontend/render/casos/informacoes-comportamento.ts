@@ -58,7 +58,7 @@ export function estudo(id: number, o: { estudo?: Record<string, any>; docs?: any
 }
 
 /** O servidor do "Salvar alterações", com o Apelo, o módulo imobiliário e a falha de uma rota. */
-function instalar(estudos: Record<number, any>, modulo: (() => any) | null = null): void {
+function instalar(estudos: Record<number, any>, modulo: ((caminho: string) => any) | null = null): void {
   s = servidor(estudos);
   const uv = (globalThis as any).urbiVerso;
   const base = uv.api;
@@ -70,7 +70,8 @@ function instalar(estudos: Record<number, any>, modulo: (() => any) | null = nul
       return s.recusarLeitura(rota) ?? { apelo: null, documentos: structuredClone(e.apelo) };
     }
     if (e && doEstudo![2] === 'imoveis') return { dados: structuredClone(e.dados.estudo.imoveis) };
-    if (modulo && limpa.startsWith('/terrenos/')) return modulo();
+    const doModulo = limpa.startsWith('/terrenos/') ? modulo?.(limpa) : undefined;
+    if (doModulo !== undefined) return doModulo;
     const imovel = limpa.match(/^\/terrenos\/imoveis\/(\d+)$/);
     if (imovel) return { id: Number(imovel[1]), id_legivel: `Q${imovel[1]}-L01`, area: 500 };
     if (limpa.startsWith('/terrenos/')) return { dados: [], total: 0, total_paginas: 1 };
@@ -78,7 +79,7 @@ function instalar(estudos: Record<number, any>, modulo: (() => any) | null = nul
   };
 }
 
-export async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A, modulo: (() => any) | null = null): Promise<void> {
+export async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A, modulo: ((caminho: string) => any) | null = null): Promise<void> {
   raiz.textContent = '';
   instalar(estudos, modulo);
   el = await montarTela(raiz, id, 'empreendimento', 'informacoes');

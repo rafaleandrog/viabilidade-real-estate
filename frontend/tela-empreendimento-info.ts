@@ -298,7 +298,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       <urbi-card class="terreno" titulo=${this._nucleo ? 'Imóveis vinculados' : 'Alterar terreno'}>
         ${this._nucleo ? html`
           <viab-terreno-nucleo .estudo=${this.estudo}
-            @viab:imoveis-lidos=${(e: CustomEvent) => { this.imoveis = e.detail.nomes; }}
+            @viab:imoveis-lidos=${(e: CustomEvent) => { if (e.detail.estudoId === this.estudo.id) this.imoveis = e.detail.nomes; }}
             .podeRefazer=${this.editavel && this.estudo.status === 'rascunho'}
             .editavel=${aberto && this.estudo.status === 'rascunho'}></viab-terreno-nucleo>` : nothing}
         ${aberto ? html`

@@ -151,6 +151,7 @@ export class ViabTerrenoNucleo extends LitElement {
   private async _carregar(paginaGleba = this._pagina) {
     if (!this.estudo) return;
     const seq = ++this._cargaSeq;
+    const estudoId = this.estudo.id;
     this.carregando = true;
     this.disponivel = true;
     this.motivo = '';
@@ -186,9 +187,11 @@ export class ViabTerrenoNucleo extends LitElement {
     }
     if (seq !== this._cargaSeq) return;
     this.carregando = false;
-    // Quem mostra os nomes fora daqui não lê de novo. `null`: não deu para ler.
-    const lidos = this.disponivel && this.vinculados.every((v) => v.area !== null);
-    this.dispatchEvent(new CustomEvent('viab:imoveis-lidos', { detail: { nomes: lidos ? this.vinculados.map((v) => v.rotulo) : null } }));
+    // Quem mostra os nomes fora daqui não lê de novo. O imóvel que não deu para ler vai pelo número; `null`: nenhum deu.
+    const lidos = this.disponivel && this.vinculados.some((v) => v.area !== null);
+    this.dispatchEvent(new CustomEvent('viab:imoveis-lidos', {
+      detail: { estudoId, nomes: lidos ? this.vinculados.map((v) => v.rotulo) : null },
+    }));
   }
 
   // Resolve o conjunto de parcelamentos excluídos (regularização fundiária ou

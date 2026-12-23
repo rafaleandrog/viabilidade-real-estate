@@ -211,9 +211,19 @@ export const caso = {
       }
     }
 
+    // ── Um dos dois imóveis ilegível, e a leitura atrasada de outro estudo ─
+    await montar(raiz, { 6101: estudo(6101, {
+      imoveis: vinculos(2), estudo: { origem_terreno: 'nucleo', area_terreno_nucleo: '1000.00' },
+    }) }, 6101, (c) => (c === '/terrenos/imoveis/12' ? { erro: 'NAO_ENCONTRADO' } : undefined));
+    await esperarAte(() => dado('terreno-imoveis') !== '—');
+    const parcial = dado('terreno-imoveis');
+    q('viab-terreno-nucleo').dispatchEvent(new CustomEvent('viab:imoveis-lidos', { detail: { estudoId: 6102, nomes: ['De outro estudo'] } }));
+    await assentar(el);
+    const imoveis = { parcial, deOutro: dado('terreno-imoveis') };
+
     // Deixa na tela o mesmo estado do caso irmão, que é o que o harness mede.
     await comportamento.montar(raiz);
 
-    return { terreno, soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, nomeHostil };
+    return { imoveis, terreno, soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, nomeHostil };
   },
 };
