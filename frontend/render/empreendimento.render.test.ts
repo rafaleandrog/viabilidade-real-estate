@@ -114,6 +114,10 @@ test('Informações: renomear pelo lápis vence o nome digitado e não mexe no r
   });
 });
 
+test('Informações: salvar o Cronograma com a página aberta atualiza a entrega', opcoes, async () => {
+  assert.deepEqual((await informacoes()).releitura, { antes: 'jan/30', depois: 'jul/30' });
+});
+
 test('Informações: o terreno é lido; "Alterar terreno" abre os campos e grava pelo mesmo botão', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(x.fechado, { cartao: false, numeros: 0 });

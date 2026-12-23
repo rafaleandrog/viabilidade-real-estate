@@ -256,20 +256,40 @@ export const caso = {
     // Lápis com o "Salvar alterações" levando o nome: o do lápis vale.
     await emitir(el, campo('nome'), 'urbi:input-change', { valor: 'Vai pelo botão' });
     porta = new Promise<void>((ok) => { soltar = ok; });
-    s.segurar = (m) => (m === 'PATCH' ? porta : undefined);
+    // Só o primeiro pedido espera: o do lápis, se sair antes, chega primeiro ao servidor.
+    let segurou = false;
+    s.segurar = (m) => {
+      if (m !== 'PATCH' || segurou) return undefined;
+      segurou = true;
+      return porta;
+    };
     const marcaLapis = patches(s).length;
     botaoSalvar(el).click();
     await pausa(20);
     await renomearPeloLapis('Terceiro lápis');
     await pausa(20);
-    s.segurar = () => undefined;
     soltar();
+    s.segurar = () => undefined;
+    await pausa(30);
     await esperarAte(() => titulo() === 'Terceiro lápis');
     await assentar(el);
     const emVoo = {
       nomes: patches(s).slice(marcaLapis).map((p) => p.corpo.nome),
       campo: campo('nome').valor, gravado: s.estudos.get(B).dados.estudo.nome, botao: estadoDoBotao(el),
     };
+
+    // ── Salvar com Informações aberta relê o que é de outra página ─────────
+    await montar(raiz, { [A]: estudo(A) });
+    await abrir(el, 'empreendimento', 'cronograma');
+    const obra = () => achar(achar(el.shadowRoot, 'viab-fluxo-cronograma')?.shadowRoot, 'viab-num[rotulo-acessivel="Duração de Obra"]');
+    await esperarAte(() => !!obra());
+    await digitarNumero(el, obra(), '30');
+    await abrir(el, 'empreendimento', 'informacoes');
+    await lido();
+    const entregaAntes = dado('entrega');
+    await clicarSalvar(el, s);
+    await esperarAte(() => dado('entrega') !== entregaAntes);
+    const releitura = { antes: entregaAntes, depois: dado('entrega') };
 
     // ── Terreno manual: ver, alterar, "por salvar" ─────────────────────────
     await montar(raiz, { [A]: estudo(A) });
@@ -335,7 +355,7 @@ export const caso = {
 
     return {
       oito, ampliada, fechou, depoisDoDataRoom, quebrada, antigos, vazio, atalho, desfazer, antesDoClique, salvo, nomeVazio,
-      recusado, durante, troca, lapis, soONome, emVoo, fechado, alterando, alterado, nucleo, loteamento, leitura, preliminar,
+      recusado, durante, troca, lapis, soONome, emVoo, releitura, fechado, alterando, alterado, nucleo, loteamento, leitura, preliminar,
     };
   },
 };
