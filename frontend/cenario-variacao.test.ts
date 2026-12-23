@@ -60,8 +60,8 @@ test('#353: exposição máxima por MAGNITUDE — maior é pior, menor é melhor
 
 test('#491: o KPI de Exposição dos Cenários lê a mesma magnitude e o mesmo veredito do KPI do Fluxo de Caixa', () => {
   // Critério de aceite 1 — o mesmo par (base -1.000.000, novo -1.200.000)
-  // que `varKpi` (fluxo-tabela.ts) e `kpisDoCenario` (cenarios-kpis.ts, que
-  // substituiu o badge da tabela de salvos) calculam da mesma forma: Math.abs dos dois lados,
+  // que `varKpi` (fluxo-tabela.ts) e `diferencasDaSimulacao`
+  // (cenarios-kpis.ts) calculam da mesma forma: Math.abs dos dois lados,
   // maiorMelhor=false. Piorou (mais exposição) → sinal positivo, "melhor"
   // falso — a mesma leitura nos dois lugares da tela.
   const kpiELinha = calcularVariacao(Math.abs(-1_200_000), Math.abs(-1_000_000), false);

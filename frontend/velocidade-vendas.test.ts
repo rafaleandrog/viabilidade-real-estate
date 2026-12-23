@@ -168,7 +168,7 @@ test('#971 Anual: o cenário mais curto, agregado pelo próprio prazo, fecha no 
   assert.notEqual(doEstudo.fluxoAcumulado[doEstudo.fluxoAcumulado.length - 1], final);
   // Fiação: a tabela de Cenários agrega pelo prazo do próprio cenário.
   const tela = readFileSync(new URL('./tela-cenarios.ts', import.meta.url), 'utf8');
-  assert.match(tela, /const periodosCenario = this\._periodos\(cenario\.prazo\);/);
-  assert.match(tela, /agregarFluxoPorPeriodos\(cenario, periodosCenario\)/);
-  assert.match(tela, /this\._fundingDe\(cenario, periodosCenario\)/);
+  assert.match(tela, /const periodosFluxo = this\._periodos\(doFluxo\.prazo\);/);
+  assert.match(tela, /agregarFluxoPorPeriodos\(doFluxo, periodosFluxo\)/);
+  assert.match(tela, /this\._fundingDe\(doFluxo, periodosFluxo\)/);
 });

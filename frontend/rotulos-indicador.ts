@@ -44,7 +44,7 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   {
     // A mesma margem em toda tela do Avançado: a da Proforma, antes do funding.
     rotulo: 'Margem',
-    arquivos: ['frontend/tela-resumo.ts', 'frontend/cenarios-kpis.ts', 'frontend/dossie-montar.ts'],
+    arquivos: ['frontend/tela-resumo.ts', 'frontend/tela-cenarios.ts', 'frontend/dossie-montar.ts'],
     fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
   },
   {

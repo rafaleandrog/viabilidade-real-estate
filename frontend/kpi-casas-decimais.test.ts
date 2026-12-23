@@ -71,9 +71,8 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'Avançado passa a função adiante, sem parêntese; TIR e margens não são monetárias)',
   },
   {
-    arquivo: 'cenarios-kpis.ts', chamadas: 4,
-    quais: 'os sete `urbi-kpi` da coluna de efeito da aba Cenários (Rodada 18, fase 11): VGV, Resultado, VPL e Exposição máxima '
-      + '(Margem e TIR são %, Payback é data)',
+    arquivo: 'cenarios-kpis.ts', chamadas: 1,
+    quais: 'o VPL da tabela de cenários, no mesmo formato da faixa (Resultado e Exposição saem de `kpisFaixaAvancado`)',
   },
 ];
 

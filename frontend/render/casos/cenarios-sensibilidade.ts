@@ -21,6 +21,9 @@ import '../../tela-proforma.js';
 import { forcarEstado } from './dados.js';
 import { ESTUDO_SENSIBILIDADE, PRODUTOS_SENSIBILIDADE } from '../../fixtures/sensibilidade-catalogo.js';
 
+export interface Caixa { topo: number; esquerda: number; largura: number; altura: number }
+export interface MedidaLayout { controles: Caixa; resultado: Caixa; cabecalhos: string[] }
+
 export const caso = {
   nome: 'cenarios-sensibilidade',
   // `exigir` é OBRIGATÓRIO em todo caso, e o harness lança sem ele.
@@ -64,7 +67,6 @@ export const caso = {
   // declarada e sem uso → falha), então a lista não envelhece em silêncio.
   aceitaNaoReproduzido: [
     // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
-    'urbi-grid.min',
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',
@@ -111,5 +113,15 @@ export const caso = {
     await (el as any).updateComplete;
     (el as any).varSens = 'preco';
     await (el as any).updateComplete;
+  },
+  medir(raiz: HTMLElement): MedidaLayout {
+    const sr = raiz.querySelector('viab-tela-proforma')!.shadowRoot!;
+    const caixa = (seletor: string): Caixa => {
+      const r = sr.querySelector(seletor)!.getBoundingClientRect();
+      return { topo: r.top, esquerda: r.left, largura: r.width, altura: r.height };
+    };
+    const cabecalhos = [...sr.querySelector('table.pf.sens thead')!.querySelectorAll('th.num:not(.delta):not(.amplitude)')]
+      .map((th) => (th.textContent ?? '').replace(/\s+/g, ' ').trim());
+    return { controles: caixa('.topo > urbi-card.sens-parametros'), resultado: caixa('.topo > urbi-card.sens-resultado'), cabecalhos };
   },
 };

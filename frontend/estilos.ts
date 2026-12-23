@@ -48,3 +48,12 @@ export const estiloConteudo = css`
     font-size: var(--texto-corpo, 0.8125rem);
   }
 `;
+
+// Controles à esquerda e o resultado deles à direita (aba Cenários dos dois
+// níveis): os dois cartões começam na mesma linha e têm a mesma altura; até
+// 900px empilham. `minmax(0, 1fr)` deixa uma tabela larga rolar dentro da coluna.
+export const estiloControlesAoLado = css`
+  .topo { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .topo > urbi-card { margin: 0; }
+  @media (max-width: 900px) { .topo { grid-template-columns: minmax(0, 1fr); } }
+`;
