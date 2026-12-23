@@ -69,6 +69,9 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       listaDoStubRedesenha();
       const dados = respostasEstudoAvancado(o.comFunding);
       dados.benchmarks = { dados: BENCHMARKS };
+      // A tipologia das 6 unidades que a fixture dá em permuta: a Proforma as nomeia com a área.
+      // Só fora da variante de grupos aplicados, onde ela criaria pendência própria em Receitas.
+      if (!o.gruposAplicados) dados.tipologias = { dados: [{ id: 1, nome: 'Torre A', tipo_unidade: 'apartamento', area_privativa_m2: 62, quantidade: 80 }] } as any;
       if (o.gruposAplicados) {
         for (const g of dados.receitas.dados) {
           g.absorcao = { ...g.absorcao, aplicado: true };
@@ -127,6 +130,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       const proforma = {
         linhas: [...tabela.querySelectorAll('table.proforma tbody tr:not(.espaco)')].map((tr) => [...tr.children].map((td) => td.textContent!.trim().replace(/\s+/g, ' '))),
         graficos: tabela.querySelectorAll('svg').length,
+        permuta: tabela.querySelector('.permuta-fisica-resumo')?.textContent?.trim().replace(/\s+/g, ' ') ?? null,
       };
 
       const kpis = [...r0.shadowRoot.querySelectorAll('urbi-kpi')]

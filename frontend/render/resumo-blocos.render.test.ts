@@ -66,6 +66,8 @@ test('Resumo › Proforma: as linhas e os números da tabela, na ordem', { skip:
   assert.equal(l.at(-1)![0], '= Resultado');
   assert.deepEqual(l.at(-1)!.slice(1, 2), ['7.869.280']);
   assert.ok(l.some((x) => /funding/i.test(x[0])), 'a linha informativa do funding não chegou à Proforma do Resumo');
+  // As tipologias do estudo chegam à tabela: sem elas a linha perde o nome e a área.
+  assert.equal(m.proforma.permuta, 'Permuta física: 6 unidade(s) (6 Torre A) — 372 m² residencial.');
 });
 
 for (const largura of [1360, 900, 390]) {

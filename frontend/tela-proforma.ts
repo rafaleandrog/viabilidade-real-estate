@@ -3,7 +3,7 @@ import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
-import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, negativoContabil, inteiroExibido, semZeroNegativo } from './viab-format.js';
+import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, negativoNaProforma, inteiroExibido, semZeroNegativo } from './viab-format.js';
 import { exportarDossiePDF } from './dossie.js';
 import { podeExportar } from './exportacao-pergunta.js';
 import type { RascunhoEstudo } from './premissas-rascunho.js';
@@ -61,8 +61,8 @@ export interface Linha {
   semPct?: boolean;
 }
 
-// Coluna R$/m²: mesma decisão de sinal (`negativoContabil`) que `celula`
-// usa — mas com a formatação numérica própria da coluna (`fmtNum`, sem "R$"
+// Coluna R$/m²: mesma decisão de sinal (`negativoNaProforma`) que a coluna R$
+// usa, mas com a formatação numérica própria da coluna (`fmtNum`, sem "R$"
 // e sem "/m²": a unidade já está no cabeçalho "R$/m²"). #9/#33.
 export function celulaProformaM2(r: Pick<Linha, 'v' | 'tipo' | 'natureza'>, areaVendavel: number): string {
   if (areaVendavel <= 0) return '—';
@@ -70,7 +70,7 @@ export function celulaProformaM2(r: Pick<Linha, 'v' | 'tipo' | 'natureza'>, area
   // não mostra "(0)" (`semZeroNegativo`, `frontend/viab-format.ts`).
   const v = semZeroNegativo(r.v);
   const abs = fmtNum(Math.abs(v / areaVendavel));
-  return negativoContabil(v, !ehLinhaReceitaOuResultado(r)) ? `(${abs})` : abs;
+  return negativoNaProforma(v, !ehLinhaReceitaOuResultado(r)) ? `(${abs})` : abs;
 }
 
 // BUG7-08: mesmo conjunto de variáveis estressáveis que o motor resolve —

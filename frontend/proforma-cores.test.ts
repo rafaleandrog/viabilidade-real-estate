@@ -278,8 +278,10 @@ test('#754: R$/m² do Avançado herda o sinal do R$ publicado — "0" em R$ nunc
   assert.equal(celulaM2ProformaAv({ tipo: 'resultado', valor: -0.6 }, AREA), '(0)');
   assert.equal(celulaM2ProformaAv({ tipo: 'resultado', valor: -2_500_000 }, AREA), '(2.500)');
   assert.equal(celulaM2ProformaAv({ tipo: 'receita', valor: 12_000_000 }, AREA), '12.000');
-  // Custo: sempre entre parênteses (#742), inclusive na faixa do zero.
-  assert.equal(celulaM2ProformaAv({ tipo: 'custo', valor: 0.3 }, AREA), '(0)');
+  // Custo: na faixa do zero também sai sem parênteses; fora dela, sempre com (#742).
+  assert.equal(celulaM2ProformaAv({ tipo: 'custo', valor: 0.3 }, AREA), '0');
+  assert.equal(celulaM2ProformaAv({ tipo: 'custo', valor: -0 }, AREA), '0');
+  assert.equal(celulaM2ProformaAv({ tipo: 'custo', valor: -0.6 }, AREA), '(0)');
   assert.equal(celulaM2ProformaAv({ tipo: 'custo', valor: 1_000_000 }, AREA), '(1.000)');
   assert.equal(celulaM2ProformaAv({ tipo: 'receita', valor: 1 }, 0), '—');
   // A linha inteira concorda: onde o R$ é 'pos' por publicar "0", a R$/m² não
@@ -316,11 +318,10 @@ test('#754: % VGV do Avançado herda o sinal do R$ publicado — nos DOIS ramos,
   assert.equal(pctVgvProformaAv(res(-0.6, -0.000006), VGV), -0.000006);
   assert.equal(pctVgvProformaAv(res(-2_500_000, -20), VGV), -20, 'override vence o VGV puro');
   assert.equal(pctVgvProformaAv(res(5, null), VGV), null, '`null` é "base própria inválida", não "sem override" (#604)');
-  // CUSTO não é normalizado: guarda `valor` NEGATIVO no Avançado, é notação contábil
-  // (parêntese sempre), não recebe classe de sinal, e o percentual negativo é a leitura
-  // normal da coluna — inclusive na faixa do zero (App do Codex, rodada 11: com VGV 0,49
-  // um custo de −0,30 é "-61,2%", não "61,2%").
-  assert.equal(pctVgvProformaAv({ tipo: 'custo', valor: -0.3 } as any, 0.49), (-0.3 / 0.49) * 100);
+  // CUSTO guarda `valor` NEGATIVO no Avançado, e o percentual negativo é a leitura normal
+  // da coluna, menos onde o R$ publica "0": ali as três células saem sem marca de negativo.
+  assert.equal(pctVgvProformaAv({ tipo: 'custo', valor: -0.3 } as any, 0.49), (0.3 / 0.49) * 100);
+  assert.equal(pctVgvProformaAv({ tipo: 'custo', valor: -0.6 } as any, 0.49), (-0.6 / 0.49) * 100);
   assert.equal(pctVgvProformaAv({ tipo: 'custo', valor: -1_000_000 } as any, VGV), -10);
   // INFORMATIVO é sinal real (R$ "0" e R$/m² "0" na faixa, como receita/resultado), então
   // a % VGV acompanha — as três células da linha concordam (App do Codex, rodada 12).

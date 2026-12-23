@@ -68,11 +68,11 @@ test('#567 celulaProforma: custo/dedução SEMPRE entre parênteses — mesmo po
   assert.equal(celulaProforma(custoConsolidado), '(34.750.000)');
 });
 
-test('#567/#754 celulaProforma: linha-total que fecha em ZERO continua mostrando "0"/"(0)" — nunca célula vazia (diferente do Fluxo de Caixa)', () => {
+test('#567/#754 celulaProforma: linha-total que fecha em ZERO mostra "0", nunca "(0)" nem célula vazia (diferente do Fluxo de Caixa)', () => {
   // `sempreExibir` é o que distingue: a Proforma esconde linha zerada por
   // ROW (`ocultarSeZero`), não por célula — um header como "Custo indireto
   // total" que fecha em zero precisa continuar visível.
-  assert.equal(celulaProforma({ v: 0, tipo: 'consolidado' }), '(0)');
+  assert.equal(celulaProforma({ v: 0, tipo: 'consolidado' }), '0');
   assert.equal(celulaProforma({ v: 0, tipo: 'consolidado', natureza: 'receita' }), '0');
   assert.equal(celulaProforma({ v: 0, tipo: 'resultado' }), '0');
 });
@@ -98,8 +98,10 @@ test('#754: R$/m² e % VGV herdam o sinal do R$ publicado — "0" em R$ nunca ve
   assert.equal(celulaProformaM2({ v: -1_234.56, tipo: 'resultado' }, areaVendavel), '(1)');
   assert.equal(pctVgvProforma({ v: -2_500_000, tipo: 'resultado' } as Linha, p), '-25,0%');
   assert.equal(pctVgvProforma({ v: 2_500_000, tipo: 'resultado' } as Linha, p), '25,0%');
-  // Custo: sempre entre parênteses (#567), inclusive na faixa do zero; % VGV em módulo.
-  assert.equal(celulaProformaM2({ v: 0.3, tipo: 'consolidado' }, areaVendavel), '(0)');
+  // Custo: na faixa do zero também sai sem parênteses; fora dela, sempre com (#567). % VGV em módulo.
+  assert.equal(celulaProformaM2({ v: 0.3, tipo: 'consolidado' }, areaVendavel), '0');
+  assert.equal(celulaProformaM2({ v: 0, tipo: 'consolidado' }, areaVendavel), '0');
+  assert.equal(celulaProformaM2({ v: 0.6, tipo: 'consolidado' }, areaVendavel), '(0)');
   assert.equal(pctVgvProforma({ v: -0.3, tipo: 'consolidado' } as Linha, p), '0,0%');
   // Só o SINAL é normalizado, nunca a magnitude: com denominador minúsculo a conta
   // certa sobrevive, e um valor positivo na faixa passa intacto (App, rodada 7).
@@ -222,7 +224,7 @@ function cenario(fator: number): { p: Proforma; vgvBruto: number } {
   return { p, vgvBruto: p.vgv + p.vgvPermutaResidencial + p.vgvPermutaNaoResidencial };
 }
 
-test('#568 celulaSensibilidade: receita com o SINAL REAL, despesa SEMPRE entre parênteses — a mesma notação da tabela principal', () => {
+test('#568 celulaSensibilidade: receita com o SINAL REAL, despesa entre parênteses, zero sem — a mesma notação da tabela principal', () => {
   assert.equal(celulaSensibilidade(1_234.56, 'receita'), '1.235');
   assert.equal(celulaSensibilidade(-1_234.56, 'receita'), '(1.235)');
   // Despesa: a app grava custo como valor POSITIVO, e a notação contábil o
@@ -233,7 +235,7 @@ test('#568 celulaSensibilidade: receita com o SINAL REAL, despesa SEMPRE entre p
   assert.equal(celulaSensibilidade(900, 'despesa'), celulaProforma({ v: 900, tipo: 'consolidado' }));
   // Linha que fecha em zero continua visível (`sempreExibir`), como na principal.
   assert.equal(celulaSensibilidade(0, 'receita'), '0');
-  assert.equal(celulaSensibilidade(0, 'despesa'), '(0)');
+  assert.equal(celulaSensibilidade(0, 'despesa'), '0');
 });
 
 test('#568 sinalSensibilidade: só receita ganha pos/neg; despesa fica sem classe (espelha a tabela principal)', () => {

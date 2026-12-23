@@ -6,8 +6,8 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ## 2026-12-23 — Resumo do Avançado em três abas (issue 1170)
 
-Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum número muda. O `sdk_min` sobe de 103 para 104, por causa do
-`urbi-barra-progresso`.
+Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum número muda. O `sdk_min` sobe de 103 para 109: o
+`urbi-barra-progresso` é do SDK 104, e o anel da composição de custos (`rosca`, no `urbi-grafico-pizza`) é do 109.
 
 - O Resumo virou três abas, na URL: **Proforma** (a que abre), **Indicadores** e **Pendências** (`frontend/resumo-abas.ts`). A Proforma
   saiu de Resultados; `…/fluxo/proforma` e `…/resultados/proforma` abrem a do Resumo. A tabela vive em
@@ -21,6 +21,10 @@ Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum núme
 - Seis cartões de KPI numa linha partiam `R$ 127.007.700` em 1360 px, e nenhum teste via: a foto viu. A fileira com mais de quatro
   cartões passa por três por linha antes de dois.
 - Estudo vazio tem zero pendências porque nada começou: a frase de zero distingue esse caso do estudo pronto.
+- Zero sai sem parênteses em toda linha da Proforma, inclusive a de custo: nas duas Proformas, na sensibilidade, no CSV e no PDF
+  (`negativoNaProforma`, `frontend/viab-format.ts`). Antes, "= Custo indireto total" sem custo publicava `(0)`. O Fluxo de Caixa não muda.
+- Pedido à plataforma: casas decimais configuráveis no `formato="moeda"` dos gráficos. O total no centro do anel sai sempre com
+  centavos (`R$ 80.177.717,50`), e o app não tem como mudar isso sem arredondar o valor das fatias.
 - O smoke do celular ganhou as três abas e os estados vazio, prejuízo e zero pendência, e mede os gráficos e o benchmark com os
   primitivos reais.
 

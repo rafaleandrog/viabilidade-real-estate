@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calcularProforma, type ProformaInput } from './proforma.js';
-import { linhasProforma, csvProforma, htmlProforma, avisoPermutaCapada } from './exportar.js';
+import { celulaProforma, linhasProforma, csvProforma, htmlProforma, avisoPermutaCapada } from './exportar.js';
 
 const ESTUDO = { id: 1, nome: 'Estudo de teste', tipo_empreendimento: 'incorporacao', status: 'rascunho' };
 
@@ -218,4 +218,18 @@ test('notação: o símbolo "R$" não aparece nas células — o cabeçalho da c
   for (const celula of celulas) {
     assert.ok(!celula.includes('R$'), `célula do PDF com "R$": ${celula}`);
   }
+});
+
+test('linha de custo que publica zero sai "0", sem parênteses: tela, CSV e PDF iguais', () => {
+  // SEM_CAP não tem custo indireto: a linha publica zero nas três superfícies.
+  const p = calcularProforma({ ...SEM_CAP, permuta_fisica_modo: undefined, permuta_fisica_area_m2: 0 });
+  const linha = linhasProforma(p, false).find((r) => r.l === '= Custo indireto total');
+  assert.ok(linha, 'a Proforma perdeu a linha de custo indireto');
+  assert.equal(linha!.v, 0, 'o fixture precisa ter custo indireto zero para o teste significar algo');
+  assert.equal(celulaProforma(linha!), '0');
+  const csv = csvProforma(ESTUDO, p, false);
+  const html = htmlProforma(ESTUDO, p, false);
+  assert.match(csv, /= Custo indireto total"?;"?0"?;/);
+  assert.match(html, /= Custo indireto total<\/td><td[^>]*>0<\/td>/);
+  assert.ok(!csv.includes('(0)') && !html.includes('(0)'), 'zero saiu entre parênteses');
 });

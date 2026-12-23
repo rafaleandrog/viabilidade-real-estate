@@ -6,7 +6,7 @@
 // as tabelas dela com a mesma classe.
 
 import { html, css, nothing, type TemplateResult } from 'lit';
-import { fmtNum, fmtPctOuIndef, celulaInteira, inteiroExibido, semZeroNegativo, negativoContabil } from './viab-format.js';
+import { fmtNum, fmtPctOuIndef, celulaInteira, inteiroExibido, semZeroNegativo, negativoNaProforma } from './viab-format.js';
 import {
   proformaAvancado, linhaInformativaFunding, linhaInformativaReceitaLiquidaEvi,
   comInformativasAntesDoResultado,
@@ -55,13 +55,14 @@ export type ExibicaoR$ = 'inteira' | 'centavos';
 /**
  * #754 — coluna R$/m² da Proforma do Avançado. Exportada para a regra de sinal ficar aferível sem montar a tela:
  * herda o sinal do R$ publicado — quando a coluna R$ mostra "0", esta não
- * mostra "(0)" (`semZeroNegativo`); custo sempre entre parênteses (#742).
+ * mostra "(0)" (`negativoNaProforma`), nem em linha de custo; no resto, custo
+ * sempre entre parênteses (#742).
  */
 export function celulaM2ProformaAv(l: Pick<LinhaProformaAv, 'tipo' | 'valor'>, areaPrivativa: number): string {
   if (areaPrivativa <= 0) return '—';
   const v = semZeroNegativo(l.valor);
   const abs = fmtNum(Math.abs(v / areaPrivativa));
-  return negativoContabil(v, l.tipo === 'custo') ? `(${abs})` : abs;
+  return negativoNaProforma(v, l.tipo === 'custo') ? `(${abs})` : abs;
 }
 
 /**
@@ -91,14 +92,9 @@ export function celulaM2ProformaAv(l: Pick<LinhaProformaAv, 'tipo' | 'valor'>, a
  * exatamente essas linhas de fora (achado do App do Codex e da lente na
  * rodada 5 do PR 758). Fora dessa faixa o percentual é o cru.
  *
- * ⚠️ Vale para toda linha formatada com SINAL REAL — receita, resultado e
- * informativo, cujas células R$ (`celulaInteira` sem `custo`) e R$/m²
- * (`celulaM2ProformaAv`) já publicam o módulo na faixa do zero; as três
- * células da linha têm de concordar. Fica de fora só a linha de CUSTO: ela
- * guarda `valor` NEGATIVO no Avançado, é notação contábil (parêntese sempre,
- * indiferente ao sinal), não recebe classe, e o seu percentual negativo é a
- * leitura normal da coluna — normalizá-la publicaria "61,2%" onde a conta é
- * "-61,2%" (achados P2 do App do Codex nas rodadas 11 e 12).
+ * Vale para toda linha, inclusive a de CUSTO: as três células concordam, e onde
+ * o R$ publica "0" nenhuma traz marca de negativo. Fora dessa faixa o custo, que
+ * guarda `valor` NEGATIVO no Avançado, segue com o percentual negativo.
  */
 export function pctVgvProformaAv(
   l: Pick<LinhaProformaAv, 'tipo' | 'valor' | 'pctOverride'>,
@@ -108,8 +104,7 @@ export function pctVgvProformaAv(
     ? l.pctOverride
     : (vgv > 0 ? (l.valor / vgv) * 100 : null);
   if (pct === null) return null;
-  const sinalReal = l.tipo !== 'custo';   // custo é contábil: parêntese sempre, percentual cru
-  return sinalReal && inteiroExibido(l.valor) === 0 ? Math.abs(pct) : pct;
+  return inteiroExibido(l.valor) === 0 ? Math.abs(pct) : pct;
 }
 
 export function sinalLinhaProformaAv(
@@ -256,10 +251,10 @@ export function tabelaProformaAvancada(c: FluxoCalc, d: DadosDaProforma): Templa
   // `fmtPctOuIndef`. A regra inteira (os dois ramos, o `!== undefined` e a
   // normalização de sinal da #754) mora em `pctVgvProformaAv`, acima.
   // #742 — notação contábil (parênteses para negativo/custo), igual ao
-  // Preliminar (`celula`/`negativoContabil`, `frontend/viab-format.ts`) —
+  // Preliminar (`negativoNaProforma`, `frontend/viab-format.ts`) —
   // antes esta tabela usava `fmtR$`/`fmtNum` crus, com sinal de menos.
-  // Só linha de CUSTO entra sempre entre parênteses (a app grava custo como
-  // valor positivo); receita/resultado/informativo mostram o sinal real.
+  // Só linha de CUSTO entra entre parênteses em qualquer sinal (a app grava custo
+  // como valor positivo), menos quando publica zero; receita/resultado/informativo mostram o sinal real.
   const ehCusto = (l: LinhaProformaAv) => l.tipo === 'custo';
   const celulaM2 = (l: LinhaProformaAv): string => celulaM2ProformaAv(l, p.areaPrivativa);
   // #742 — espaçamento visual entre os 4 blocos da Proforma (dedução de
