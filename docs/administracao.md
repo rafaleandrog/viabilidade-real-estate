@@ -50,6 +50,10 @@ localização e parâmetros** (lote). A gravação é na hora.
   avisa, mantém o que foi digitado e nada é gravado.
 - **Imóvel que sai do módulo.** O cadastro do lote ou da gleba fica guardado e é contado num aviso da aba.
 
+- **O estudo lê daqui.** Um estudo com terreno real mostra a localização e os parâmetros deste cadastro, sem cópia:
+  corrigir aqui corrige em todos os estudos do terreno. A exceção são os coeficientes, que o estudo de Incorporação
+  recebe ao ser criado ou vinculado e guarda; mudança posterior aparece no estudo como aviso, e quem edita decide.
+
 ### Parâmetros urbanísticos dos lotes
 
 Na aba **Terrenos** do Painel, cada lote tem **coeficiente de aproveitamento mínimo e máximo** e **gabarito máximo**,
@@ -68,6 +72,7 @@ no módulo e o vínculo ainda não foi reconfirmado).
   doze primeiras: linhas sem lote, com mais de um lote, **repetidas na planilha (nenhuma das ocorrências entra)**, com
   área diferente, **célula numérica com texto que não é número**, sem nenhum valor, ou de um lote que já tem registro e **mudou no módulo** (esse se resolve no modal do
   lote, com *Reconfirmar vínculo*).
+  Linha que aponte para uma gleba é recusada: parâmetro urbanístico é só de lote.
 - **UOS e uso.** No modal, a **UOS** é escolhida numa lista (as UOS da LUOS do DF: RE, RO, CSIIR, CSII e CSIInd) e o
   **uso** é preenchido sozinho a partir dela: RE e RO dão *Residencial*, CSIIR dá *Misto*, CSII e CSIInd dão
   *Comercial*. O uso não é editável. Um registro antigo com UOS da lista abre com o uso dela (e salvar o grava); com UOS

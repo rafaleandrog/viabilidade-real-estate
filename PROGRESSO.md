@@ -4,6 +4,27 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — O estudo criado a partir de terreno real recebe os dados do terreno (issue 1200)
+
+Sem migração, `versao`, `schema.json`, permissão ou dependência nova. Nenhum número muda em estudo de terreno digitado (congelado em
+`frontend/terreno-digitado-numeros.test.ts`) nem em estudo que exista hoje na instância de teste: medido só por leitura, os 15 visíveis
+são todos de terreno digitado, sem sobra da outra origem.
+
+- **Uma função diz a área**: `areaDoTerreno` (`frontend/terreno-estudo.ts`), pela `origem_terreno`. A expressão antiga preferia uma das
+  colunas conforme o arquivo, e a sobra da outra origem entrava na conta. `frontend/terreno-estudo.test.ts` reprova a expressão em
+  qualquer arquivo versionado e trava a contagem de chamadas por arquivo.
+- **Coeficientes**: ao criar por um terreno ou vincular, a Incorporação recebe mínimo e máximo do cadastro, em média ponderada pela área.
+  Falta em qualquer lote, ou lote a conferir: não leva, e a tela diz por quê. Só preenche o vazio, o máximo 3 com que todo estudo nasce
+  (com o mínimo vazio) ou o valor que ainda é o que o terreno tinha dado.
+- **Terreno que muda depois**: aviso com os dois valores e "Atualizar do terreno", só em Rascunho e para quem edita. Grava na hora, como
+  "Refazer soma", e descarta do que está por salvar só os campos que trocou.
+- **Localização não é copiada**: lida do cadastro pelo vínculo. A Análise de mercado e o Apelo usam região, depois terreno, depois UF.
+- A importação de coeficientes recusa gleba (com o módulo fora do ar, segue como era). O vínculo repetido é conferido além da primeira página.
+- Rota nova na tela: `/terrenos/<id do imóvel>`, usada por "Ver em Terrenos".
+- `frontend/tela-terreno-nucleo.ts`: os detalhes de cada imóvel ficam abaixo da linha do nome. Ao lado, em 390px, saíam espremidos, e o
+  smoke não acusa isso: só a foto mostrou.
+- Capturas, e o roteiro de teste na instância, em `historico/rodada-19/estudo-terreno/`; smoke em `scripts/celular/roteiros/estudo-terreno.mjs`.
+
 ## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
 
 Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_parametros` ganhou `cidade`, `uf` e `localizacao`.

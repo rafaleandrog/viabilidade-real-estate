@@ -33,6 +33,9 @@ A página **Análise de mercado**, igual nos estudos Avançado e Preliminar, mos
 - **Região monitorada** — o vínculo do estudo com uma das regiões cadastradas pelo administrador
   (**Não vinculada** enquanto não houver); as regiões estão descritas em
   [Administração](administracao).
+- **Localidade** — no topo da página: a da análise gravada ou, sem ela, a região monitorada; sem
+  região, a localização do terreno do estudo (do cadastro, se o terreno é real; a cidade digitada, se
+  não) e, por último, a UF. É a mesma localidade que a IA recebe.
 - **Projeto × mercado** — três indicadores, cada um com o valor do projeto, o do mercado e a
   posição (acima, abaixo ou alinhado, com a magnitude): **Preço de venda (R$/m²)**, **Custo de
   obra (R$/m²)** e **Velocidade de vendas (%/mês)**. A página não diz se estar acima é bom ou
@@ -126,7 +129,7 @@ preenchido. Número sem procedência não chega à tela.
 
 | Rota | O que faz |
 |---|---|
-| `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas, faixa_preco }`; `analise` é `null` (não 404) enquanto o retrato não existir; `faixa_preco` é `{ menor, maior, itens }` da região em 12 meses, com `menor` e `maior` nulos abaixo de três itens, e `null` sem região vinculada |
+| `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas, faixa_preco, localidade }`; `analise` é `null` (não 404) enquanto o retrato não existir; `faixa_preco` é `{ menor, maior, itens }` da região em 12 meses, com `menor` e `maior` nulos abaixo de três itens, e `null` sem região vinculada |
 | `PATCH /estudos/:id/analise-mercado/regiao` | vincula ou desvincula a região monitorada (função de `editor`) |
 | `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância |
 | `POST /estudos/:id/analise-mercado/coletar` | coleta agora a região do estudo (função de `editor`) e devolve `{ status, itens, msg }`; `status` é `ok`, `sem_fonte_externa`, `sem_ia` ou `erro`, todos com 200, porque a coleta rodou. `409 COLETA_EM_CURSO` se a região já está sendo coletada; `422 SEM_REGIAO` ou `REGIAO_PAUSADA` se não há o que coletar |

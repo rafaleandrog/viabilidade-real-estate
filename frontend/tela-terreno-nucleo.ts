@@ -520,7 +520,7 @@ export class ViabTerrenoNucleo extends LitElement {
         ${this.vinculados.map((v) => html`
           <div class="imovel"><div class="item">
             <div class="nome">${v.rotulo} ${v.aConferir ? html`<urbi-badge cor="alerta">A conferir</urbi-badge>` : nothing}</div>
-            <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area)}</span>
+            <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area).replaceAll(' ', '\u00a0')}</span>
             ${editavel
               ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"
                   ?carregando=${this.salvando} @click=${() => this._remover(v)}>Remover</urbi-botao>`

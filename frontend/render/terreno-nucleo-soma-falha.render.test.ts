@@ -17,7 +17,7 @@ test('terreno: leitura que falha não grava total parcial, avisa e deixa refazer
   const m = a.extra?.['900'] as any;
   assert.ok(m, 'o caso não devolveu a medida — medir() não rodou' + relato(a));
 
-  assert.deepEqual(m.comFalha.areas, ['300,00 m²', 'indisponível', '0,00 m²'], 'falha é indisponível; sem área é zero' + relato(a));
+  assert.deepEqual(m.comFalha.areas, ['300,00\u00a0m²', 'indisponível', '0,00\u00a0m²'], 'falha é indisponível; sem área é zero; o número não se separa da unidade' + relato(a));
   assert.match(m.comFalha.total, /Soma parcial \(incompleta\) ?300,00 m²/, 'a soma não passa por completa' + relato(a));
   assert.match(m.comFalha.aviso, /1 de 3 terreno.*300,00 m²/, 'o aviso diz o que faltou e o que vale' + relato(a));
   assert.equal(m.comFalha.botao, true, 'há como refazer' + relato(a));
