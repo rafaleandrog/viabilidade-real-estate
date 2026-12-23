@@ -16,7 +16,7 @@ let el: any;
 
 export const caso = {
   nome: 'faixa-paginas-avancado',
-  exigir: [{ seletor: 'urbi-stack.faixa-indicadores urbi-kpi', minimo: 4 }],
+  exigir: [{ seletor: 'urbi-hospedeiro.faixa-indicadores urbi-kpi', minimo: 4 }],
   async montar(raiz: HTMLElement): Promise<void> {
     const dados = respostasEstudoAvancado(true);
     dados.estudo = { ...ESTUDO_AVANCADO, nome_exibicao: 'INC - Estudo de paridade', status: 'rascunho', _permissao: { podeEditar: true, funcao: 'editor' } } as any;

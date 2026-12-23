@@ -12,7 +12,7 @@
 //    `urbi-shell-page` e o miolo do `urbi-abas`. A mesma medida, com os primitivos
 //    REAIS, é a de `scripts/celular/rodar.mjs`.
 
-const NAO_REPRODUZIDO_FAIXA: readonly string[] = ['urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante'];
+const NAO_REPRODUZIDO_FAIXA: readonly string[] = ['urbi-grid.gap', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante'];
 
 /** Junta a lista de um caso com a da faixa, sem repetir. */
 export const comFaixa = (lista: readonly string[]): string[] =>
@@ -25,9 +25,11 @@ const ROLA = `
   ::slotted(*) { flex: 0 0 auto !important; min-height: 0 !important; }
   ::slotted([expandir]) { flex: 1 1 0% !important; }
   @media (max-width: 900px) { ::slotted([expandir]) { flex: 0 0 auto !important; } }`;
-/** A grade do SDK (`urbi-grid`), com o `min` que a tela escreveu. */
-const grade = (min: string) => `
-  .rc-corpo { display: grid; gap: 12px;
+/** O respiro do SDK (`urbi-hospedeiro`), fixo no primitivo. */
+const HOSPEDEIRO = '.rc-corpo { display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; }';
+/** A grade do SDK (`urbi-grid`), com o `min` e o `gap` que a tela escreveu. */
+const grade = (min: string, vao: string) => `
+  .rc-corpo { display: grid; gap: ${vao};
     grid-template-columns: repeat(auto-fill, minmax(min(${min}, 100%), 1fr)); }`;
 
 function vestir(el: Element | null, css: string): void {
@@ -43,13 +45,20 @@ function vestir(el: Element | null, css: string): void {
 export const cascaDe = (estudoEl: Element): any =>
   estudoEl.shadowRoot?.querySelector('viab-tela-avancado, viab-tela-preliminar') ?? null;
 
-/** Monta as regras de rolagem e de grade nos stubs da casca. Pode repetir. */
+/**
+ * Os `urbi-hospedeiro` da casca que dão a borda da tela: o da faixa e os do corpo
+ * da página, em volta dela inteira ou de cada sub-aba.
+ */
+const hospedeirosDe = (casca: any): HTMLElement[] => [...casca.shadowRoot.querySelectorAll('urbi-hospedeiro')];
+
+/** Monta as regras de rolagem, de grade e de respiro nos stubs da casca. Pode repetir. */
 export function rolarComoAPlataforma(estudoEl: Element): void {
   const casca = cascaDe(estudoEl);
   vestir(estudoEl.shadowRoot!.querySelector('urbi-shell-page'), ROLA);
   vestir(casca.shadowRoot.querySelector('urbi-abas.etapas'), ROLA);
   const fileira = casca.shadowRoot.querySelector('.faixa-indicadores urbi-grid') as HTMLElement | null;
-  vestir(fileira, grade(fileira?.getAttribute('min') ?? '240px'));
+  vestir(fileira, grade(fileira?.getAttribute('min') ?? '240px', fileira?.getAttribute('gap') ?? '12px'));
+  for (const h of hospedeirosDe(casca)) vestir(h, HOSPEDEIRO);
 }
 
 /** O que a faixa mostra agora: rótulo → valor, e o motivo de cada "—". */
@@ -79,6 +88,12 @@ export interface PaginaComFaixa {
   naPrimeiraLinha: number;
   /** A faixa começa abaixo do topo da casca e termina antes da barra. */
   acimaDaBarra: boolean;
+  /** Espaço entre os cartões, e entre o último cartão e a barra. */
+  vao: number;
+  respiroAteABarra: number;
+  /** Esquerda e direita dos cartões e do conteúdo da página: têm de coincidir. */
+  bordasDaFaixa: [number, number];
+  bordasDoConteudo: [number, number][];
   /** O que rolou e quanto a faixa e o conteúdo andaram com 1.000px de rolagem. */
   rolou: number;
   andou: number;
@@ -97,7 +112,10 @@ export async function medirPaginas(estudoEl: any, paginas: readonly string[]): P
     // O stub cria o slot nomeado ao repintar: reescrever a prop refaz o slot com o
     // filho da página nova (ver `medirEtapas` em `paginas-celular.ts`).
     const barra = casca.shadowRoot.querySelector('urbi-abas.etapas');
-    if (barra) barra.ativa = barra.ativa;
+    if (barra) {
+      barra.ativa = barra.ativa;
+      for (const sub of barra.querySelectorAll('urbi-abas')) sub.ativa = sub.ativa;
+    }
     rolarComoAPlataforma(estudoEl);
     return { casca, barra };
   };
@@ -111,6 +129,22 @@ export async function medirPaginas(estudoEl: any, paginas: readonly string[]): P
     calco.style.cssText = 'height:3000px;flex:none';
     conteudo.appendChild(calco);
     const cartoes = [...(faixa?.querySelectorAll('urbi-kpi') ?? [])].map((k) => k.getBoundingClientRect());
+    const px = (v: number) => Math.round(v * 10) / 10;
+    // Em volta da página inteira ou de cada sub-aba. O stub pode mostrar mais de uma:
+    // bordas iguais contam uma vez, e um respiro dentro do outro daria duas.
+    const bordasDoConteudo = hospedeirosDe(casca).filter((h) => h !== faixa)
+      .map((h) => h.shadowRoot!.querySelector('.rc-corpo') as HTMLElement).filter((c) => c.getBoundingClientRect().width > 0)
+      .map((c): [number, number] => {
+        const r = c.getBoundingClientRect(); const e = getComputedStyle(c);
+        return [px(r.left + parseFloat(e.paddingLeft)), px(r.left + c.clientWidth - parseFloat(e.paddingRight))];
+      });
+    const semRepetir = [...new Map(bordasDoConteudo.map((b) => [b.join(), b])).values()];
+    const geometria = {
+      vao: px(cartoes[1].left - cartoes[0].right),
+      respiroAteABarra: px(barra.getBoundingClientRect().top - Math.max(...cartoes.map((r) => r.bottom))),
+      bordasDaFaixa: [px(Math.min(...cartoes.map((r) => r.left))), px(Math.max(...cartoes.map((r) => r.right)))] as [number, number],
+      bordasDoConteudo: semRepetir,
+    };
     const antes = { faixa: faixa?.getBoundingClientRect(), conteudo: calco.getBoundingClientRect().top };
     const rolantes = [estudoEl.shadowRoot.querySelector('urbi-shell-page'), barra]
       .map((p: any) => p.shadowRoot.querySelector('.rc-corpo') as HTMLElement);
@@ -118,7 +152,7 @@ export async function medirPaginas(estudoEl: any, paginas: readonly string[]): P
     const rolou = Math.max(...rolantes.map((r) => r.scrollTop));
     const depois = faixa?.getBoundingClientRect().top ?? NaN;
     saida.push({
-      pagina, rotulos, valores,
+      pagina, rotulos, valores, ...geometria,
       tamanhos: cartoes.map((r) => [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]),
       naPrimeiraLinha: cartoes.filter((r) => Math.abs(r.top - cartoes[0].top) < 1).length,
       acimaDaBarra: !!antes.faixa && antes.faixa.height > 0

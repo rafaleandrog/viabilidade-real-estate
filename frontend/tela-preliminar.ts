@@ -246,6 +246,16 @@ export class ViabTelaPreliminar extends LitElement {
     this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id }, bubbles: true, composed: true }));
   }
 
+  /**
+   * O slot da página ativa. Página sem sub-abas entra num `urbi-hospedeiro`, que lhe
+   * dá o respiro; nas outras ele fica em volta de cada sub-aba, e aqui dobraria.
+   */
+  private _renderSlot(): TemplateResult {
+    return SUBABAS[this._aba]
+      ? html`<urbi-stack slot=${this.aba} @viab:produtos-alterados=${this._aoAlterarProdutos}>${this._renderPagina()}</urbi-stack>`
+      : html`<urbi-hospedeiro slot=${this.aba} @viab:produtos-alterados=${this._aoAlterarProdutos}>${this._renderPagina()}</urbi-hospedeiro>`;
+  }
+
   render(): TemplateResult {
     // Rodada 18, fase 15: a barra de etapas do Avançado, no Preliminar. A página
     // ativa vai no slot dela; as outras não são montadas, como antes. A faixa vem
@@ -261,7 +271,7 @@ export class ViabTelaPreliminar extends LitElement {
           this._irPara(e.detail?.id || 'premissas');
         }}
       >
-        <urbi-stack slot=${this.aba} @viab:produtos-alterados=${this._aoAlterarProdutos}>${this._renderPagina()}</urbi-stack>
+        ${this._renderSlot()}
       </urbi-abas>
     `;
   }

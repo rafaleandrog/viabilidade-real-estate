@@ -102,7 +102,7 @@ export const caso = {
     'urbi-card.titulo',
     'urbi-input.label',
     'urbi-input.placeholder',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-shell-page.subtitulo',

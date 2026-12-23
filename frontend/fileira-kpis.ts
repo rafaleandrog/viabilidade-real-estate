@@ -35,10 +35,10 @@ export function minDosKpis(quantidade: number): string {
   return `clamp(${umaLinha}, (${n * LARGURA_CONFORTAVEL}px - 100%) * 999, 100% / 3)`;
 }
 
-/** A fileira de KPIs. */
-export function fileiraKpis(kpis: readonly KpiFileira[]): TemplateResult {
+/** A fileira de KPIs. `vao` é o espaço entre os cartões; o padrão é o do `urbi-grid`. */
+export function fileiraKpis(kpis: readonly KpiFileira[], vao = '12px'): TemplateResult {
   return html`
-    <urbi-grid class="fileira-kpis" min=${minDosKpis(kpis.length)}>
+    <urbi-grid class="fileira-kpis" min=${minDosKpis(kpis.length)} gap=${vao}>
       ${kpis.map((k) => html`
         <urbi-kpi data-kpi=${k.chave} rotulo=${k.rotulo} formato="texto" .valor=${k.valor}
           variante=${k.variante ?? ''} title=${ifDefined(k.title)}></urbi-kpi>`)}

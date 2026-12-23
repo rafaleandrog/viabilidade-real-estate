@@ -15,8 +15,12 @@ Sem mudança em motor, `schema.json`, migração, `versao` ou manifesto.
   catálogo gravado. Leitura que falhou sai "—" com o motivo no `title`, inclusive a releitura do estudo depois de gravar.
 - Ela fica fora do elemento que rola: acima de 900 px quem rola é o corpo do `urbi-abas`; até 900 px a página inteira rola, com ela.
   Quem liga isso é o `expandir` das duas telas em `tela-estudo.ts`.
+- O respiro da faixa é o do `urbi-hospedeiro` (16 px), igual ao vão entre os cartões. As páginas sem sub-abas (Resumo, Funding,
+  Cenários, Análise de mercado, Gráficos) passaram a usar o mesmo elemento: cartões e conteúdo têm as mesmas bordas em toda largura.
+- A tabela do Fluxo de Caixa desconta da altura o que fica parado acima dela no computador: cabeçalho preso e barra horizontal
+  dos meses continuam juntos na tela.
 - `frontend/fileira-kpis.ts` é o ajudante único de fileira de KPIs. Só a faixa o usa; cada tela o adota no PR dela.
-- `scripts/celular/rodar.mjs` confere a faixa em toda página (cartões iguais, parada ou rolando, sem rolagem dupla) e ganhou
+- `scripts/celular/rodar.mjs` confere a faixa em toda página (cartões iguais, bordas e respiro, parada ou rolando, sem rolagem dupla) e ganhou
   `--altura` e `--rolado`; `--painel` saiu.
 
 Fica: a lista de pendências segue no Resumo até a aba Pendências existir. Capturas em `historico/rodada-19/faixa/`.

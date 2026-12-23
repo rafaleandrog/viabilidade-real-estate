@@ -48,7 +48,7 @@ Em **Premissas**, cada grupo (**Terreno & Áreas**, **Custos**, **Permutas**, **
 O que existe no Avançado e **não se aplica** ao Preliminar: não há **Funding**, **Cronograma** nem
 fluxo de caixa mensal (então não há gráfico mensal ou acumulado sob a Proforma), nem **Custos por
 grupo**, **Absorção** ou **Fluxo de pagamento**, e por isso não há uma página de **Resumo** — o que
-falta aparece na barra e no painel. O botão **Exportar** do cabeçalho gera o Dossiê do projeto, o
+falta aparece na barra. O botão **Exportar** do cabeçalho gera o Dossiê do projeto, o
 mesmo do botão **Dossiê do projeto** da Proforma.
 
 As Premissas são editáveis em Rascunho e Em análise por `editor` e `aprovador`. Num estudo

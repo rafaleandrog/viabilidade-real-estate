@@ -67,7 +67,7 @@ export const caso = {
     'urbi-input.obrigatorio',
     'urbi-input.placeholder',
     'urbi-modal.title',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-shell-page.subtitulo',

@@ -20,6 +20,8 @@ import type { IndicadoresAoVivo } from './indicadores-ao-vivo.js';
 import type { Proforma } from './proforma.js';
 
 const SEM_VALOR = '—';
+/** O respiro do `urbi-hospedeiro`, que o SDK fixa em 16px e a tela não muda. */
+const VAO_DA_FAIXA = '16px';
 export const DICA_CALCULANDO = 'Calculando os indicadores do estudo.';
 export const DICA_SEM_RECEITA = 'O estudo ainda não tem receita: não há base para a margem.';
 export const DICA_SEM_TIR = 'O fluxo do estudo ainda não permite calcular a TIR.';
@@ -66,9 +68,10 @@ export function kpisFaixaPreliminar(p: Proforma | null, motivo?: string): KpiFil
 }
 
 /**
- * A faixa pronta, na mesma largura do cabeçalho e da barra. O `urbi-stack` lhe dá
- * altura natural: solta na coluna da tela, a grade dividiria a altura com a barra.
+ * A faixa pronta. O `urbi-hospedeiro` lhe dá altura natural e o respiro de 16px,
+ * o mesmo das páginas: os cartões começam na linha do conteúdo e do rótulo da
+ * primeira aba. O vão entre os cartões é igual ao respiro até a barra.
  */
 export function renderFaixa(kpis: readonly KpiFileira[]): TemplateResult {
-  return html`<urbi-stack class="faixa-indicadores">${fileiraKpis(kpis)}</urbi-stack>`;
+  return html`<urbi-hospedeiro class="faixa-indicadores">${fileiraKpis(kpis, VAO_DA_FAIXA)}</urbi-hospedeiro>`;
 }

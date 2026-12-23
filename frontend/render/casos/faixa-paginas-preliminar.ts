@@ -22,7 +22,7 @@ let produtosFalham = false;
 
 export const caso = {
   nome: 'faixa-paginas-preliminar',
-  exigir: [{ seletor: 'urbi-stack.faixa-indicadores urbi-kpi', minimo: 2 }],
+  exigir: [{ seletor: 'urbi-hospedeiro.faixa-indicadores urbi-kpi', minimo: 2 }],
   async montar(raiz: HTMLElement): Promise<void> {
     produtosFalham = false;
     const estudo = { ...ESTUDO, nome_exibicao: 'INC - Render Check', nivel_analise: 'preliminar', status: 'rascunho', _permissao: { podeEditar: true, funcao: 'editor' } };

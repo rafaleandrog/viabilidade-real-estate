@@ -24,7 +24,7 @@ let fator = 1.2;
 
 export const caso = {
   nome: 'faixa-troca-estudo',
-  exigir: [{ seletor: 'urbi-stack.faixa-indicadores urbi-kpi', minimo: 4 }],
+  exigir: [{ seletor: 'urbi-hospedeiro.faixa-indicadores urbi-kpi', minimo: 4 }],
   async montar(raiz: HTMLElement): Promise<void> {
     chamadas = []; fator = 1.2;
     const porta = new Promise<void>((r) => { soltar = r; });

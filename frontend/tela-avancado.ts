@@ -295,6 +295,16 @@ export class ViabTelaAvancado extends LitElement {
   }
 
   /**
+   * O slot da página ativa. Página sem sub-abas entra num `urbi-hospedeiro`, que lhe
+   * dá o respiro; nas outras ele fica em volta de cada sub-aba, e aqui dobraria.
+   */
+  private _renderSlot(): TemplateResult {
+    return SUBABAS[this._aba]
+      ? html`<urbi-stack slot=${this.aba}>${this._renderPagina()}</urbi-stack>`
+      : html`<urbi-hospedeiro slot=${this.aba}>${this._renderPagina()}</urbi-hospedeiro>`;
+  }
+
+  /**
    * Escrita pela régua do servidor (`acessoEscritaEstudo`): editor em status
    * aberto; só aprovador em Aprovado/Reprovado/Arquivado. É o que a aba de IA
    * (Análise de Mercado) usa — sem isto ela oferecia analisar
@@ -340,7 +350,7 @@ export class ViabTelaAvancado extends LitElement {
           this._irPara((e.detail?.id || 'resumo') as AbaTopo);
         }}
       >
-        <urbi-stack slot=${this.aba}>${this._renderPagina()}</urbi-stack>
+        ${this._renderSlot()}
       </urbi-abas>
     `;
   }

@@ -35,6 +35,10 @@ function conferirPaginas(l: number, paginas: any[], esperadas: readonly string[]
     }
     assert.equal(p.naPrimeiraLinha, l <= 480 ? 2 : rotulos.length, `${onde}: cartões na primeira linha`);
     assert.equal(p.acimaDaBarra, true, `${onde}: a faixa não está acima da barra de etapas`);
+    assert.ok(p.vao > 0, `${onde}: cartões colados`);
+    assert.equal(p.respiroAteABarra, p.vao, `${onde}: o respiro até a barra não é o vão entre os cartões`);
+    // Um respiro só em volta do conteúdo, e o mesmo da faixa.
+    assert.deepEqual(p.bordasDoConteudo, [p.bordasDaFaixa], `${onde}: a faixa e o conteúdo não têm as mesmas bordas`);
     assert.equal(p.rolou, 1000, `${onde}: a medida não rolou 1.000px`);
     assert.equal(p.conteudoAndou, 1000, `${onde}: o conteúdo andou ${p.conteudoAndou}px, e não 1.000 (rolagem dupla?)`);
     assert.equal(p.andou, l > 900 ? 0 : 1000, `${onde}: a faixa andou ${p.andou}px ao rolar 1.000`);

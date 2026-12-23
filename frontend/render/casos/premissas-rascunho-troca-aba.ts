@@ -81,7 +81,7 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-shell-page.subtitulo',

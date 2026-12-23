@@ -399,7 +399,7 @@ async function medirFaixa() {
   if (!faixa || !barra) return { tem: false };
   const cartoes = [...faixa.querySelectorAll('urbi-kpi')].map((el) => {
     const r = el.getBoundingClientRect();
-    return { l: Math.round(r.width), a: Math.round(r.height), topo: Math.round(r.top), partido: el.scrollWidth > el.clientWidth + 1 };
+    return { l: Math.round(r.width), a: Math.round(r.height), topo: Math.round(r.top), esq: r.left, dir: r.right, base: r.bottom, partido: el.scrollWidth > el.clientWidth + 1 };
   });
   const f = faixa.getBoundingClientRect(); const b = barra.getBoundingClientRect();
   const pai = (n) => n.assignedSlot ?? n.parentElement ?? n.getRootNode?.().host ?? null;
@@ -414,13 +414,29 @@ async function medirFaixa() {
     if (cadeia.length > rolagens.length) rolagens = cadeia;
   }
   const antes = { faixa: f.top, barra: b.top, base: f.bottom };
+  // A borda do conteúdo: cartões, tabelas e KPIs da página, os que estão na tela.
+  let bordas = [Infinity, -Infinity];
+  const medirBordas = (no) => { for (const el of no.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect();
+    if (/^URBI-(CARD|KPI|TABELA)$/.test(el.tagName) && r.width > 0) bordas = [Math.min(bordas[0], r.left), Math.max(bordas[1], r.right)];
+    if (el.shadowRoot) medirBordas(el.shadowRoot);
+  } };
+  for (const corpo of barra.querySelectorAll(':scope > [slot]')) medirBordas(corpo);
+  const geometria = cartoes.length < 2 ? null : {
+    vao: cartoes[1].esq - cartoes[0].dir, respiro: b.top - Math.max(...cartoes.map((c) => c.base)), conteudo: bordas,
+    faixa: [Math.min(...cartoes.map((c) => c.esq)), Math.max(...cartoes.map((c) => c.dir))],
+  };
+  // A tabela dos meses tem de caber inteira na área que rola: senão o cabeçalho e a
+  // barra horizontal dela não ficam juntos na tela.
+  const tabela = Math.max(0, ...todos.filter((el) => el.classList.contains('fx-wrap')).map((el) => el.offsetHeight));
+  const area = altos.length ? Math.min(...altos.map((el) => el.clientHeight)) : 0;
   const mexidos = todos.filter(rola).map((el) => { const de = el.scrollTop; el.scrollTop = 1000; return [el, de, el.scrollTop - de]; });
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const andou = Math.round(faixa.getBoundingClientRect().top - antes.faixa);
   for (const [el, de] of mexidos) el.scrollTop = de;
   return { tem: true, nivel: tela.tagName === 'VIAB-TELA-AVANCADO' ? 'avancado' : 'preliminar', cartoes, rolagens, andou,
     rolou: Math.max(0, ...mexidos.map((m) => m[2])), topo: Math.round(antes.faixa), altura: Math.round(f.height), barra: Math.round(antes.barra),
-    antesDaBarra: antes.base <= antes.barra + 1 };
+    antesDaBarra: antes.base <= antes.barra + 1, geometria, tabela, area };
 }
 
 const servidor = await subirServidor();
@@ -531,6 +547,10 @@ try {
           if (cartoes.length !== (faixa.nivel === 'avancado' ? 4 : 2)) problemas.push(`a faixa tem ${cartoes.length} cartões`);
           if (cartoes.some((c) => Math.abs(c.l - cartoes[0].l) > 1 || Math.abs(c.a - cartoes[0].a) > 1)) problemas.push(`cartões da faixa com tamanhos diferentes: ${JSON.stringify(cartoes)}`);
           if (!faixa.antesDaBarra) problemas.push('a faixa não fica acima da barra de etapas');
+          const g = faixa.geometria;
+          if (g && Math.abs(g.respiro - g.vao) > 1) problemas.push(`respiro de ${g.respiro}px até a barra e vão de ${g.vao}px entre os cartões`);
+          if (g && g.conteudo.every(Number.isFinite) && g.conteudo.some((v, i) => Math.abs(v - g.faixa[i]) > 1)) problemas.push(`a faixa vai de ${g.faixa.join(' a ')} e o conteúdo, de ${g.conteudo.join(' a ')}`);
+          if (largura > 900 && faixa.area && faixa.tabela > faixa.area) problemas.push(`a tabela tem ${faixa.tabela}px numa área de ${faixa.area}px`);
           if (faixa.rolagens.length > 1) problemas.push(`rolagem dupla: ${faixa.rolagens.join(' dentro de ')}`);
           if (largura > 900 && faixa.andou !== 0) problemas.push(`a faixa andou ${faixa.andou}px ao rolar`);
           if (largura <= 900 && faixa.rolou > 0 && faixa.andou === 0) problemas.push('a faixa não rolou com a página');

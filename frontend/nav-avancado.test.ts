@@ -58,14 +58,18 @@ function telaAvancado(): any {
 /** As abas que a barra de etapas recebe. */
 const barra = (el: any): Aba[] => bindingPorSufixo(el.render(), '.abas=') as Aba[];
 
-/** O que vai no slot da página ativa: a página, e mais nada. */
-function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit } {
-  const tr = el.render();
-  const corpos = ((tr as ResultadoLit).values as ResultadoLit[]).filter((v) =>
-    /<urbi-\S+ slot=$/.test(v?.strings?.[0]?.trimEnd() ?? ''));
-  assert.equal(corpos.length, 0, 'o corpo da página saiu do template da barra');
-  const i = indicePorSufixo(tr, '<urbi-stack slot=');
-  return { slot: tr.values[i], pagina: tr.values[i + 1] as ResultadoLit };
+/** O que vai no slot da página ativa: um elemento só, com a página e mais nada. */
+function slotDaPagina(el: any): { tag: string; slot: unknown; pagina: ResultadoLit } {
+  const tr = el.render() as ResultadoLit;
+  const corpos = (tr.values as ResultadoLit[]).filter((v) =>
+    /^<urbi-\S+ slot=$/.test(v?.strings?.[0]?.trim() ?? ''));
+  assert.equal(corpos.length, 1, 'a barra não tem exatamente um corpo de página');
+  assert.equal(tr.strings.at(-1)!.replace(/\s+/g, ''), '</urbi-abas>', 'há mais coisa na barra além do corpo da página');
+  const { strings, values } = corpos[0];
+  const tag = strings[0].trim().split(' ')[0].slice(1);
+  assert.equal(values.length, 2, 'o corpo da página tem mais do que o slot e a página');
+  assert.equal(strings[2].trim(), `</${tag}>`, 'há mais coisa no slot além da página');
+  return { tag, slot: values[0], pagina: values[1] as ResultadoLit };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -299,8 +303,6 @@ test('toda página: a faixa de indicadores antes da barra, e no slot só a pági
     const faixa = tr.values[0] as ResultadoLit;
     assert.ok(faixa?.strings?.[0]?.includes('class="faixa-indicadores"'), `${pagina}: a faixa não é o primeiro bloco da tela`);
     assert.ok(tr.strings[1].includes('<urbi-abas class="etapas"'), `${pagina}: a barra não vem logo depois da faixa`);
-    const i = indicePorSufixo(tr, '<urbi-stack slot=');
-    assert.equal(tr.strings[i + 2].trim().replace(/\s+/g, ''), '</urbi-stack></urbi-abas>', `${pagina}: há mais coisa no slot além da página`);
     assert.ok(slotDaPagina(el).pagina?.strings, `${pagina}: a página não foi montada`);
   }
 });

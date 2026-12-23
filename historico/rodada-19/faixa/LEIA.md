@@ -7,7 +7,7 @@ se a página é mais curta).
 
 O que olhar:
 
-- os cartões têm a mesma altura e largura, alinhados ao cabeçalho e à barra de etapas;
+- os cartões têm a mesma altura e largura, começam e terminam na linha do conteúdo, e o espaço até a barra é o mesmo que há entre eles;
 - em 1360 px a faixa está no mesmo lugar em `topo` e em `rolado`; em 900 e 390 px ela rola com a página;
 - em 390 px os quatro cartões do Avançado ficam em 2 × 2.
 

@@ -19,6 +19,9 @@ test('Fluxo de Caixa no celular: as colunas presas não cobrem a tabela, e o úl
 
   const desk = a.extra?.['1280'] as any;
   assert.deepEqual(desk?.presas, ['c1', 'c4', 'c5', 'c6'], 'no desktop as quatro colunas deixaram de ser presas' + relato(a));
+  // Cabeçalho do estudo, faixa de indicadores e barra ficam parados no computador:
+  // 324px com os primitivos reais. A medida da tela inteira é a de `scripts/celular/rodar.mjs`.
+  assert.ok(desk.sobraDaJanela >= 324, `a tabela deixa ${desk.sobraDaJanela}px para o que fica parado acima dela`);
   for (const l of [390, 360]) {
     const x = a.extra?.[String(l)] as any;
     assert.ok(x, `o caso não devolveu a medida extra em ${l}px` + relato(a));
