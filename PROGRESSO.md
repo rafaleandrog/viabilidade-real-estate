@@ -4,6 +4,28 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Resumo do Avançado em três abas (issue 1170)
+
+Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum número muda. O `sdk_min` sobe de 103 para 104, por causa do
+`urbi-barra-progresso`.
+
+- O Resumo virou três abas, na URL: **Proforma** (a que abre), **Indicadores** e **Pendências** (`frontend/resumo-abas.ts`). A Proforma
+  saiu de Resultados; `…/fluxo/proforma` e `…/resultados/proforma` abrem a do Resumo. A tabela vive em
+  `frontend/proforma-avancada-tabela.ts`, com as mesmas linhas de antes.
+- Indicadores: seis cartões que não repetem a faixa fixa, os dois gráficos na largura inteira, o quadro de benchmark numa linha
+  (`frontend/benchmark-linha.ts`) e, abaixo, a composição em anel com os cartões de leitura. Saíram os selos com a margem no rótulo, a
+  frase acima deles, a imagem principal e os gráficos e a nota longa que ficavam sob a Proforma.
+- Os rótulos dos gráficos do Resumo ganharam uma faixa própria, acima e abaixo do desenho (`rotulosFora`, `frontend/fluxo-graficos.ts`):
+  sobre as barras e as linhas eles ficavam ilegíveis. Os mesmos gráficos em Resultados não mudaram de desenho; ali o
+  rótulo que passaria da borda direita recua, e deixa de sair o número do eixo que caía em cima do zero.
+- Seis cartões de KPI numa linha partiam `R$ 127.007.700` em 1360 px, e nenhum teste via: a foto viu. A fileira com mais de quatro
+  cartões passa por três por linha antes de dois.
+- Estudo vazio tem zero pendências porque nada começou: a frase de zero distingue esse caso do estudo pronto.
+- O smoke do celular ganhou as três abas e os estados vazio, prejuízo e zero pendência, e mede os gráficos e o benchmark com os
+  primitivos reais.
+
+Capturas em `historico/rodada-19/resumo/`.
+
 ## 2026-12-23 — Funding em três abas (issue 1169)
 
 Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.

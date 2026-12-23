@@ -72,7 +72,7 @@ tipologia (quantidade permutada, quantidade total do catálogo e área permutada
 fonte da tela. As células monetárias saem em duas casas, com o mesmo limiar de célula vazia da
 tela.
 
-A Proforma do Avançado não tem exportação própria.
+A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
 ### Dossiê do projeto
 

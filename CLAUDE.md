@@ -1166,9 +1166,10 @@ Git Bash — ver PROGRESSO).
   com a causa atribuída à dependência; com o piso, a recusa nomeia a causa verdadeira — a versão
   do shell. O piso é o `shell_min`, e não o `sdk_min`, porque a troca é de
   valor no manifesto e não muda a superfície do SDK.
-  O `sdk_min` é outro piso, e hoje é **`103`**: subiu de `87` (o que o bloco `dependencias` exige) em
+  O `sdk_min` é outro piso, e hoje é **`104`**: subiu de `87` (o que o bloco `dependencias` exige) para `103` em
   2026-12-23, porque o backend passou a ler o módulo com `req.modulos.imobiliario.chamar`, que nasceu
-  no SDK 103 (#1072). A tela não chama módulo direto (`urbiVerso.modulo` está em obsolescência): ela lê
+  no SDK 103 (#1072), e para `104` no mesmo dia, porque o Resumo usa `urbi-barra-progresso`, que nasceu no
+  SDK 104 (#1170). A tela não chama módulo direto (`urbiVerso.modulo` está em obsolescência): ela lê
   por rota do próprio app, como as de `backend/rotas/terrenos-imobiliario.ts`.
   O degrau anterior (`0.53.8` → `0.53.20`, 2026-09-04) veio dos 7 parâmetros do manifesto, que
   migraram de `inicial` para `padrao` (obsolescência `parametro-inicial`, que **gateia** a partir
