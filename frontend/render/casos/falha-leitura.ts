@@ -138,7 +138,6 @@ export const caso = {
   async montar(raiz: HTMLElement): Promise<void> {
     const globais = (globalThis as any).urbiVerso;
     globais.api = api;
-    globais.modulo = async () => ({ dados: [], total: 0 });
     raiz.style.cssText = 'display:flex;flex-direction:column;height:900px';
     const medida: Record<string, Retrato> = {};
     for (const c of CENARIOS) {

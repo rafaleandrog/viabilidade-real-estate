@@ -17,6 +17,9 @@ lista ficava vazia e quem tinha estudos lia "Nenhum estudo ainda", convidado a c
 - `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
 
 Nada de `schema.json`, migração ou `versao`; nenhum número muda.
+
+---
+
 ## 2026-12-23 — Avisos da instância, parte 4: a versão do SDK sai do package.json (issue 1177)
 
 Só documentos, o gancho de abertura e um comentário de script. Nada do produto muda.
