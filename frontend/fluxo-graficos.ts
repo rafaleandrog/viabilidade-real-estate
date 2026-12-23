@@ -305,6 +305,24 @@ export function resolverColisoesRotulos<T extends RotuloTopo>(itens: readonly T[
   });
 }
 
+/** O `viewBox` do gráfico. O texto é de 9 unidades, então o tamanho decide também o do rótulo. */
+export interface TamanhoGrafico { largura: number; altura: number }
+
+/** Altura na tela dos dois gráficos em largura inteira, e a menor largura antes de rolar. */
+export const ALTURA_GRAFICO_CHEIO = 380;
+export const LARGURA_MINIMA_GRAFICO_CHEIO = 720;
+/** Pixels por unidade do desenho: o rótulo de 9 sai com 11px. */
+const ESCALA_GRAFICO_CHEIO = 1.25;
+
+/**
+ * O desenho que sai com a mesma altura em qualquer largura. `largura` é a do
+ * espaço na tela; abaixo da mínima, o gráfico rola em vez de encolher.
+ */
+export function tamanhoCheio(largura: number): TamanhoGrafico {
+  const util = Math.max(LARGURA_MINIMA_GRAFICO_CHEIO, Math.round(largura));
+  return { largura: util / ESCALA_GRAFICO_CHEIO, altura: ALTURA_GRAFICO_CHEIO / ESCALA_GRAFICO_CHEIO };
+}
+
 /**
  * Converte um MÊS relativo na posição (índice de coluna, fracionário) do eixo X.
  * Na view mensal é a identidade; na view agregada por período (#127) devolve o
@@ -331,9 +349,10 @@ export function graficoFluxoMensal(
   dataInicio: string | null,
   crono: EventoCrono[],
   periodos?: PeriodoAgregado[],
+  tamanho: TamanhoGrafico = { largura: 900, altura: 260 },
 ): TemplateResult {
   const col = colunaDoMes(periodos);
-  const W = 900; const H = 260; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
+  const { largura: W, altura: H } = tamanho; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
   const gw = W - padL - padR; const gh = H - padT - padB;
   const maxAbs = Math.max(1, ...c.fluxoMensal.map((v) => Math.abs(v)));
   const x = (i: number) => padL + (i / c.prazo) * gw;
@@ -380,9 +399,10 @@ export function graficoFluxoAcumulado(
   dataInicio: string | null,
   crono: EventoCrono[],
   periodos?: PeriodoAgregado[],
+  tamanho: TamanhoGrafico = { largura: 900, altura: 280 },
 ): TemplateResult {
   const col = colunaDoMes(periodos);
-  const W = 900; const H = 280; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
+  const { largura: W, altura: H } = tamanho; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
   const gw = W - padL - padR; const gh = H - padT - padB;
   const min = Math.min(0, ...c.fluxoAcumulado);
   const max = Math.max(1, ...c.fluxoAcumulado);

@@ -14,6 +14,7 @@ import './tela-financeiro.js';
 import { RascunhoEstudo } from './premissas-rascunho.js';
 import './tela-funding.js';
 import { ABAS_FUNDING } from './funding-abas.js';
+import { ABAS_RESUMO, abaResumoValida } from './resumo-abas.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
@@ -41,13 +42,13 @@ import { kpisFaixaAvancado, renderFaixa } from './faixa-indicadores.js';
 // sub-nav → urbi-abas). O Preliminar não muda (árvore própria em tela-estudo).
 //
 // Mapa de páginas → conteúdo (#40: "Obra" renomeada para "Custos"):
-//   Resumo            → Resumo consolidado
+//   Resumo            → Proforma · Indicadores · Pendências, dentro de um viab-tela-resumo só
 //   Empreendimento    → Informações · Cronograma · Tipologias
 //   Viabilidade       → Receitas · Financeiro (Premissas removida no Avançado · #88)
 //   Funding           → Operações · Financiamento à produção · Estrutura de capital,
 //                        as três dentro de um viab-funding só (uma carga, uma simulação)
 //   Custos            → Terreno · Obra · Diretos · Indiretos · Financeiro
-//   Resultados        → Ver Fluxo (#350: era "Fluxo de Caixa")
+//   Resultados        → Fluxo de Caixa · Análise Financeira
 //   Cenários          → Simulação de cenários (sliders + fluxo do cenário)
 //   Análise de mercado→ Projeto × mercado (#199)
 //
@@ -112,6 +113,9 @@ const slugDoId = (id: string): string => SLUG_POR_ID[id as AbaTopo] ?? id;
 // leva nome + ícone (urbi-abas suporta `icone` FontAwesome por aba).
 type SubAba = { id: string; label: string; icone: string };
 const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
+  // A barra é desenhada por `viab-tela-resumo`, como a de Funding; aqui a lista
+  // serve para a sub-aba entrar e sair da URL.
+  resumo: ABAS_RESUMO,
   empreendimento: [
     { id: 'informacoes', label: 'Informações', icone: 'fa-solid fa-circle-info' },
     { id: 'cronograma',  label: 'Cronograma',  icone: 'fa-solid fa-calendar-days' },
@@ -131,13 +135,12 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
     { id: 'receitas',   label: 'Receitas',   icone: 'fa-solid fa-hand-holding-dollar' },
     { id: 'financeiro', label: 'Financeiro', icone: 'fa-solid fa-percent' },
   ],
-  // #351: Resultados (id interno 'fluxo') em 3 abas. As três leem o MESMO
+  // #351: Resultados (id interno 'fluxo') em abas que leem o MESMO
   // `viab-fluxo-ver`, com a prop `vista` — um único componente carrega e roda
-  // `calcularFluxo` uma vez por aba ativa, em vez de três telas repetindo
+  // `calcularFluxo` uma vez por aba ativa, em vez de telas repetindo
   // fetch e motor e podendo divergir entre si.
   fluxo: [
     { id: 'fluxo-caixa',        label: 'Fluxo de Caixa',      icone: 'fa-solid fa-money-bill-transfer' },
-    { id: 'proforma',           label: 'Proforma',            icone: 'fa-solid fa-table-list' },
     { id: 'analise-financeira', label: 'Análise Financeira',  icone: 'fa-solid fa-chart-line' },
   ],
   // Funding em 3 abas. A barra é desenhada por `viab-funding`, que é um só para
@@ -184,7 +187,12 @@ export class ViabTelaAvancado extends LitElement {
     this._aba = val;
     this.requestUpdate('aba', antigo);
   }
-  get aba(): AbaTopo { return this._aba; }
+  /**
+   * A página pedida, com uma exceção: a Proforma, que era sub-aba de Resultados,
+   * abre no Resumo. É lida aqui, e não no setter, porque `aba` e `subAba` chegam
+   * em qualquer ordem.
+   */
+  get aba(): AbaTopo { return this._aba === 'fluxo' && this.subAba === 'proforma' ? 'resumo' : this._aba; }
   // #638: literal de propósito — ver `scripts/guard-aba-default-literal.mjs`.
   private _aba: AbaTopo = 'resumo';
 
@@ -204,6 +212,10 @@ export class ViabTelaAvancado extends LitElement {
 
   willUpdate(changed: Map<string, unknown>) {
     if (changed.has('estudo')) {
+      // Outro estudo abre o Resumo na Proforma (ou na aba da URL), e não na aba em que o anterior ficou.
+      if ((changed.get('estudo') as any)?.id !== this.estudo?.id) {
+        this.subAtiva = { ...this.subAtiva, resumo: this.aba === 'resumo' ? abaResumoValida(this.subAba) : 'proforma' };
+      }
       this.contexto.definirEstudo(this.estudo);
       if (this.estudo?.id !== this._extrasDoEstudo) {
         this._extras = null;
@@ -212,7 +224,7 @@ export class ViabTelaAvancado extends LitElement {
     }
     // Saiu de uma página que grava fora do canal: relê as leituras extras.
     const anterior = changed.get('aba') as string | undefined;
-    if (changed.has('aba') && anterior && anterior !== this._aba
+    if (changed.has('aba') && anterior && anterior !== this.aba
         && ViabTelaAvancado._PAGINAS_DE_EXTRAS.includes(anterior) && this.isConnected) {
       void this._recarregarExtras();
     }
@@ -220,6 +232,7 @@ export class ViabTelaAvancado extends LitElement {
 
   // Aba ativa por página (default: 1ª aba de cada uma).
   @state() private subAtiva: Record<string, string> = {
+    resumo: 'proforma',
     empreendimento: 'informacoes',
     viabilidade: 'receitas',
     funding: 'operacoes',
@@ -233,9 +246,9 @@ export class ViabTelaAvancado extends LitElement {
   // estão resolvidos. O guard de igualdade evita laço de atualização.
   updated(changed: Map<string, unknown>) {
     if ((changed.has('aba') || changed.has('subAba')) && this.subAba) {
-      const subs = SUBABAS[this._aba];
-      if (subs?.some((s) => s.id === this.subAba) && this.subAtiva[this._aba] !== this.subAba) {
-        this.subAtiva = { ...this.subAtiva, [this._aba]: this.subAba };
+      const subs = SUBABAS[this.aba];
+      if (subs?.some((s) => s.id === this.subAba) && this.subAtiva[this.aba] !== this.subAba) {
+        this.subAtiva = { ...this.subAtiva, [this.aba]: this.subAba };
       }
     }
   }
@@ -311,7 +324,7 @@ export class ViabTelaAvancado extends LitElement {
    * dá o respiro; nas outras ele fica em volta de cada sub-aba, e aqui dobraria.
    */
   private _renderSlot(): TemplateResult {
-    return SUBABAS[this._aba]
+    return SUBABAS[this.aba]
       ? html`<urbi-stack slot=${this.aba}>${this._renderPagina()}</urbi-stack>`
       : html`<urbi-hospedeiro slot=${this.aba}>${this._renderPagina()}</urbi-hospedeiro>`;
   }
@@ -417,13 +430,12 @@ export class ViabTelaAvancado extends LitElement {
         return html`<viab-tela-analise-mercado .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-analise-mercado>`;
       case 'resumo':
       default:
-        // Resumo consolidado do Avançado: KPIs-chave + gráficos que leem os
-        // resultados calculados pelas outras páginas. Frontend puro.
-        // Rodada 18, fase 6: o Resumo lê o contexto do estudo (não busca mais
-        // nada sozinho) e recebe as MESMAS situações que a barra desenha — o
-        // total do cartão "O que falta" é o da barra por construção.
+        // O Resumo lê o contexto do estudo (não busca nada sozinho) e recebe as
+        // MESMAS situações que a barra desenha: o total de Pendências é o da
+        // barra por construção.
         return html`<viab-tela-resumo .estudo=${this.estudo} .contexto=${this.contexto}
-          .situacoes=${this._situacoes} .extras=${this._extras}></viab-tela-resumo>`;
+          .situacoes=${this._situacoes} .aba=${this.subAtiva['resumo']}
+          @viab:resumo-aba=${(e: CustomEvent) => this._trocarSubAba('resumo', e.detail.id)}></viab-tela-resumo>`;
     }
   }
 
@@ -474,10 +486,8 @@ export class ViabTelaAvancado extends LitElement {
     }
     if (topo === 'fluxo') {
       // A vista escolhe o que `viab-fluxo-ver` renderiza do MESMO cálculo:
-      // tabela+KPIs, a proforma econômica ou os indicadores e gráficos.
-      const vista = sub === 'proforma' ? 'proforma'
-        : sub === 'analise-financeira' ? 'analise'
-          : 'fluxo-caixa';
+      // tabela+KPIs ou os indicadores e gráficos.
+      const vista = sub === 'analise-financeira' ? 'analise' : 'fluxo-caixa';
       return html`<viab-fluxo-ver .estudo=${this.estudo} .vista=${vista}></viab-fluxo-ver>`;
     }
     if (topo === 'obra') {
