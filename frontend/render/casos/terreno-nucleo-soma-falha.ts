@@ -9,7 +9,8 @@ export const caso = {
   nome: 'terreno-nucleo-soma-falha',
   exigir: [{ seletor: 'viab-terreno-nucleo', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-banner.variante',
+    'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
+    'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const mundo = {
@@ -87,7 +88,7 @@ export const caso = {
     const assentar = async () => { await new Promise((r) => setTimeout(r, 30)); await el.updateComplete; };
     const texto = (s: string) => (sr().querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ').trim();
     const botao = () => [...sr().querySelectorAll('urbi-botao')]
-      .find((b: any) => /Refazer soma/.test(b.textContent ?? '')) as HTMLElement | undefined;
+      .find((b: any) => /Refazer soma|Atualizar do terreno/.test(b.textContent ?? '')) as HTMLElement | undefined;
     const foto = () => ({
       areas: [...sr().querySelectorAll('.item .area')].map((e: any) => e.textContent.trim()),
       total: texto('.total'),
@@ -131,7 +132,7 @@ export const caso = {
 
     // Desvincular o imóvel 1 com o 2 falhando: idem.
     zerar();
-    const remover = [...sr().querySelectorAll('.item urbi-botao')][0] as HTMLElement;
+    const remover = [...sr().querySelectorAll('.item urbi-botao[variante="perigo"]')][0] as HTMLElement;
     remover.click();
     await assentar();
     const desvincular = { patches: [...mundo.patches], avisos: [...mundo.avisos], recargas: mundo.recargas };

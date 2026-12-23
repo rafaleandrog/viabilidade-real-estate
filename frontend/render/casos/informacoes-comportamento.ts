@@ -72,6 +72,12 @@ function instalar(estudos: Record<number, any>, modulo: ((caminho: string) => an
     if (e && doEstudo![2] === 'imoveis') return { dados: structuredClone(e.dados.estudo.imoveis) };
     const doModulo = limpa.startsWith('/terrenos/') ? modulo?.(limpa) : undefined;
     if (doModulo !== undefined) return doModulo;
+    if (limpa === '/lote-parametros') {
+      const pedidos = new URLSearchParams(rota.split('?')[1]).get('imoveis')?.split(',').map(Number) ?? [];
+      const dados = [{ imovel_nucleo_id: 11, cidade: 'Cidade A', uf: 'DF' }, { imovel_nucleo_id: 12, cidade: 'Cidade B', uf: 'GO' }]
+        .filter((c) => pedidos.includes(c.imovel_nucleo_id));
+      return { dados, total: dados.length };
+    }
     const imovel = limpa.match(/^\/terrenos\/imoveis\/(\d+)$/);
     if (imovel) return { id: Number(imovel[1]), id_legivel: `Q${imovel[1]}-L01`, area: 500 };
     if (limpa.startsWith('/terrenos/')) return { dados: [], total: 0, total_paginas: 1 };
@@ -122,7 +128,7 @@ export const caso = {
       nomes: nomesNaFaixa(),
       imagens: todos('.fileira img').length,
       enviar: fundo(sr(), 'urbi-seletor-arquivo') + fundo(sr(), 'input[type="file"]'),
-      dados: ['tipo', 'terreno-nome', 'terreno-cidade', 'terreno-area', 'coef-minimo', 'coef-maximo', 'unidades', 'area-privativa', 'inicio', 'lancamento', 'entrega']
+      dados: ['tipo', 'terreno-origem', 'terreno-nome', 'terreno-cidade', 'terreno-area', 'coef-minimo', 'coef-maximo', 'unidades', 'area-privativa', 'inicio', 'lancamento', 'entrega']
         .map((id) => [id, dado(id)]),
     };
     // Clicar amplia; fechar tira.
@@ -319,7 +325,7 @@ export const caso = {
       await assentar(el);
       nucleo[chave] = {
         area: dado('terreno-area'), editavel: terreno().editavel, itens: terreno().shadowRoot.querySelectorAll('.item').length,
-        nome: dado('terreno-nome'), cidade: dado('terreno-cidade'), imoveis: dado('terreno-imoveis'),
+        nome: dado('terreno-nome'), cidade: dado('terreno-cidade'), imoveis: dado('terreno-imoveis'), origem: dado('terreno-origem'),
       };
       q('.alterar-terreno').click();
       await assentar(el);

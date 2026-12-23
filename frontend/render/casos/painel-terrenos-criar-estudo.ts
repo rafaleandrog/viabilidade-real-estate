@@ -1,10 +1,10 @@
 // Caso de render: "Criar estudo" no detalhe do terreno. A janela é a do Painel, com o terreno já
-// escolhido; salvar cria o estudo, vincula o terreno e grava a área. Se o vínculo falha, o estudo já
+// escolhido; salvar cria o estudo, vincula o terreno e grava a área e, no lote, os coeficientes do cadastro. Se o vínculo falha, o estudo já
 // existe: a tela avisa e abre o estudo, sem deixar a janela aberta para criar um segundo.
 
 import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
-import { assentar, botaoDe, selecionarTerreno } from './painel-terrenos-parametros.js';
+import { assentar, botaoDe, REGISTRO, selecionarTerreno } from './painel-terrenos-parametros.js';
 
 export const caso = {
   nome: 'painel-terrenos-criar-estudo',
@@ -19,10 +19,13 @@ export const caso = {
     let aviso: any[] = [];
     let destino = '';
     let falhaVinculo = false;
+    let cadastro: any = REGISTRO;
     u.notificar = (...x: any[]) => { aviso = x; };
     u.navegarSub = (s: string) => { destino = s; };
     u.api = async (rota: string, opts?: any) => {
-      if (rota.startsWith('/terrenos/imoveis/3')) return { id: 3, area: '300.00' };
+      if (rota.startsWith('/terrenos/imoveis/3')) return { id: 3, tipo: 'lote', id_legivel: 'LOTE-NORMAL', area: '300.00', parcelamento_id: 30, rua: 'Amsterdam', numero_lote: '4910' };
+      if (rota.startsWith('/terrenos/imoveis/7')) return { id: 7, tipo: 'gleba', area: '1000.00' };
+      if (rota.startsWith('/lote-parametros?imoveis=')) return cadastro ? { dados: [cadastro], total: 1 } : { dados: [], total: 0 };
       if (!opts?.method || opts.method === 'GET') return anterior.api(rota, opts);
       escritas.push([opts.method, rota, JSON.parse(opts.body)]);
       if (rota === '/estudos') return { id: 99 };
@@ -55,6 +58,13 @@ export const caso = {
     await salvar(m);
     const sucesso = { escritas, aviso, destino };
 
+    escritas = []; cadastro = { ...REGISTRO, coef_minimo: null };
+    await salvar(await abrir('LOTE-NORMAL'));
+    const semMinimo = { patch: escritas.at(-1), aviso };
+    escritas = []; cadastro = { ...REGISTRO, imovel_nucleo_id: 7 };
+    await salvar(await abrir('GLEBA-A'));
+    const gleba = { patch: escritas.at(-1), aviso };
+
     const tipoGleba = campo(await abrir('GLEBA-A'), 'urbi-select', 'Tipo de empreendimento').valor;
     el.mostrarForm = false;
     await assentar(el);
@@ -70,6 +80,6 @@ export const caso = {
     const formComum = !!campo(el.shadowRoot.querySelector('urbi-modal'), 'urbi-input', 'Terreno');
     el.mostrarForm = false;
     await assentar(el);
-    return { janela, ...sucesso, tipoGleba, ...falha, formComum };
+    return { janela, ...sucesso, semMinimo, gleba, tipoGleba, ...falha, formComum };
   },
 };

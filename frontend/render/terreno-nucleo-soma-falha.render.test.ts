@@ -35,7 +35,7 @@ test('terreno: leitura que falha não grava total parcial, avisa e deixa refazer
     assert.equal(m[acao].avisos[0][1], 'alerta', `${acao}: não sai como sucesso` + relato(a));
   }
 
-  assert.match(m.pendente.aviso, /não foi atualizada.*300,00 m².*500,00 m²/, 'pendência reaparece depois de recarregar' + relato(a));
+  assert.match(m.pendente.aviso, /300,00 m² no estudo, 500,00 m² no terreno/, 'pendência reaparece depois de recarregar' + relato(a));
   assert.equal(m.pendente.botao, true, 'e é corrigível sem desvincular' + relato(a));
   assert.equal(m.emDia.aviso, '', 'área em dia não avisa' + relato(a));
   assert.equal(m.emDia.botao, false, 'nem oferece o botão' + relato(a));
