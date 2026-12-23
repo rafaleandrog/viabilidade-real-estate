@@ -208,6 +208,30 @@ test('Preliminar: a soma dos produtos conta o que está pendente, e barra só as
   assert.equal(r.tem('produto', 2), false, 'o produto grava mesmo assim');
 });
 
+test('Preliminar: a soma conferida é a do clique, e não a do que se digita enquanto o catálogo é lido', async () => {
+  const produtos = [{ id: 1, pct_alv: 60, unidades: 10 }, { id: 2, pct_alv: 40, unidades: 5 }];
+  const { validarObrigatorios } = await import('./premissas-validacao.js');
+  const lote = { ...LOTE, custo_infraestrutura_m2: 100, infraestrutura_modo: 'por_m2', area_verde_valor: 0 };
+  const base = { ...lote, ...Object.fromEntries(Object.keys(validarObrigatorios(lote, 'loteamento').erros).map((k) => [k, 10])) };
+  const salvar = async (noClique: number, durante: number) => {
+    const r = new RascunhoEstudo(8);
+    pedidos = [];
+    responder = (p) => {
+      if (p.metodo !== 'GET') return {};
+      r.mudar(produto(2), 'pct_alv', durante, 40);
+      return { dados: produtos };
+    };
+    r.mudar(estudo('Premissas'), 'taxa_gestao_pct', 5, 4);
+    r.mudar(produto(2), 'pct_alv', noClique, 40);
+    const res = await gravarRascunho(r, base);
+    return { falhas: res.falhas.length, premissas: escritas().some((p) => p.rota === '/estudos/8'), pct: escritas().at(-1)?.corpo.pct_alv, resta: r.dados('produto', 2) };
+  };
+  assert.deepEqual(await salvar(30, 40), { falhas: 1, premissas: false, pct: 30, resta: { pct_alv: 40 } }, 'o clique levou 90%');
+  // 70 + 30 fecha a soma, e o que se digita depois do clique não a desfaz.
+  produtos[0].pct_alv = 70;
+  assert.deepEqual(await salvar(30, 50), { falhas: 0, premissas: true, pct: 30, resta: { pct_alv: 50 } }, 'o clique levou 100%');
+});
+
 test('Preliminar: sem conseguir ler os produtos, nada é gravado às cegas', async () => {
   const r = new RascunhoEstudo(8);
   r.mudar(estudo('Premissas'), 'taxa_gestao_pct', 5, 4);

@@ -51,7 +51,8 @@ interface Contexto {
   estudo: Record<string, any>;
   /** Os produtos do Preliminar, relidos no começo (`null` = não se aplica). */
   produtos: any[] | null;
-  rascunho: RascunhoEstudo;
+  /** O que este clique leva, por produto. O que se digita depois dele não conta na conferência. */
+  produtosDoClique: Map<number, Record<string, any>>;
 }
 
 /**
@@ -96,7 +97,7 @@ function separarErros(dados: Record<string, any>, conferir: Record<string, (v: a
 /**
  * O Preliminar só grava as Premissas com os obrigatórios preenchidos e os produtos
  * somando 100% da base. O catálogo conferido é o relido do servidor com as mudanças
- * pendentes por cima.
+ * deste clique por cima.
  */
 function bloqueioPremissas(r: RegistroPendente, ctx: Contexto): Pedido['bloqueio'] {
   if (ctx.produtos === null) return undefined;
@@ -104,7 +105,7 @@ function bloqueioPremissas(r: RegistroPendente, ctx: Contexto): Pedido['bloqueio
   const { erros, faltando } = validarObrigatorios(form, ctx.estudo.tipo_empreendimento);
   if (faltando.length > 0) return { motivo: `preencha os campos obrigatórios: ${faltando.join(', ')}`, campos: erros };
   const base = baseProdutosM2({ ...form, produtos: ctx.produtos } as ProformaInput);
-  const produtos = ctx.produtos.map((p) => ({ ...p, ...dadosDoProduto(p, ctx.rascunho.dados('produto', Number(p.id)), base) }));
+  const produtos = ctx.produtos.map((p) => ({ ...p, ...dadosDoProduto(p, ctx.produtosDoClique.get(Number(p.id)) ?? {}, base) }));
   const soma = validarSomaPctAlv(produtos, base, rotuloBaseProdutos(ctx.estudo.tipo_empreendimento));
   return soma.ok ? undefined : { motivo: `${soma.mensagem ?? 'os produtos devem somar 100%'} Ajuste na sub-aba Produtos.`, campos: {} };
 }
@@ -184,7 +185,10 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
   const res: ResultadoGravacao = { gravados: 0, falhas: [], avisos: [], partes: [] };
   // A foto do clique: o que for digitado daqui em diante fica para o próximo.
   const pendentes = rascunho.pendentes();
-  const ctx: Contexto = { estudoId: rascunho.estudoId, estudo: { ...estudoSalvo }, produtos: null, rascunho };
+  const ctx: Contexto = {
+    estudoId: rascunho.estudoId, estudo: { ...estudoSalvo }, produtos: null,
+    produtosDoClique: new Map(pendentes.filter((r) => r.tipo === 'produto').map((r) => [r.id, r.dados])),
+  };
   const falhar = (r: RegistroPendente, motivo: string, campos: Record<string, string> = {}, chaves = Object.keys(r.dados)) => {
     rascunho.falhar(r.tipo, r.id, motivo, campos);
     res.falhas.push({ rotulo: rotuloDe(r.rotulos, chaves), motivo });

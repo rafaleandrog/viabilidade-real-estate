@@ -41,7 +41,7 @@ async function leituraAtrasada(rotaLida: string, reler: () => Promise<void>, ler
   await pausa(20);
   relendo = true;
   const relida = reler();
-  await esperarAte(() => leituraSaiu);
+  if (!await esperarAte(() => leituraSaiu)) throw new Error(`a tela não leu ${rotaLida}: a corrida não foi exercitada`);
   soltarGravacao();
   await esperarAte(() => s.avisos.length > avisos);
   soltarLeitura();

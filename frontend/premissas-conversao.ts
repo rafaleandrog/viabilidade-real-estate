@@ -148,7 +148,7 @@ export function numeroDaColuna(v: unknown): number | null {
 // a distinção importa, porque a primeira versão deste comentário errava nela.
 //
 // A referência é o campo de Infraestrutura do Preliminar de Loteamento,
-// `tela-premissas.ts`, cujo contrato está escrito em `:74-76`:
+// `tela-premissas.ts`, cujo contrato está escrito em `:85-87`:
 //
 //     Fonte de verdade da quantidade econômica. Para custos é R$; para a
 //     permuta física é m². Os campos históricos por unidade permanecem apenas

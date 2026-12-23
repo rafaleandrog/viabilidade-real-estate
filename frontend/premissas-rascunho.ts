@@ -18,7 +18,8 @@
 //     `valorSalvo` é o da linha salva, nunca o da linha desenhada. Campo apagado é
 //     `null`, e não zero. `rotulo` é o nome que o aviso de falha mostra.
 //  4. GRAVAR. A tela nunca chama a API para gravar campo. Acrescente o gravador do
-//     tipo em `GRAVADORES` (`rascunho-gravacao.ts`), com a conferência dos campos; a
+//     tipo em `GRAVADORES` (`rascunho-gravacao.ts`), com a conferência dos campos, feita
+//     sobre o que o clique leva (`r.dados`), nunca sobre o rascunho do momento; a
 //     ordem está em `ORDEM_GRAVACAO` e o que cada tipo muda no cálculo, em `PARTES`.
 //  5. OUVIR. No evento `gravado` do seu tipo, junte `dados` e a `resposta` do servidor
 //     à cópia salva. No `falhou`, `campos` traz o motivo por campo.
