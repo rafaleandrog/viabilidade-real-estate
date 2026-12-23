@@ -3,11 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cartoesDeLeitura, linhasOQueFalta, rotuloTotalPendencias, temImagemPrincipal, DESTINO_CARTAO,
+  cartoesDeLeitura, linhasOQueFalta, DESTINO_CARTAO,
 } from './resumo-leitura.js';
 import { abasDasEtapas } from './etapas-barra.js';
 import { ETAPAS, type EtapaId, type SituacaoEtapa } from './etapas-estado.js';
-import { CATEGORIAS_DATA_ROOM, CHECKLIST_DATA_ROOM } from './data-room.js';
 import { calcularFluxo } from './fluxo-caixa-motor.js';
 import { CRONO, DATA_INICIO, RECEITAS, CUSTOS } from './render/casos/dados.js';
 import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
@@ -53,12 +52,6 @@ test('linhasOQueFalta: o total é o que a barra de etapas soma nos rótulos', ()
   const daBarra = abasDasEtapas(paginas, SITUACOES)
     .reduce((t, a) => t + Number(/ · (\d+)$/.exec(a.label)?.[1] ?? 0), 0);
   assert.equal(linhasOQueFalta(SITUACOES).total, daBarra);
-});
-
-test('rotuloTotalPendencias: singular, plural e zero', () => {
-  assert.equal(rotuloTotalPendencias(0), 'Nenhuma pendência');
-  assert.equal(rotuloTotalPendencias(1), '1 pendência');
-  assert.equal(rotuloTotalPendencias(3), '3 pendências');
 });
 
 test('DESTINO_CARTAO: cada cartão leva a uma etapa que existe, e a sub-aba é da página dela', () => {
@@ -122,14 +115,4 @@ test('cartoesDeLeitura: funding ilegível não vira zero; sem custo e sem obra, 
   assert.equal(vazio.terreno.pctDoCusto, null);
   assert.deepEqual(vazio.obra, { custo: 0, duracaoMeses: null, termino: null });
   assert.deepEqual(vazio.vendas, { unidades: 0, precoM2: null });
-});
-
-test('temImagemPrincipal: o item "Imagem principal" do checklist presente', () => {
-  const checklist = (estado: string) => Object.fromEntries(CATEGORIAS_DATA_ROOM.map(({ id }) => [
-    id, CHECKLIST_DATA_ROOM[id].map((m) => ({ rotulo: m.rotulo, estado: m.tipo === 'imagem_principal' ? estado : 'pendente' })),
-  ])) as any;
-  assert.equal(temImagemPrincipal(checklist('presente')), true);
-  assert.equal(temImagemPrincipal(checklist('pendente')), false);
-  assert.equal(temImagemPrincipal(checklist('indisponivel')), false);
-  assert.equal(temImagemPrincipal(undefined), false);
 });

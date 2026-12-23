@@ -22,8 +22,7 @@ import type { EventoCrono } from './fluxo-shared.js';
 import { marcos } from './fluxo-graficos.js';
 import { precoMedioM2Projeto } from './analise-mercado.js';
 import { camadasDoStack, indicadoresEstrutura } from './funding-estrutura.js';
-import { CHECKLIST_DATA_ROOM } from './data-room.js';
-import type { ChecklistDataRoom, EtapaId, EstadoEtapa, SituacaoEtapa } from './etapas-estado.js';
+import type { EtapaId, EstadoEtapa, SituacaoEtapa } from './etapas-estado.js';
 import { ETAPAS } from './etapas-estado.js';
 
 const n = (v: any): number => Number(v) || 0;
@@ -148,25 +147,4 @@ export function linhasOQueFalta(
     return linha;
   });
   return { linhas, total: linhas.reduce((t, l) => t + l.pendencias, 0) };
-}
-
-/** "2 pendências", "1 pendência", "Nenhuma pendência". */
-export function rotuloTotalPendencias(total: number): string {
-  if (total === 0) return 'Nenhuma pendência';
-  return `${total} ${total === 1 ? 'pendência' : 'pendências'}`;
-}
-
-// ── Imagem principal ───────────────────────────────────────────────────────
-
-/**
- * Há imagem principal no data room: o item "Imagem principal" do checklist
- * (que a barra já lê) está presente. Sem checklist lido, não há.
- */
-export function temImagemPrincipal(checklist: ChecklistDataRoom | undefined | null): boolean {
-  if (!checklist) return false;
-  for (const [categoria, modelo] of Object.entries(CHECKLIST_DATA_ROOM)) {
-    const i = modelo.findIndex((m) => m.tipo === 'imagem_principal');
-    if (i >= 0) return (checklist as any)[categoria]?.[i]?.estado === 'presente';
-  }
-  return false;
 }

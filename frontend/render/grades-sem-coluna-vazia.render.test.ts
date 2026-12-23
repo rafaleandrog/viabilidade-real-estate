@@ -13,7 +13,8 @@ const pular = await motivoParaPular();
 
 /** Por tela: quantas colunas cada grade usa em tela larga, na ordem em que aparece. */
 const TELAS: Record<string, number[]> = {
-  resumo: [4, 4, 3, 4, 2, 2], // a primeira é a faixa de indicadores do estudo
+  // A faixa de indicadores do estudo; KPIs, benchmark, custos ao lado da leitura e os quatro cartões dela.
+  resumo: [4, 6, 4, 2, 2],
   // KPIs de Operações; o cartão da escolhida (duas metades, resumo, indicadores); o contrato do
   // Financiamento à produção; totais e visão do investidor.
   funding: [4, 2, 2, 2, 4, 4, 2],
@@ -22,7 +23,7 @@ const TELAS: Record<string, number[]> = {
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
   empreendimento: [4], // Informações é uma pilha de blocos; a única fileira é a da faixa
-  medidores: [4, 3, 2, 2, 2],
+  medidores: [6, 4, 2, 2],
   antecipacao: [2, 2, 2],
 };
 

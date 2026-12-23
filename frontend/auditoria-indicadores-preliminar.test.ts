@@ -116,9 +116,9 @@ test('2.3 — CONSERTADO: sem o wiring, "Resultado final" é descartado, não du
 // diferentes — têm rótulos DISTINTOS (não colidem). A garantia estrutural de
 // "um rótulo, uma fórmula" já é de `frontend/rotulos-indicador.test.ts`; este
 // caso é a instância específica que o handoff pede para checar.
-test('2.4 — "Margem sobre VGV" (Preliminar) e "Margem sobre Receita Bruta" (Avançado) são rótulos DISTINTOS', () => {
+test('2.4 — "Margem sobre VGV" (Preliminar) e "Margem líquida" (Avançado) são rótulos DISTINTOS', () => {
   const preliminar = INVENTARIO_ROTULOS_INDICADOR.find((r) => r.fonte.includes('(Preliminar)'));
-  const avancado = INVENTARIO_ROTULOS_INDICADOR.find((r) => r.rotulo === 'Margem sobre Receita Bruta');
+  const avancado = INVENTARIO_ROTULOS_INDICADOR.find((r) => r.rotulo === 'Margem líquida' && r.arquivos.includes('frontend/tela-resumo.ts'));
   assert.ok(preliminar && avancado, 'as duas entradas precisam existir no inventário');
   assert.notEqual(preliminar!.rotulo, avancado!.rotulo);
 });

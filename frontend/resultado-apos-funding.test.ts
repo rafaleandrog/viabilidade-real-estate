@@ -12,7 +12,7 @@ test('Resumo: lê as operações do contexto, monta o funding e mostra o fluxo a
   const f = fonte('./tela-resumo.ts');
   // Rodada 18, fase 6: as operações chegam pelo contexto do estudo, não por
   // uma leitura própria do Resumo.
-  assert.match(f, /benchmarks: bm, operacoesFunding: operacoes \} = d;/);
+  assert.match(f, /benchmarks: bm, operacoesFunding: operacoes, tipologias \} = d;/);
   assert.match(f, /const ops = listaOuVazia\(operacoes\);/);
   assert.match(f, /operacoesFunding: ops,/);
   assert.match(f, /this\.calc = livre;/);

@@ -3,7 +3,7 @@
   "nome": "Estudo de Viabilidade",
   "versao": "0.1.43",
   "shell_min": "0.56.23",
-  "sdk_min": 103,
+  "sdk_min": 109,
   "descricao": "Análise econômico-financeira de empreendimentos imobiliários (Loteamento e Incorporação) — proforma automática, comparação de cenários, sensibilidade e análise de mercado do imóvel por IA.",
   "rotas_publicas": [],
   "rotas": {

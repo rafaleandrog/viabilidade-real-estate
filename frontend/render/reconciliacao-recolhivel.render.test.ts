@@ -1,5 +1,4 @@
-// Render de Resultados (R18 fase 10): gráficos recolhíveis sob a Proforma e a
-// Reconciliação recolhível. A fiação (estado inicial, lembrar, mesma série) é o
+// Render da Reconciliação recolhível do Fluxo de Caixa. A fiação (estado inicial) é o
 // `exigir` do caso; as lentes abaixo cobrem geometria em desktop e celular.
 
 import { test } from 'node:test';
@@ -12,8 +11,8 @@ import {
 
 const pular = await motivoParaPular();
 
-test('Resultados: gráficos recolhíveis e Reconciliação, sem corte nem sobreposição', { skip: pular ?? false }, async () => {
-  const a = await verificarRender({ caso: 'resultados-graficos', larguras: [1360, 390] });
+test('Fluxo de Caixa: a Reconciliação abre só com erro, sem corte nem sobreposição', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'reconciliacao-recolhivel', larguras: [1360, 390] });
 
   // O `.graf` do gráfico mede a largura do SVG (mínimo de 1000px no celular) e é
   // filho de um `.graf-wrap` com `overflow-x: auto`: o gráfico ROLA por dentro do

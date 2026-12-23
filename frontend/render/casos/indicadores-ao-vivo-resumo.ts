@@ -6,7 +6,7 @@
 // tela — e `indicadoresAoVivo` roda sobre as MESMAS respostas
 // (`frontend/fixtures/estudo-avancado-respostas.ts`). A sonda devolve os dois
 // lados: os números de que o Resumo tira os KPIs (o `calc` antes do funding
-// e `_kpisAvancado`, que é o que `_renderKpis` formata) e os números do
+// e `_kpisAvancado`, que é o que `_kpis` formata) e os números do
 // módulo. O teste exige igualdade exata. Não se compara o texto formatado: o
 // formatador dos cards (`fmtR$Kpi`) é a exceção de exibição inventariada e
 // não entra em arquivo de fora do inventário.
@@ -25,10 +25,11 @@ export function casoParidade(nome: string, comFunding: boolean) {
   return {
     nome,
     exigir: [
-      { seletor: 'urbi-grid.selos', minimo: 1 },
-      { seletor: 'urbi-kpi', minimo: 7 },
+      { seletor: 'urbi-grid.fileira-kpis', minimo: 1 },
+      { seletor: 'urbi-kpi', minimo: 6 },
     ],
     aceitaNaoReproduzido: [
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-grafico-pizza.rosca', 'urbi-grid.gap', 'urbi-kpi.formato',
       'urbi-card.titulo',
       'urbi-grafico-pizza.categorias',
       'urbi-grafico-pizza.formato',

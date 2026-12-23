@@ -28,12 +28,8 @@ function conferir(x: any, comFunding: boolean) {
   assert.deepEqual(x.motivos, []);
   // Igualdade EXATA dos números, campo a campo (deepEqual compara com Object.is).
   assert.deepEqual(x.aoVivo, x.resumo);
-  // Os números comparados são os que o Resumo desenhou nestes cards.
-  // Rodada 18, fase 6: o selo do Resultado leva a margem no rótulo
-  // ("Resultado · margem 15,6%").
-  for (const r of ['VPL', 'TIR', 'Exposição máxima', 'VGV potencial', 'Resultado', 'Margem']) {
-    assert.ok(x.rotulos.some((y: string) => y === r || y.startsWith(`${r} · `)), `o Resumo não desenhou o KPI "${r}"`);
-  }
+  // O Resumo desenha os que a faixa não mostra, e nenhum dos que ela mostra.
+  assert.deepEqual(x.rotulos, ['VGV potencial', 'VPL', 'Payback', 'ROI', 'Preço médio/m²', 'Área privativa']);
 }
 
 test('faixa × Resumo, com funding efetivo: os mesmos números', { skip: pular ?? false }, async () => {

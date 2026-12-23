@@ -125,6 +125,71 @@ test('Funding: a aba vem da URL e a troca volta para ela; o endereço sem sub-ab
   assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'funding', sub: 'estrutura' }]], 'a troca de aba não foi para a URL');
 });
 
+test('Resumo: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba abre a Proforma', () => {
+  const el = telaAvancado();
+  const pagina = () => slotDaPagina(el).pagina;
+  assert.equal(el.aba, 'resumo', 'abrir o estudo cai no Resumo');
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'proforma');
+  const avisos: unknown[] = [];
+  el.dispatchEvent = (e: CustomEvent) => { avisos.push([e.type, e.detail]); return true; };
+  (bindingPorSufixo(pagina(), '@viab:resumo-aba=') as (e: unknown) => void)({ detail: { id: 'pendencias' } });
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'pendencias', 'a troca de aba não chegou ao Resumo');
+  assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'resumo', sub: 'pendencias' }]], 'a troca de aba não foi para a URL');
+});
+
+test('Resumo: voltar do navegador até o endereço sem sub-aba (ou com uma inválida) mostra a Proforma', () => {
+  const abaNaTela = (el: any) => bindingPorSufixo(slotDaPagina(el).pagina, '.aba=');
+  for (const destino of ['', 'inexistente']) {
+    const el = telaAvancado();
+    el.subAba = 'indicadores';
+    el.updated(new Map([['subAba', '']]));
+    assert.equal(abaNaTela(el), 'indicadores');
+    el.subAba = destino;
+    el.updated(new Map([['subAba', 'indicadores']]));
+    assert.equal(abaNaTela(el), 'proforma', `/resumo/${destino} ficou na aba anterior`);
+  }
+  // Ir a outra página e voltar pela barra mantém a aba, como nas demais páginas.
+  const el = telaAvancado();
+  el.subAba = 'pendencias';
+  el.updated(new Map([['subAba', '']]));
+  el.aba = 'custos'; el.subAba = '';
+  el.updated(new Map([['aba', 'resumo'], ['subAba', 'pendencias']]));
+  el.aba = 'resumo';
+  el.updated(new Map([['aba', 'obra']]));
+  assert.equal(abaNaTela(el), 'pendencias');
+});
+
+test('Resumo: leitura de outro estudo que chega depois da troca não entra na tela', async () => {
+  const { ViabTelaResumo } = await import('./tela-resumo.js');
+  const el = new (ViabTelaResumo as any)();
+  el.estudo = { id: 2 };
+  const aplicados: number[] = [];
+  el._aplicar = (d: { de: number }) => { aplicados.push(d.de); };
+  const estado = (id: number) => ({ estudoId: id, dados: { de: id }, indicadores: { vgv: 1, motivos: [] } });
+  el._aoEstado(estado(1));
+  assert.deepEqual([aplicados, el.carregando], [[], true], 'o estudo anterior preencheu a tela');
+  el._aoEstado(estado(2));
+  assert.deepEqual([aplicados, el.carregando], [[2], false]);
+});
+
+test('Proforma saiu de Resultados: os endereços antigos abrem o Resumo na Proforma', () => {
+  // `aba` e `subAba` chegam em qualquer ordem.
+  for (const slug of ['fluxo', 'resultados']) {
+    for (const ordem of [['aba', 'subAba'], ['subAba', 'aba']]) {
+      const el = telaAvancado();
+      const valor: Record<string, string> = { aba: slug, subAba: 'proforma' };
+      for (const p of ordem) el[p] = valor[p];
+      el.updated(new Map([['aba', undefined], ['subAba', undefined]]));
+      assert.equal(el.aba, 'resumo', `/${slug}/proforma (${ordem.join(' antes de ')})`);
+      assert.equal(bindingPorSufixo(slotDaPagina(el).pagina, '.aba='), 'proforma');
+    }
+  }
+  const el = telaAvancado();
+  el.aba = 'fluxo';
+  const abas = bindingPorSufixo(slotDaPagina(el).pagina, '.abas=') as Aba[];
+  assert.deepEqual(abas.map((a) => a.label), ['Fluxo de Caixa', 'Análise Financeira']);
+});
+
 test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {
   const el = telaAvancado();
   el.aba = 'viabilidade';

@@ -6,58 +6,64 @@ import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type Eve
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
+import { estiloTabelaProforma, tabelaProformaAvancada, type DadosDaProforma } from './proforma-avancada-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL_ANTES } from './fluxo-real.js';
-import { graficoFluxoMensal, graficoFluxoAcumulado } from './fluxo-graficos.js';
+import {
+  graficoFluxoMensal, graficoFluxoAcumulado, tamanhoCheio, LARGURA_MINIMA_GRAFICO_CHEIO,
+} from './fluxo-graficos.js';
 import { GRUPOS_CUSTO, GRUPO_CUSTO_LABEL } from './fluxo-tabela.js';
-import { montarMedidor } from './medidor-faixas.js';
+import { linhaBenchmark } from './benchmark-linha.js';
 import { resolverIndicadoresBenchmark } from './benchmarks-indicadores.js';
+import { fileiraKpis, type KpiFileira } from './fileira-kpis.js';
 import { urbiVerso } from './viabilidade-api.js';
 import type { EstudoAvancadoContexto, EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import type { DadosEstudoAvancado } from './indicadores-ao-vivo.js';
 import type { EtapaId, SituacaoEtapa } from './etapas-estado.js';
-import type { ExtrasEtapas } from './etapas-barra.js';
 import {
-  cartoesDeLeitura, linhasOQueFalta, rotuloTotalPendencias, temImagemPrincipal,
-  BADGE_ESTADO, DESTINO_CARTAO,
+  cartoesDeLeitura, linhasOQueFalta, BADGE_ESTADO, DESTINO_CARTAO,
   type CartoesLeitura, type DestinoResumo, type LinhaOQueFalta,
 } from './resumo-leitura.js';
-import './viab-imagem-principal.js';
+import { abasDoResumo, abaResumoValida, type AbaResumo } from './resumo-abas.js';
 import { minDaFileira } from './grade-fileira.js';
 
 // ─────────────────────────────────────────────────────────────────────────
-// Página RESUMO do Avançado (Lote 8 · #23; desenho da Rodada 18, fase 6).
+// Página RESUMO do Avançado, em três abas (`resumo-abas.ts`):
+//  1. Proforma, a que abre: só a tabela (`proforma-avancada-tabela.ts`).
+//  2. Indicadores: os KPIs que a faixa fixa NÃO mostra, os dois gráficos do fluxo
+//     em largura inteira, o benchmark numa linha, a composição de custos e os
+//     cartões de leitura. Nenhum número da faixa fixa se repete aqui: a margem
+//     aparece no benchmark só como posição e situação.
+//  3. Pendências: o que falta em cada etapa, com a quantidade no nome da aba.
 //
-// Leitura do estudo num relance E o que falta em cada etapa (decisão D5).
-// Blocos, nesta ordem:
-//  1. O aviso de funding ilegível. Todos os números da página são ANTES do
-//     funding; o depois do funding mora no Fluxo de Caixa e no Funding.
-//  2. Quatro selos (VGV potencial · Resultado, com a margem no rótulo · TIR ·
-//     Exposição máxima) e, numa segunda fileira, os outros três KPIs de
-//     sempre (VPL, Margem, ROI sobre custo total). #325 removeu daqui
-//     Payback, VGV vendável e VGV em permuta física; #443 renomeou os rótulos
-//     "de negócio" (ver `frontend/rotulos-indicador.ts`).
-//  3. Quatro cartões de leitura (Terreno, Obra, Vendas, Funding), cada um
-//     levando à etapa dele (`resumo-leitura.ts`).
-//  4. Fluxo de Caixa Acumulado ao lado de "O que falta em cada etapa", a lista
-//     das oito etapas com o estado de cada uma — as MESMAS situações que a
-//     barra de etapas desenha, recebidas de `viab-tela-avancado`.
-//  5. Fluxo de Caixa Mensal ao lado da Composição dos custos e dos
-//     Indicadores vs. benchmark.
-//  6. A imagem principal do estudo, quando existe.
+// Todos os números são ANTES do funding; o depois do funding mora no Fluxo de
+// Caixa e no Funding.
 //
-// Rodada 18, fase 6: o Resumo deixou de buscar os dados por conta própria. Ele
-// se inscreve no contexto do estudo (`estudo-avancado-contexto.ts`), que relê
-// tudo a cada gravação avisada pelas outras páginas: voltar ao Resumo depois
-// de editar mostra o número novo. A MONTAGEM continua aqui (`_aplicar`), igual
-// à de antes, só que sobre as leituras do contexto.
-//
-// Reuso: os gráficos de fluxo vêm de `fluxo-graficos.ts` (mesmas funções puras
-// que a aba Fluxo de Caixa) e os medidores de `medidor-faixas.ts` — nada é
-// recalculado aqui de forma divergente das outras abas.
+// O Resumo não busca nada: inscreve-se no contexto do estudo
+// (`estudo-avancado-contexto.ts`), que relê tudo a cada gravação avisada pelas
+// outras páginas. Mostra, portanto, o que está SALVO. As situações das etapas são
+// as MESMAS que a barra desenha, recebidas de `viab-tela-avancado`.
 //
 // #182/#183/#184: esta tela NÃO consome `proforma.ts`; tudo deriva do
 // `FluxoCalc` (as colunas estáticas de Premissas não existem no Avançado).
 // ─────────────────────────────────────────────────────────────────────────
+
+const SEM_VALOR = '—';
+/** O vão entre blocos e entre cartões, o respiro do `urbi-hospedeiro`. */
+const VAO = '16px';
+/** Os quatro indicadores com benchmark no Avançado, na ordem da linha. */
+const ROTULO_BENCHMARK = {
+  resultado_final: 'Resultado final',
+  margem_liquida: 'Margem líquida',
+  roi: 'ROI',
+  custo_obras_vgv: 'Obras / VGV do incorporador',
+} as const;
+type CampoBenchmark = keyof typeof ROTULO_BENCHMARK;
+/** Os dois são a margem, que está na faixa fixa: aqui sai a situação, sem repetir o número. */
+const NA_FAIXA_FIXA: ReadonlySet<CampoBenchmark> = new Set(['resultado_final', 'margem_liquida']);
+/** Ao lado do anel, um cartão por linha, na altura dele; com a página inteira, dois. */
+const MIN_LEITURA = 'clamp(100% / 3, (760px - 100%) * 999, 100%)';
+/** Quatro numa linha quando cabem com 200px cada; senão, um por linha. */
+const MIN_BENCHMARK = 'clamp(100% / 5, (800px - 100%) * 999, 100%)';
 
 const n = (v: any): number => Number(v) || 0;
 /** A lista `dados` de uma leitura; leitura que falhou vira lista vazia, como sempre foi no Resumo. */
@@ -70,14 +76,21 @@ export class ViabTelaResumo extends LitElement {
   @property({ attribute: false }) contexto: EstudoAvancadoContexto | null = null;
   /** As situações das etapas que a barra desenha; `null` antes da primeira carga. */
   @property({ attribute: false }) situacoes: Record<EtapaId, SituacaoEtapa> | null = null;
-  /** As leituras de fora do contexto (o checklist do data room diz se há imagem principal). */
-  @property({ attribute: false }) extras: ExtrasEtapas | null = null;
+  /** A aba aberta; quem a troca é a URL, pelo evento `viab:resumo-aba`. */
+  @property({ type: String }) aba: AbaResumo = 'proforma';
 
   @state() private carregando = true;
   @state() private calc: FluxoCalc | null = null;
   /** A leitura das operações de funding falhou: o prazo do fluxo pode sair mais curto, e a tela avisa. */
   @state() private fundingIlegivel = false;
   @state() private benchmarks: any[] = [];
+  /** A leitura dos benchmarks falhou: sem ela não se sabe se há referência. */
+  @state() private benchmarksIlegiveis = false;
+  /** Leituras essenciais que falharam, com o motivo; com alguma, nenhum número é publicado. */
+  @state() private falhas: string[] = [];
+  /** Largura, na tela, do espaço dos gráficos; 0 até a aba Indicadores aparecer. */
+  @state() private larguraGrafico = 0;
+  @state() private proforma: DadosDaProforma | null = null;
   /** Os quatro cartões de leitura; `null` até a primeira montagem. */
   @state() private leitura: CartoesLeitura | null = null;
   // #184: visão da pizza de custos — '' = macro (uma fatia por grupo); um id de
@@ -86,24 +99,18 @@ export class ViabTelaResumo extends LitElement {
   private dados: {
     crono: EventoCrono[]; dataInicio: string | null; areaPrivativa: number;
   } | null = null;
+  /** De que estudo é o que está montado. */
+  private _montadoDe: number | null = null;
+  private _observador: ResizeObserver | null = null;
+  private _observado: Element | null = null;
   private _cancelar: (() => void) | null = null;
   private _contextoInscrito: EstudoAvancadoContexto | null = null;
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    .graf svg { display: block; width: 100%; height: auto; min-width: 560px; }
-    /* #1036: o desenho tem viewBox de 900 e texto de 9; espremido em 560px no
-       celular, os rótulos dos eixos saíam com 6px. Abaixo de 600px o gráfico
-       ganha 1000px dentro do próprio scroller e os rótulos voltam a ~10px. */
-    @media (max-width: 599px) { .graf svg { min-width: 1000px; } }
+  static styles = [estiloPrimitivo, estiloConteudo, estiloTabelaProforma, css`
+    /* O desenho sai na largura medida; abaixo da mínima, rola por dentro do cartão. */
+    .graf { min-width: ${LARGURA_MINIMA_GRAFICO_CHEIO}px; }
+    .graf svg { display: block; width: 100%; height: auto; }
     .graf-wrap { overflow-x: auto; }
-    .medidor-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    /* #184: seletor macro/por grupo acima da pizza de composição de custos. */
-    .pizza-ctrl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .pizza-ctrl urbi-select { flex: 1; min-width: 180px; }
-    .pizza-rot {
-      font-size: var(--texto-rotulo, 0.75rem); text-transform: uppercase; letter-spacing: 0.04em;
-      color: var(--cor-texto-sec); font-weight: 700;
-    }
   `];
 
   connectedCallback() {
@@ -113,11 +120,34 @@ export class ViabTelaResumo extends LitElement {
 
   disconnectedCallback() {
     this._desinscrever();
+    this._observador?.disconnect();
+    this._observado = null;
     super.disconnectedCallback();
   }
 
   willUpdate(changed: Map<string, unknown>) {
+    // Trocou o estudo: o que está montado é do anterior e não pode ficar na tela.
+    if (changed.has('estudo') && this._montadoDe !== null && this.estudo?.id !== this._montadoDe) {
+      this._montadoDe = null;
+      this.calc = null; this.leitura = null; this.proforma = null; this.dados = null;
+      this.falhas = []; this.benchmarks = []; this.grupoPizza = '';
+      this.carregando = true;
+    }
     if (changed.has('contexto') && this.isConnected) this._inscrever();
+  }
+
+  /** Mede o espaço dos gráficos: os dois ocupam a mesma coluna, então um basta. */
+  updated() {
+    const alvo = this.renderRoot.querySelector('.graf-wrap');
+    if (alvo === this._observado || typeof ResizeObserver === 'undefined') return;
+    this._observador ??= new ResizeObserver(([e]) => {
+      const largura = Math.round(e.contentRect.width);
+      // Aba escondida mede 0: fica a última largura, em vez de encolher o desenho.
+      if (largura > 0 && largura !== this.larguraGrafico) this.larguraGrafico = largura;
+    });
+    this._observador.disconnect();
+    if (alvo) this._observador.observe(alvo);
+    this._observado = alvo;
   }
 
   /** Inscreve no contexto atual; o estado chega na hora (se houver) e a cada recarga. */
@@ -138,6 +168,10 @@ export class ViabTelaResumo extends LitElement {
   private _aoEstado(e: EstadoEstudoAvancado) {
     // Estado de outro estudo (a troca ainda não chegou ao contexto): ignora.
     if (this.estudo?.id != null && e.estudoId !== this.estudo.id) return;
+    this._montadoDe = e.estudoId;
+    // Sem uma leitura essencial os indicadores saem todos vazios, inclusive o VGV;
+    // sem as operações de funding o VGV fica, e a página só avisa.
+    this.falhas = e.indicadores.vgv === null ? e.indicadores.motivos : [];
     try {
       this._aplicar(e.dados);
     } catch (err: any) {
@@ -153,7 +187,7 @@ export class ViabTelaResumo extends LitElement {
    */
   private _aplicar(d: DadosEstudoAvancado) {
     const { estudo, receitas, custos, curvas, cronograma: crono, parametros: params,
-      benchmarks: bm, operacoesFunding: operacoes } = d;
+      benchmarks: bm, operacoesFunding: operacoes, tipologias } = d;
     // Falha de leitura não é "sem funding": a tela avisa (`fundingIlegivel`).
     this.fundingIlegivel = !!operacoes?.erro;
     const ops = listaOuVazia(operacoes);
@@ -180,7 +214,7 @@ export class ViabTelaResumo extends LitElement {
     const livre = calcularFluxo(config);
     // Decisão do dono: os indicadores do Resumo são ANTES do funding. O funding
     // é montado (como em `viab-fluxo-ver._fundingDe`) só para o cartão de
-    // leitura "Funding". Sem operação efetiva, `fundingDoEstudo` devolve `null`.
+    // leitura "Funding" e a linha informativa da Proforma. Sem operação efetiva, `fundingDoEstudo` devolve `null`.
     const receitaLiquida = receitaLiquidaComCorretagemMensal(livre.receitaMensal, livre.linhasCusto, config.linhasCusto);
     const funding = ops.length > 0
       ? fundingDoEstudo(
@@ -190,7 +224,12 @@ export class ViabTelaResumo extends LitElement {
       )
       : null;
     this.calc = livre;
-    this.benchmarks = bm?.dados || [];
+    this.benchmarks = listaOuVazia(bm);
+    this.benchmarksIlegiveis = !!bm?.erro;
+    this.proforma = {
+      receitas: config.linhasReceita, custos: config.linhasCusto, tipologias: listaOuVazia(tipologias),
+      funding: funding?.noFluxo ?? null,
+    };
     this.leitura = cartoesDeLeitura({
       livre, funding, fundingIlegivel: this.fundingIlegivel,
       receitas: config.linhasReceita, crono: cronoDados,
@@ -206,40 +245,61 @@ export class ViabTelaResumo extends LitElement {
   }
 
   render() {
+    const pendencias = this.situacoes ? linhasOQueFalta(this.situacoes) : null;
+    const abas = abasDoResumo(pendencias?.total ?? null);
+    return html`
+      <urbi-abas class="abas-resumo" .abas=${abas} .ativa=${abaResumoValida(this.aba)}
+        @urbi:aba-selecionar=${(e: CustomEvent) => this.dispatchEvent(new CustomEvent('viab:resumo-aba', { detail: { id: abaResumoValida(e.detail?.id) } }))}>
+        <urbi-hospedeiro slot="proforma">${this._comNumeros((c) => this._renderProforma(c))}</urbi-hospedeiro>
+        <urbi-hospedeiro slot="indicadores">${this._comNumeros((c) => this._renderIndicadores(c))}</urbi-hospedeiro>
+        <urbi-hospedeiro slot="pendencias">${this._renderPendencias(pendencias)}</urbi-hospedeiro>
+      </urbi-abas>
+    `;
+  }
+
+  /** O conteúdo de uma aba de números, ou o motivo de ainda não haver nenhum. */
+  private _comNumeros(conteudo: (c: FluxoCalc) => TemplateResult): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Consolidando o resumo..."></urbi-loading>`;
+    if (this.falhas.length > 0) {
+      return html`<urbi-stack class="falha-leitura">
+        ${this.falhas.map((m) => html`<urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">${m}</urbi-banner>`)}
+        <urbi-linha><urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => this.contexto?.recarregar(['receitas'])}>Tentar de novo</urbi-botao></urbi-linha>
+      </urbi-stack>`;
+    }
     const c = this.calc;
     if (!c || (c.linhasReceita.length === 0 && c.linhasCusto.length === 0)) {
-      return html`
-        <urbi-stack>
-          <urbi-estado-vazio icone="fa-solid fa-gauge-high"
-            mensagem="Defina o cronograma, as receitas e os custos nas outras abas para ver o resumo consolidado."></urbi-estado-vazio>
-          ${this._renderOQueFalta()}
-        </urbi-stack>`;
+      return html`<urbi-estado-vazio icone="fa-solid fa-gauge-high"
+        mensagem="Defina o cronograma, as receitas e os custos nas outras etapas para ver os números do estudo."></urbi-estado-vazio>`;
     }
+    return html`
+      <urbi-grid class="blocos" min="100%" gap=${VAO}>
+        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
+        ${conteudo(c)}
+      </urbi-grid>`;
+  }
+
+  private _renderProforma(c: FluxoCalc): TemplateResult {
+    return html`<urbi-card class="proforma">${this.proforma ? tabelaProformaAvancada(c, this.proforma) : nothing}</urbi-card>`;
+  }
+
+  private _renderIndicadores(c: FluxoCalc): TemplateResult {
     const k = this._kpisAvancado(c);
     const dataInicio = this.dados?.dataInicio ?? null;
     const crono = this.dados?.crono ?? [];
+    const tamanho = tamanhoCheio(this.larguraGrafico);
     return html`
-      <urbi-stack>
-        ${this._renderKpis(c, k)}
+      ${fileiraKpis(this._kpis(c, k), VAO)}
+      <urbi-card class="grafico" titulo="Fluxo de caixa acumulado">
+        <div class="graf-wrap"><div class="graf">${graficoFluxoAcumulado(c, dataInicio, crono, undefined, tamanho)}</div></div>
+      </urbi-card>
+      <urbi-card class="grafico" titulo="Fluxo de caixa mensal">
+        <div class="graf-wrap"><div class="graf">${graficoFluxoMensal(c, dataInicio, crono, undefined, tamanho)}</div></div>
+      </urbi-card>
+      ${this._renderBenchmark(k)}
+      <urbi-grid class="custos-e-leitura" min=${minDaFileira('440px', 2)} gap=${VAO}>
+        <urbi-card class="composicao" titulo="Composição dos custos">${this._renderPizza(c)}</urbi-card>
         ${this._renderLeitura()}
-        <urbi-grid min=${minDaFileira('440px', 2)}>
-          <urbi-card titulo="Fluxo de Caixa Acumulado">
-            <div class="graf-wrap"><div class="graf">${graficoFluxoAcumulado(c, dataInicio, crono)}</div></div>
-          </urbi-card>
-          ${this._renderOQueFalta()}
-        </urbi-grid>
-        <urbi-grid min=${minDaFileira('440px', 2)}>
-          <urbi-card titulo="Fluxo de Caixa Mensal">
-            <div class="graf-wrap"><div class="graf">${graficoFluxoMensal(c, dataInicio, crono)}</div></div>
-          </urbi-card>
-          <urbi-stack>
-            <urbi-card titulo="Composição dos custos">${this._renderPizza(c)}</urbi-card>
-            ${this._renderMedidores(k)}
-          </urbi-stack>
-        </urbi-grid>
-        ${this._renderImagem()}
-      </urbi-stack>
+      </urbi-grid>
     `;
   }
 
@@ -250,7 +310,7 @@ export class ViabTelaResumo extends LitElement {
   // KPIs saíam zerados, mesmo com receitas/custos preenchidos nas outras
   // abas. Os dados certos já estão no `FluxoCalc` carregado (mesma fonte dos
   // KPIs de fluxo, que sempre estiveram corretos) — calculados uma vez aqui e
-  // reusados pelos KPIs (#182) e pelos medidores vs. benchmark (#183).
+  // reusados pelos KPIs (#182) e pelo quadro de benchmark (#183).
   //
   // #474 (Passos 23–25, D-Q03 2026-08-22): `_aplicar`, acima, remonta à mão a
   // sequência `resultadoFinal → fundingDoEstudo` descrita em
@@ -279,40 +339,33 @@ export class ViabTelaResumo extends LitElement {
     };
   }
 
-  // Largura mínima das colunas: o `urbi-grid` real distribui
-  // `repeat(auto-fill, minmax(min, 1fr))`, então `min` decide QUANTAS colunas
-  // cabem; `minDaFileira` impede que passem do número de cartões, senão as que
-  // sobram ficam vazias. 290px dá quatro colunas a 1360px e duas a 900px (com
-  // 260px eram três, e um selo ficava sozinho na linha), e é a folga que o valor
-  // de 9 dígitos de um KPI precisa (#579: a 180px ele saltava da caixa; com o
-  // `min` de 140px da tabela da Rodada 18, o valor quebrava no meio, medido no
-  // smoke). Os blocos lado a lado usam 440px: duas colunas a 1360px, uma a 900px.
-  private _renderKpis(c: FluxoCalc, k: ReturnType<ViabTelaResumo['_kpisAvancado']>): TemplateResult {
-    const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
-    const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
-    // O selo do Resultado leva a Margem no rótulo (D5); o card "Margem"
-    // continua na segunda fileira, com o mesmo número.
-    const rotuloResultado = k.margemLiquidaPct === null
-      ? 'Resultado' : `Resultado · margem ${fmtPct(k.margemLiquidaPct)}`;
-    return html`
-      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
-      <urbi-grid class="selos" min=${minDaFileira('290px', 4)}>
-        <urbi-kpi rotulo="VGV potencial" .valor=${fmtR$Kpi(k.vgv)}></urbi-kpi>
-        <urbi-kpi rotulo=${rotuloResultado} .valor=${fmtR$Kpi(k.resultado)} variante=${k.resultado >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
-        <urbi-kpi rotulo="TIR" .valor=${tirTxt} variante=${tirVar}></urbi-kpi>
-        <!-- #353: exibida como magnitude (módulo) — sem cenário base para
-             comparar aqui, a variante é "erro" quando há exposição; com o piso em
-             zero do motor, R$ 0 (projeto sempre positivo) sai neutro. -->
-        <urbi-kpi rotulo="Exposição máxima" .valor=${fmtR$Kpi(Math.abs(c.exposicaoMaxima))} variante=${c.exposicaoMaxima < 0 ? "erro" : ""}></urbi-kpi>
-      </urbi-grid>
-      <urbi-grid class="selos-mais" min=${minDaFileira('290px', 3)}>
-        <urbi-kpi rotulo="VPL" .valor=${fmtR$Kpi(c.vpl)} variante=${c.vpl >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
-        <urbi-kpi rotulo="Margem" .valor=${fmtPctOuIndef(k.margemLiquidaPct)}
-          variante=${k.margemLiquidaPct === null ? '' : (k.margemLiquidaPct >= 0 ? 'sucesso' : 'erro')}></urbi-kpi>
-        <urbi-kpi rotulo="ROI sobre custo total" .valor=${fmtPctOuIndef(k.roiPct)}
-          variante=${k.roiPct === null ? '' : (k.roiPct >= 0 ? 'sucesso' : 'erro')}></urbi-kpi>
-      </urbi-grid>
-    `;
+  /**
+   * Os KPIs que a faixa fixa não mostra. Número que não existe sai "—" com o
+   * motivo na dica, nunca zero.
+   */
+  private _kpis(c: FluxoCalc, k: ReturnType<ViabTelaResumo['_kpisAvancado']>): KpiFileira[] {
+    const area = this.dados?.areaPrivativa ?? 0;
+    const precoM2 = this.leitura?.vendas.precoM2 ?? null;
+    const semReceita = 'O estudo ainda não tem receita com área e preço.';
+    const cor = (v: number): KpiFileira['variante'] => (Math.abs(v) < 0.5 ? '' : v > 0 ? 'sucesso' : 'erro');
+    return [
+      k.vgv > 0
+        ? { chave: 'vgv', rotulo: 'VGV potencial', valor: fmtR$Kpi(k.vgv), title: 'Todas as unidades a preço de tabela, inclusive as permutadas.' }
+        : { chave: 'vgv', rotulo: 'VGV potencial', valor: SEM_VALOR, title: semReceita },
+      { chave: 'vpl', rotulo: 'VPL', valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
+      c.paybackMes === null
+        ? { chave: 'payback', rotulo: 'Payback', valor: SEM_VALOR, title: c.mesExposicaoMaxima === null ? 'O fluxo acumulado nunca fica negativo.' : 'O fluxo acumulado não volta a zero.' }
+        : { chave: 'payback', rotulo: 'Payback', valor: c.paybackData ?? `M+${c.paybackMes}`, title: `Mês ${c.paybackMes} a partir do início do projeto.` },
+      k.roiPct === null
+        ? { chave: 'roi', rotulo: 'ROI', valor: SEM_VALOR, title: 'O estudo ainda não tem custo lançado.' }
+        : { chave: 'roi', rotulo: 'ROI', valor: fmtPct(k.roiPct), variante: cor(k.roiPct * 10), title: 'Resultado sobre o custo total.' },
+      precoM2 === null
+        ? { chave: 'preco-m2', rotulo: 'Preço médio/m²', valor: SEM_VALOR, title: semReceita }
+        : { chave: 'preco-m2', rotulo: 'Preço médio/m²', valor: fmtR$Kpi(precoM2), title: 'VGV potencial dividido pela área privativa.' },
+      area > 0
+        ? { chave: 'area', rotulo: 'Área privativa', valor: `${fmtNum(area)} m²` }
+        : { chave: 'area', rotulo: 'Área privativa', valor: SEM_VALOR, title: semReceita },
+    ];
   }
 
   /**
@@ -339,7 +392,7 @@ export class ViabTelaResumo extends LitElement {
         <urbi-prosa papel="dica">${detalhe}</urbi-prosa>
       </urbi-card>`;
     return html`
-      <urbi-grid class="cartoes-leitura" min=${minDaFileira('290px', 4)}>
+      <urbi-grid class="cartoes-leitura" min=${MIN_LEITURA} gap=${VAO}>
         ${cartao('terreno', 'Terreno', fmtR$Kpi(l.terreno.custo),
           l.terreno.pctDoCusto === null ? 'Sem custo lançado' : `${fmtPct(l.terreno.pctDoCusto)} do custo`)}
         ${cartao('obra', 'Obra', fmtR$Kpi(l.obra.custo), obraDetalhe)}
@@ -352,50 +405,45 @@ export class ViabTelaResumo extends LitElement {
 
   /**
    * "O que falta em cada etapa": as oito etapas, com o estado que a barra de
-   * etapas mostra e a primeira pendência por extenso. O total do título é a
-   * soma das pendências, o mesmo número da barra. Clicar leva à etapa e,
-   * quando a pendência tem sub-aba, à sub-aba.
+   * etapas mostra e a primeira pendência por extenso. O total, no nome da aba, é
+   * o da barra. Clicar leva à etapa e, quando a pendência tem sub-aba, à sub-aba.
    */
-  private _renderOQueFalta(): TemplateResult {
-    const s = this.situacoes;
-    if (!s) {
+  private _renderPendencias(p: ReturnType<typeof linhasOQueFalta> | null): TemplateResult {
+    if (!p) {
       return html`<urbi-card class="o-que-falta" titulo="O que falta em cada etapa">
         <urbi-lista carregando></urbi-lista>
       </urbi-card>`;
     }
-    const { linhas, total } = linhasOQueFalta(s);
     return html`
-      <urbi-card class="o-que-falta" titulo=${`O que falta em cada etapa · ${rotuloTotalPendencias(total)}`}>
-        <urbi-lista separador clicavel
-          .itens=${linhas}
-          .render_item=${(item: unknown) => {
-            const l = item as LinhaOQueFalta;
-            const b = BADGE_ESTADO[l.estado];
-            return html`
-              <urbi-linha alinhar="inicio">
-                <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
-                <urbi-stack expandir>
-                  <urbi-prosa>${l.rotulo}</urbi-prosa>
-                  <urbi-prosa papel="dica">${l.texto}</urbi-prosa>
-                </urbi-stack>
-              </urbi-linha>`;
-          }}
-          @urbi:lista-click=${(e: CustomEvent) => {
-            const l = e.detail?.item as LinhaOQueFalta | undefined;
-            if (l) this._ir(l.subAba ? { etapa: l.etapa, subAba: l.subAba } : { etapa: l.etapa });
-          }}
-        ></urbi-lista>
-      </urbi-card>
-    `;
-  }
-
-  /** A imagem principal do estudo, só leitura, quando o data room tem uma. */
-  private _renderImagem(): TemplateResult | typeof nothing {
-    if (!this.estudo || !temImagemPrincipal(this.extras?.checklistDataRoom)) return nothing;
-    return html`
-      <urbi-card class="imagem-principal" titulo="Imagem principal">
-        <viab-imagem-principal .estudo=${this.estudo}></viab-imagem-principal>
-      </urbi-card>
+      <urbi-grid class="blocos" min="100%" gap=${VAO}>
+        ${p.total > 0 ? nothing : p.linhas.some((l) => l.estado === 'a_fazer')
+          // Etapa não iniciada (ou que não pôde ser lida) não conta como pendência, mas também não está pronta.
+          ? html`<urbi-banner class="sem-pendencia" variante="info">Nenhuma pendência nas etapas iniciadas. As etapas "A fazer" ainda precisam ser preenchidas.</urbi-banner>`
+          : html`<urbi-banner class="sem-pendencia" variante="sucesso">Nenhuma pendência no estudo.</urbi-banner>`}
+        <urbi-card class="o-que-falta" titulo="O que falta em cada etapa">
+          <urbi-lista separador clicavel
+            .itens=${p.linhas}
+            .render_item=${(item: unknown) => {
+              const l = item as LinhaOQueFalta;
+              const b = BADGE_ESTADO[l.estado];
+              return html`
+                <urbi-hospedeiro class="linha-etapa">
+                  <urbi-linha alinhar="centro" justificar="entre">
+                    <urbi-stack expandir>
+                      <urbi-prosa>${l.rotulo}</urbi-prosa>
+                      <urbi-prosa papel="dica">${l.texto}</urbi-prosa>
+                    </urbi-stack>
+                    <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
+                  </urbi-linha>
+                </urbi-hospedeiro>`;
+            }}
+            @urbi:lista-click=${(e: CustomEvent) => {
+              const l = e.detail?.item as LinhaOQueFalta | undefined;
+              if (l) this._ir(l.subAba ? { etapa: l.etapa, subAba: l.subAba } : { etapa: l.etapa });
+            }}
+          ></urbi-lista>
+        </urbi-card>
+      </urbi-grid>
     `;
   }
 
@@ -433,84 +481,57 @@ export class ViabTelaResumo extends LitElement {
     }
     itens = itens.filter((i) => i.v > 0.005);
     return html`
-      <div class="pizza-ctrl">
-        <span class="pizza-rot">Ver por</span>
-        <urbi-select
+      <urbi-stack>
+        <urbi-select label="Ver por"
           .valor=${sel}
           .opcoes=${[{ valor: '', rotulo: 'Custo macro (todos os grupos)' },
             ...comCusto.map((g) => ({ valor: g, rotulo: GRUPO_CUSTO_LABEL[g] }))]}
           @urbi:select-change=${(e: CustomEvent) => { this.grupoPizza = e.detail.valor; }}
         ></urbi-select>
-      </div>
       ${itens.length === 0
         ? html`<urbi-estado-vazio icone="fa-solid fa-chart-pie" mensagem="Sem custos para exibir."></urbi-estado-vazio>`
         : html`
-          <urbi-grafico-pizza
+          <urbi-grafico-pizza rosca
             formato="moeda"
             .categorias=${itens.map((i) => i.l)}
             .series=${[{ rotulo: 'Custos', valores: itens.map((i) => i.v) }]}
           ></urbi-grafico-pizza>`}
+      </urbi-stack>
     `;
   }
 
-  // Indicadores vs. benchmark — mesmos medidores da aba Cenários (montarMedidor).
-  // #183: vinham do Proforma (zerados no Avançado, mesma causa do #182) — agora
-  // usam os KPIs derivados do FluxoCalc (`_kpisAvancado`).
-  //
-  // #451 (etapa 1, metade que faltava do PR 533): o mapa campo→indicador e o
-  // descarte-com-motivo (`custo_obras`/`preco`/`permuta_*` = sensibilidade,
-  // `margem_bruta` = sem fonte até a #453 ligar de verdade) vêm da tabela
-  // ÚNICA `benchmarks-indicadores.ts`, compartilhada com `tela-graficos.ts`
-  // (o Preliminar) — mesmo padrão dos 4 campos. Cada tela continua resolvendo
-  // o VALOR na sua própria fonte (aqui, `_kpisAvancado`/`FluxoCalc`); não
-  // unifica valores — isso é a alternativa (a) recusada pela D-Q03 (#443).
-  //
-  // ⚠️ `margem_liquida` e `roi` NÃO usam o rótulo devolvido pela tabela
-  // compartilhada. Os dois já têm rótulo próprio, registrado em
-  // `rotulos-indicador.ts`, para a MESMA fórmula usada aqui ("Margem" =
-  // resultado/receitaBruta; "ROI sobre custo total" = resultado/investimentoTotal
-  // — os dois da Proforma do Avançado, em `_kpisAvancado`).
-  // O rótulo compartilhado representa uma fórmula DIFERENTE no Preliminar
-  // ("Margem sobre VGV" = resultado/vgv; "ROI" bare = resultado/investimentoTotal,
-  // só direto+indireto) — reusá-lo aqui reabriria a MESMA colisão rótulo↔fórmula
-  // que a #443 fechou para os dois, dentro do MESMO arquivo. `resultado_final`
-  // não tem rótulo próprio pré-existente no Avançado, então segue o
-  // compartilhado ("Resultado final"), igual ao Preliminar.
-  private static readonly ROTULO_OVERRIDE: Partial<Record<string, string>> = {
-    margem_liquida: 'Margem',
-    roi: 'ROI sobre custo total',
-  };
-
-  private _renderMedidores(k: ReturnType<ViabTelaResumo['_kpisAvancado']>): TemplateResult {
-    // #571: vgv ≤ 0 → `k.custoObrasVgvPct`/`k.margemLiquidaPct` chegam `null`;
-    // `montarMedidor` é null-seguro e não desenha o medidor sem valor definido.
-    const { exibiveis } = resolverIndicadoresBenchmark(this.benchmarks, {
-      custo_obras_vgv: k.custoObrasVgvPct,
-      margem_liquida: k.margemLiquidaPct,
+  /**
+   * Os quatro indicadores com benchmark, numa linha só quando cabem. O cruzamento
+   * campo → indicador é o de `benchmarks-indicadores.ts`; os rótulos são os
+   * daqui, porque as fórmulas do Avançado não são as do Preliminar. Indicador sem
+   * benchmark cadastrado diz isso, sem barra.
+   */
+  private _renderBenchmark(k: ReturnType<ViabTelaResumo['_kpisAvancado']>): TemplateResult {
+    const valores: Record<CampoBenchmark, number | null> = {
       resultado_final: k.margemLiquidaPct,
+      margem_liquida: k.margemLiquidaPct,
       roi: k.roiPct,
-    });
-    const medidores = exibiveis
-      .map(({ benchmark, campo, rotulo, valor }) => {
-        const cfg = montarMedidor(benchmark, valor);
-        if (!cfg) return null;
-        return html`<div class="medidor-item">
-          <urbi-grafico-medidor
-            rotulo=${ViabTelaResumo.ROTULO_OVERRIDE[campo] ?? rotulo}
-            .min=${cfg.min} .max=${cfg.max} .valor=${valor}
-            .faixas=${cfg.faixas}
-            formato="porcentagem"
-          ></urbi-grafico-medidor>
-          ${cfg.foraEscala
-            ? html`<urbi-badge cor="alerta" class="fora-escala">Fora da escala</urbi-badge>`
-            : nothing}
-        </div>`;
-      })
-      .filter((m) => m !== null);
-    if (medidores.length === 0) return html`${nothing}`;
+      custo_obras_vgv: k.custoObrasVgvPct,
+    };
+    const { exibiveis } = resolverIndicadoresBenchmark(this.benchmarks, valores);
+    const campos = Object.keys(ROTULO_BENCHMARK) as CampoBenchmark[];
     return html`
-      <urbi-card titulo="Indicadores vs. benchmark">
-        <urbi-grid min=${minDaFileira('220px', 2)}>${medidores}</urbi-grid>
+      <urbi-card class="benchmark" titulo="Indicadores e benchmark">
+        ${this.benchmarksIlegiveis
+          ? html`<urbi-prosa papel="alerta">Não foi possível ler os benchmarks: a comparação não está disponível.</urbi-prosa>`
+          : html`<urbi-grid class="linha-benchmark" min=${MIN_BENCHMARK} gap=${VAO}>
+            ${campos.map((campo) => {
+              const rotulo = ROTULO_BENCHMARK[campo];
+              const l = linhaBenchmark(exibiveis.find((e) => e.campo === campo)?.benchmark ?? null, valores[campo]);
+              const numero = NA_FAIXA_FIXA.has(campo) ? '' : ` · ${fmtPctOuIndef(valores[campo])}`;
+              return html`<urbi-stack class="item-benchmark" data-campo=${campo}>
+                <urbi-prosa>${rotulo}${numero}</urbi-prosa>
+                ${l.fracao === null ? nothing : html`<urbi-barra-progresso rotulo=${`${rotulo}: ${l.situacao}`}
+                  .valor=${l.fracao} .limiar=${l.limiar} cor=${l.cor}></urbi-barra-progresso>`}
+                <urbi-prosa papel="dica">${l.situacao}${l.referencia ? html`<br>${l.referencia}` : nothing}</urbi-prosa>
+              </urbi-stack>`;
+            })}
+          </urbi-grid>`}
       </urbi-card>
     `;
   }

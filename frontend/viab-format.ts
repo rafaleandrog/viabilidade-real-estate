@@ -163,9 +163,9 @@ export function fmtR$Mi(v: number): string {
  *
  * Mesma regra de sinal de `celula` (`negativoContabil`), aplicada ao valor
  * JÁ arredondado — como em `fmtR$Kpi`/`fmtR$Milhoes`: uma receita a −0,3
- * arredonda para 0 e sai `0`, nunca `(0)`; um custo a 0 sai `(0)`, porque a
- * app grava custo como valor positivo e a notação contábil marca despesa
- * independente do sinal. `sempreExibir` tem a mesma semântica de `celula`,
+ * arredonda para 0 e sai `0`, nunca `(0)`; custo sai entre parênteses em
+ * qualquer sinal, porque a app grava custo como valor positivo, menos quando
+ * também publica 0 (`negativoNaProforma`). `sempreExibir` tem a mesma semântica de `celula`,
  * com o limiar de célula vazia no análogo inteiro (< 0,5).
  */
 /**
@@ -203,13 +203,22 @@ export function semZeroNegativo(v: number): number {
   return inteiroExibido(v) === 0 ? Math.abs(v) : v;
 }
 
+/**
+ * O parêntese das células da Proforma (R$ e R$/m²): a regra de `negativoContabil`,
+ * decidida depois de arredondar. Onde a coluna R$ publica "0" não há despesa a
+ * marcar, então nenhuma linha, nem a de custo, sai "(0)".
+ */
+export function negativoNaProforma(v: number, ehCusto: boolean): boolean {
+  return inteiroExibido(v) !== 0 && negativoContabil(v, ehCusto);
+}
+
 export function celulaInteira(v: number, opcoes: OpcoesCelula = { comParenteses: true }): string {
   const arredondado = inteiroExibido(v);
   if (!opcoes.sempreExibir && arredondado === 0) return '';
   const abs = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
     .format(Math.abs(arredondado));
   if (!opcoes.comParenteses) return arredondado < 0 ? `-${abs}` : abs;
-  return negativoContabil(arredondado, !!opcoes.custo) ? `(${abs})` : abs;
+  return negativoNaProforma(v, !!opcoes.custo) ? `(${abs})` : abs;
 }
 
 export const fmtNum = (v: number, d = 0) =>
@@ -264,9 +273,9 @@ export interface OpcoesCelula {
 
 /**
  * #567: núcleo da notação contábil — decide só se o valor entra entre
- * parênteses (sem formatar número), para `celula` (R$, `fmtR$`) e
- * `celulaProformaM2` (`frontend/tela-proforma.ts`, R$/m², `fmtNum`) reusarem
- * a MESMA regra em vez de cada formatação numérica duplicá-la: linha de
+ * parênteses (sem formatar número), para `celula` (Fluxo de Caixa) e
+ * `negativoNaProforma` (as duas Proformas, que não marcam o que publica zero)
+ * reusarem a MESMA regra em vez de cada formatação numérica duplicá-la: linha de
  * CUSTO sempre entre parênteses (a app grava custo como valor positivo, e a
  * notação contábil marca despesa independente do sinal); linha de
  * receita/resultado só entre parênteses quando o valor é REALMENTE negativo

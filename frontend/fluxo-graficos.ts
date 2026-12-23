@@ -310,6 +310,38 @@ export function resolverColisoesRotulos<T extends RotuloTopo>(itens: readonly T[
   });
 }
 
+/** Puxa para a esquerda o rótulo que passaria da borda direita do desenho e sairia cortado. */
+function dentroDaLargura<T extends RotuloTopo>(r: T, largura: number): T {
+  return { ...r, x: Math.min(r.x, largura - 2 - r.texto.length * LARGURA_MEDIA_GLIFO) };
+}
+
+/** Centro do nome do mês no eixo; o último recua o bastante para não ser cortado na borda. */
+function xDoMes(x: number, texto: string, largura: number): number {
+  return Math.min(x, largura - 2 - (texto.length * LARGURA_MEDIA_GLIFO) / 2);
+}
+
+/** O `viewBox` do gráfico. O texto é de 9 unidades, então o tamanho decide também o do rótulo. */
+export interface TamanhoGrafico {
+  largura: number; altura: number;
+  /** Rótulos numa faixa própria, acima e abaixo do desenho, onde nenhuma linha ou barra os atravessa. */
+  rotulosFora?: boolean;
+}
+
+/** Altura na tela dos dois gráficos em largura inteira, e a menor largura antes de rolar. */
+export const ALTURA_GRAFICO_CHEIO = 380;
+export const LARGURA_MINIMA_GRAFICO_CHEIO = 720;
+/** Pixels por unidade do desenho: o rótulo de 9 sai com 11px. */
+const ESCALA_GRAFICO_CHEIO = 1.25;
+
+/**
+ * O desenho que sai com a mesma altura em qualquer largura. `largura` é a do
+ * espaço na tela; abaixo da mínima, o gráfico rola em vez de encolher.
+ */
+export function tamanhoCheio(largura: number): TamanhoGrafico {
+  const util = Math.max(LARGURA_MINIMA_GRAFICO_CHEIO, Math.round(largura));
+  return { largura: util / ESCALA_GRAFICO_CHEIO, altura: ALTURA_GRAFICO_CHEIO / ESCALA_GRAFICO_CHEIO, rotulosFora: true };
+}
+
 /**
  * Converte um MÊS relativo na posição (índice de coluna, fracionário) do eixo X.
  * Na view mensal é a identidade; na view agregada por período (#127) devolve o
@@ -336,9 +368,12 @@ export function graficoFluxoMensal(
   dataInicio: string | null,
   crono: EventoCrono[],
   periodos?: PeriodoAgregado[],
+  tamanho: TamanhoGrafico = { largura: 900, altura: 260 },
 ): TemplateResult {
   const col = colunaDoMes(periodos);
-  const W = 900; const H = 260; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
+  const { largura: W, altura: H, rotulosFora: fora } = tamanho; const padL = 64; const padR = 10; const padT = fora ? 48 : 26; const padB = fora ? 38 : 24;
+  // Linha de base do rótulo mais alto; os que colidem descem uma linha cada.
+  const topo = fora ? 11 : padT + 8;
   const gw = W - padL - padR; const gh = H - padT - padB;
   const maxAbs = Math.max(1, ...c.fluxoMensal.map((v) => Math.abs(v)));
   const x = (i: number) => padL + (i / c.prazo) * gw;
@@ -353,16 +388,16 @@ export function graficoFluxoMensal(
   // #582: rótulo escalonado por colisão real, não por paridade de índice —
   // ver o bloco de comentário acima de `resolverColisoesRotulos`.
   const rotulosMarcos = resolverColisoesRotulos(marcosGrafico.map((m) => ({
-    x: x(col(m.mes)) + 3, y: padT + 8, cor: corTexto,
+    x: x(col(m.mes)) + 3, y: topo, cor: corTexto,
     texto: `${m.rotulo} · ${rotuloMesRelativo(dataInicio, m.mes)} · M+${m.mes}`,
-  })));
+  })).map((r) => dentroDaLargura(r, W)));
   return html`
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo de caixa mensal">
       ${[-maxAbs, -maxAbs / 2, 0, maxAbs / 2, maxAbs].map((v) => svg`
         <line x1=${padL} y1=${y(v)} x2=${W - padR} y2=${y(v)} stroke="var(--cor-borda-sutil)" />
         <text x=${padL - 6} y=${y(v) + 3} font-size="9" fill=${corTexto} text-anchor="end">${abrevR$(v)}</text>`)}
       ${ticks.map((i) => svg`
-        <text x=${x(i)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
+        <text x=${xDoMes(x(i), c.meses[i], W)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
       ${c.fluxoMensal.map((v, i) => svg`
         <rect x=${x(i)} y=${Math.min(y(v), y0)} width=${bw} height=${Math.max(Math.abs(y(v) - y0), 0.5)}
           fill=${v >= 0 ? 'var(--cor-sucesso)' : 'var(--cor-erro)'} opacity="0.9" />`)}
@@ -385,9 +420,12 @@ export function graficoFluxoAcumulado(
   dataInicio: string | null,
   crono: EventoCrono[],
   periodos?: PeriodoAgregado[],
+  tamanho: TamanhoGrafico = { largura: 900, altura: 280 },
 ): TemplateResult {
   const col = colunaDoMes(periodos);
-  const W = 900; const H = 280; const padL = 64; const padR = 10; const padT = 26; const padB = 24;
+  const { largura: W, altura: H, rotulosFora: fora } = tamanho; const padL = 64; const padR = 10; const padT = fora ? 48 : 26; const padB = fora ? 38 : 24;
+  // Linha de base do rótulo mais alto; os que colidem descem uma linha cada.
+  const topo = fora ? 11 : padT + 8;
   const gw = W - padL - padR; const gh = H - padT - padB;
   const min = Math.min(0, ...c.fluxoAcumulado);
   const max = Math.max(1, ...c.fluxoAcumulado);
@@ -403,6 +441,8 @@ export function graficoFluxoAcumulado(
   // #456: lê o mês do motor em vez de recalcular por `indexOf` — era a
   // segunda fonte que a issue #456 pedia para evitar (`FluxoCalc.mesExposicaoMaxima`).
   const iExp = c.mesExposicaoMaxima ?? -1;
+  // O zero sempre aparece; extremo colado nele não, porque um número sairia sobre o outro.
+  const niveis = [min, 0, max].filter((v, i) => i === 1 || Math.abs(y(v) - y0) >= 10);
   const passo = Math.max(3, Math.ceil(c.prazo / 10 / 3) * 3);
   const ticks: number[] = [];
   for (let m = 0; m < c.prazo; m += passo) ticks.push(m);
@@ -411,19 +451,20 @@ export function graficoFluxoAcumulado(
   // Exposição Máx.) entram no MESMO pool de colisão — é o que faz o rótulo de
   // um marco escalonar para não colidir com o de Payback, e não só entre si.
   const rotulosTopo = resolverColisoesRotulos([
-    ...marcosGrafico.map((m) => ({ x: x(col(m.mes)) + 3, y: padT + 8, texto: m.rotulo, cor: corTexto })),
+    ...marcosGrafico.map((m) => ({ x: x(col(m.mes)) + 3, y: topo, texto: m.rotulo, cor: corTexto })),
     ...(c.paybackMes !== null ? [{
-      x: x(col(c.paybackMes)) + 3, y: padT + 20,
+      x: x(col(c.paybackMes)) + 3, y: fora ? topo : padT + 20,
       // Sem data de início do projeto não há nome de mês (`paybackData` é nulo).
       texto: `Payback: ${textoPayback(c)}${c.paybackData ? ` · M+${c.paybackMesDoProjeto ?? c.paybackMes}` : ''}`,
       cor: 'var(--cor-sucesso)',
     }] : []),
     ...(iExp >= 0 ? [{
-      x: x(iExp) + 6, y: y(c.exposicaoMaxima) - 4,
+      // O ponto é o mais baixo da curva: embaixo dele não passa linha nenhuma.
+      x: fora ? x(iExp) - 40 : x(iExp) + 6, y: y(c.exposicaoMaxima) + (fora ? 14 : -4),
       texto: `Exposição Máx.: ${abrevR$(c.exposicaoMaxima)}`,
       cor: 'var(--cor-erro)',
     }] : []),
-  ]);
+  ].map((r) => dentroDaLargura(r, W)));
   return html`
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo de caixa acumulado">
       <defs>
@@ -431,8 +472,8 @@ export function graficoFluxoAcumulado(
         <clipPath id="abaixo"><rect x="0" y=${y0} width=${W} height=${H - y0} /></clipPath>
       </defs>
       ${ticks.map((i) => svg`
-        <text x=${x(i)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
-      ${[min, 0, max].map((v) => svg`
+        <text x=${xDoMes(x(i), c.meses[i], W)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
+      ${niveis.map((v) => svg`
         <text x=${padL - 6} y=${y(v) + 3} font-size="9" fill=${corTexto} text-anchor="end">${abrevR$(v)}</text>`)}
       <path d=${area} fill="var(--cor-sucesso)" opacity="0.15" clip-path="url(#acima)" />
       <path d=${area} fill="var(--cor-erro)" opacity="0.15" clip-path="url(#abaixo)" />

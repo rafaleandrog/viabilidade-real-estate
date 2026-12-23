@@ -24,7 +24,7 @@ import { CRONO, DATA_INICIO, fluxo, forcarEstado } from './dados.js';
 
 export const caso = {
   nome: 'controle-opacidade-zero',
-  exigir: [{ seletor: 'urbi-kpi', minimo: 7 }],
+  exigir: [{ seletor: 'urbi-kpi', minimo: 6 }],
   async montar(raiz: HTMLElement): Promise<void> {
     const spinner = document.createElement('div');
     spinner.textContent = 'Consolidando o resumo...';
@@ -32,7 +32,7 @@ export const caso = {
     raiz.appendChild(spinner);
 
     // `opacity: 0` — e NÃO `display: none`. O contêiner continua gerando caixa,
-    // os 7 urbi-kpi continuam com retângulo positivo, e o computado deles diz
+    // os urbi-kpi continuam com retângulo positivo, e o computado deles diz
     // `opacity: 1`. É exatamente a configuração que passava batido.
     const opaco = document.createElement('div');
     opaco.style.opacity = '0';
