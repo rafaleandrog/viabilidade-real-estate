@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Informações vira uma página para ver (issue 1173)
+
+Sem mudança em motor, rota, migração ou `versao`. Nenhum número muda. **Uma coluna nova em `schema.json`**: `estudos.cidade`
+(texto, 100), porque a página edita cidade e o estudo não tinha onde guardá-la.
+
+- A página é: imagens do Data room (todas as seções, a principal primeiro, clicar amplia), Dados gerais (editáveis só nome,
+  matrícula, cidade, UF e descrição, pelo "Salvar alterações"; o resto em leitura) e Projetos e links (seções Projeto e Comercial).
+- Saíram os envios de imagem principal, renders e plantas. Os arquivos antigos aparecem no Data room e na própria página.
+- O terreno continua editável atrás do botão **Alterar terreno**: é o único lugar do Avançado que muda a área, o nome, os
+  coeficientes e os imóveis vinculados.
+- O lápis do cabeçalho espera a gravação em curso, grava e descarta o nome digitado e não salvo. O título e a UF do cabeçalho
+  mostram o gravado.
+- Unidades e área privativa vêm de `frontend/tipologias-totais.ts`, a mesma conta da página de Tipologias.
+
+Capturas em `historico/rodada-19/informacoes/`.
+
 ## 2026-12-23 — Funding em três abas (issue 1169)
 
 Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
