@@ -13,18 +13,29 @@ export const RESPIRO_NOME = 8;
 const RESPIRO_BORDA = 4;
 const FONTE = 11;
 
-/** Largura estimada de um caractere, em `em`. */
+/**
+ * Largura estimada de um caractere, em `em`. Cada classe leva a MAIOR largura
+ * medida nas fontes dos temas da plataforma (Sora, Montserrat, Chakra Petch) e na
+ * reserva do navegador: o app não escolhe a fonte, quem escolhe é o tema.
+ */
 function larguraEm(c: string): number {
-  if (/[ .,;:'|!ijl]/.test(c)) return 0.36;
-  if (/[MWmw@%—]/.test(c)) return 0.98;
-  if (/[frt()\-\/]/.test(c)) return 0.42;
-  if (/[A-ZÀ-Þ&]/.test(c)) return 0.78;
-  if (c.codePointAt(0)! < 0x250) return 0.6;
-  return 1.1;
+  if (/[ .,;:'!ijl]/.test(c)) return 0.36;
+  if (/[|frt()/]/.test(c)) return 0.45;
+  if (/[acekvxyzs\-áàâãçéêè]/.test(c)) return 0.62;
+  if (/[MWmw@%]/.test(c)) return 1.12;
+  if (/[A-ZÀ-Þ&]/.test(c)) return 0.86;
+  if (/[0-9]/.test(c)) return 0.74;
+  if (c.codePointAt(0)! < 0x250) return 0.69;
+  return 1.12;
 }
 
-const largura = (texto: string): number =>
-  [...texto].reduce((soma, c) => soma + larguraEm(c), 0) * FONTE;
+/** Tema de fonte monoespaçada: todo caractere ocupa o mesmo, até o "i". */
+const MONO_EM = 0.6;
+
+const largura = (texto: string): number => {
+  const letras = [...texto];
+  return Math.max(letras.reduce((soma, c) => soma + larguraEm(c), 0), letras.length * MONO_EM) * FONTE;
+};
 
 export interface RotuloGantt {
   texto: string;

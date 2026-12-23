@@ -31,7 +31,7 @@ export default async function roteiro({ pag, ids, abrir, nome }) {
       barra,
       nomes: [...svg.querySelectorAll('text[text-anchor="end"]')].map((t) => {
         const c = t.getBBox();
-        return { texto: t.textContent.trim(), titulo: t.querySelector('title')?.textContent ?? null, esquerda: c.x, direita: c.x + c.width };
+        return { texto: [...t.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim(), titulo: t.querySelector('title')?.textContent ?? null, esquerda: c.x, direita: c.x + c.width };
       }),
     };
   });

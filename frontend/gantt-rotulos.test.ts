@@ -41,3 +41,21 @@ test('nome sem espaço, em maiúsculas largas ou com emoji também respeita o te
 test('sem fases, a margem mínima', () => {
   assert.deepEqual(rotulosGantt([]), { margem: MARGEM_MINIMA, rotulos: [] });
 });
+
+test('a estimativa cobre a largura medida nas fontes dos temas da plataforma', () => {
+  // Largura do nome a 11px, a maior entre Sora, Montserrat, Chakra Petch e Share Tech Mono.
+  const medidas: Array<[string, number]> = [
+    ['Pré-lançamento', 89.8], ['Condomínio fechado norte', 151.5], [LONGO, 190.1],
+  ];
+  for (const [nome, medida] of medidas) {
+    const { margem, rotulos } = rotulosGantt([nome]);
+    assert.equal(rotulos[0].completo, null, nome);
+    assert.ok(margem - 8 >= medida, `${nome}: ${margem - 8} < ${medida}`);
+  }
+  // Por caractere: "n" 0,68 em e "O" 0,86 em; "i" 0,54 em na monoespaçada.
+  for (const [c, em] of [['n', 0.68], ['O', 0.86], ['i', 0.54], ['W', 1.11]] as const) {
+    const { margem, rotulos } = rotulosGantt([c.repeat(80)]);
+    const letras = rotulos[0].texto.length - 1;
+    assert.ok(margem - 8 >= (letras * em + 0.54) * 11, `${letras} × "${c}"`);
+  }
+});

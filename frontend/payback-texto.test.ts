@@ -234,7 +234,7 @@ const PERMITIDAS = [
 function escrevePorConta(linha: string): boolean {
   const l = linha.trim();
   if (/^(\/\/|\/?\*)/.test(l) || PERMITIDAS.some((re) => re.test(l))) return false;
-  return /paybackData/.test(l) || /rotuloMesRelativo\([^)]*paybackMes/i.test(l) || /mesRelativoCompleto\([^)]*paybackMes/i.test(l)
+  return /paybackData/.test(l) || /paybackMes\s*(\?\?|\|\|)/i.test(l) || /rotuloMesRelativo\([^)]*paybackMes/i.test(l) || /mesRelativoCompleto\([^)]*paybackMes/i.test(l)
     || /M\+?\$\{[^}]*paybackMes/i.test(l) || /['"`]M\+?['"`]\s*\+[^+]*paybackMes/i.test(l);
 }
 
@@ -251,6 +251,7 @@ test('a busca reprova cada forma de texto próprio e aceita as linhas legítimas
     "p.paybackMes === null ? '—' : mesRelativoCompleto(dataInicio, p.paybackMes)",
     "c.paybackMes === null ? '—' : `M+${c.paybackMes}`",
     "'M+' + c.paybackMes",
+    "c.paybackMes ?? '—'",
   ]) assert.ok(escrevePorConta(ruim), ruim);
   for (const boa of ['textoPayback(c)', 'textoPaybackDoMes(ind.paybackMes, dataInicio)', '// c.paybackData ?? null', 'paybackMes: c.paybackMes,']) {
     assert.ok(!escrevePorConta(boa), boa);
