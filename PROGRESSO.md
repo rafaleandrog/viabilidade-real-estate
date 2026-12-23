@@ -21,7 +21,7 @@ são todos de terreno digitado, sem sobra da outra origem.
 - **Localização não é copiada**: lida do cadastro pelo vínculo. A Análise de mercado e o Apelo usam região, depois terreno, depois UF.
 - A importação de coeficientes recusa gleba (com o módulo fora do ar, segue como era). O vínculo repetido é conferido além da primeira página.
 - Rota nova na tela: `/terrenos/<id do imóvel>`, usada por "Ver em Terrenos".
-- `frontend/tela-terreno-nucleo.ts`: os detalhes de cada imóvel ficam abaixo da linha do nome. Ao lado, em 390px, saíam espremidos, e o
+- `frontend/tela-terreno-nucleo.ts`: os detalhes e o "Remover" de cada imóvel ficam abaixo da linha do nome. Ao lado, em 390px, saíam espremidos, e o
   smoke não acusa isso: só a foto mostrou.
 - Capturas, e o roteiro de teste na instância, em `historico/rodada-19/estudo-terreno/`; smoke em `scripts/celular/roteiros/estudo-terreno.mjs`.
 
