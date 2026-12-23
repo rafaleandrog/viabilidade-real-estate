@@ -81,7 +81,7 @@ export class ViabLoteParametros extends LitElement {
     this.erroLocal = '';
     const soLocalizacao = this.tipo === 'gleba' || this.status === 'identificacao';
     if (soLocalizacao && this.registro == null && localizacaoVazia(this.form)) {
-      this.erroLocal = 'Preencha a cidade, a UF ou a localização.'; return;
+      this.erroLocal = 'Preencha a cidade, a UF ou o bairro, setor ou endereço.'; return;
     }
     this._pedir(corpoDoCadastro(this.form, this.lote, this.registro, { soLocalizacao }));
   };
@@ -133,6 +133,7 @@ export class ViabLoteParametros extends LitElement {
   private _num(campo: string, rotulo: string, casas = 2): TemplateResult {
     return html`
       <viab-num
+        rotulo-em-uma-linha
         label=${rotulo}
         casas-decimais=${casas}
         ?desabilitado=${this._parametrosBloqueados}
@@ -163,7 +164,7 @@ export class ViabLoteParametros extends LitElement {
           .opcoes=${[{ valor: '', rotulo: 'Não informada' }, ...UFS.map((u) => ({ valor: u, rotulo: u }))]}
           @urbi:select-change=${(e: CustomEvent) => this._set('uf', String(e.detail.valor ?? ''))}
         ></urbi-select>
-        ${this._texto('localizacao', 'Localização', 'Bairro, setor ou endereço')}
+        ${this._texto('localizacao', 'Bairro, setor ou endereço', 'Setor Sudoeste')}
       </div>`;
   }
 

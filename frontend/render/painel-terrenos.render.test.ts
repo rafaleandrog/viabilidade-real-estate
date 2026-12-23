@@ -225,23 +225,23 @@ test('Terrenos: "Criar estudo" abre a janela com o terreno, cria e vincula', { s
 test('Terrenos: cadastro de lote e gleba — ler, buscar, gravar por grupo, falhar sem perder o digitado', { skip: pular ?? false }, async () => {
   const { m, a } = await medida('painel-terrenos-cadastro');
   assert.equal(m.orfaos, false, 'gleba com cadastro não vira órfã' + relato(a));
-  assert.deepEqual([m.gleba.linhas['Cidade'], m.gleba.linhas['UF'], m.gleba.linhas['Localização']], ['Goiânia', 'GO', 'Setor Bueno'], 'o cartão da gleba' + relato(a));
+  assert.deepEqual([m.gleba.linhas['Cidade'], m.gleba.linhas['UF'], m.gleba.linhas['Bairro, setor ou endereço']], ['Goiânia', 'GO', 'Setor Bueno'], 'o cartão da gleba' + relato(a));
   assert.deepEqual(m.gleba.botoes, ['Editar localização', 'Criar estudo'], 'uma janela só' + relato(a));
   assert.match(m.glebaSem.texto, /Nenhuma cidade ou localização cadastrada/, 'sem cadastro' + relato(a));
   assert.deepEqual(m.lote.botoes, ['Editar localização e parâmetros', 'Criar estudo'], 'no lote, a mesma janela edita os dois' + relato(a));
   assert.deepEqual(m.buscas.cidade.linhas, ['GLEBA-A'], 'busca por cidade sem acento' + relato(a));
   assert.deepEqual(m.buscas.local.linhas, ['GLEBA-A'], 'busca por localização' + relato(a));
   assert.deepEqual(m.buscas.nada, { linhas: [], vazio: 'Nenhum terreno bate com a busca e o filtro.' }, 'busca sem resultado' + relato(a));
-  assert.deepEqual(m.janelaGleba, { titulo: 'Gleba GLEBA-B', campos: ['Cidade', 'UF', 'Localização'] }, 'gleba não mostra campo de lote' + relato(a));
+  assert.deepEqual(m.janelaGleba, { titulo: 'Gleba GLEBA-B', campos: ['Cidade', 'UF', 'Bairro, setor ou endereço'] }, 'gleba não mostra campo de lote' + relato(a));
   assert.match(m.vazia.erro, /Preencha a cidade/); assert.match(m.longa.erro, /até 100 caracteres/);
   assert.deepEqual([m.vazia.puts, m.longa.puts], [0, 0], 'nada é pedido ao servidor' + relato(a));
   assert.deepEqual(m.foraDoAr, { erro: 'O módulo imobiliário não respondeu; nada foi gravado', cidade: 'Anápolis', aberta: true }, 'módulo fora do ar' + relato(a));
   assert.deepEqual(m.perdida, { erro: 'conexão perdida', cidade: 'Anápolis' }, 'resposta perdida não apaga o digitado' + relato(a));
   assert.deepEqual(m.glebaSalva.corpo, { cidade: 'Anápolis', uf: 'GO', localizacao: null, base: { cidade: null, uf: null, localizacao: null } }, 'corpo da gleba' + relato(a));
-  assert.deepEqual([m.glebaSalva.rota, m.glebaSalva.fechou, m.glebaSalva.linhas['Cidade'], m.glebaSalva.linhas['Localização']], ['/lote-parametros/8', true, 'Anápolis', '—'], 'gravou e apareceu' + relato(a));
+  assert.deepEqual([m.glebaSalva.rota, m.glebaSalva.fechou, m.glebaSalva.linhas['Cidade'], m.glebaSalva.linhas['Bairro, setor ou endereço']], ['/lote-parametros/8', true, 'Anápolis', '—'], 'gravou e apareceu' + relato(a));
   assert.deepEqual(Object.keys(m.soLocal).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'só a localização: sem parâmetro nem carimbo' + relato(a));
   assert.deepEqual(Object.keys(m.soCoef).sort(), ['base', 'coef_maximo', 'coef_minimo', 'gabarito_maximo', 'uos', 'uso'], 'só o coeficiente: sem localização' + relato(a));
-  assert.deepEqual([m.loteDepois['Localização'], m.loteDepois['Coeficiente (mín. – máx.)']], ['Quadra 305', '1 – 4'], 'os dois salvamentos ficaram' + relato(a));
+  assert.deepEqual([m.loteDepois['Bairro, setor ou endereço'], m.loteDepois['Coeficiente (mín. – máx.)']], ['Quadra 305', '1 – 4'], 'os dois salvamentos ficaram' + relato(a));
   assert.deepEqual(m.travados.length, 5, 'vínculo a conferir trava só os parâmetros' + relato(a));
   assert.deepEqual(Object.keys(m.semMexer).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'Salvar sem mexer não manda parâmetro de lote que mudou' + relato(a));
   assert.deepEqual(m.relida, { cidade: 'Inhumas', salva: 'Goiânia' }, 'a releitura não apaga o digitado' + relato(a));

@@ -81,7 +81,7 @@ test('corpoDoCadastro: cada grupo só vai quando muda; o carimbo só com parâme
   const primeiro = corpoDoCadastro({ ...formDoRegistro(soLocal), coef_maximo: 2 }, LOTE, soLocal);
   assert.deepEqual([primeiro.numero_lote, primeiro.ausente, primeiro.base.numero_lote], ['4910', undefined, null]);
   assert.equal(corpoDoCadastro({ ...formDoRegistro(null), coef_maximo: 2 }, LOTE, null).ausente, true);
-  assert.match(validarForm({ ...f, localizacao: 'x'.repeat(201) }), /localização aceita até 200/);
+  assert.match(validarForm({ ...f, localizacao: 'x'.repeat(201) }), /bairro, setor ou endereço aceita até 200/);
   assert.ok(localizacaoVazia({ cidade: ' ', uf: '' }) && !localizacaoVazia(f));
 });
 

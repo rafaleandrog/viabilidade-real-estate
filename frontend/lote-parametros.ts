@@ -316,7 +316,7 @@ const PARAMETROS = [...NUMERICOS, ...TEXTOS] as const;
 /** Localização do terreno, com o limite de cada texto (o mesmo do schema): vale para lote e gleba. */
 export const LIMITES_LOCALIZACAO = { cidade: 100, uf: 2, localizacao: 200 } as const;
 const LOCALIZACAO = ['cidade', 'uf', 'localizacao'] as const;
-const ROTULO_LOCALIZACAO = { cidade: 'A cidade', uf: 'A UF', localizacao: 'A localização' } as const;
+const ROTULO_LOCALIZACAO = { cidade: 'A cidade', uf: 'A UF', localizacao: 'O bairro, setor ou endereço' } as const;
 export const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
   'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 

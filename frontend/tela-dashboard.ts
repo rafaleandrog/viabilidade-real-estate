@@ -961,7 +961,7 @@ export class ViabTelaDashboard extends LitElement {
           : semLocalizacao ? html`<urbi-prosa papel="secundario">Nenhuma cidade ou localização cadastrada.</urbi-prosa>` : html`
           ${linha('Cidade', registro.cidade || '—')}
           ${linha('UF', registro.uf || '—')}
-          ${linha('Localização', registro.localizacao || '—')}`}
+          ${linha('Bairro, setor ou endereço', registro.localizacao || '—')}`}
         ${lote || verbo === 'Ver' ? nothing : botaoCadastro}
       </urbi-stack></urbi-card>
       ${lote ? html`

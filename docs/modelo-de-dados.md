@@ -92,7 +92,7 @@ só unidades e preço.
 | `benchmarks` | Os valores de referência por tipo de empreendimento (`campo`, `valor`, `regra_comparacao`, `variacao_positiva_pct`, `variacao_negativa_pct`, `medidor_min`, `medidor_max`, `medidor_faixa1_ate`, `medidor_faixa2_ate`). Único por `[tipo_empreendimento, campo]`. Ver [Benchmarks](benchmarks). |
 | `avancado_curvas` | As curvas de distribuição, globais da instância (a Curva S padrão e as criadas pelo administrador). |
 | `mercado_regioes` | As regiões monitoradas (`nome`, `uf`, `palavras_chave`, `ativa`) e o estado da última coleta (`ultima_coleta_em`, `_status`, `_itens`, `_msg`). |
-| `lote_parametros` | Os parâmetros urbanísticos de um **lote** do módulo imobiliário, no schema do app, sem escrever nada no módulo. Um registro por lote, ligado pelo `imovel_nucleo_id` — o id do lote no módulo —, **único**. Valores: `coef_minimo`, `coef_maximo` (decimal 6,2), `gabarito_maximo` (decimal 8,2), `uos` e `uso` (texto, informativos; na tela a UOS é escolhida numa lista e o uso sai dela) e `origem` (de onde veio o dado, por exemplo o nome do arquivo importado). **Carimbo** do lote no momento do cadastro: `parcelamento_id`, `rua`, `numero_lote`, `quadra`, `conjunto` e `area_m2`, tirados dos campos do lote — nunca do nome legível. A aba Terrenos compara o carimbo com o lote de hoje: parcelamento, rua, número, quadra ou conjunto diferentes marcam o vínculo como "Lote mudou" e bloqueiam a edição até reconfirmar; só a área diferente alerta (pode ser retificação) e o registro segue valendo. `carimbo_chave` é mantida pelo servidor (um resumo de tamanho fixo da identidade do lote) e serve só para a gravação conferir, num único comando, que ninguém reconfirmou o vínculo no meio; não é editável; `conteudo_chave` faz o mesmo para o conteúdo editável (coeficientes, gabarito, UOS, uso e origem). Registro geral da instância, não de um estudo; editável por quem tem nível de escrita no app. |
+| `lote_parametros` | O cadastro do **terreno** (lote ou gleba do módulo imobiliário) no schema do app, sem escrever nada no módulo. Um registro por imóvel, ligado pelo `imovel_nucleo_id` — o id do imóvel no módulo, numeração que lote e gleba dividem —, **único**. Localização, em lote e gleba: `cidade` (até 100 caracteres), `uf` (sigla) e `localizacao` (bairro, setor ou endereço, até 200). Parâmetros urbanísticos, só em lote: `coef_minimo`, `coef_maximo` (decimal 6,2), `gabarito_maximo` (decimal 8,2), `uos` e `uso` (texto, informativos; na tela a UOS é escolhida numa lista e o uso sai dela) e `origem` (de onde veio o dado, por exemplo o nome do arquivo importado). **Carimbo** do lote no momento do cadastro dos parâmetros (registro só com localização não tem): `parcelamento_id`, `rua`, `numero_lote`, `quadra`, `conjunto` e `area_m2`, tirados dos campos do lote — nunca do nome legível. A aba Terrenos compara o carimbo com o lote de hoje: parcelamento, rua, número, quadra ou conjunto diferentes marcam o vínculo como "Lote mudou" e bloqueiam a edição dos parâmetros até reconfirmar; só a área diferente alerta (pode ser retificação) e o registro segue valendo. `carimbo_chave` é mantida pelo servidor (um resumo de tamanho fixo da identidade do lote) e serve só para a gravação conferir, num único comando, que ninguém reconfirmou o vínculo no meio; não é editável; `conteudo_chave` faz o mesmo para o conteúdo editável (localização, coeficientes, gabarito, UOS, uso e origem). Registro geral da instância, não de um estudo; editável por quem tem nível de escrita no app. |
 | `mercado_coletas` | O que a coleta (rotina diária ou **Coletar agora**) guardou por região (`tipo`, `titulo`, `resumo`, `url`, `fonte`, `publicado_em`, `relevancia`, `preco_m2`, `bruto`). `preco_m2` (decimal 12,2) é opcional: o preço de venda por m², só quando o item o traz. |
 
 ## O que a duplicação de estudo copia
@@ -153,7 +153,7 @@ Quatro colunas guardam id de outra linha sem FK no banco, cada uma por um motivo
 | Coluna | Por quê |
 |---|---|
 | `estudo_imoveis.imovel_nucleo_id` | o alvo vive no Núcleo, fora do schema do app; ao vincular, a rota confere no módulo imobiliário que o imóvel existe (`404 IMOVEL_NAO_ENCONTRADO` se não existir, `502` se o módulo não responder) |
-| `lote_parametros.imovel_nucleo_id` | idem — e é o que garante que o dado de um lote não seja confundido com o de outro |
+| `lote_parametros.imovel_nucleo_id` | idem — e é o que garante que o dado de um terreno não seja confundido com o de outro |
 | `estudos.permuta_fisica_produto_id` | quebra do ciclo com `preliminar_produtos` (abaixo) |
 | `estudos.permuta_fisica_nr_produto_id` | idem |
 
@@ -207,13 +207,13 @@ glebas e lotes vêm de `imoveis`; `parcelamentos` exclui do seletor de terreno d
 lotes de parcelamento em regularização fundiária ou vinculado a um setor habitacional e tira da aba
 Terrenos do Painel os lotes de regularização (o lote herda isso pelo parcelamento). As telas não chamam o módulo: leem pelas rotas do próprio app
 (`GET /terrenos/glebas`, `/terrenos/lotes`, `/terrenos/parcelamentos` e `/terrenos/imoveis/:id`), e o
-backend busca no módulo e devolve a resposta dele sem mudança. O backend também confere, ao vincular, que o imóvel existe no módulo. O app não consulta o
+backend busca no módulo e devolve a resposta dele sem mudança. O backend também confere, ao vincular e ao gravar o cadastro do terreno, que o imóvel existe no módulo. O app não consulta o
 banco do módulo: guarda o id e o tipo do imóvel como referência lógica, sem FK, e a área somada no
 próprio estudo (abaixo). A permissão é ligada pelo
 administrador da instância, na aba Núcleo do app; sem ela os endpoints respondem 403 e
 a interface degrada com aviso, sem quebrar — ver [Administração](administracao).
 
-O app consome apenas a área do imóvel (e o `id_legivel`, para exibir). Ao vincular ou desvincular
+O estudo consome apenas a área do imóvel (e o `id_legivel`, para exibir). Ao vincular ou desvincular
 imóveis (só em Rascunho), a área somada é persistida em `estudos.area_terreno_nucleo`, para a
 Proforma calcular sobre o próprio estudo em todas as telas. A soma só é gravada quando todos os
 imóveis vinculados foram lidos: se a leitura de qualquer um falhar, o total gravado antes permanece.

@@ -103,7 +103,7 @@ export const caso = {
 
     // Lote com parâmetros: só a localização vai; depois, só o coeficiente; dois salvamentos seguidos.
     await abrir('LOTE-NORMAL');
-    await digitar('Localização', 'Quadra 305');
+    await digitar('Bairro, setor ou endereço', 'Quadra 305');
     await clicar(/^\s*Salvar/);
     const soLocal = puts.at(-1)!.corpo;
     await abrir('LOTE-NORMAL');
