@@ -20,8 +20,9 @@ rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Respons
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
     const acesso = await acessoLeituraEstudo(req, estudoId);
     if (acessoNegado(acesso)) { erro(res, acesso.http, acesso.codigo, acesso.mensagem); return; }
-    const imoveis = await req.dados!.listar('estudo_imoveis', { filtros: { estudo_id: estudoId }, por_pagina: 100 });
-    res.json(imoveis);
+    // Sem teto de página: a tela soma as áreas desta lista, e lista cortada seria soma a menos.
+    const imoveis = await req.dados!.varrerTudo('estudo_imoveis', { filtros: { estudo_id: estudoId } });
+    res.json({ dados: imoveis, total: imoveis.length });
   } catch (e: any) {
     console.error('Erro em GET /estudos/:id/imoveis:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
