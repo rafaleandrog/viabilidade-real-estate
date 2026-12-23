@@ -85,7 +85,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       (globalThis as any).__resumoDados = dados;
       (globalThis as any).urbiVerso.api = async (rota: string) => {
         if (rota.endsWith('/empreendimento/documentos')) {
-          return { dados: [{ id: 9, categoria: 'imagem_principal', nome_arquivo: 'capa.gif', url: PIXEL }] };
+          return { dados: [{ id: 9, categoria: 'imagem_principal', nome_arquivo: 'capa.gif', documento: 9, principal: true, url: PIXEL }] };
         }
         const r = respostaDaRota(rota, dados);
         return r === undefined ? { dados: [] } : structuredClone(r);

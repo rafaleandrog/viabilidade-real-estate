@@ -62,6 +62,7 @@
     "apelo_gerar": {"rota": "POST /estudos/:id/apelo-comercial", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "estudo_documento_listar": {"rota": "GET /estudos/:id/empreendimento/documentos", "classe": "auxiliar_de_tela", "motivo": "Entrega endereços temporários das imagens e dos anexos, para a tela exibir."},
     "estudo_documento_adicionar": {"rota": "POST /estudos/:id/empreendimento/documentos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_documento_editar": {"rota": "PATCH /estudos/:id/empreendimento/documentos/:docId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "estudo_documento_remover": {"rota": "PATCH /estudos/:id/empreendimento/documentos/:docId/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "estudo_documento_excluir": {"rota": "DELETE /estudos/:id/empreendimento/documentos/:docId", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
     "preliminar_produto_listar": {

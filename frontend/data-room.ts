@@ -1,35 +1,38 @@
-// Data room do estudo — agrupamento puro dos documentos já guardados (empreendimento e
-// apelo comercial) por categoria. Sem lit, sem rede, sem banco: não muta as entradas.
+// Data room do estudo — agrupamento puro, por seção, dos documentos do estudo
+// (`estudo_documentos`: arquivo ou link) e das fontes do Apelo Comercial, que aparecem só
+// para leitura. Sem lit, sem rede, sem banco: não muta as entradas.
+import { ehSecao, SECAO_PADRAO, SECOES_DATA_ROOM, tipoDoArquivo, type FamiliaArquivo, type SecaoDataRoom } from './documento-regras.js';
 
-export type CategoriaDataRoom = 'terreno' | 'juridico' | 'projeto' | 'comercial' | 'financeiro' | 'outros';
+/** As seções em que se adiciona, mais Outros, que só recebe fonte do Apelo sem tipo próprio. */
+export type CategoriaDataRoom = SecaoDataRoom | 'outros';
 
 export const CATEGORIAS_DATA_ROOM: { id: CategoriaDataRoom; rotulo: string }[] = [
-  { id: 'terreno', rotulo: 'Terreno' },
-  { id: 'juridico', rotulo: 'Jurídico' },
-  { id: 'projeto', rotulo: 'Projeto' },
-  { id: 'comercial', rotulo: 'Comercial' },
-  { id: 'financeiro', rotulo: 'Financeiro' },
+  ...SECOES_DATA_ROOM,
   { id: 'outros', rotulo: 'Outros' },
 ];
 
 export type OrigemDataRoom = 'empreendimento' | 'apelo';
 
+export type FamiliaItem = FamiliaArquivo | 'link' | 'texto' | 'arquivo';
+
 export interface ItemDataRoom {
   origem: OrigemDataRoom;
-  id: string;
+  id: number;
   nome: string;
   tipo: string;
   rotuloTipo: string;
   categoria: CategoriaDataRoom;
+  /** Que ícone e que ações o item tem. */
+  familia: FamiliaItem;
+  /** Endereço temporário do arquivo. Nulo em link e em arquivo que não está mais disponível. */
   url: string | null;
+  link: string | null;
+  data: string | null;
+  principal: boolean;
+  /** Falso quando o arquivo venceu ou sumiu: a linha continua, sem nada para abrir. */
+  disponivel: boolean;
   soTexto: boolean;
 }
-
-const CATEGORIA_EMPREENDIMENTO: Record<string, CategoriaDataRoom> = {
-  imagem_principal: 'projeto',
-  render: 'projeto',
-  planta: 'projeto',
-};
 
 const CATEGORIA_APELO: Record<string, CategoriaDataRoom> = {
   anuncios: 'comercial',
@@ -38,24 +41,35 @@ const CATEGORIA_APELO: Record<string, CategoriaDataRoom> = {
   outro: 'outros',
 };
 
-const ROTULO_TIPO: Record<string, string> = {
-  imagem_principal: 'Imagem principal',
-  render: 'Render',
-  planta: 'Planta',
+const ROTULO_APELO: Record<string, string> = {
   anuncios: 'Anúncios',
   populacao: 'População',
   mercado: 'Mercado',
   outro: 'Outro',
 };
 
-const CATEGORIAS_SEM_TIPO: CategoriaDataRoom[] = ['terreno', 'juridico', 'financeiro'];
+const ROTULO_FAMILIA: Record<FamiliaItem, string> = {
+  pdf: 'PDF', imagem: 'Imagem', word: 'Word', excel: 'Excel', powerpoint: 'PowerPoint',
+  link: 'Link', texto: 'Só texto', arquivo: 'Arquivo',
+};
+
+export const ICONE_FAMILIA: Record<FamiliaItem, string> = {
+  pdf: 'fa-solid fa-file-pdf',
+  imagem: 'fa-solid fa-file-image',
+  word: 'fa-solid fa-file-word',
+  excel: 'fa-solid fa-file-excel',
+  powerpoint: 'fa-solid fa-file-powerpoint',
+  link: 'fa-solid fa-link',
+  texto: 'fa-solid fa-align-left',
+  arquivo: 'fa-solid fa-file',
+};
 
 function texto(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
 function rotuloDe(tipo: string): string {
-  return Object.prototype.hasOwnProperty.call(ROTULO_TIPO, tipo) ? ROTULO_TIPO[tipo] : 'Outro';
+  return Object.prototype.hasOwnProperty.call(ROTULO_APELO, tipo) ? ROTULO_APELO[tipo] : 'Outro';
 }
 
 function categoriaDe(mapa: Record<string, CategoriaDataRoom>, tipo: string): CategoriaDataRoom {
@@ -74,17 +88,27 @@ export function agruparDataRoom(
 
   for (const d of Array.isArray(docsEmpreendimento) ? docsEmpreendimento : []) {
     if (d == null) continue;
-    const doc = d;
-    const tipo = texto(doc.categoria);
-    const categoria = categoriaDe(CATEGORIA_EMPREENDIMENTO, tipo);
+    const tipo = texto(d.categoria);
+    // Documento anterior às seções não tem `secao` nem `nome`: vai para Projeto com o nome
+    // do arquivo. Resolvido aqui, na leitura; a linha gravada não muda.
+    const secao: unknown = d.secao;
+    const categoria: CategoriaDataRoom = ehSecao(secao) ? secao : SECAO_PADRAO;
+    const link = texto(d.link) || null;
+    const familia: FamiliaItem = link ? 'link' : tipoDoArquivo(d.nome_arquivo)?.familia ?? 'arquivo';
     grupos[categoria].push({
       origem: 'empreendimento',
-      id: String(doc.id ?? ''),
-      nome: texto(doc.nome_arquivo) || rotuloDe(tipo),
+      id: Number(d.id),
+      nome: texto(d.nome) || texto(d.nome_arquivo) || (link ? 'Link' : 'Arquivo'),
       tipo,
-      rotuloTipo: rotuloDe(tipo),
+      rotuloTipo: ROTULO_FAMILIA[familia],
       categoria,
-      url: texto(doc.url) || null,
+      familia,
+      url: link ? null : texto(d.url) || null,
+      link,
+      data: texto(d.criado_em) || null,
+      principal: d.principal === true,
+      // Sem endereço o arquivo não abre, tenha a plataforma já limpado a coluna ou não.
+      disponivel: link != null || (d.documento != null && texto(d.url) !== ''),
       soTexto: false,
     });
   }
@@ -96,16 +120,22 @@ export function agruparDataRoom(
     const categoria = categoriaDe(CATEGORIA_APELO, tipo);
     const arquivo = texto(doc.nome_arquivo);
     const semArquivo = !arquivo && !doc.documento;
+    const familia: FamiliaItem = semArquivo ? 'texto' : tipoDoArquivo(arquivo)?.familia ?? 'arquivo';
     const adicional = texto(doc.texto_adicional).trim();
     const nome = arquivo || (adicional ? `Texto: ${adicional.slice(0, 60)}` : 'Texto');
     grupos[categoria].push({
       origem: 'apelo',
-      id: String(doc.id ?? ''),
+      id: Number(doc.id),
       nome,
       tipo,
-      rotuloTipo: rotuloDe(tipo),
+      rotuloTipo: `Apelo Comercial · ${rotuloDe(tipo)}`,
       categoria,
+      familia,
       url: texto(doc.url) || null,
+      link: null,
+      data: texto(doc.criado_em) || null,
+      principal: false,
+      disponivel: true,
       soTexto: semArquivo,
     });
   }
@@ -113,6 +143,10 @@ export function agruparDataRoom(
   return grupos;
 }
 
+/**
+ * O que a lista de pendências pede. Em Projeto, a imagem principal (em qualquer seção) e
+ * algum outro arquivo ou link. As demais seções não pedem nada: vazias, não são pendência.
+ */
 export const CHECKLIST_DATA_ROOM: Record<
   CategoriaDataRoom,
   { tipo: string; rotulo: string; origem: OrigemDataRoom }[]
@@ -121,8 +155,7 @@ export const CHECKLIST_DATA_ROOM: Record<
   juridico: [],
   projeto: [
     { tipo: 'imagem_principal', rotulo: 'Imagem principal', origem: 'empreendimento' },
-    { tipo: 'render', rotulo: 'Render', origem: 'empreendimento' },
-    { tipo: 'planta', rotulo: 'Planta', origem: 'empreendimento' },
+    { tipo: 'documento', rotulo: 'Documento de projeto', origem: 'empreendimento' },
   ],
   comercial: [
     { tipo: 'anuncios', rotulo: 'Anúncios', origem: 'apelo' },
@@ -138,15 +171,23 @@ export type EstadoChecklist = 'presente' | 'pendente' | 'indisponivel';
 /** Fontes que não carregaram: o item que depende delas não é "pendente", é não verificado. */
 export type FontesIndisponiveis = { empreendimento?: boolean; apelo?: boolean };
 
+function atende(c: { tipo: string; origem: OrigemDataRoom }, i: ItemDataRoom): boolean {
+  if (i.origem !== c.origem || !i.disponivel) return false;
+  if (c.tipo === 'imagem_principal') return i.principal;
+  if (c.tipo === 'documento') return !i.principal;
+  return i.tipo === c.tipo;
+}
+
 export function checklistDataRoom(
   grupos: Record<CategoriaDataRoom, ItemDataRoom[]>,
   indisponiveis: FontesIndisponiveis = {},
 ): Record<CategoriaDataRoom, { rotulo: string; presente: boolean; estado: EstadoChecklist }[]> {
   const saida = vazio<{ rotulo: string; presente: boolean; estado: EstadoChecklist }>();
+  const todos = Object.values(grupos ?? {}).flat();
   for (const { id } of CATEGORIAS_DATA_ROOM) {
     const itens = grupos?.[id] ?? [];
     saida[id] = CHECKLIST_DATA_ROOM[id].map((c) => {
-      const presente = itens.some((i) => i.origem === c.origem && i.tipo === c.tipo);
+      const presente = (c.tipo === 'imagem_principal' ? todos : itens).some((i) => atende(c, i));
       const estado: EstadoChecklist = presente
         ? 'presente'
         : indisponiveis[c.origem] ? 'indisponivel' : 'pendente';
@@ -180,24 +221,20 @@ export function checklistDoPainel(
   return saida;
 }
 
-/** Recarrega ao VOLTAR à sub-aba (inativa -> ativa) quando já houve carga: os documentos
- *  podem ter sido anexados em Informações enquanto o painel esteve oculto. */
+/** Recarrega ao VOLTAR à sub-aba (inativa -> ativa) quando já houve carga: Informações e Data
+ *  room gravam na mesma lista, e uma muda enquanto a outra está montada e oculta. */
 export function deveRecarregarDataRoom(ativaAntes: boolean, ativaAgora: boolean, jaCarregou: boolean): boolean {
   return !ativaAntes && ativaAgora && jaCarregou;
 }
 
-/**
- * De que fontes cada categoria depende. Outros recebe das duas (tipo "outro" ou
- * desconhecido do Apelo e categoria desconhecida do Empreendimento), então a
- * falha de qualquer uma delas deixa Outros incompleta.
- */
+/** De que fontes cada categoria depende: a que não carregou a deixa incompleta. */
 export const FONTES_DA_CATEGORIA: Record<CategoriaDataRoom, OrigemDataRoom[]> = {
-  terreno: [],
-  juridico: [],
+  terreno: ['empreendimento'],
+  juridico: ['empreendimento'],
   projeto: ['empreendimento'],
-  comercial: ['apelo'],
-  financeiro: [],
-  outros: ['empreendimento', 'apelo'],
+  comercial: ['empreendimento', 'apelo'],
+  financeiro: ['empreendimento'],
+  outros: ['apelo'],
 };
 
 /** A categoria depende de alguma fonte que não carregou. */
@@ -205,8 +242,11 @@ export function categoriaIncompleta(c: CategoriaDataRoom, indisponiveis: FontesI
   return FONTES_DA_CATEGORIA[c].some((f) => indisponiveis[f] === true);
 }
 
-export function categoriaSemTipo(c: CategoriaDataRoom): boolean {
-  return CATEGORIAS_SEM_TIPO.includes(c);
+/** Outros não recebe nada pela tela: só aparece com fonte do Apelo dentro, ou se ela não carregou. */
+export function categoriaVisivel(
+  c: CategoriaDataRoom, itens: ItemDataRoom[], indisponiveis: FontesIndisponiveis,
+): boolean {
+  return c !== 'outros' || itens.length > 0 || categoriaIncompleta(c, indisponiveis);
 }
 
 /** A resposta de uma carga só vale se for a mais recente (`seq === seqAtual`) e o estudo

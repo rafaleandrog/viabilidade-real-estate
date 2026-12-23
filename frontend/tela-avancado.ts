@@ -427,10 +427,10 @@ export class ViabTelaAvancado extends LitElement {
         case 'tipologias':
           return html`<viab-empreendimento-tipologias .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-empreendimento-tipologias>`;
         case 'data-room':
-          return html`<viab-data-room .estudo=${this.estudo} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
+          return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':
         default:
-          return html`<viab-empreendimento-info .estudo=${this.estudo} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar}></viab-empreendimento-info>`;
+          return html`<viab-empreendimento-info .estudo=${this.estudo} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
       }
     }
     if (topo === 'viabilidade') {

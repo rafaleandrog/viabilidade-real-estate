@@ -46,7 +46,7 @@ const IMPOSTO = { ativo: true, pct: 4 };
 
 const checklistCompleto = (): ChecklistDataRoom => ({
   terreno: [], juridico: [], financeiro: [], outros: [],
-  projeto: ['Imagem principal', 'Render', 'Planta'].map((rotulo) => ({ rotulo, estado: 'presente' as const })),
+  projeto: ['Imagem principal', 'Documento de projeto'].map((rotulo) => ({ rotulo, estado: 'presente' as const })),
   comercial: ['Anúncios', 'População', 'Mercado'].map((rotulo) => ({ rotulo, estado: 'presente' as const })),
 });
 
@@ -322,11 +322,11 @@ test('Empreendimento: Lançamento que alcança o fim da Obra acende; janela coer
 
 test('data room (decisão do dono): itens do Empreendimento em Empreendimento, os do Apelo em Análise de mercado', () => {
   const pendente = checklistCompleto();
-  pendente.projeto[1] = { rotulo: 'Render', estado: 'pendente' };
+  pendente.projeto[1] = { rotulo: 'Documento de projeto', estado: 'pendente' };
   pendente.comercial[0] = { rotulo: 'Anúncios', estado: 'pendente' };
   const r = estadoDasEtapas(limpa({ checklistDataRoom: pendente }));
   assert.deepEqual(r.empreendimento.pendencias.map((p) => [p.codigo, p.subAba, p.mensagem]), [
-    ['DATA_ROOM_PENDENTE', 'data-room', 'Falta anexar ao data room: Render'],
+    ['DATA_ROOM_PENDENTE', 'data-room', 'Falta anexar ao data room: Documento de projeto'],
   ]);
   assert.deepEqual(r.mercado.pendencias, [
     { etapa: 'mercado', codigo: 'FONTE_APELO_PENDENTE', mensagem: 'Falta a fonte do apelo: Anúncios' },

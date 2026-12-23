@@ -22,7 +22,6 @@ export const caso = {
     'urbi-card.titulo',
     'urbi-banner.variante',
     'urbi-botao.icone',
-    'urbi-botao.pequeno',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {
