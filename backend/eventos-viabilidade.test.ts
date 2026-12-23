@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { payloadApeloConcluido } from './eventos-viabilidade.js';
+import { payloadApeloConcluido, payloadEstudoCriado, payloadStatusAlterado } from './eventos-viabilidade.js';
 
 const evento = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'))
   .eventos.apelo_comercial_concluido;
@@ -26,4 +26,15 @@ test('evento do Apelo: payload e manifesto declaram os mesmos campos, e o texto 
   assert.deepEqual(Object.keys(payloadApeloConcluido(estudo, 4.2)).sort(), [...evento.campos].sort());
   const usados = [...evento.conteudo.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
   assert.deepEqual(usados, ['nome_estudo', 'nota_geral']);
+});
+
+test('#1160: os três eventos levam só o nome do estudo, nunca o rótulo montado', () => {
+  const antigo = { id: 7, nome: 'Residencial X', nome_exibicao: 'INC - Residencial X - DF - 002', tipo_empreendimento: 'incorporacao' };
+  for (const p of [
+    payloadEstudoCriado(antigo, 'Ana'),
+    payloadStatusAlterado(antigo, 'rascunho', 'em_analise', 'Ana'),
+    payloadApeloConcluido(antigo, 4),
+  ]) {
+    assert.equal(p.nome_estudo, 'Residencial X');
+  }
 });

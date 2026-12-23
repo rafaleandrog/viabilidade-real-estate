@@ -7,7 +7,7 @@ import {
 } from './estudos.js';
 import { CAMPOS as CAMPOS_PRODUTO } from './preliminar-produtos.js';
 import { omitirValoresNulos } from './duplicar-utils.js';
-import { montarNomeExibicao, siglaDoTipo, LIMITE_NOME_EXIBICAO } from '../identificacao.js';
+import { siglaDoTipo } from '../identificacao.js';
 import { readFileSync } from 'node:fs';
 
 // Ciclo de vida do estudo (spec §3):
@@ -216,7 +216,7 @@ test('#486: repetir o nivel ATUAL passa, e nao vai para o banco', () => {
   // O payload da tela costuma reenviar o objeto inteiro; recusar isso quebraria
   // o salvamento normal. O campo e ignorado, nao gravado.
   const r = montarPatchEstudo({ nivel_analise: 'avancado', nome: 'x' }, AVANCADO);
-  assert.deepEqual(r, { dados: { nome: 'x' } });
+  assert.deepEqual(r, { dados: { nome: 'x', nome_exibicao: 'x' } });
 });
 
 test('#486: o guard nao depende da ORDEM das chaves do payload', () => {
@@ -246,16 +246,16 @@ test('PATCH: tipo_empreendimento nao muda (nem em rascunho)', () => {
 
 test('PATCH: tipo_empreendimento IGUAL ao gravado e aceito e nao entra no patch', () => {
   const r = montarPatchEstudo({ tipo_empreendimento: 'incorporacao', notas: 'oi' },
-    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao', nome: 'E' }) as any;
+    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao' }) as any;
   assert.deepEqual(r.dados, { notas: 'oi' });
   const so = montarPatchEstudo({ tipo_empreendimento: 'incorporacao' },
-    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao', nome: 'E' }) as any;
+    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao' }) as any;
   assert.equal(so.codigo, 'NENHUM_CAMPO'); // mesmo padrao de nivel_analise repetido sozinho
 });
 
 test('PATCH: tipo diferente em rascunho recusa com 422 TIPO_TRAVADO e a mensagem manda criar estudo novo', () => {
   const r = montarPatchEstudo({ tipo_empreendimento: 'loteamento', nome: 'x' },
-    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao', nome: 'E' }) as any;
+    { nivel_analise: 'preliminar', status: 'rascunho', tipo_empreendimento: 'incorporacao' }) as any;
   assert.equal(r.http, 422);
   assert.equal(r.codigo, 'TIPO_TRAVADO');
   assert.match(r.mensagem, /crie um estudo novo/);
@@ -304,7 +304,7 @@ test('PATCH: null continua passando — a escrita de _editarCustoUnidade sobrevi
     { dados: { construcao_valor_canonico: null } });
   assert.deepEqual(
     montarPatchEstudo({ nome: 'x', gabarito_maximo: null, ret_pct: null }, PRELIMINAR),
-    { dados: { nome: 'x', gabarito_maximo: null, ret_pct: null } });
+    { dados: { nome: 'x', gabarito_maximo: null, ret_pct: null, nome_exibicao: 'x' } });
 });
 
 test('PATCH: número já correto passa intacto, e inteiro continua inteiro', () => {
@@ -682,47 +682,22 @@ test('#585 percentualEstrito não é Number(): rejeita hex, científica e espaç
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// #660 — renomear um estudo pelo Painel.
-//
-// A armadilha desta issue não é o PATCH: é que a tela NÃO MOSTRA `nome`.
-// Ela mostra `nome_exibicao || nome`, e `nome_exibicao` ("INC - Pátio - DF -
-// 002") é montado UMA vez, na criação. Gravar só o `nome` novo devolveria 200
-// com a tela continuando a exibir o nome velho — falha calada, e o critério de
-// aceite ("recarregar a lista mostra o novo nome") reprovado com o servidor
-// dizendo que deu certo.
-//
-// Medido: com a recomposição desligada, os 35 testes que existiam antes destes
-// continuavam VERDES. É por isso que eles existem.
+// #660/#1160 — renomear um estudo. O nome é só o que a pessoa escreveu: o PATCH
+// grava `nome` e repete o mesmo texto em `nome_exibicao`, sem sigla, UF nem número.
 // ─────────────────────────────────────────────────────────────────────────
 
-/** Um estudo persistido, com as partes que compõem `nome_exibicao`. */
+/** Um estudo persistido antes da #1160, com o rótulo montado na coluna antiga. */
 const ESTUDO_NOMEAVEL = {
   nivel_analise: 'preliminar',
   status: 'rascunho',
   tipo_empreendimento: 'incorporacao',
-  uf: 'DF',
-  sequencia: 2,
-  // ⚠️ `nome` faltava aqui, e a falta CARIMBAVA um teste errado: como a
-  // recomposição exige um nome (do corpo ou do registro), um PATCH `{ uf }`
-  // sobre esta fixture não recompunha — e a asserção "não mexe em
-  // nome_exibicao" passava pelo motivo errado, afirmando o OPOSTO do contrato
-  // e contradizendo o teste do PATCH só-de-UF logo abaixo. `nome` é
-  // `obrigatorio: true` no `schema.json`: estudo real sempre o tem, e uma
-  // fixture que não o tem mede um registro impossível.
-  nome: 'Pátio Urbitá',
 };
 
-test('#660: PATCH com nome novo RECOMPÕE nome_exibicao — senão a tela mostra o nome velho para sempre', () => {
+test('#1160: renomear grava só o nome digitado — sem sigla, UF nem número', () => {
   const d = montarPatchEstudo({ nome: 'Pátio Urbitá 2' }, ESTUDO_NOMEAVEL);
   assert.ok('dados' in d, JSON.stringify(d));
   assert.equal(d.dados.nome, 'Pátio Urbitá 2');
-  assert.equal(d.dados.nome_exibicao, 'INC - Pátio Urbitá 2 - DF - 002');
-});
-
-test('#660: a sequência do estudo é PRESERVADA — recompor não pode renumerar', () => {
-  const d = montarPatchEstudo({ nome: 'Outro' }, { ...ESTUDO_NOMEAVEL, sequencia: 47 });
-  assert.ok('dados' in d);
-  assert.match(d.dados.nome_exibicao, /- 047$/);
+  assert.equal(d.dados.nome_exibicao, 'Pátio Urbitá 2');
 });
 
 test('#660: id_legivel NÃO é recomposto — ele é único e é a identidade estável do estudo', () => {
@@ -731,57 +706,22 @@ test('#660: id_legivel NÃO é recomposto — ele é único e é a identidade es
   assert.equal('id_legivel' in d.dados, false);
 });
 
-test('#660: PATCH que não toca em NENHUMA parte componente não mexe em nome_exibicao', () => {
-  // `notas` não compõe o rótulo. A versão anterior deste teste usava `uf` — que
-  // COMPÕE — e passava só porque a fixture não tinha `nome`.
-  const d = montarPatchEstudo({ notas: 'anotação qualquer' }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.equal('nome_exibicao' in d.dados, false);
+test('#1160: PATCH sem `nome` (mudar a UF, por exemplo) não mexe no nome', () => {
+  for (const body of [{ uf: 'GO' }, { notas: 'anotação qualquer' }]) {
+    const d = montarPatchEstudo(body, ESTUDO_NOMEAVEL);
+    assert.ok('dados' in d);
+    assert.equal('nome' in d.dados, false);
+    assert.equal('nome_exibicao' in d.dados, false);
+  }
 });
 
 test('#660: nome_exibicao mandado pelo CLIENTE continua bloqueado — quem o escreve é o servidor', () => {
-  // O campo segue em CAMPOS_BLOQUEADOS_PATCH. Sem `nome` junto, ele é descartado
-  // e sobra "nenhum campo"; com `nome`, o valor que vale é o DERIVADO, nunca o
-  // que veio no corpo.
   const so = montarPatchEstudo({ nome_exibicao: 'INVENTADO' }, ESTUDO_NOMEAVEL);
   assert.ok('codigo' in so && so.codigo === 'NENHUM_CAMPO', JSON.stringify(so));
 
   const junto = montarPatchEstudo({ nome: 'Real', nome_exibicao: 'INVENTADO' }, ESTUDO_NOMEAVEL);
   assert.ok('dados' in junto);
-  assert.equal(junto.dados.nome_exibicao, 'INC - Real - DF - 002');
-});
-
-test('#660: UF que muda no MESMO PATCH entra no nome_exibicao recomposto', () => {
-  // A tela de Premissas manda o registro inteiro; sem ler a UF do corpo, o nome
-  // de exibição sairia com a UF antiga ao lado do nome novo.
-  const d = montarPatchEstudo({ nome: 'Pátio', uf: 'GO' }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, 'INC - Pátio - GO - 002');
-});
-
-test('#660: reenviar o MESMO nome é idempotente — o nome_exibicao não muda', () => {
-  // A tela de Premissas reenvia `nome` inalterado em todo salvamento. Se a
-  // recomposição não fosse idempotente, salvar Premissas mexeria no nome.
-  const original = montarNomeExibicao({
-    sigla: siglaDoTipo('incorporacao'), nome: 'Pátio Urbitá', uf: 'DF', sequencia: 2,
-  });
-  const d = montarPatchEstudo({ nome: 'Pátio Urbitá' }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, original);
-});
-
-test('#660: Loteamento usa a sigla LOT — a recomposição não é só de Incorporação', () => {
-  const d = montarPatchEstudo({ nome: 'Gleba Sul' }, { ...ESTUDO_NOMEAVEL, tipo_empreendimento: 'loteamento' });
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, 'LOT - Gleba Sul - DF - 002');
-});
-
-test('#660: estudo sem UF e sem sequência não vira "null" no nome — as partes vazias saem', () => {
-  const d = montarPatchEstudo({ nome: 'Sem partes' }, {
-    ...ESTUDO_NOMEAVEL, uf: null, sequencia: null,
-  });
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, 'INC - Sem partes');
+  assert.equal(junto.dados.nome_exibicao, 'Real');
 });
 
 test('#660: nome inválido é recusado no PORTÃO, com 400 NOME_INVALIDO', () => {
@@ -795,11 +735,11 @@ test('#660: nome inválido é recusado no PORTÃO, com 400 NOME_INVALIDO', () =>
   }
 });
 
-test('#660: o nome gravado vem TRIMADO, e o de exibição também', () => {
+test('#660: o nome gravado vem TRIMADO', () => {
   const d = montarPatchEstudo({ nome: '  Pátio  ' }, ESTUDO_NOMEAVEL);
   assert.ok('dados' in d);
   assert.equal(d.dados.nome, 'Pátio');
-  assert.equal(d.dados.nome_exibicao, 'INC - Pátio - DF - 002');
+  assert.equal(d.dados.nome_exibicao, 'Pátio');
 });
 
 test('#660: nome de exatamente 200 caracteres passa — o limite é do schema, não um chute', () => {
@@ -807,121 +747,13 @@ test('#660: nome de exatamente 200 caracteres passa — o limite é do schema, n
   const d = montarPatchEstudo({ nome }, ESTUDO_NOMEAVEL);
   assert.ok('dados' in d, JSON.stringify(d));
   assert.equal(d.dados.nome, nome);
+  assert.equal(d.dados.nome_exibicao, nome);
 });
 
-test('#660 montarNomeExibicao: as partes vazias somem, a UF sai em caixa alta, a seq com 3 dígitos', () => {
-  assert.equal(
-    montarNomeExibicao({ sigla: 'INC', nome: 'Pátio', uf: 'df', sequencia: 7 }),
-    'INC - Pátio - DF - 007',
-  );
-  assert.equal(montarNomeExibicao({ sigla: 'LOT', nome: 'Gleba', uf: '', sequencia: 1 }), 'LOT - Gleba - 001');
-  assert.equal(montarNomeExibicao({ sigla: 'LOT', nome: 'Gleba', uf: '  ', sequencia: null }), 'LOT - Gleba');
-  assert.equal(montarNomeExibicao({ sigla: 'INC', nome: 'X', sequencia: 1000 }), 'INC - X - 1000');
-});
-
-test('#660 siglaDoTipo: os dois tipos conhecidos, e o fallback de 3 letras para o desconhecido', () => {
+test('siglaDoTipo: os dois tipos conhecidos, e o fallback de 3 letras para o desconhecido', () => {
   assert.equal(siglaDoTipo('incorporacao'), 'INC');
   assert.equal(siglaDoTipo('loteamento'), 'LOT');
   assert.equal(siglaDoTipo('outro'), 'OUT');
-});
-
-// ─────────────────────────────────────────────────────────────────────────
-// #660 rodada 2 — o teto do campo DERIVADO, e a fiação do handler.
-//
-// A rodada 1 da revisão achou seis defeitos aqui, e o padrão entre eles é um
-// só: o fail-closed foi posto no campo de ENTRADA (`nome`) e o campo de SAÍDA
-// (`nome_exibicao`) ficou sem guarda nenhuma. É a armadilha 14 do CLAUDE.md
-// pelo avesso — fechar uma porta e abrir a irmã.
-// ─────────────────────────────────────────────────────────────────────────
-
-test('#660: nome de 200 caracteres NÃO produz nome_exibicao acima do limite da coluna', () => {
-  // Medido antes do conserto: nome 200 → nome_exibicao 217, contra uma coluna
-  // `{"tipo":"texto","limite":200}`. O parser de entrada aceitava (o limite dele
-  // é o de `nome`, e está certo), e o 500 que ele existe para evitar acontecia
-  // um campo adiante. O teste anterior exercitava exatamente este valor e não
-  // aferia o derivado: carimbava o caso que quebrava.
-  const d = montarPatchEstudo({ nome: 'x'.repeat(200) }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.ok(
-    d.dados.nome_exibicao.length <= LIMITE_NOME_EXIBICAO,
-    `nome_exibicao saiu com ${d.dados.nome_exibicao.length} caracteres`,
-  );
-  // O nome CRU não é truncado — quem encolhe é só a representação.
-  assert.equal(d.dados.nome.length, 200);
-});
-
-test('#660: ao encolher, as partes ESTRUTURAIS sobrevivem — sigla, UF e sequência', () => {
-  const d = montarPatchEstudo({ nome: 'y'.repeat(200) }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.ok(d.dados.nome_exibicao.startsWith('INC - '), d.dados.nome_exibicao.slice(0, 20));
-  assert.ok(d.dados.nome_exibicao.endsWith(' - DF - 002'), d.dados.nome_exibicao.slice(-20));
-});
-
-test('#660: nome curto não é tocado — o corte só existe quando estoura', () => {
-  const d = montarPatchEstudo({ nome: 'Pátio' }, ESTUDO_NOMEAVEL);
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, 'INC - Pátio - DF - 002');
-});
-
-test('#660: a sigla vem do tipo GRAVADO — o tipo repetido no corpo não muda o rótulo', () => {
-  const d = montarPatchEstudo(
-    { nome: 'Gleba', tipo_empreendimento: 'incorporacao' },
-    ESTUDO_NOMEAVEL,
-  );
-  assert.ok('dados' in d, JSON.stringify(d));
-  assert.equal(d.dados.nome_exibicao, 'INC - Gleba - DF - 002');
-  assert.equal('tipo_empreendimento' in d.dados, false);
-});
-
-test('#660: PATCH que muda SÓ a UF recompõe o nome de exibição — o defeito da issue pelo outro eixo', () => {
-  const d = montarPatchEstudo({ uf: 'GO' }, { ...ESTUDO_NOMEAVEL, nome: 'Pátio Urbitá' });
-  assert.ok('dados' in d);
-  assert.equal(d.dados.nome_exibicao, 'INC - Pátio Urbitá - GO - 002');
-});
-
-test('#660: PATCH que tenta mudar o tipo é recusado e nada é recomposto', () => {
-  const d = montarPatchEstudo(
-    { tipo_empreendimento: 'loteamento' },
-    { ...ESTUDO_NOMEAVEL, nome: 'Pátio Urbitá' },
-  ) as any;
-  assert.equal(d.codigo, 'TIPO_TRAVADO');
-});
-
-test('#660: PATCH sem nenhuma parte componente NÃO mexe em nome_exibicao', () => {
-  const d = montarPatchEstudo({ notas: 'oi' }, { ...ESTUDO_NOMEAVEL, nome: 'Pátio' });
-  assert.ok('dados' in d);
-  assert.equal('nome_exibicao' in d.dados, false);
-});
-
-test('#660: estudo sem nome persistido e PATCH que não traz nome — não inventa rótulo sem nome', () => {
-  const d = montarPatchEstudo({ uf: 'GO' }, { ...ESTUDO_NOMEAVEL, nome: undefined });
-  assert.ok('dados' in d);
-  assert.equal('nome_exibicao' in d.dados, false);
-});
-
-test('#660: uf não-string no corpo NÃO lança — antes virava TypeError e 500', () => {
-  // `uf` não tem validador e não é campo bloqueado: chega crua. `(v ?? '').trim()`
-  // só cobre null/undefined, então `uf: 12` estourava DENTRO da função que o
-  // handler trata como fronteira.
-  for (const uf of [12, true, {}, [], null]) {
-    const d = montarPatchEstudo({ nome: 'Pátio', uf }, ESTUDO_NOMEAVEL);
-    assert.ok('dados' in d, `lançou ou recusou com uf=${JSON.stringify(uf)}`);
-    assert.equal(typeof d.dados.nome_exibicao, 'string');
-  }
-});
-
-test('#660: sequência como STRING do driver vira 3 dígitos igual ao número', () => {
-  const comStr = montarNomeExibicao({ sigla: 'INC', nome: 'X', uf: 'DF', sequencia: '2' });
-  const comNum = montarNomeExibicao({ sigla: 'INC', nome: 'X', uf: 'DF', sequencia: 2 });
-  assert.equal(comStr, comNum);
-  assert.equal(comStr, 'INC - X - DF - 002');
-});
-
-test('#660: sequência lixo some do nome — nunca vira a string "null" nem "NaN"', () => {
-  for (const seq of [null, undefined, NaN, {}, 'abc', '']) {
-    const n = montarNomeExibicao({ sigla: 'INC', nome: 'X', uf: 'DF', sequencia: seq });
-    assert.equal(n, 'INC - X - DF', `sequencia=${JSON.stringify(seq)} vazou para o nome`);
-  }
 });
 
 // ── FIAÇÃO do handler ────────────────────────────────────────────────────
@@ -949,63 +781,8 @@ test('#660 fiação: o handler PATCH decide a alçada por podeEditarEstudo, com 
   );
 });
 
-test('#660 fiação: o handler passa ao montarPatchEstudo as QUATRO partes do nome de exibição', () => {
-  // Sem qualquer uma delas a recomposição vira no-op na rota real — verde aqui,
-  // quebrado na tela, que é o defeito exato que a issue descreve.
-  for (const parte of [
-    'tipo_empreendimento: estudo.tipo_empreendimento',
-    'uf: estudo.uf',
-    'sequencia: estudo.sequencia',
-    'nome: estudo.nome',
-  ]) {
-    assert.ok(FONTE_ROTA.includes(parte), `o handler deixou de passar \`${parte}\``);
-  }
-});
-
-test('#660: a promessa "nunca passa do teto" vale mesmo com UF absurda vinda do corpo', () => {
-  // As partes ESTRUTURAIS não têm teto garantido: `uf` chega crua do PATCH (a
-  // coluna declara `limite: 2`, mas nada no app o impõe). Encolher só o nome
-  // não bastaria — o nome já teria ido a zero e o resultado seguiria acima.
-  const n = montarNomeExibicao({ sigla: 'INC', nome: 'Pátio', uf: 'X'.repeat(300), sequencia: 2 });
-  assert.ok(n.length <= LIMITE_NOME_EXIBICAO, `saiu com ${n.length}`);
-});
-
-/**
- * Há metade de par surrogate SOLTA em qualquer posição da string?
- *
- * ⚠️ A primeira versão deste teste olhava só o ÚLTIMO caractere do rótulo — e o
- * rótulo termina em " - DF - 002", nunca no ponto de corte. Ela media a ponta
- * errada: apagar a guarda de surrogate deixava a suíte verde. Varrer a string
- * inteira é o que faz a asserção cair sobre o lugar onde o corte acontece.
- */
-function temSurrogateSolto(t: string): boolean {
-  for (let i = 0; i < t.length; i++) {
-    const c = t.charCodeAt(i);
-    if (c >= 0xd800 && c <= 0xdbff) {
-      const prox = i + 1 < t.length ? t.charCodeAt(i + 1) : 0;
-      if (!(prox >= 0xdc00 && prox <= 0xdfff)) return true;
-      i++;
-    } else if (c >= 0xdc00 && c <= 0xdfff) {
-      return true;
-    }
-  }
-  return false;
-}
-
-test('#660: o corte não parte par surrogate — emoji no limite não vira meio caractere', () => {
-  // 120 emoji = 240 unidades UTF-16; o teto deixa 183 para o nome, que é ÍMPAR
-  // e portanto cai exatamente no meio de um par.
-  const n = montarNomeExibicao({ sigla: 'INC', nome: '😀'.repeat(120), uf: 'DF', sequencia: 2 });
-  assert.ok(n.length <= LIMITE_NOME_EXIBICAO, `saiu com ${n.length}`);
-  assert.equal(temSurrogateSolto(n), false, 'o corte partiu um par surrogate no meio');
-});
-
-test('#660 controle: o detector de surrogate solto realmente detecta', () => {
-  // Sem este controle, um `temSurrogateSolto` que sempre devolvesse `false`
-  // faria o teste acima passar sem medir nada.
-  assert.equal(temSurrogateSolto('😀'), false);
-  assert.equal(temSurrogateSolto('😀'.slice(0, 1)), true);
-  assert.equal(temSurrogateSolto('INC - Pátio'), false);
+test('#660 fiação: o handler passa ao montarPatchEstudo o tipo gravado', () => {
+  assert.ok(FONTE_ROTA.includes('tipo_empreendimento: estudo.tipo_empreendimento'), 'sem o tipo gravado o TIPO_TRAVADO recusaria até o tipo repetido');
 });
 
 test('#642: `deflator_area_aberta_pct` de cliente em voo e descartado nos DOIS niveis', () => {
@@ -1021,7 +798,7 @@ test('#642: `deflator_area_aberta_pct` de cliente em voo e descartado nos DOIS n
   // nivel `preliminar`, e um payload em voo vem de estudo de qualquer nivel.
   for (const estudo of [PRELIMINAR, AVANCADO]) {
     const r = montarPatchEstudo({ nome: 'x', deflator_area_aberta_pct: 30 }, estudo);
-    assert.deepEqual(r, { dados: { nome: 'x' } },
+    assert.deepEqual(r, { dados: { nome: 'x', nome_exibicao: 'x' } },
       `o campo aposentado atravessou o PATCH de um estudo ${estudo.nivel_analise}`);
   }
 });
@@ -1034,7 +811,7 @@ test('campos aposentados pela `041` (marketing global e valor venal) de cliente 
     const r = montarPatchEstudo({
       nome: 'x', marketing_global_pct: 2, considerar_marketing_global: false, valor_venal_terreno_m2: 900,
     }, estudo);
-    assert.deepEqual(r, { dados: { nome: 'x' } },
+    assert.deepEqual(r, { dados: { nome: 'x', nome_exibicao: 'x' } },
       `campo aposentado atravessou o PATCH de um estudo ${estudo.nivel_analise}`);
   }
 });

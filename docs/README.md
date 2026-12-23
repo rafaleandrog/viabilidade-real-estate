@@ -80,9 +80,9 @@ Pelo **Criar estudo** da aba **Terrenos**, o terreno, a origem e o tipo já vêm
 Loteamento; lote cria Incorporação), e o estudo nasce com o terreno vinculado e a área dele. Se o
 vínculo falhar, o estudo é criado mesmo assim e a tela avisa: refaça o vínculo dentro do estudo.
 
-O estudo recebe um identificador legível e estável, composto pela sigla do tipo, o nome dado na
-criação, a UF e uma sequência. Renomear o estudo depois muda só o nome exibido, nunca esse
-identificador.
+O estudo aparece em toda parte — Painel, cabeçalho, exportações, Dossiê e notificações — com o
+nome que a pessoa escreveu, sem sigla, UF ou número. Tipo e UF são dados do estudo, mostrados junto
+do nome e não dentro dele. Nomes repetidos são permitidos.
 
 ### Estudo Preliminar
 

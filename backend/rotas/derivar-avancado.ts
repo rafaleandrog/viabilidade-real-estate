@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { exigirEditor, garantirMembro, type ExecutorDados } from '../permissoes-estudo.js';
 import { publicarEvento, inscreverMembroEstudo, payloadEstudoCriado } from '../eventos-viabilidade.js';
 import { gerarIdentificacao } from '../identificacao.js';
+import { nomeDoEstudo } from '../../frontend/estudo-status.js';
 import { montarCopiaEstudo, montarCopiasFilhas, FILHAS_SIMPLES } from './estudos.js';
 import {
   absorcaoPadrao, ancorarLinhaCusto, cronogramaPadrao, fluxoPagamentoDeNascimento, recalcularTravados,
@@ -567,9 +568,8 @@ export function planejarDerivacao(
   item('Cenários de sensibilidade', 'Avançado', 'não levados', 'A sensibilidade do Preliminar não existe no Avançado.');
 
   // ── Notas ──
-  const idLegivel = String(estudo.id_legivel ?? '').trim() || `#${estudo.id}`;
   const linhasNota = relatorio.map((r) => `- ${r.origem} → ${r.destino}: ${r.regra}.${r.nota ? ` ${r.nota}` : ''}`);
-  const cabecalho = `Criado a partir do estudo Preliminar ${idLegivel} em ${opts.hoje}.`;
+  const cabecalho = `Criado a partir do estudo Preliminar "${nomeDoEstudo(estudo)}" em ${opts.hoje}.`;
   const notasOrigem = String(estudo.notas ?? '').trim();
   copia.notas = [notasOrigem, [cabecalho, ...linhasNota].join('\n')].filter((s) => s !== '').join('\n\n');
 

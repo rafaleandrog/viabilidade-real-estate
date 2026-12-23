@@ -33,11 +33,11 @@ import { areaPrivativaTotalLinhas, rotuloMesRelativo, type EventoCrono } from '.
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
 import { notaApeloFmt } from './mercado-leitura.js';
 import { secaoTemConteudo, type DadosDossie, type DossieKpi, type DossieSecao, type DossieTabela } from './dossie.js';
+import { nomeDoEstudo } from './estudo-status.js';
 import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
 
 const n = (v: any): number => Number(v) || 0;
 const texto = (v: unknown): string => String(v ?? '').trim();
-const nomeDoEstudo = (e: any): string => texto(e?.nome_exibicao) || texto(e?.nome);
 
 /** `null` quando a seção não tem conteúdo nenhum — quem monta a lista descarta. */
 function secao(s: DossieSecao): DossieSecao | null {

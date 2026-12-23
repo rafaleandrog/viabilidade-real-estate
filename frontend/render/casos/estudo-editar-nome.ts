@@ -1,15 +1,15 @@
 // Caso de render: o modal EDITAR NOME DO ESTUDO, aberto sobre o cabeçalho do
 // estudo (#678 — movido do Painel, onde a #660 tinha colocado).
 //
-// Ele é markup NOVO — `urbi-input`, uma linha de apoio com o `id_legivel` e a
+// Ele é markup NOVO — `urbi-input`, uma linha de apoio e a
 // dupla Cancelar/Salvar — e nenhuma outra camada deste repositório o enxerga:
 // `estudo-status.test.ts` prova o parser do nome, `tela-estudo.test.ts` prova
 // que o componente o chama, e nenhum dos dois monta DOM.
 //
-// A fixture usa um `id_legivel` LONGO de propósito. A linha de apoio interpola
-// esse identificador dentro de uma frase, e é exatamente a forma que estoura a
-// caixa do modal quando o texto cresce — a classe de defeito que o `urbi-kpi`
-// já produziu quatro vezes (#176, #262, #326, #352) e que só o render pega.
+// A fixture usa um `nome` LONGO de propósito — é o pior caso de largura do campo
+// e do título, a classe de defeito que o `urbi-kpi` já produziu quatro vezes
+// (#176, #262, #326, #352) e que só o render pega. `nome_exibicao` é o rótulo
+// montado que um estudo antigo tem na base: a tela não o usa.
 //
 // ⚠️ O `urbi-modal` aqui é o stub do espelho: tem as declarações `:host` reais,
 // mas não o overlay nem o posicionamento internos. O que se mede é o layout do
@@ -19,10 +19,8 @@ import '../../tela-estudo.js';
 import { forcarEstado } from './dados.js';
 
 /**
- * O estudo sob edição. `id_legivel` no formato real e comprido que
- * `gerarIdentificacao` produz para um nome longo — é ele que a linha de apoio
- * interpola, e o pior caso de largura dela. Nível Preliminar de propósito:
- * monta o ramo mais leve (`viab-tela-preliminar`) atrás do modal.
+ * O estudo sob edição. Nível Preliminar de propósito: monta o ramo mais leve
+ * (`viab-tela-preliminar`) atrás do modal.
  */
 const ESTUDO = {
   id: 660,
@@ -41,7 +39,7 @@ export const caso = {
   nome: 'estudo-editar-nome',
   // `exigir` é OBRIGATÓRIO: um caso que não renderiza nada passa por todas as
   // lentes com "limpo". Estes três seletores são o modal (o primitivo), o campo
-  // de nome e a linha de apoio com o identificador — se qualquer um sumir do
+  // de nome e a linha de apoio — se qualquer um sumir do
   // template, o caso reprova em vez de aprovar o vazio.
   exigir: [
     { seletor: 'urbi-modal', minimo: 1 },
