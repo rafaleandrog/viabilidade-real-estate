@@ -260,6 +260,13 @@ test('Avançado: cada cenário salvo é recalculado como a aba Cenários o faz (
   assert.notEqual(t.linhas[1][5], t.linhas[2][5], 'os dois cenários precisam diferir');
 });
 
+test('#1160: o dossiê do Avançado de um estudo antigo leva só o nome', () => {
+  const antigo = { ...ESTUDO_AV, nome_exibicao: 'INC - Torre Aurora - DF - 009' };
+  const d = dossieAvancado(montarAvancado(FUNDING, {}, antigo).entrada);
+  assert.equal(d.nome, 'Torre Aurora');
+  assert.doesNotMatch(JSON.stringify(d), /INC - |DF - 009/);
+});
+
 test('Avançado: a estrutura de funding traz as operações e o retorno por parte da tela', () => {
   const { calc, fundingCalc, entrada } = montarAvancado(FUNDING);
   const d = dossieAvancado(entrada);

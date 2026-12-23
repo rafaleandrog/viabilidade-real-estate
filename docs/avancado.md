@@ -26,7 +26,7 @@ aqui: o que existe é o que se descreve abaixo.
 
 O cabeçalho do estudo traz o nome e, ao lado dele, o **status** (Rascunho, Em análise, Aprovado,
 Reprovado ou Arquivado), com o lápis de **Renomear** para quem pode editar. Logo abaixo do nome
-ficam o nível, o tipo de empreendimento e a sua função no estudo. À direita, as ações: os botões do
+ficam o nível, o tipo de empreendimento, a UF (quando informada) e a sua função no estudo. À direita, as ações: os botões do
 ciclo de vida (Submeter para análise, Aprovar, Reprovar, Devolver ao rascunho, Reabrir), conforme o
 status e a sua função; **Exportar**, que abre o mesmo **Dossiê do projeto** que a página Resultados
 oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a cópia e a abre; e

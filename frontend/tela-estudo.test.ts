@@ -42,8 +42,8 @@ test('#678: o botão de renomear existe no cabeçalho e é guardado por podeEdit
   // PATCH recusa, e uma asserção de presença continuaria verde.
   //
   // ⚠️ `p.podeEditar` sozinho NÃO BASTA aqui — é role-only (`perm.ehEditor ||
-  // podeAprovar`, `backend/rotas/estudos.ts:700`), e o PATCH real usa
-  // `podeEditarEstudo(status, funcao)` (`backend/rotas/estudos.ts:741`), que
+  // podeAprovar`, `backend/rotas/estudos.ts:646`), e o PATCH real usa
+  // `podeEditarEstudo(status, funcao)` (`backend/rotas/estudos.ts:693`), que
   // trava rascunho/aprovado/reprovado/arquivado para só o aprovador editar.
   // Um editor num estudo travado veria o lápis com `p.podeEditar` e levaria
   // 403 ao salvar — foi exatamente o defeito que esta issue introduziu na
@@ -60,7 +60,7 @@ test('#678: o botão de renomear existe no cabeçalho e é guardado por podeEdit
 
 test('#678: `funcaoEfetiva` eleva admin de app a aprovador, como o PATCH faz — não usa `p.funcao` cru', () => {
   // Achado do Codex na 1ª correção (`7647f42`): `_permissao.funcao` vem CRU
-  // (`funcao: perm.funcao,`, `backend/rotas/estudos.ts:687`) e NÃO carrega a
+  // (`funcao: perm.funcao,`, `backend/rotas/estudos.ts:653`) e NÃO carrega a
   // elevação de admin de app; `p.podeAprovar` sim (`perm.ehAprovador ||
   // perm.ehAdminApp`). Usar `p.funcao` puro esconde o lápis de um admin
   // não-membro num estudo travado, mesmo o PATCH permitindo — a mesma
@@ -86,7 +86,7 @@ test('#678: o modal de renomear edita `nome` cru e valida com o MESMO parser do 
   );
   assert.ok(
     FONTE_ESTUDO.includes("this.editarNome = String(this.estudo?.nome ?? '')"),
-    'o campo editável é `nome`; `nome_exibicao` é derivado e carrega sigla/UF/sequência',
+    'o campo editável é o `nome` cru, o mesmo que a tela mostra',
   );
   assert.ok(
     FONTE_ESTUDO.includes('atualizarEstudo(this.estudoId, { nome: limpo })'),
@@ -99,7 +99,7 @@ test('#678: salvar faz merge em `this.estudo`, não em uma lista — o cabeçalh
     // O merge passa por `reaplicarRascunho` para não apagar uma edição de
     // Premissas ainda não salva (premissas-rascunho.ts).
     FONTE_ESTUDO.includes('this.estudo = reaplicarRascunho({ ...this.estudo, ...res }, this.estudo, this._estudoSalvo)'),
-    'o merge tem que atualizar this.estudo (o cabeçalho já lê nome_exibicao dele), não this.estudos',
+    'o merge tem que atualizar this.estudo (o cabeçalho lê o nome dele), não this.estudos',
   );
 });
 

@@ -43,6 +43,10 @@ Um efeito no CSV, deliberado: a notação contábil grava custo como `(1.234,56)
 português importa parêntese como número negativo; o que muda é o sinal que uma fórmula sua
 enxerga.
 
+Os arquivos levam o nome do estudo, como a pessoa o escreveu: no título, na linha `Estudo` do CSV
+e no nome do arquivo (`<nome>_proforma.csv` e `<nome>_fluxo-caixa.csv`, sem os caracteres que o
+sistema de arquivos não aceita).
+
 O texto digitado no app — nome do estudo, nome de linha, tipologia, mensagem de divergência — sai
 protegido no CSV: a célula que contém `;`, aspas ou quebra de linha vem entre aspas (com as aspas
 internas dobradas), e o texto que começa com `=`, `+`, `-`, `@`, tabulação ou retorno de carro

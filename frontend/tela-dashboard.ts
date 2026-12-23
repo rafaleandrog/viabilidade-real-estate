@@ -12,6 +12,7 @@ import {
   acoesDoEstudo,
   podeCriarEstudo,
   type AcaoTransicao,
+  nomeDoEstudo,
 } from './estudo-status.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
@@ -104,7 +105,7 @@ export function linhasEstudosFiltradas(
 ): any[] {
   const termo = semAcento(filtros.busca ?? '').trim();
   return estudos.filter((e) =>
-    (!termo || semAcento(String(e.nome_exibicao || e.nome || '')).includes(termo)) &&
+    (!termo || semAcento(String(e.nome || '')).includes(termo)) &&
     (!filtros.tipo || e.tipo_empreendimento === filtros.tipo) &&
     (!filtros.status || e.status === filtros.status) &&
     // Arquivado é o estado "fora do radar": some da lista a menos que o botão
@@ -730,7 +731,7 @@ export class ViabTelaDashboard extends LitElement {
         // linha inteira; as demais colunas dividem as linhas de baixo.
         colapsarMobile: true,
         // O tipo do empreendimento mora sob o nome (como no desenho aprovado), não numa coluna à parte.
-        render: (l: any) => html`<span class="cel-nome">${l.nome_exibicao || l.nome}</span>
+        render: (l: any) => html`<span class="cel-nome">${nomeDoEstudo(l)}</span>
           <urbi-prosa papel="dica">${TIPO_LABEL[l.tipo_empreendimento] || '—'}</urbi-prosa>`,
       },
       {
@@ -890,7 +891,7 @@ export class ViabTelaDashboard extends LitElement {
     try {
       await transicaoStatus(l.id, novo);
       this.estudos = this.estudos.map((e) => (e.id === l.id ? { ...e, status: novo } : e));
-      urbiVerso.notificar(`Status de "${l.nome_exibicao || l.nome}" agora é ${STATUS_LABEL[novo] || novo}.`, 'sucesso');
+      urbiVerso.notificar(`Status de "${nomeDoEstudo(l)}" agora é ${STATUS_LABEL[novo] || novo}.`, 'sucesso');
     } catch (e: any) {
       // O backend recusou (transição inválida ou falta de alçada). A linha volta
       // ao que era — sem isso o select ficaria mostrando um estado que o servidor
@@ -1160,7 +1161,7 @@ export class ViabTelaDashboard extends LitElement {
         .itens=${estudos}
         .render_item=${(e: any) => html`
           <urbi-linha justificar="entre" quebrar>
-            <urbi-prosa inline>${e.nome_exibicao || e.nome}</urbi-prosa>
+            <urbi-prosa inline>${nomeDoEstudo(e)}</urbi-prosa>
             <urbi-linha>
               <urbi-prosa papel="dica" inline>${NIVEL_LABEL[e.nivel_analise] || e.nivel_analise}</urbi-prosa>
               ${this._renderStatus(e)}
@@ -1268,7 +1269,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderConfirmRemover(): TemplateResult {
-    const nome = this.removerAlvo.nome_exibicao || this.removerAlvo.nome;
+    const nome = nomeDoEstudo(this.removerAlvo);
     return html`
       <urbi-modal title="Remover estudo" maxWidth="420px" @urbi-modal:close=${() => this.removerAlvo = null}>
         <div class="form-campos">

@@ -3,7 +3,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, acoesDoEstudo } from './estudo-status.js';
+import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, acoesDoEstudo, nomeDoEstudo } from './estudo-status.js';
 import { ViabFluxoVer } from './tela-fluxo-ver.js';
 import { ViabTelaProforma } from './tela-proforma.js';
 import './tela-preliminar.js';
@@ -176,15 +176,16 @@ export class ViabTelaEstudo extends LitElement {
     // estudo travado, mesmo o PATCH permitindo.
     const funcaoEfetiva = p.podeAprovar ? 'aprovador' : (p.funcao === 'editor' ? 'editor' : 'leitor');
     // Rodada 18, fase 4: o status vai ao lado do título (slot `header-extra`),
-    // com o lápis de renomear; nível, tipo e a função de quem abriu viram o
+    // com o lápis de renomear; nível, tipo, UF e a função de quem abriu viram o
     // subtítulo. Antes os quatro ficavam numa linha própria, sob o título.
     const subtitulo = [
       NIVEL_LABEL[this.estudo.nivel_analise] || 'Preliminar',
       TIPO_LABEL[this.estudo.tipo_empreendimento] || this.estudo.tipo_empreendimento,
+      this.estudo.uf || '',
       p.funcao ? `sua função: ${p.funcao}` : '',
     ].filter(Boolean).join(' · ');
     return html`
-      <urbi-shell-page dashboard .titulo=${this.estudo.nome_exibicao || this.estudo.nome}
+      <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this.estudo)}
         .subtitulo=${subtitulo}
         @viab:terreno-alterado=${() => this._carregar()}
         @viab:premissas-change=${(e: CustomEvent) => { this.estudo = { ...this.estudo, ...e.detail.dados }; }}
@@ -486,11 +487,7 @@ export class ViabTelaEstudo extends LitElement {
 
   /**
    * #678 — modal de renomear, movido do Painel (#660) para o cabeçalho do
-   * estudo. O campo edita `nome`, que é o campo REAL da coluna; a tela mostra
-   * `nome_exibicao || nome`, e `nome_exibicao` é derivado de `nome` pelo
-   * servidor a cada PATCH (ver `montarPatchEstudo`). Editar o nome de exibição
-   * diretamente não é opção: ele carrega sigla, UF e sequência, que não são do
-   * usuário.
+   * estudo. O campo edita `nome`, que é o que a tela mostra (`nomeDoEstudo`).
    */
   private _renderEditarNome(): TemplateResult {
     const limpo = nomeEstudoLimpo(this.editarNome);
@@ -509,8 +506,7 @@ export class ViabTelaEstudo extends LitElement {
             }}
           ></urbi-input>
           <div class="apoio-nome">
-            O identificador (${this.estudo?.id_legivel || '—'}) não muda: renomear altera como o
-            estudo aparece, não quem ele é.
+            É assim que o estudo aparece nas telas e nas exportações.
           </div>
 
           ${this.editarErro ? html`<urbi-banner variante="erro">${this.editarErro}</urbi-banner>` : nothing}
@@ -529,7 +525,6 @@ export class ViabTelaEstudo extends LitElement {
 
   private _abrirEditarNome = () => {
     this.editarAlvo = true;
-    // O campo editável é o `nome` cru — nunca o `nome_exibicao`, que é derivado.
     this.editarNome = String(this.estudo?.nome ?? '');
     this.editarErro = '';
   };
@@ -550,8 +545,7 @@ export class ViabTelaEstudo extends LitElement {
     try {
       const res = await atualizarEstudo(this.estudoId, { nome: limpo });
       if (res?.erro) { this.editarErro = res.mensagem || 'Erro ao renomear'; return; }
-      // A resposta do PATCH é a linha gravada — inclusive o `nome_exibicao`
-      // recomposto pelo servidor, que é o que o cabeçalho mostra. Espalhar
+      // A resposta do PATCH é a linha gravada. Espalhar
       // sobre `this.estudo` preserva o que já foi carregado e o PATCH não
       // devolve (ex.: `membros`, `_permissao`).
       // O retrato do servidor recebe a linha inteira; o `estudo` corrente

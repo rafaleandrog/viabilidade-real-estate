@@ -41,7 +41,7 @@ export interface DossieSecao {
 }
 
 export interface DadosDossie {
-  /** Nome do estudo, como a tela o exibe (`nome_exibicao || nome`). */
+  /** Nome do estudo, como a tela o exibe (`nomeDoEstudo`). */
   nome: string;
   /** Valor interno de `tipo_empreendimento` — sai com o rótulo da tela. */
   tipo: unknown;
