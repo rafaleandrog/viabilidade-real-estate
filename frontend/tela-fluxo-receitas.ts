@@ -1,4 +1,4 @@
-import { LitElement, html, css, unsafeCSS, nothing, svg, type TemplateResult } from 'lit';
+import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -33,7 +33,11 @@ import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
-import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
+import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
+
+const COLUNAS_ALOCACAO: TipoColuna[] = [
+  'nome', 'm2UnidadeCalculada', 'inteiroCalculado', 'inteiro', 'inteiroCalculado', 'precoM2', 'moedaUnitaria', 'moeda', 'acoes',
+];
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -121,14 +125,15 @@ export class ViabFluxoReceitas extends LitElement {
       width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
       table-layout: fixed;
     }
+    ${larguraMinima('table.aloc', COLUNAS_ALOCACAO)}
     table.aloc th {
-      text-align: left; font-weight: 600; padding: 7px 8px;
+      text-align: left; font-weight: 600; padding: 7px 4px;
       color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem);
       border-bottom: 1px solid var(--cor-borda);
     }
     table.aloc th.num, table.aloc td.num { text-align: right; }
     table.aloc td {
-      padding: 5px 8px; border-bottom: 1px solid var(--cor-borda-sutil);
+      padding: 5px 4px; border-bottom: 1px solid var(--cor-borda-sutil);
       font-size: var(--texto-corpo, 0.8125rem);
     }
     table.aloc td viab-num, table.aloc td.tipo urbi-select { width: 100%; }
@@ -154,7 +159,7 @@ export class ViabFluxoReceitas extends LitElement {
       padding: 6px; font-size: var(--texto-corpo, 0.8125rem);
       border-bottom: 1px solid var(--cor-borda-sutil); text-align: left;
     }
-    table.abs viab-num { width: ${unsafeCSS(LARGURA.percentual)}px; }
+    table.abs viab-num { width: 130px; }
     .derivado { font-weight: 600; font-variant-numeric: tabular-nums; }
     .modal-rodape { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
     .modal-rodape .espaco { flex: 1; }
@@ -514,17 +519,7 @@ export class ViabFluxoReceitas extends LitElement {
     return html`
       <div class="aloc-rolagem">
       <table class="aloc">
-        <colgroup>
-          <col class=${COL.nome}>
-          <col class=${COL.m2}>
-          <col class=${COL.inteiro}>
-          <col class=${COL.inteiro}>
-          <col class=${COL.inteiro}>
-          <col class=${COL.moedaCampo}>
-          <col class=${COL.moeda}>
-          <col class=${COL.moeda}>
-          ${dis ? nothing : html`<col class=${COL.acoes}>`}
-        </colgroup>
+        ${colgroup(COLUNAS_ALOCACAO, dis)}
         <thead>
           <tr>
             <th>${lote ? 'Lote' : 'Tipologia'}</th>
@@ -565,7 +560,7 @@ export class ViabFluxoReceitas extends LitElement {
       .map((t) => ({ valor: String(t.id), rotulo: t.nome || 'Sem nome' }));
     return html`
       <tr>
-        <td class="tipo">
+        <td class="tipo" title=${tip?.nome || nothing}>
           ${keyed(`${a.id}:${this._versaoAloc}`, html`<urbi-select .valor=${String(a.tipologia_id)} .opcoes=${opcoes} ?desabilitado=${dis}
             @urbi:select-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { tipologia_id: Number(e.detail.valor) })}
           ></urbi-select>`)}

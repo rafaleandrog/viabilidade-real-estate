@@ -10,7 +10,7 @@ import {
 import { avisarSeGravou } from './estudo-alterado.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import './viab-num.js';
-import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
+import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
 
 // Sub-aba "Empreendimento → Tipologias" (nível Avançado · Lote 4 · #16, Lote 6 · #19).
 //
@@ -29,6 +29,9 @@ const TIPOS_UNIDADE_INC = [
   { valor: 'loja', rotulo: 'Loja' },
   { valor: 'outro', rotulo: 'Outro' },
 ];
+
+const COLUNAS_INC: TipoColuna[] = ['nome', 'tipoUnidade', 'm2Unidade', 'inteiro3', 'inteiro', 'inteiro', 'm2Total', 'acoesDuplas'];
+const COLUNAS_LOTE: TipoColuna[] = ['nome', 'm2Unidade', 'inteiro', 'm2Total', 'acoesDuplas'];
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -51,15 +54,17 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   private carregado = false;
 
   static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
-    /* Larguras por tipo de coluna em larguras-coluna.ts; a tabela alarga até a
-       soma delas e rola dentro do contêiner (#1030, #1165). */
+    /* Larguras por tipo de coluna em larguras-coluna.ts: o Nome ocupa a sobra e,
+       abaixo da largura mínima, a tabela rola no contêiner (#1030, #1165). */
     table.tip {
       width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
       table-layout: fixed;
     }
+    ${larguraMinima('table.tip', COLUNAS_INC)}
+    ${larguraMinima('table.tip.lote', COLUNAS_LOTE)}
     .tip-rolagem { overflow-x: auto; }
     table.tip th {
-      text-align: left; font-weight: 600; padding: 8px 8px;
+      text-align: left; font-weight: 600; padding: 8px 4px;
       color: var(--cor-texto-sec);
       font-size: var(--texto-rotulo, 0.75rem);
       border-bottom: 1px solid var(--cor-borda);
@@ -67,7 +72,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     }
     table.tip th.num, table.tip td.num { text-align: right; }
     table.tip td {
-      padding: 6px 8px;
+      padding: 6px 4px;
       border-bottom: 1px solid var(--cor-borda-sutil);
       font-size: var(--texto-corpo, 0.8125rem);
     }
@@ -162,16 +167,8 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     // #1030: wrapper com rolagem lateral — sem ele o card cortava as colunas da direita.
     return html`
       <div class="tip-rolagem">
-      <table class="tip">
-        <colgroup>
-          <col class=${COL.nome}>
-          ${lote ? nothing : html`<col class=${COL.texto}>`}
-          <col class=${COL.m2}>
-          ${lote ? nothing : html`<col class=${COL.inteiro3}><col class=${COL.inteiro}>`}
-          <col class=${COL.inteiro}>
-          <col class=${COL.m2}>
-          ${dis ? nothing : html`<col class=${COL.acoesDuplas}>`}
-        </colgroup>
+      <table class=${lote ? 'tip lote' : 'tip'}>
+        ${colgroup(lote ? COLUNAS_LOTE : COLUNAS_INC, dis)}
         <thead>
           <tr>
             <th>Nome</th>
@@ -210,7 +207,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const nomeSujo = this._nomeSujo(t);
     return html`
       <tr>
-        <td class="nome">
+        <td class="nome" title=${this.draftNome[t.id] ?? (t.nome || '')}>
           <urbi-input ?desabilitado=${dis} .valor=${this.draftNome[t.id] ?? (t.nome || '')}
             placeholder=${lote ? 'Lote' : 'Ex.: Studio'}
             @urbi:input-change=${(e: CustomEvent) => this._editarNome(t, e.detail.valor)}

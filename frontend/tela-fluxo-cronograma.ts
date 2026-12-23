@@ -1,4 +1,4 @@
-import { LitElement, html, css, unsafeCSS, nothing, svg, type TemplateResult } from 'lit';
+import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -14,7 +14,9 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
-import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
+import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
+
+const COLUNAS: TipoColuna[] = ['nome', 'mesCalendario', 'mesCalendario', 'periodo', 'acaoTexto'];
 
 // Cronograma do empreendimento — EXCLUSIVO do nível Avançado.
 //
@@ -69,6 +71,7 @@ export class ViabFluxoCronograma extends LitElement {
     .nota-dia-ignorado { display: block; font-size: var(--texto-rotulo, 0.75rem); }
 
     table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+    ${larguraMinima('table.crono', COLUNAS)}
     .evento-label { width: 100%; }
     table.crono td.evento urbi-input { flex: 1; min-width: 0; }
     table.crono th {
@@ -90,9 +93,10 @@ export class ViabFluxoCronograma extends LitElement {
     }
     .evento-label { display: inline-flex; align-items: center; }
     .campo-mes { display: inline-flex; align-items: center; gap: 6px; }
-    /* #245, #1165: Início e Duração têm a mesma largura fixa, que cabe 3 dígitos,
-       a unidade, as setas e o mês do calendário (larguras-coluna.ts). */
-    .campo-mes viab-num { width: ${unsafeCSS(LARGURA.campoMes - 24)}px; }
+    /* #245, #1165: Início e Duração têm a mesma largura, a da coluna menos o
+       lugar do cadeado, que é reservado também nas linhas sem ele. */
+    .campo-mes { width: 100%; }
+    .campo-mes viab-num { width: calc(100% - 18px); }
     .cadeado { color: var(--cor-texto-sec); font-size: 0.75rem; }
     /* Marcadores do Gantt (estrela no Lançamento, chave no fim da Obra): ícone
        da plataforma dentro de foreignObject, no lugar de emoji em <text>. */
@@ -212,13 +216,7 @@ export class ViabFluxoCronograma extends LitElement {
 
         <div class="tabela-wrap">
         <table class="crono">
-          <colgroup>
-            <col class=${COL.nome}>
-            <col class=${COL.mes}>
-            <col class=${COL.mes}>
-            <col class=${COL.periodo}>
-            ${!dis ? html`<col class=${COL.acoesDuplas}>` : nothing}
-          </colgroup>
+          ${colgroup(COLUNAS, dis)}
           <thead>
             <tr>
               <th>Fase</th>
@@ -405,7 +403,7 @@ export class ViabFluxoCronograma extends LitElement {
     const bloqueado = dis || this.salvandoCronograma;
     return html`
       <tr style="border-left: 3px solid ${cor}">
-        <td class="evento">
+        <td class="evento" title=${nomeExibido || nothing}>
           <span class="evento-label">
             <span class="ponto-cor" style="background:${cor}"></span>
             ${dis ? html`${f.nome || 'Fase'}` : html`

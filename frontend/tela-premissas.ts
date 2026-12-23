@@ -26,7 +26,10 @@ import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
 import { CHAVES_NAO_ENVIADAS, campoMudou, dadosPropagaveis, premissasNaoSalvas, rebasearRascunho, retratoAposSalvar, retratoSalvo } from './premissas-rascunho.js';
-import { COL, type TipoColuna, LARGURA, estiloColunas } from './larguras-coluna.js';
+import { COL, type TipoColuna, LARGURA, colgroup, estiloColunas, larguraMinima } from './larguras-coluna.js';
+
+const COLUNAS_AREAS_LOT: TipoColuna[] = ['descricao', 'areaSeletor', 'areaCascata', 'calculado', 'calculado', 'calculado'];
+const COLUNAS_AREAS_INC: TipoColuna[] = ['descricao', 'areaCascata', 'areaCascata', 'calculado', 'calculado', 'calculado'];
 
 type T = 'num' | 'txt';
 type Largura = 'p1' | 'p2' | 'p3';
@@ -181,14 +184,14 @@ export interface ColunaProduto { chave: string; rotulo: string; classe: string; 
 export function colunasProduto(lot: boolean): ColunaProduto[] {
   return [
     { chave: 'nome', rotulo: 'Nome', classe: 'p-nome', tipo: 'nome' },
-    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: 'texto' },
+    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: 'tipoProduto' },
     { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', tipo: 'percentual', num: true },
     { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', tipo: 'inteiro', num: true },
-    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', tipo: 'inteiro', num: true },
-    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', tipo: 'm2', num: true },
-    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', tipo: 'm2', num: true },
-    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', tipo: 'moedaCampo', num: true },
-    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', tipo: 'moeda', num: true },
+    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', tipo: 'inteiroPermuta', num: true },
+    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', tipo: 'm2Total', num: true },
+    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', tipo: 'm2UnidadeCalculada', num: true },
+    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', tipo: 'precoM2', num: true },
+    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', tipo: 'moedaTotal', num: true },
   ];
 }
 
@@ -494,9 +497,11 @@ export class ViabTelaPremissas extends LitElement {
        negrito/fundo claro para as linhas COMPUTADAS (âncoras/subtotais),
        espelhando a imagem de referência padrao_areas.png. */
     .areas-wrap { overflow-x: auto; }
-    /* Larguras por tipo de coluna em larguras-coluna.ts: a tabela alarga até a
-       soma delas e rola no .areas-wrap (#621, #1165). */
+    /* Larguras por tipo de coluna em larguras-coluna.ts: a Descrição ocupa a
+       sobra e, abaixo da largura mínima, a tabela rola no .areas-wrap (#621, #1165). */
     table.areas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.85rem; table-layout: fixed; }
+    ${larguraMinima('table.areas', COLUNAS_AREAS_INC)}
+    ${larguraMinima('table.areas.lote', COLUNAS_AREAS_LOT)}
     table.areas th, table.areas td { padding: 6px 10px; border-bottom: 1px solid var(--cor-borda-sutil); text-align: left; }
     table.areas th { color: var(--cor-texto-sec); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
     table.areas td.num, table.areas th.num { text-align: right; }
@@ -526,17 +531,20 @@ export class ViabTelaPremissas extends LitElement {
     /* Catálogo de Produtos (#315) — mesmo padrão de tabela dinâmica de
        tela-empreendimento-tipologias.ts: colgroup de larguras fixas, edição
        inline por célula, linha de total, VGV calculado (não editável). */
+    ${larguraMinima('table.prod', [...colunasProduto(false).map((c) => c.tipo), 'acoes'])}
     table.prod { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
     table.prod th {
-      text-align: left; font-weight: 600; padding: 8px; font-size: var(--texto-rotulo, 0.75rem);
+      text-align: left; font-weight: 600; padding: 8px 4px; font-size: var(--texto-rotulo, 0.75rem);
       color: var(--cor-texto-sec);
       border-bottom: 1px solid var(--cor-borda);
     }
     table.prod th.num, table.prod td.num { text-align: right; }
-    table.prod td { padding: 6px 8px; border-bottom: 1px solid var(--cor-borda-sutil); font-size: var(--texto-corpo, 0.8125rem); }
+    table.prod td { padding: 6px 4px; border-bottom: 1px solid var(--cor-borda-sutil); font-size: var(--texto-corpo, 0.8125rem); }
     /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
        fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
+    /* Dez colunas: a tabela avança sobre o respiro lateral da faixa para caber em 1360px. */
+    @media (min-width: 600px) { .prod-rolagem { margin-inline: -14px; } }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }
@@ -556,7 +564,7 @@ export class ViabTelaPremissas extends LitElement {
        (tablet em pé) a tabela continua, e os casos de render dessas tabelas
        medem justamente nessa largura. */
     @media (max-width: 599px) {
-      table.areas, table.prod { table-layout: auto; }
+      table.areas, table.areas.lote, table.prod { min-width: 0; table-layout: auto; }
       /* O cabeçalho sai só VISUALMENTE: continua na árvore de acessibilidade, e
          com os papéis ARIA explícitos do template (table/rowgroup/row/
          columnheader/cell) cada célula segue associada à sua coluna mesmo com o
@@ -574,7 +582,9 @@ export class ViabTelaPremissas extends LitElement {
       }
       table.areas td, table.prod td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
       table.areas td.num, table.prod td.num { text-align: left; }
-      table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome { grid-column: 1 / -1; }
+      table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome, table.prod td.tipo { grid-column: 1 / -1; }
+      /* Na meia linha, o preço com centavos e o VGV de nove dígitos seriam cortados (#1165). */
+      table.prod td[data-rotulo="Preço de venda"], table.prod td[data-rotulo="VGV"] { grid-column: 1 / -1; }
 
       table.areas td[data-rotulo]::before, table.prod td[data-rotulo]::before {
         content: attr(data-rotulo); display: block; margin-bottom: 2px;
@@ -1180,7 +1190,7 @@ export class ViabTelaPremissas extends LitElement {
       const nomeAcessivel = p.nome ? `${rotulo} — ${p.nome}` : rotulo;
       switch (chave) {
         case 'nome': return html`
-          <td role="cell" class="nome" data-rotulo=${rotulo}>
+          <td role="cell" class="nome" data-rotulo=${rotulo} title=${p.nome || nothing}>
             <div role="group" aria-label=${nomeAcessivel}>
               <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
                 @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
@@ -1457,11 +1467,8 @@ export class ViabTelaPremissas extends LitElement {
     const ancora2 = linhas.find((l) => l.papel.tipo === 'computada' && l.papel.ehAncora2)?.m2 ?? null;
     return html`
       <div class="areas-wrap">
-        <table class="areas" role="table">
-          <colgroup>
-            <col class=${COL.descricao}><col class=${COL.areaSeletor}><col class=${COL.areaCascata}>
-            <col class=${COL.calculado}><col class=${COL.calculado}><col class=${COL.calculado}>
-          </colgroup>
+        <table class="areas lote" role="table">
+          ${colgroup(COLUNAS_AREAS_LOT, false)}
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>
@@ -1603,10 +1610,7 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       <div class="areas-wrap">
         <table class="areas" role="table">
-          <colgroup>
-            <col class=${COL.descricao}><col class=${COL.areaCascata}><col class=${COL.areaCascata}>
-            <col class=${COL.calculado}><col class=${COL.calculado}><col class=${COL.calculado}>
-          </colgroup>
+          ${colgroup(COLUNAS_AREAS_INC, false)}
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>
