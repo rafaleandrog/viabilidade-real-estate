@@ -26,6 +26,8 @@ import {
 import { converterUnidade, dadosDaTrocaDeUnidade, numeroDaColuna, type ConvUnidade, type CtxConversao } from './premissas-conversao.js';
 import './viab-num.js';
 import { minDaFileira } from './grade-fileira.js';
+import { type TipoColuna } from './larguras-coluna.js';
+import './larguras-coluna.js';
 
 // Sub-tela "Custos" do nível Avançado (Viabilidade › Custos): cinco seções
 // fixas (Terreno / Obra / Diretos / Indiretos / Financeiro) com linhas de custo
@@ -864,12 +866,12 @@ export class ViabFluxoCustos extends LitElement {
                       >${u.rotulo}</urbi-badge>`)}
                   </span>
                 ` : nothing}
-                <viab-num ?desabilitado=${dis}
+                <viab-celula tipo="moedaCampo"><viab-num ?desabilitado=${dis}
                   casas-decimais=${String(CASAS_DECIMAIS_MONETARIAS)}
                   casas-minimas=${String(CASAS_DECIMAIS_MONETARIAS)}
                   .valor=${this._valorExibido(c)}
                   @urbi:input-numero-change=${(e: CustomEvent) => this._editarOrcamento(c, e.detail.valor)}
-                ></viab-num>
+                ></viab-num></viab-celula>
               `}
             </span>`;
         },
@@ -1029,10 +1031,10 @@ export class ViabFluxoCustos extends LitElement {
           }
           return html`
             <span class="campo-mes"><urbi-icone classe="fa-regular fa-calendar"></urbi-icone>
-              <viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
+              <viab-celula tipo="campoMes"><viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
                 .valor=${Number(c.inicio_mes) || 1}
                 @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { inicio_mes: e.detail.valor })}
-              ></viab-num>
+              ></viab-num></viab-celula>
             </span>`;
         },
       },
@@ -1066,10 +1068,10 @@ export class ViabFluxoCustos extends LitElement {
           }
           return html`
             <span class="campo-mes"><urbi-icone classe="fa-regular fa-clock"></urbi-icone>
-              <viab-num casas-decimais="0" sufixo="meses" ?desabilitado=${dis}
+              <viab-celula tipo="campoMes"><viab-num casas-decimais="0" sufixo="meses" ?desabilitado=${dis}
                 .valor=${Number(c.duracao_meses) || 1}
                 @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { duracao_meses: e.detail.valor })}
-              ></viab-num>
+              ></viab-num></viab-celula>
             </span>`;
         },
       },
@@ -1081,6 +1083,20 @@ export class ViabFluxoCustos extends LitElement {
           <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover custo'} title="Remover custo"
             @click=${() => { this.removerAlvo = c; }}></urbi-botao>`,
       });
+    }
+    // #1165: cada coluna ocupa a largura do seu tipo (larguras-coluna.ts). O
+    // `urbi-tabela` tem layout automático e encolheria o campo até cortar o
+    // número; a `viab-celula` fixa o mínimo, e Início e Duração medem igual em
+    // toda linha, digitada ou derivada do cronograma.
+    const TIPO_DA_COLUNA: Record<string, TipoColuna> = {
+      categoria: 'texto', subcategoria: 'texto', resultado: 'moeda', distribuicao: 'distribuicao',
+      cronograma: 'nome', inicio: 'mes', duracao: 'mes',
+    };
+    for (const col of colunas) {
+      const tipo = TIPO_DA_COLUNA[col.id];
+      if (!tipo) continue;
+      const render = col.render;
+      col.render = (c: any) => html`<viab-celula tipo=${tipo}>${render(c)}</viab-celula>`;
     }
     // #173: Subcategoria só existe de fato em Terreno (Preço tem uma lista real
     // de subs); nos demais grupos a coluna ficava com "—" ou um campo de texto

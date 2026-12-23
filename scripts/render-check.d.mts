@@ -74,6 +74,8 @@ export interface Achados {
 export function verificarRender(opcoes: {
   caso: string;
   larguras?: number[];
+  /** Primitivos que o próprio caso define (fica sem o stub do espelho). */
+  semStubDe?: string[];
   altura?: number;
 }): Promise<Achados>;
 

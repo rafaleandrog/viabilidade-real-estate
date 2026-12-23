@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
+import { LitElement, html, css, unsafeCSS, nothing, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -14,6 +14,7 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
+import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
 
 // Cronograma do empreendimento — EXCLUSIVO do nível Avançado.
 //
@@ -54,7 +55,7 @@ export class ViabFluxoCronograma extends LitElement {
   @state() private draftFases: Record<number, { nome?: string; inicio_mes?: number; duracao_meses?: number }> = {};
   @state() private salvandoCronograma = false;
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
+  static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .params { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
     /* #430: nota de escopo da duração do Pós-obras — fica sob o nome da fase,
        não ao lado, para não competir com o rótulo. */
@@ -67,7 +68,9 @@ export class ViabFluxoCronograma extends LitElement {
     .campo-data-inicio { display: flex; flex-direction: column; gap: 2px; }
     .nota-dia-ignorado { display: block; font-size: var(--texto-rotulo, 0.75rem); }
 
-    table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+    .evento-label { width: 100%; }
+    table.crono td.evento urbi-input { flex: 1; min-width: 0; }
     table.crono th {
       text-align: left; font-weight: 600; padding: 8px 10px;
       color: var(--cor-texto-sec);
@@ -87,31 +90,9 @@ export class ViabFluxoCronograma extends LitElement {
     }
     .evento-label { display: inline-flex; align-items: center; }
     .campo-mes { display: inline-flex; align-items: center; gap: 6px; }
-    /* #245: Início e Duração compartilham este intervalo, e é ele que garante
-       a MESMA largura para os dois campos (critério de aceite da #245),
-       inclusive entre eventos fixos e fases customizadas, que usam este mesmo
-       seletor.
-
-       #583: o teto era 18ch e NÃO cabia o conteúdo. O ".input-wrap" do
-       "viab-num" é um flex de UMA linha com quatro filhos indeformáveis na
-       prática — input (piso de 4ch), stepper, o ".afixo" da unidade e o
-       ".afixo" do mês —, e o mínimo deles soma MAIS que 18ch. Como o
-       ".input-wrap" não declara "overflow" nem "flex-wrap", o excedente não
-       era cortado: era pintado por fora da borda arredondada, que é o
-       "jan/27 saltando do campo" do screenshot.
-
-       O teto sobe para 24ch em vez de os afixos passarem a encolher:
-       "min-width: 0" + "text-overflow: ellipsis" no ".afixo" trocaria o
-       transbordo por um mês AMPUTADO ("jan/2…"), que é perder o dado em
-       silêncio — a mesma classe de defeito que a #245 corrigiu no número. O
-       piso foi MEDIDO no harness (o caso cronograma-sufixo-mes), com valores
-       de 1 a 3 dígitos em 1280/900/600px: com 20ch ainda há campo transbordando,
-       com 21ch já sai limpo. 24ch é esse piso com folga, e continua ABAIXO do
-       "max-content" do ".input-wrap" (~280px) — o que importa porque é o teto,
-       e não o conteúdo, que fixa a largura dos dois campos: enquanto ele
-       morder, Início e Duração medem igual, apesar de "º mês" e "meses"
-       renderem diferente. */
-    .campo-mes viab-num { width: auto; min-width: 10ch; max-width: 24ch; }
+    /* #245, #1165: Início e Duração têm a mesma largura fixa, que cabe 3 dígitos,
+       a unidade, as setas e o mês do calendário (larguras-coluna.ts). */
+    .campo-mes viab-num { width: ${unsafeCSS(LARGURA.campoMes - 24)}px; }
     .cadeado { color: var(--cor-texto-sec); font-size: 0.75rem; }
     /* Marcadores do Gantt (estrela no Lançamento, chave no fim da Obra): ícone
        da plataforma dentro de foreignObject, no lugar de emoji em <text>. */
@@ -129,13 +110,8 @@ export class ViabFluxoCronograma extends LitElement {
     .acoes-fase { margin-top: 12px; }
     .acoes-cronograma { display: flex; gap: 8px; margin-bottom: 8px; }
 
-    /* #245: em telas estreitas a soma das colunas (evento + Início + Duração +
-       período) excede a viewport e a PÁGINA ganhava rolagem horizontal. Rolar
-       a tabela, e não o documento, é o mesmo padrão que .gantt-wrap já usa
-       logo abaixo. min-width impede as células de se espremerem a ponto de
-       reintroduzir o truncamento que esta issue corrige. */
+    /* #245: a tabela rola de lado, dentro do contêiner, e não a página. */
     .tabela-wrap { overflow-x: auto; }
-    .tabela-wrap table.crono { min-width: 520px; }
 
     .gantt-wrap { margin: 16px 0; overflow-x: auto; }
     .gantt-wrap svg { display: block; min-width: 560px; width: 100%; height: auto; }
@@ -236,6 +212,13 @@ export class ViabFluxoCronograma extends LitElement {
 
         <div class="tabela-wrap">
         <table class="crono">
+          <colgroup>
+            <col class=${COL.nome}>
+            <col class=${COL.mes}>
+            <col class=${COL.mes}>
+            <col class=${COL.texto}>
+            ${!dis ? html`<col class=${COL.acoesDuplas}>` : nothing}
+          </colgroup>
           <thead>
             <tr>
               <th>Fase</th>

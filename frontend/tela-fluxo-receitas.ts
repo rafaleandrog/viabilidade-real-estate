@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
+import { LitElement, html, css, unsafeCSS, nothing, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -33,6 +33,7 @@ import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
+import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -107,7 +108,7 @@ export class ViabFluxoReceitas extends LitElement {
   // é reativa) reimprimiria o mesmo aviso, afogando o console.
   private _avisadoRamoLegado = new Set<any>();
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
+  static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .cards { display: flex; flex-direction: column; gap: 16px; }
     .card-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .card-cab urbi-input.nome { width: 200px; }
@@ -124,25 +125,13 @@ export class ViabFluxoReceitas extends LitElement {
       text-align: left; font-weight: 600; padding: 7px 8px;
       color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem);
       border-bottom: 1px solid var(--cor-borda);
-      overflow: hidden;
     }
     table.aloc th.num, table.aloc td.num { text-align: right; }
     table.aloc td {
       padding: 5px 8px; border-bottom: 1px solid var(--cor-borda-sutil);
-      font-size: var(--texto-corpo, 0.8125rem); overflow: hidden;
+      font-size: var(--texto-corpo, 0.8125rem);
     }
-    /* Larguras por coluna (th e td herdadas do table-layout: fixed) */
-    col.c-tipo   { width: 190px; }
-    col.c-area   { width: 120px; }
-    col.c-total  { width: 68px; }
-    col.c-un     { width: 92px; }
-    col.c-saldo  { width: 68px; }
-    col.c-preco  { width: 140px; }
-    col.c-punit  { width: 120px; }
-    col.c-ptotal { width: 120px; }
-    col.c-acao   { width: 56px; }
-    table.aloc td viab-num { width: 100%; }
-    table.aloc td.tipo urbi-select { width: 100%; }
+    table.aloc td viab-num, table.aloc td.tipo urbi-select { width: 100%; }
 
     .saldo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.7rem); }
     .saldo.zero { color: var(--cor-erro); }
@@ -165,7 +154,7 @@ export class ViabFluxoReceitas extends LitElement {
       padding: 6px; font-size: var(--texto-corpo, 0.8125rem);
       border-bottom: 1px solid var(--cor-borda-sutil); text-align: left;
     }
-    table.abs viab-num { width: 110px; }
+    table.abs viab-num { width: ${unsafeCSS(LARGURA.percentual)}px; }
     .derivado { font-weight: 600; font-variant-numeric: tabular-nums; }
     .modal-rodape { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
     .modal-rodape .espaco { flex: 1; }
@@ -521,21 +510,20 @@ export class ViabFluxoReceitas extends LitElement {
       return html`<p class="sec">Nenhuma alocação — adicione a primeira.</p>`;
     }
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
-    // #1030: wrapper com rolagem lateral — as colunas fixas somam ~970px e, sem
-    // ele, o card do Grupo cortava preço, unidades e o botão de remover no celular.
+    // #1030: wrapper com rolagem lateral — sem ele o card do Grupo cortava colunas.
     return html`
       <div class="aloc-rolagem">
       <table class="aloc">
         <colgroup>
-          <col class="c-tipo">
-          <col class="c-area">
-          <col class="c-total">
-          <col class="c-un">
-          <col class="c-saldo">
-          <col class="c-preco">
-          <col class="c-punit">
-          <col class="c-ptotal">
-          ${dis ? nothing : html`<col class="c-acao">`}
+          <col class=${COL.nome}>
+          <col class=${COL.m2}>
+          <col class=${COL.inteiro}>
+          <col class=${COL.inteiro}>
+          <col class=${COL.inteiro}>
+          <col class=${COL.moedaCampo}>
+          <col class=${COL.moeda}>
+          <col class=${COL.moeda}>
+          ${dis ? nothing : html`<col class=${COL.acoes}>`}
         </colgroup>
         <thead>
           <tr>

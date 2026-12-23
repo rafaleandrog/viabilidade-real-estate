@@ -1,5 +1,5 @@
 import { motivoBloqueioTrocaModoArea, valorNoModoArea } from './cascata-modo-area.js';
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, css, unsafeCSS, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
@@ -26,6 +26,7 @@ import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
 import { CHAVES_NAO_ENVIADAS, campoMudou, dadosPropagaveis, premissasNaoSalvas, rebasearRascunho, retratoAposSalvar, retratoSalvo } from './premissas-rascunho.js';
+import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
 
 type T = 'num' | 'txt';
 type Largura = 'p1' | 'p2' | 'p3';
@@ -179,15 +180,15 @@ const fmtPctAlv = (v: number): string => `${fmtNum(v, 2)}%`;
 export interface ColunaProduto { chave: string; rotulo: string; classe: string; num?: boolean }
 export function colunasProduto(lot: boolean): ColunaProduto[] {
   return [
-    { chave: 'nome', rotulo: 'Nome', classe: 'p-nome' },
-    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo' },
-    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', num: true },
-    { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', num: true },
-    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', num: true },
-    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', num: true },
-    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', num: true },
-    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', num: true },
-    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', num: true },
+    { chave: 'nome', rotulo: 'Nome', classe: COL.nome },
+    { chave: 'tipo', rotulo: 'Tipo', classe: COL.texto },
+    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: COL.percentual, num: true },
+    { chave: 'unidades', rotulo: 'Unidades', classe: COL.inteiro, num: true },
+    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: COL.inteiro, num: true },
+    { chave: 'areaTotal', rotulo: 'Área total', classe: COL.m2, num: true },
+    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: COL.m2, num: true },
+    { chave: 'preco', rotulo: 'Preço de venda', classe: COL.moedaCampo, num: true },
+    { chave: 'vgv', rotulo: 'VGV', classe: COL.moeda, num: true },
   ];
 }
 
@@ -415,7 +416,7 @@ export class ViabTelaPremissas extends LitElement {
   // Set de campos obrigatórios do render atual (recalculado no topo de render()).
   private _obrigCache = new Set<string>();
 
-  static styles = [estiloConteudo, css`
+  static styles = [estiloConteudo, estiloColunas, css`
     .secao { margin-bottom: 20px; }
     .secao h4 {
       margin: 0 0 12px; font-size: var(--texto-rotulo, 0.75rem);
@@ -493,19 +494,9 @@ export class ViabTelaPremissas extends LitElement {
        negrito/fundo claro para as linhas COMPUTADAS (âncoras/subtotais),
        espelhando a imagem de referência padrao_areas.png. */
     .areas-wrap { overflow-x: auto; }
-    /* #621 — width: 100% sozinho deixava o auto-layout da tabela espremer a
-       coluna do .area-seletor (3 badges + viab-num de 130px, nowrap) abaixo
-       do conteúdo mínimo dela, e o excedente pintava por fora da célula em vez
-       de crescer a tabela — MEDIDO: 251px de conteúdo contra 219px (600px de
-       viewport) e 245px (900px), 6 transbordos de caixa + 6 sobreposições nas
-       duas larguras. min-width no elemento força o auto-layout a respeitar o
-       conteúdo mínimo das colunas antes de espremer, e o .areas-wrap acima já
-       tinha overflow-x: auto para rolar o excedente — mesma solução das
-       outras tabelas largas do app (.tabela-wrap table.crono, Cronograma).
-       Piso varrido por busca binária em scripts/render-check.mjs: limpo a
-       partir de 874px (600px de viewport); 900px é esse piso com folga, mesma
-       margem que cronograma-sufixo-mes.render.test.ts usa para 18ch→21ch. */
-    table.areas { width: 100%; min-width: 900px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+    /* Larguras por tipo de coluna em larguras-coluna.ts: a tabela alarga até a
+       soma delas e rola no .areas-wrap (#621, #1165). */
+    table.areas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.85rem; table-layout: fixed; }
     table.areas th, table.areas td { padding: 6px 10px; border-bottom: 1px solid var(--cor-borda-sutil); text-align: left; }
     table.areas th { color: var(--cor-texto-sec); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
     table.areas td.num, table.areas th.num { text-align: right; }
@@ -520,7 +511,7 @@ export class ViabTelaPremissas extends LitElement {
     urbi-banner.aviso-area-negativa { display: block; margin-top: 12px; }
     .area-seletor { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
     .area-seletor urbi-badge { cursor: pointer; flex: 0 0 auto; }
-    .area-valor { width: 130px; }
+    .area-valor { width: ${unsafeCSS(LARGURA.m2 - 20)}px; }
     .area-aviso-ancora { margin: 8px 0 0; color: var(--cor-texto-sec); font-size: 0.85rem; }
     /* Indicador de aproveitamento do coeficiente máximo (#569) — mesma faixa
        de KPIs do Resumo (.kpis), logo abaixo da cascata da Incorporação. */
@@ -543,18 +534,9 @@ export class ViabTelaPremissas extends LitElement {
     }
     table.prod th.num, table.prod td.num { text-align: right; }
     table.prod td { padding: 6px 8px; border-bottom: 1px solid var(--cor-borda-sutil); font-size: var(--texto-corpo, 0.8125rem); }
-    /* Nove colunas (#781, #784, permuta por produto), duas delas calculadas. */
-    table.prod col.p-nome { width: 12%; } table.prod col.p-tipo { width: 11%; }
-    table.prod col.p-pct { width: 10%; } table.prod col.p-un { width: 8%; }
-    table.prod col.p-uperm { width: 10%; }
-    table.prod col.p-atotal { width: 11%; } table.prod col.p-amedia { width: 11%; }
-    table.prod col.p-preco { width: 13%; } table.prod col.p-vgv { width: 14%; }
-    col.p-acao { width: 60px; }
-    /* Nove colunas não cabem em 600px sem espremer os inputs: a tabela
-       tem largura mínima e a rolagem horizontal fica no contêiner,
-       nunca no documento. */
+    /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
+       fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
-    table.prod { min-width: 1060px; }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }
@@ -574,7 +556,7 @@ export class ViabTelaPremissas extends LitElement {
        (tablet em pé) a tabela continua, e os casos de render dessas tabelas
        medem justamente nessa largura. */
     @media (max-width: 599px) {
-      table.areas, table.prod { min-width: 0; table-layout: auto; }
+      table.areas, table.prod { table-layout: auto; }
       /* O cabeçalho sai só VISUALMENTE: continua na árvore de acessibilidade, e
          com os papéis ARIA explícitos do template (table/rowgroup/row/
          columnheader/cell) cada célula segue associada à sua coluna mesmo com o
@@ -584,7 +566,7 @@ export class ViabTelaPremissas extends LitElement {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip-path: inset(50%); white-space: nowrap;
       }
-      table.prod colgroup { display: none; }
+      table.areas colgroup, table.prod colgroup { display: none; }
       table.areas, table.areas tbody, table.prod, table.prod tbody { display: block; }
       table.areas tr, table.prod tr {
         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px;
@@ -1152,7 +1134,7 @@ export class ViabTelaPremissas extends LitElement {
       <table class="prod" role="table">
         <colgroup>
           ${colunas.map((c) => html`<col class=${c.classe}>`)}
-          ${dis ? nothing : html`<col class="p-acao">`}
+          ${dis ? nothing : html`<col class=${COL.acoes}>`}
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -1476,6 +1458,10 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       <div class="areas-wrap">
         <table class="areas" role="table">
+          <colgroup>
+            <col class=${COL.descricao}><col class=${COL.areaSeletor}><col class=${COL.m2}>
+            <col class=${COL.percentual}><col class=${COL.percentual}><col class=${COL.percentual}>
+          </colgroup>
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>
@@ -1617,6 +1603,10 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       <div class="areas-wrap">
         <table class="areas" role="table">
+          <colgroup>
+            <col class=${COL.descricao}><col class=${COL.m2}><col class=${COL.m2}>
+            <col class=${COL.percentual}><col class=${COL.percentual}><col class=${COL.percentual}>
+          </colgroup>
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>

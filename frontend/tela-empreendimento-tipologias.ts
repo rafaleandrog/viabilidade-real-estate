@@ -10,6 +10,7 @@ import {
 import { avisarSeGravou } from './estudo-alterado.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import './viab-num.js';
+import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
 
 // Sub-aba "Empreendimento → Tipologias" (nível Avançado · Lote 4 · #16, Lote 6 · #19).
 //
@@ -49,47 +50,19 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   @state() private receitas: any[] = [];
   private carregado = false;
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
-    /* #44 — larguras fixas para alinhar cabeçalho e células uniformemente */
+  static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
+    /* Larguras por tipo de coluna em larguras-coluna.ts; a tabela alarga até a
+       soma delas e rola dentro do contêiner (#1030, #1165). */
     table.tip {
       width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
       table-layout: fixed;
     }
-    /* #489 (Problema 2): o cabecalho QUEBRA em vez de ser cortado.
-       Antes, "overflow: hidden" aqui, somado ao "table-layout: fixed" da
-       .tip, recortava o rotulo em silencio — e "Dormitorios" e palavra
-       unica de 11 caracteres, que nao quebra sozinha em coluna de 7ch.
-       E a opcao (b) da issue, a recomendada: preserva o pedido do autor
-       (colunas estreitas, dimensionadas por digitos) sem inventar
-       abreviacao e sem alargar a coluna de volta.
-
-       Por que esta e a saida que NAO depende de medir fonte: ela nao
-       verifica se o rotulo cabe — ela REMOVE o mecanismo que cortava. Sem
-       "overflow: hidden" no th nao existe recorte a medir, em nenhuma das
-       duas familias de fonte do tema (Montserrat, Chakra Petch) nem em
-       nenhum dos quatro temas. O td MANTEM o recorte, porque ali o
-       conteudo e numerico e de largura previsivel.
-
-       "overflow-wrap: anywhere" (e nao "break-word") e o que permite
-       quebrar DENTRO de "Dormitorios": break-word so quebra palavra longa
-       depois de tentar caber na linha.
-
-       ATENCAO a quem editar este comentario: ele esta DENTRO de um
-       template literal css e uma CRASE aqui encerra o template. Nao use
-       crase para citar propriedade CSS neste bloco — use aspas. */
-    /* #1030: no celular a tabela rola dentro deste wrapper. Abaixo de 900px o
-       min-width dá às colunas, que são dimensionadas em "ch" e sem folga, a mesma
-       sobra que elas têm no desktop: sem ele, a tabela ficava exatamente na soma
-       das colunas e o campo numérico de Vagas (7ch) não cabia na própria célula.
-       Acima de 900px nada muda, na Incorporação e no Loteamento. */
     .tip-rolagem { overflow-x: auto; }
-    @media (max-width: 900px) { .tip-rolagem table.tip { min-width: 1040px; } }
     table.tip th {
       text-align: left; font-weight: 600; padding: 8px 8px;
       color: var(--cor-texto-sec);
       font-size: var(--texto-rotulo, 0.75rem);
       border-bottom: 1px solid var(--cor-borda);
-      white-space: normal; overflow-wrap: anywhere;
       vertical-align: bottom;
     }
     table.tip th.num, table.tip td.num { text-align: right; }
@@ -97,59 +70,8 @@ export class ViabEmpreendimentoTipologias extends LitElement {
       padding: 6px 8px;
       border-bottom: 1px solid var(--cor-borda-sutil);
       font-size: var(--texto-corpo, 0.8125rem);
-      overflow: hidden;
     }
-    /* Larguras por coluna (th e td herdadas do table-layout: fixed).
-       #334: dimensionadas em "ch" (1ch = largura do dígito "0" na fonte) para
-       casar direto com o pedido do autor — cabe exatamente o número de
-       dígitos citado, sem sobra. Overhead fixo do viab-num (padding do
-       input-wrap + borda ≈ 3ch) soma-se aos dígitos de cada coluna.
-
-       #489 (Problema 1, 2026-08-24): "1ch" resolve contra a fonte COMPUTADA
-       do elemento onde a largura é declarada — aqui, col. A folha não dava
-       font-size a col, então ele herdava de table -> host -> :root =
-       1rem (16px); o conteúdo renderiza em td a 0.8125rem (13px,
-       --texto-corpo, linha 66 acima). As colunas ficavam dimensionadas
-       para dígitos de 16px e preenchidas com dígitos de 13px — ~23% mais
-       largas que o pedido do autor. Cada regra abaixo agora declara o MESMO
-       font-size do td, para o ch resolver contra a fonte que de fato
-       preenche a célula — a "alternativa aceitável" que a issue nomeia
-       (mantém ch, iguala o font-size ao do td). Isto NÃO resolve o
-       Problema 3 (a largura ainda muda entre as duas famílias de fonte do
-       tema — Montserrat x Chakra Petch) nem o Problema 2 (cabeçalho
-       cortado): os dois exigem medição por tema que o harness de render não
-       faz hoje (Achados.variantes só carrega cor,
-       scripts/render-check.d.mts) — ver o corpo do PR e o quadro vermelho
-       da própria issue. */
-    col.c-nome   { width: 150px; }
-    col.c-tipo   { width: 160px; }
-    col.c-area   { width: 16ch; font-size: var(--texto-corpo, 0.8125rem); }    /* 6 dígitos + milhar + decimais + sufixo "m²" */
-    /* #741: "Dormitórios" (11 caracteres) quebrava em duas linhas ruins
-       ("Dormitóri"/"os") porque a coluna era dimensionada só pelo CONTEÚDO
-       numérico (2 dígitos), sem espaço para o próprio rótulo do cabeçalho —
-       pedido do autor para alargar um pouco a coluna. Os 3ch a mais saem de
-       c-areatot, que já era dimensionada com folga deliberada ("tende a
-       ser maior") e não usa viab-num (é texto simples, sem o overhead de
-       input+borda das outras colunas numéricas).
-
-       Achado do Codex na revisão deste PR: a redistribuição só vale
-       quando c-dorm de fato existe. No Loteamento (lote === true) o
-       colgroup nem desenha essa coluna, e tirar 3ch de c-areatot ali era
-       pura perda, sem contrapartida. Por isso c-areatot tem DUAS
-       variantes: a estreita, só para Incorporação, e c-areatot-lote, que
-       preserva a largura original quando não há Dormitórios para
-       justificar o corte. _renderTabela escolhe a classe pelo mesmo
-       "lote" que já decide o resto do colgroup. */
-    col.c-dorm   { width: 10ch; font-size: var(--texto-corpo, 0.8125rem); }    /* 2 dígitos + rótulo "Dormitórios" no cabeçalho */
-    col.c-vagas  { width: 7ch; font-size: var(--texto-corpo, 0.8125rem); }     /* 2 dígitos */
-    col.c-un     { width: 8ch; font-size: var(--texto-corpo, 0.8125rem); }     /* 4 dígitos (5 com separador de milhar em ≥1000) */
-    col.c-areatot { width: 14ch; font-size: var(--texto-corpo, 0.8125rem); }   /* área privativa × unidades — tende a ser maior */
-    col.c-areatot-lote { width: 17ch; font-size: var(--texto-corpo, 0.8125rem); } /* Loteamento não tem Dormitórios: largura original */
-    col.c-acao   { width: 90px; }
-
-    table.tip td.nome urbi-input { width: 100%; }
-    table.tip td.tipo urbi-select { width: 148px; }
-    table.tip td viab-num { width: 100%; }
+    table.tip td.nome urbi-input, table.tip td.tipo urbi-select, table.tip td viab-num { width: 100%; }
     table.tip td.acoes .acoes-grupo { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
 
     tr.total td {
@@ -237,19 +159,18 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const totalUnidades = tips.reduce((s, t) => s + n(t.quantidade), 0);
     const areaTotal = tips.reduce((s, t) => s + n(t.area_privativa_m2) * n(t.quantidade), 0);
     const totalVagas = tips.reduce((s, t) => s + n(t.vagas) * n(t.quantidade), 0);
-    // #1030: wrapper com rolagem lateral — a tabela tem larguras fixas por coluna
-    // (~900px) e, sem ele, o card cortava as colunas da direita no celular.
+    // #1030: wrapper com rolagem lateral — sem ele o card cortava as colunas da direita.
     return html`
       <div class="tip-rolagem">
       <table class="tip">
         <colgroup>
-          <col class="c-nome">
-          ${lote ? nothing : html`<col class="c-tipo">`}
-          <col class="c-area">
-          ${lote ? nothing : html`<col class="c-dorm"><col class="c-vagas">`}
-          <col class="c-un">
-          <col class=${lote ? 'c-areatot-lote' : 'c-areatot'}>
-          ${dis ? nothing : html`<col class="c-acao">`}
+          <col class=${COL.nome}>
+          ${lote ? nothing : html`<col class=${COL.texto}>`}
+          <col class=${COL.m2}>
+          ${lote ? nothing : html`<col class=${COL.inteiro3}><col class=${COL.inteiro}>`}
+          <col class=${COL.inteiro}>
+          <col class=${COL.m2}>
+          ${dis ? nothing : html`<col class=${COL.acoesDuplas}>`}
         </colgroup>
         <thead>
           <tr>
