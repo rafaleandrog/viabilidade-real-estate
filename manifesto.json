@@ -181,7 +181,7 @@
     "mercado_coleta_recente_resumir": {"rota": "GET /mercado/coletas-recentes", "classe": "auxiliar_de_tela", "motivo": "Contagem por região para os cartões da tela; as coletas em si são mercado_regiao_coleta_listar."},
     "avancado_funding_listar": {
       "rota": "GET /estudos/:id/avancado/funding",
-      "descricao": "Lista as operações de funding do estudo Avançado (dívida, equity e financiamento à produção), com valor, taxa, carência, amortização e retorno. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "descricao": "Lista as operações de funding do estudo Avançado (dívida, equity, financiamento à produção e antecipação de recebíveis), com valor, taxa, carência, amortização e retorno. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
       "campos": {
         "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
       }

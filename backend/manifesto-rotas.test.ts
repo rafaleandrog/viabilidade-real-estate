@@ -56,12 +56,12 @@ test('cada declaração tem a forma que a plataforma exige', () => {
   const erros: string[] = [];
   for (const [nome, d] of Object.entries(declaradas)) {
     const falha = (m: string) => erros.push(`${nome}: ${m}`);
-    if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(nome) || nome.length > 64) falha('nome fora de snake_case ou longo demais');
+    if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(nome) || nome.length > 64) falha('nome fora de snake_case ou longo demais');
     if (/^(dados|config|docs)_/.test(nome)) falha('prefixo reservado pela plataforma');
     const classe = d.classe ?? 'ferramenta';
     if (classe !== 'ferramenta') {
       if (!['auxiliar_de_tela', 'coberta_por', 'transporte'].includes(classe)) falha(`classe "${classe}" não existe`);
-      if (!d.motivo?.trim()) falha('sem motivo');
+      if ((d.motivo ?? '').trim().length < 15) falha('motivo com menos de 15 caracteres');
       const alvo = declaradas[d.ferramenta];
       if (classe === 'coberta_por' && !(alvo && (alvo.classe ?? 'ferramenta') === 'ferramenta')) falha('coberta_por não aponta para ferramenta do bloco');
       continue;
