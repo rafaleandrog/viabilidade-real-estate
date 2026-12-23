@@ -401,7 +401,8 @@ function sonda(largura) {
       const fora = r.right > largura + 1 || r.left < -1;
       // Nó com `visibility: hidden` não é visto nem cortado.
       if (r.width > 0 && fora && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden') {
-        let a = el; let rola = false;
+        // Texto cortado com reticências e o inteiro na dica é desenho, não defeito.
+        let a = el; let rola = !!el.closest('urbi-prosa[truncar][title]:not([title=""])');
         while (a) {
           a = a.parentElement || a.getRootNode?.().host || null;
           if (!a || a === document.documentElement) break;

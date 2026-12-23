@@ -15,6 +15,9 @@ import { fmtR$Mi } from './viab-format.js';
 // aberto da linha (fora o resumo da operação, que repete o formato da linha), as tabelas, o Fluxo de Caixa e a exportação seguem em reais
 // cheios, e os painéis do detalhe, em R$ sem casas (`fmtR$Kpi`) (`CLAUDE.md` § Contratos inegociáveis).
 //
+// Em 2026-12-23 (#1174) ela passou a valer também na tela de Estudos: o VGV do cartão e o
+// total do filtro, com o valor exato no título.
+//
 // Mesmo desenho das travas de `kpi-casas-decimais.test.ts` e
 // `cascata-milhoes.test.ts`: o que precisa ser garantido é uma propriedade do
 // INVENTÁRIO — a abreviação vale nos consumidores declarados e em nenhum outro
@@ -50,6 +53,8 @@ const mencoes = (texto: string) => (semComentarios(texto).match(/fmtR\$Mi(?![A-Z
 const CONSUMIDORES: { arquivo: string; chamadas: number }[] = [
   { arquivo: 'frontend/funding-cartao-dados.ts', chamadas: 1 },
   { arquivo: 'frontend/grafico-stack-capital.ts', chamadas: 1 },
+  // Tela de Estudos: o VGV do cartão e o total do filtro, os dois com o exato no título.
+  { arquivo: 'frontend/estudo-cartao.ts', chamadas: 2 },
 ];
 
 /** Onde o símbolo PODE aparecer sem ser um call site de exibição. */

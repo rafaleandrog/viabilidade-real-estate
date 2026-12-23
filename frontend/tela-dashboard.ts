@@ -1,19 +1,16 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
-import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS, COR_NIVEL, formatarData } from './viab-shared.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { fmtR$, fmtPct, fmtPctOuIndef, fmtNum, fmtM2 } from './viab-format.js';
+import { fmtNum, fmtM2 } from './viab-format.js';
 import { calcularProforma } from './proforma.js';
 import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
-import {
-  acoesDoEstudo,
-  podeCriarEstudo,
-  type AcaoTransicao,
-  nomeDoEstudo,
-} from './estudo-status.js';
+import { podeCriarEstudo, nomeDoEstudo } from './estudo-status.js';
+import { LARGURA_LADO_A_LADO, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
@@ -64,20 +61,6 @@ export interface ResumoListagem {
   roiPct: number | null;
 }
 
-/**
- * #577: nível de análise para exibição na tabela de Estudos — sempre resolve,
- * inclusive para um estudo persistido ANTES desta coluna existir.
- * `nivel_analise` tem `padrao: "preliminar"` no schema.json (linha 14); uma
- * linha sem o campo lê "preliminar", que é o valor CORRETO (o mesmo default
- * que já rege `resumoListagem` acima ao escolher `calcularProforma` em vez de
- * `proformaAvancado`), não um fallback inventado por esta função. Pura e
- * exportada para o mesmo motivo de `resumoListagem`: testável sem montar o
- * componente Lit.
- */
-export function nivelExibicao(l: any): 'preliminar' | 'avancado' {
-  return l?.nivel_analise === 'avancado' ? 'avancado' : 'preliminar';
-}
-
 /** Busca do Painel: sem acento e sem maiúscula ("agua" acha "Água Branca"). */
 export function semAcento(t: string): string {
   return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -95,8 +78,8 @@ export function semAcento(t: string): string {
  * A regra transversal da leva (Rodada 10, 2026-08-26) é que a mudança vale
  * para estudo JÁ PERSISTIDO: não há coluna nova nem migração aqui, então todo
  * estudo existente já sai visível assim que este filtro deixa de aplicar
- * `autor_id`. Pura e exportada pelo mesmo motivo de `resumoListagem`/
- * `nivelExibicao`: prova de mutação sem montar o componente Lit.
+ * `autor_id`. Pura e exportada pelo mesmo motivo de
+ * `resumoListagem`: prova de mutação sem montar o componente Lit.
  */
 export function linhasEstudosFiltradas(
   estudos: any[],
@@ -193,8 +176,8 @@ export class ViabTelaDashboard extends LitElement {
   @state() private estudos: any[] = [];
   @state() private estudosIlegiveis = false;
   // #406: VGV/Resultado/Margem dos estudos Avançados, preenchidos sob demanda
-  // (não bloqueia o primeiro render da tabela — as linhas Preliminar aparecem
-  // na hora, as Avançadas mostram "…" até a própria linha resolver).
+  // (não bloqueia o primeiro render da lista — os cartões Preliminar aparecem
+  // na hora, os Avançados mostram "…" até o próprio cálculo resolver).
   @state() private calculosAvancado: Record<number, ResumoListagem | 'indisponivel'> = {};
   @state() private carregando = true;
   @state() private filtros: Record<string, string> = {};
@@ -204,6 +187,15 @@ export class ViabTelaDashboard extends LitElement {
   @state() private mostrarForm = false;
   @state() private form: Record<string, any> = {};
   @state() private salvando = false;
+  /** O que fazer com o item escolhido no menu aberto (há um só `urbi-menu-contexto` na tela). */
+  private _aoEscolher: ((id: string) => void) | null = null;
+  /** A leitura de `/estudos` mais recente: a resposta de uma anterior, da lista ou de um cálculo, é descartada. */
+  private _carga = 0;
+  /** Lista estreita: os números de cada cartão ficam abaixo do nome. */
+  @state() private empilhado = false;
+  /** Mede a linha de filtros, que tem a largura da lista e cuja altura não depende dos cartões. */
+  private _medidor: ResizeObserver | null = null;
+  private _medida: Element | null = null;
   @state() private formErro = '';
   @state() private removerAlvo: any = null;
   @state() private terrenos: any[] = [];
@@ -256,18 +248,34 @@ export class ViabTelaDashboard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // #683 (achado do Codex, rodada 2): landing direto em /terrenos, /benchmarks,
-    // /curvas ou /regioes ainda chamava _carregar() (Estudos) incondicionalmente
-    // aqui — o slot da aba errada já não montava mais, mas o fetch de
-    // listarEstudos() e o _calcularAvancados() que ele dispara em cascata
-    // (uma chamada por estudo Avançado) continuavam saindo mesmo sem a
-    // tabela de Estudos existir na tela. Landing direto em /estudos continua
-    // instantâneo (a condição é true de cara); navegar PARA estudos depois
-    // continua pelo guard de `updated()` logo abaixo, que já existia.
-    if (this.aba === 'estudos') this._carregar();
+    // A primeira carga é a de `updated()`: na primeira atualização `aba` conta como
+    // mudada. Carregar aqui também lia `/estudos` duas vezes a cada abertura (e, no
+    // Avançado, refazia cada cálculo). Só o elemento reconectado ao DOM, que não passa
+    // por uma mudança de `aba`, carrega daqui. Nas outras abas, nada de estudos (#683).
+    if (this.hasUpdated && this.aba === 'estudos') this._carregar();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._medidor?.disconnect();
+    this._medida = null;
+  }
+
+  /** Passa a medir a linha de filtros que está na tela (ela some e volta com a aba). */
+  private _medirLista() {
+    const linha = this.renderRoot.querySelector('[data-campo="filtros"]');
+    if (linha === this._medida) return;
+    this._medidor ??= new ResizeObserver(([m]) => {
+      const largura = m.contentRect.width;
+      if (largura > 0) this.empilhado = largura < LARGURA_LADO_A_LADO;
+    });
+    this._medidor.disconnect();
+    this._medida = linha;
+    if (linha) this._medidor.observe(linha);
   }
 
   updated(changed: Map<string, unknown>) {
+    this._medirLista();
     if (changed.has('aba') && this.aba === 'estudos') this._carregar();
     // Não recarrega com o PUT do modal em voo: o recarregamento zeraria `terrenoAberto` e o cache sob ele.
     // De volta à aba, os estudos do terreno selecionado são relidos: um vínculo pode ter mudado lá fora.
@@ -451,19 +459,22 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private async _carregar() {
+    const carga = ++this._carga;
     this.carregando = true;
     this.calculosAvancado = {};
     this.estudosIlegiveis = false;
     try {
       const res = await listarEstudos({});
+      if (carga !== this._carga) return;
       this.estudosIlegiveis = algumaFalhou(res);
       this.estudos = res?.dados || [];
     } catch (e) {
+      if (carga !== this._carga) return;
       this.estudosIlegiveis = true;
       console.error('Erro ao listar estudos:', e);
     }
     this.carregando = false;
-    this._calcularAvancados();
+    this._calcularAvancados(carga);
   }
 
   /**
@@ -472,12 +483,12 @@ export class ViabTelaDashboard extends LitElement {
    * GLOBAL (não por estudo), então é buscada UMA vez aqui e compartilhada
    * entre todas as linhas, em vez de N vezes dentro de cada uma.
    */
-  private async _calcularAvancados() {
+  private async _calcularAvancados(carga: number) {
     const avancados = this.estudos.filter((e) => e.nivel_analise === 'avancado');
     if (avancados.length === 0) return;
     const curvasRes = await listarCurvas().catch(() => null);
     const curvas = curvasRes?.erro ? [] : (curvasRes?.dados || []);
-    await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas)));
+    await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas, carga)));
   }
 
   /**
@@ -491,7 +502,7 @@ export class ViabTelaDashboard extends LitElement {
    * lidas porque definem o PRAZO do fluxo (`operacoesFunding` do config), como
    * nas outras telas; nenhum valor delas entra nas colunas.
    */
-  private async _calcularUmAvancado(estudo: any, curvas: any[]) {
+  private async _calcularUmAvancado(estudo: any, curvas: any[], carga: number) {
     try {
       const [receitas, custos, crono, params, operacoes] = await Promise.all([
         listarReceitasAvancado(estudo.id),
@@ -500,6 +511,7 @@ export class ViabTelaDashboard extends LitElement {
         buscarParametrosAvancado(estudo.id),
         listarFundingOperacoes(estudo.id),
       ]);
+      if (carga !== this._carga) return;
       // Falha na leitura das operações NÃO é "estudo sem funding": o prazo do
       // fluxo poderia sair mais curto que o da tela do estudo. Vira erro, e o
       // estudo cai no estado `indisponivel` do catch abaixo.
@@ -566,6 +578,7 @@ export class ViabTelaDashboard extends LitElement {
         },
       };
     } catch (e) {
+      if (carga !== this._carga) return;
       console.error(`Erro ao calcular VGV/Resultado/Margem do estudo ${estudo.id}:`, e);
       this.calculosAvancado = { ...this.calculosAvancado, [estudo.id]: 'indisponivel' };
     }
@@ -573,29 +586,15 @@ export class ViabTelaDashboard extends LitElement {
 
   render() {
     return html`
-      <urbi-shell-page dashboard titulo="Painel de estudos">
-        ${this.aba === 'estudos'
-          ? html`
-              <urbi-botao
-                slot="actions"
-                variante=${this.mostrarArquivados ? 'secundario' : 'fantasma'}
-                pequeno
-                icone="fa-solid fa-box-archive"
-                .ariaLabel=${this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados'}
-                title=${this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados'}
-                @click=${() => { this.mostrarArquivados = !this.mostrarArquivados; }}
-              ></urbi-botao>
-              <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
-              ${this.estudosIlegiveis ? nothing : html`
-                ${this._podeCriar ? html`
-                  <urbi-botao
-                    slot="actions"
-                    variante="primario"
-                    pequeno
-                    icone="fa-solid fa-plus"
-                    @click=${this._abrirForm}
-                  >Criar estudo</urbi-botao>` : nothing}`}`
-          : nothing}
+      <urbi-shell-page dashboard titulo=${this.aba === 'estudos' ? 'Estudos' : 'Painel de estudos'}>
+        <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
+        ${this.aba === 'estudos' && !this.estudosIlegiveis && this._podeCriar ? html`
+          <urbi-botao
+            slot="actions"
+            variante="primario"
+            icone="fa-solid fa-plus"
+            @click=${this._abrirForm}
+          >Novo estudo</urbi-botao>` : nothing}
 
         <urbi-abas
           expandir
@@ -652,232 +651,61 @@ export class ViabTelaDashboard extends LitElement {
         </urbi-abas>
       </urbi-shell-page>
 
+      ${this.aba === 'estudos' ? html`
+        <urbi-menu-contexto
+          @urbi:menu-escolha=${(e: CustomEvent) => this._aoEscolher?.(String(e.detail?.id ?? ''))}
+        ></urbi-menu-contexto>` : nothing}
       ${this.mostrarForm ? this._renderForm() : nothing}
       ${this.removerAlvo ? this._renderConfirmRemover() : nothing}
     `;
   }
 
-  /** Área do terreno: mesma escolha por origem que o motor faz (`proforma.ts`). */
-  private _areaTerreno(l: any): number | null {
-    const v = Number(l.terreno_manual_area) || Number(l.area_terreno_nucleo) || 0;
-    return v > 0 ? v : null;
+  /** Abre o menu da tela logo abaixo do botão que o chamou; ao fechar, o foco volta a ele. */
+  private _abrirMenu(gatilho: HTMLElement, rotulo: string, itens: ItemMenu[], aoEscolher: (id: string) => void) {
+    const menu = this.renderRoot.querySelector('urbi-menu-contexto') as
+      (HTMLElement & { rotulo: string; abrirEm(x: number, y: number, itens: ItemMenu[]): void }) | null;
+    if (!menu) return;
+    const r = gatilho.getBoundingClientRect();
+    this._aoEscolher = aoEscolher;
+    menu.rotulo = rotulo;
+    menu.abrirEm(r.left, r.bottom + 4, itens);
   }
 
-  private _colunas() {
-    // "…" enquanto a linha Avançada ainda está calculando (assíncrono, não
-    // bloqueia o resto da tabela); "—" quando terminou e não há dado suficiente
-    // — mesmo guard de sempre (`vgv > 0`), para os dois níveis.
-    const numero = (fn: (p: ResumoListagem) => string): (l: unknown) => string =>
-      (l) => {
-        const r = resumoListagem(l, this.calculosAvancado);
-        if (r === 'carregando') return '…';
-        return r ? fn(r) : '—';
-      };
-    // #443 itens 2 e 6: "VGV" e "Margem" são colunas ÚNICAS que misturam DUAS
-    // grandezas — o Preliminar lê `proforma.ts`, o Avançado lê
-    // `proforma-avancado.ts`, e as fórmulas divergem (ver `resumoListagem`
-    // acima). Uma coluna não pode ter dois rótulos, e colapsar as duas na
-    // mesma grandeza moveria o número de um dos níveis — fora do escopo de
-    // "sem unificar as definições" desta issue. Saída escolhida: rótulo
-    // genérico + `title` (tooltip nativo) por LINHA, dizendo qual é qual.
-    // Inventário completo em `frontend/rotulos-indicador.ts`.
-    const numeroTitulo = (
-      fn: (p: ResumoListagem) => string,
-      titulo: (l: any) => string,
-    ): ((l: any) => TemplateResult) => (l) => {
-      const r = resumoListagem(l, this.calculosAvancado);
-      if (r === 'carregando') return html`…`;
-      if (!r) return html`—`;
-      return html`<span title=${titulo(l)}>${fn(r)}</span>`;
-    };
-    return [
-      {
-        // #679: SEM `largura` de propósito, e o estilo é INLINE, não classe.
-        //
-        // Medido (não só hipótese): `urbi-tabela` insere o retorno de `render`
-        // dentro do PRÓPRIO shadow root dele (`_renderLinha`, `<td>${conteudo}</td>`
-        // em `ui/src/urbi-tabela.ts`) — então `.miniatura`/`.miniatura-vazia`
-        // deste `static styles` (escopado ao shadow root de VIAB-TELA-DASHBOARD)
-        // nunca alcançam esse nó. Não é o caso de token que herda (`var(--cor-*)`
-        // atravessa por ser custom property) — é seletor de classe, que não.
-        //
-        // E `largura: '52px'` piorava, não ajudava: `urbi-tabela` só usa
-        // `largura` para um `style="width:..."` no `<th>` (layout automático,
-        // sem `table-layout:fixed`, sem colgroup). Reproduzindo o CSS real do
-        // primitivo num Chromium isolado com as 11 colunas do Painel: SEM
-        // `largura`, a `<td>` fica em 24px (vazio) ou 64px (com o conteúdo
-        // inline-estilado) nas três larguras — sempre o mínimo do conteúdo.
-        // COM `largura: '52px'`, a `<td>` ainda ficava 24px em 900/600px
-        // (tabela já rola, a dica não pesa), mas em 1280px (com sobra
-        // horizontal) o layout automático SOMAVA os 52px por cima do mínimo:
-        // 76px — a "faixa larga e vazia" que a issue descreve. `largura: '64px'`
-        // media pior ainda (88px). Removida a dica, a coluna nunca cresce além
-        // do próprio conteúdo, e a sobra vai para colunas que precisam dela
-        // (ex.: Nome do estudo). Script da medição no corpo do PR.
-        //
-        // #475: o token abaixo é consumido SEM fallback, como o SDK manda. O
-        // defeito original era um nome inventado (`--cor-superficie-2`) cujo
-        // fallback virava a cor efetiva — branco a 6%, invisível nos temas
-        // claros. `scripts/guard-tokens-css.mjs` reprova as duas formas de
-        // voltar: token que não existe, e fallback em token de cor que existe.
-        id: 'imagem', label: '',
-        render: (l: any) => l.imagem_principal_url
-          ? html`<img class="miniatura" style="width:40px;height:28px;border-radius:6px;object-fit:cover;display:block;background:var(--cor-superficie-sutil)" src=${l.imagem_principal_url} alt="" loading="lazy">`
-          : html`<span class="miniatura-vazia" style="width:40px;height:28px;border-radius:6px;display:block;background:var(--cor-superficie-sutil)" aria-hidden="true"></span>`,
-      },
-      {
-        id: 'nome', label: 'Nome do estudo',
-        // #1032: no celular (≤600px, `responsivo="multiline"`) o nome ocupa a
-        // linha inteira; as demais colunas dividem as linhas de baixo.
-        colapsarMobile: true,
-        // O tipo do empreendimento mora sob o nome (como no desenho aprovado), não numa coluna à parte.
-        render: (l: any) => html`<span class="cel-nome">${nomeDoEstudo(l)}</span>
-          <urbi-prosa papel="dica">${TIPO_LABEL[l.tipo_empreendimento] || '—'}</urbi-prosa>`,
-      },
-      {
-        id: 'status', label: 'Status', alinhamento: 'centro',
-        render: (l: any) => this._renderStatus(l),
-      },
-      {
-        // #577: a tabela sabia o nível (usava para escolher a fórmula de VGV/
-        // Margem, ver `numeroTitulo` abaixo) mas só mostrava via `title`
-        // (tooltip), invisível sem passar o mouse. Coluna própria, legível
-        // direto — badge igual ao padrão de `status` acima.
-        id: 'nivel_analise', label: 'Nível', alinhamento: 'centro',
-        render: (l: any) => {
-          const n = nivelExibicao(l);
-          return html`<urbi-badge cor=${COR_NIVEL[n] ?? COR_NIVEL.preliminar}>${NIVEL_LABEL[n]}</urbi-badge>`;
-        },
-      },
-      {
-        id: 'area_terreno', label: 'Área do terreno', alinhamento: 'direita',
-        valor: (l: any) => { const a = this._areaTerreno(l); return a == null ? '—' : fmtM2(a); },
-      },
-      { id: 'area_liquida_venda', label: 'Área líquida de venda', alinhamento: 'direita',
-        valor: numero((p) => (p.areaLiquidaVenda > 0 ? fmtM2(p.areaLiquidaVenda) : '—')) },
-      {
-        id: 'vgv', label: 'VGV', alinhamento: 'direita',
-        render: numeroTitulo(
-          (p) => fmtR$(p.vgv),
-          (l) => l.nivel_analise === 'avancado'
-            ? 'Receita Bruta — recebimento realizado no fluxo de caixa (Avançado)'
-            : 'VGV nominal — soma dos preços das unidades (Preliminar)',
-        ),
-      },
-      {
-        id: 'margem', label: 'Margem', alinhamento: 'direita',
-        render: numeroTitulo(
-          (p) => fmtPct(p.margemPct),
-          (l) => l.nivel_analise === 'avancado'
-            ? 'Margem sobre Receita Bruta — "= Resultado" da Proforma, sem permutas e antes do funding (Avançado)'
-            : 'Margem sobre VGV — resultado / VGV nominal (Preliminar)',
-        ),
-      },
-      // ROI já é uma fórmula só nos dois níveis (resultado / investimentoTotal
-      // — ver comentário de `ResumoListagem` acima), então não precisa de title.
-      { id: 'roi', label: 'ROI', alinhamento: 'direita', valor: numero((p) => fmtPctOuIndef(p.roiPct)) },
-      {
-        id: 'atualizado_em', label: 'Atualização', alinhamento: 'direita',
-        valor: (l: any) => formatarData(l.atualizado_em || l.criado_em),
-      },
-      {
-        id: 'criador', label: 'Criador', alinhamento: 'centro',
-        // `autor_nome`/`autor_avatar_url` já vinham na listagem (junção declarada
-        // no schema) e nunca eram exibidos. Zero custo de backend.
-        render: (l: any) => html`
-          <span class="cel-criador" title=${l.autor_nome || ''}>
-            <urbi-avatar tamanho="28" nome=${l.autor_nome || '?'} foto=${l.autor_avatar_url || ''}></urbi-avatar>
-          </span>`,
-      },
-      {
-        // #659: a linha de ações carrega DOIS grupos, nesta ordem — as
-        // transições de status (que saíram do `urbi-select` da coluna Status)
-        // e os dois que já existiam. #678: o lápis de renomear saiu daqui —
-        // renomear é ação do cabeçalho do estudo agora (`tela-estudo.ts`).
-        //
-        // #680: `alinhamento: 'direita'` para a coluna receber a classe do
-        // primitivo (sem isso a `<td>` não tem `text-align`/`justify-content`
-        // à direita — `justify-content:flex-end` sozinho num `inline-flex`
-        // só afeta a ÚLTIMA linha de uma fila QUEBRADA, nunca uma única linha
-        // já do tamanho do conteúdo).
-        //
-        // O estilo do container é INLINE, não classe — mesma razão medida na
-        // #679: `col.render(linha)` é inserido pelo PRÓPRIO `urbi-tabela`
-        // dentro do shadow root DELE (`_renderLinha`, `ui/src/urbi-tabela.ts`),
-        // então uma classe do `static styles` de VIAB-TELA-DASHBOARD nunca
-        // alcançaria este `<div>`. A defesa real contra o documento rolar na
-        // horizontal não é o `flex-wrap` (que dependia da classe morta) — é o
-        // `.wrap { overflow: auto }` do próprio `urbi-tabela`, que faz a
-        // TABELA rolar dentro do primitivo antes de a fila conseguir esticar
-        // o documento. Nenhum caso de render mede esta célula (colunas/linhas
-        // chegam por propriedade; o stub do espelho não desenha o conteúdo da
-        // tabela — mesma limitação de `frontend/render/casos/funding-pagina.ts`
-        // para a lista de operações do Funding); quem confirma a geometria é o autor, na
-        // instância intermediária.
-        //
-        // Todo botão só-ícone da fila declara `.ariaLabel` — é property
-        // binding (`.ariaLabel=`), não atributo: `@property() ariaLabel = ''`
-        // em `ui/src/urbi-botao.ts` não tem `attribute:` customizado, então o
-        // atributo gerado por Lit é `arialabel` (tudo minúsculo), NUNCA
-        // `aria-label` — escrever `aria-label="..."` no template marcaria o
-        // HOST (inofensivo, ignorado) e deixaria `this.ariaLabel` vazio por
-        // dentro, reproduzindo em silêncio o bug de acessibilidade que esta
-        // issue existe para consertar. Confirmado em
-        // `node_modules/@urbiverso/sdk/dist/index.d.ts` (SDK 57.0.0 instalado),
-        // no monorepo (leitura) e em `referencia/ui-urbiverso/primitivos.json`
-        // (`"atributo": "arialabel"` para `ariaLabel` em `urbi-botao`) — este
-        // PR resincronizou esse espelho junto, porque a versão anterior dele
-        // (2026-08-22) ainda não conhecia a prop e o guard de props recusava
-        // `.ariaLabel=` como atributo inexistente.
-        id: 'acoes', label: '', alinhamento: 'direita',
-        // As ações da linha seguem a régua do servidor por `acoesDoEstudo`
-        // (transição, duplicar e remover), com a função efetiva que a
-        // listagem devolve em `_funcao`: o leitor não vê Duplicar nem
-        // Remover, e o editor fora de Rascunho vê Remover desabilitado, com o
-        // motivo no `title` — o servidor recusaria com 403.
-        render: (l: any) => {
-          const acoes = acoesDoEstudo(String(l.status), l._funcao);
-          const rotuloRemover = acoes.motivoRemover ?? 'Remover';
-          return html`
-          <div class="acoes-linha" style="display:inline-flex;flex-wrap:nowrap;justify-content:flex-end;gap:6px;">
-            ${acoes.transicoes.map((a: AcaoTransicao) => html`
-              <urbi-botao variante=${a.variante} pequeno icone=${a.icone}
-                ?desabilitado=${this.statusEmCurso === l.id}
-                @click=${(ev: Event) => { ev.stopPropagation(); this._mudarStatus(l, a.para); }}
-                title=${a.rotulo} .ariaLabel=${a.rotulo}></urbi-botao>`)}
-            ${acoes.duplicar ? html`
-              <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-copy"
-                @click=${(ev: Event) => { ev.stopPropagation(); this._duplicar(l.id); }}
-                title="Duplicar" .ariaLabel=${'Duplicar'}></urbi-botao>` : nothing}
-            ${acoes.remover !== 'nao' ? html`
-              <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash"
-                ?desabilitado=${acoes.remover === 'desabilitado'}
-                @click=${(ev: Event) => { ev.stopPropagation(); if (acoes.remover === 'sim') this.removerAlvo = l; }}
-                title=${rotuloRemover} .ariaLabel=${rotuloRemover}></urbi-botao>` : nothing}
-          </div>`;
-        },
-      },
+  private _abrirEstudo(l: any) {
+    if (l?.id) urbiVerso.navegarSub(`/detalhe/${l.id}`);
+  }
+
+  private _menuDoEstudo(gatilho: HTMLElement, l: any) {
+    const itens = menuDoEstudo(l, this.statusEmCurso === l.id);
+    this._abrirMenu(gatilho, `Ações de ${nomeDoEstudo(l)}`, itens, (id) => {
+      // Só age o que o menu ofereceu habilitado a esta pessoa.
+      if (!itens.some((i) => i.id === id && !i.desabilitado && !i.separador)) return;
+      if (id === 'abrir') this._abrirEstudo(l);
+      else if (id === 'duplicar') this._duplicar(l.id);
+      else if (id === 'remover') this.removerAlvo = l;
+      else if (id.startsWith('status:')) this._mudarStatus(l, id.slice('status:'.length));
+    });
+  }
+
+  /** Um filtro da linha: botão com a escolha atual no rótulo, e as opções no menu da tela. */
+  private _renderFiltro(chave: 'tipo' | 'status', rotulo: string, todos: string, opcoes: Record<string, string>, extras: ItemMenu[] = [], sufixo = '') {
+    const atual = this.filtros[chave] ?? '';
+    const marca = (id: string) => (id === atual ? 'fa-solid fa-check' : 'fa-solid');
+    const itens: ItemMenu[] = [
+      { id: '', rotulo: todos, icone: marca('') },
+      ...Object.entries(opcoes).map(([id, r]) => ({ id, rotulo: r, icone: marca(id) })),
+      ...extras,
     ];
+    return html`
+      <urbi-botao data-filtro=${chave} variante="secundario" icone="fa-solid fa-filter"
+        @click=${(e: Event) => this._abrirMenu(e.currentTarget as HTMLElement, `Filtrar por ${rotulo.toLowerCase()}`, itens, (id) => {
+          if (id === 'arquivados') this.mostrarArquivados = !this.mostrarArquivados;
+          else this.filtros = { ...this.filtros, [chave]: id };
+        })}
+      >${rotulo}${atual ? `: ${opcoes[atual] ?? atual}` : ''}${sufixo}</urbi-botao>`;
   }
 
-  /**
-   * Status na linha — SOMENTE INFORMATIVO, badge colorida, para toda função.
-   *
-   * ⚠️ **Era um `urbi-select` com os cinco status** para quem não fosse leitor
-   * (#659). O status não é uma escolha livre: ele é o estado do estudo, e só
-   * muda pelas transições que a alçada permite. O seletor genérico oferecia as
-   * cinco opções a qualquer editor e deixava o `422 TRANSICAO_INVALIDA`
-   * responder — o usuário descobria o que era proibido errando.
-   *
-   * As transições agora são botões dedicados na coluna de ações, um por
-   * transição VÁLIDA, montados por `acoesTransicao` — a mesma tabela que o
-   * backend consulta. O comentário antigo daqui avisava, com razão, que
-   * replicar a tabela na tela criaria uma segunda fonte de verdade; a saída não
-   * foi copiá-la, foi compartilhá-la (`frontend/estudo-status.ts`).
-   *
-   * O backend continua sendo o portão: `_mudarStatus` chama a rota, que reavalia
-   * gate e alçada, e a recusa continua virando notificação.
-   */
+  /** Selo de status: só informa. O status muda pelas transições do menu "⋯", que seguem a alçada do servidor. */
   private _renderStatus(l: any) {
     const cor = COR_STATUS[l.status] ?? 'padrao';
     const rotulo = STATUS_LABEL[l.status] || l.status;
@@ -908,60 +736,50 @@ export class ViabTelaDashboard extends LitElement {
 
   private _renderEstudos(): TemplateResult {
     if (this.estudosIlegiveis && !this.carregando) return avisoLeitura('os estudos');
-    const linhas = this._linhasFiltradas();
-    const vazio = !this.carregando && linhas.length === 0;
+    // A releitura depois de uma ação mantém a lista na tela: a página não salta.
+    const primeiraCarga = this.carregando && this.estudos.length === 0;
+    const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
     const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
+    const total = totalDoFiltro(linhas.map((x) => x.r));
+    const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
-      <urbi-input
-          icone="fa-solid fa-magnifying-glass"
-          placeholder="Buscar estudo"
-          label="Buscar estudo"
-          .valor=${this.filtros.busca ?? ''}
-          @urbi:input-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, busca: String(e.detail.valor ?? '') }; }}
-        ></urbi-input>
-      <urbi-linha quebrar justificar="entre">
-        <urbi-select
-          label="Tipo de empreendimento"
-          .valor=${this.filtros.tipo ?? ''}
-          .opcoes=${[
-            { valor: '', rotulo: 'Todos os tipos' },
-            { valor: 'loteamento', rotulo: 'Loteamento' },
-            { valor: 'incorporacao', rotulo: 'Incorporação' },
-          ]}
-          @urbi:select-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, tipo: e.detail.valor }; }}
-        ></urbi-select>
-        <urbi-select
-          label="Status"
-          .valor=${this.filtros.status ?? ''}
-          .opcoes=${[
-            { valor: '', rotulo: 'Todos os status' },
-            ...Object.entries(STATUS_LABEL).map(([valor, rotulo]) => ({ valor, rotulo })),
-          ]}
-          @urbi:select-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, status: e.detail.valor }; }}
-        ></urbi-select>
-        ${this.carregando ? nothing : html`
-          <urbi-prosa papel="dica" inline>${linhas.length === 1 ? '1 estudo' : `${linhas.length} estudos`}</urbi-prosa>`}
+      <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
+        <urbi-linha quebrar gap="12px">
+          <urbi-input
+            icone="fa-solid fa-magnifying-glass"
+            placeholder="Buscar estudo"
+            .valor=${this.filtros.busca ?? ''}
+            @urbi:input-change=${(e: CustomEvent) => { this.filtros = { ...this.filtros, busca: String(e.detail.valor ?? '') }; }}
+          ></urbi-input>
+          <urbi-linha quebrar gap="12px">
+            ${this._renderFiltro('tipo', 'Tipo', 'Todos os tipos', TIPO_LABEL)}
+            ${this._renderFiltro('status', 'Status', 'Todos os status', STATUS_LABEL, [
+              { id: 'sep-arquivados', rotulo: '', separador: true },
+              { id: 'arquivados', icone: 'fa-solid fa-box-archive', rotulo: this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados' },
+            ], this.mostrarArquivados ? ' (com arquivados)' : '')}
+          </urbi-linha>
+        </urbi-linha>
+        ${primeiraCarga ? nothing : html`
+          <urbi-prosa papel="secundario" data-campo="total" title=${total.title}>${total.texto}</urbi-prosa>`}
       </urbi-linha>
-      ${vazio
-        ? (buscando
-          ? html`<urbi-estado-vazio icone="fa-solid fa-magnifying-glass"
-              mensagem="Nenhum estudo encontrado"
-              submensagem="Nenhum estudo bate com a busca e os filtros. Limpe-os para ver a lista inteira."></urbi-estado-vazio>`
-          : html`<urbi-estado-vazio icone="fa-solid fa-chart-line"
-              mensagem=${this._podeCriar ? 'Nenhum estudo ainda' : 'Nenhum estudo disponível para você'}
-              submensagem=${this._podeCriar ? 'Clique em “Criar estudo” para criar o primeiro.' : ''}></urbi-estado-vazio>`)
-        : html`
-      <urbi-tabela
-        expandir
-        clicavel
-        responsivo="multiline"
-        .colunas=${this._colunas()}
-        .linhas=${linhas}
-        ?carregando=${this.carregando}
-        @urbi:tabela-click=${(e: CustomEvent) => {
-          const l = e.detail?.linha; if (l?.id) urbiVerso.navegarSub(`/detalhe/${l.id}`);
-        }}
-      ></urbi-tabela>`}
+      ${primeiraCarga
+        ? html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`
+        : linhas.length > 0 ? html`
+          <urbi-stack role="list">
+            ${repeat(linhas, ({ l }) => l.id, ({ l, r }) => cartaoEstudo(l, r, this.calculosAvancado[l.id] === 'indisponivel', {
+              abrir: () => this._abrirEstudo(l),
+              menu: (gatilho) => this._menuDoEstudo(gatilho, l),
+            }, this.empilhado))}
+          </urbi-stack>`
+        : buscando ? html`<urbi-estado-vazio icone="fa-solid fa-magnifying-glass"
+            mensagem="Nenhum estudo encontrado"
+            submensagem="Nenhum estudo bate com a busca e os filtros. Limpe-os para ver a lista inteira."></urbi-estado-vazio>`
+        : arquivados > 0 ? html`<urbi-estado-vazio icone="fa-solid fa-box-archive"
+            mensagem="Só há estudos arquivados"
+            submensagem="Use Status e “Mostrar arquivados” para ver a lista."></urbi-estado-vazio>`
+        : html`<urbi-estado-vazio icone="fa-solid fa-chart-line"
+            mensagem=${this._podeCriar ? 'Nenhum estudo ainda' : 'Nenhum estudo disponível para você'}
+            submensagem=${this._podeCriar ? 'Clique em “Novo estudo” para criar o primeiro.' : ''}></urbi-estado-vazio>`}
     `;
   }
 
@@ -1197,7 +1015,7 @@ export class ViabTelaDashboard extends LitElement {
 
   private _renderForm(): TemplateResult {
     return html`
-      <urbi-modal title="Criar estudo" @urbi-modal:close=${() => this.mostrarForm = false}>
+      <urbi-modal title="Novo estudo" @urbi-modal:close=${() => this.mostrarForm = false}>
         <div class="form-campos">
           <urbi-input
             label="Nome do estudo"

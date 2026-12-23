@@ -1,4 +1,4 @@
-// Render da #1032: as `urbi-tabela` do Painel, dos Terrenos, do orçamento de
+// Render da #1032: as `urbi-tabela` dos Terrenos, do orçamento de
 // Custos e da sequência do Funding entram no modo responsivo do primitivo.
 // Ver o topo de `casos/tabelas-multiline.ts`. A de Curvas (tela de
 // configuração) recebe o mesmo atributo e não tem caso de render próprio: a
@@ -12,7 +12,7 @@ import { motivoParaPular, relato } from './apoio.js';
 
 const pular = await motivoParaPular();
 
-for (const caso of ['tabelas-multiline-painel', 'tabelas-multiline-terrenos', 'tabelas-multiline-custos', 'tabelas-multiline-funding']) {
+for (const caso of ['tabelas-multiline-terrenos', 'tabelas-multiline-custos', 'tabelas-multiline-funding']) {
   test(`${caso}: toda urbi-tabela da tela está em responsivo="multiline"`, { skip: pular ?? false }, async () => {
     const a = await verificarRender({ caso, larguras: [390] });
     assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));

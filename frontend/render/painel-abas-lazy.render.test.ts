@@ -29,6 +29,11 @@ test('#683: abrir o Painel na aba Estudos não busca curvas, benchmarks nem regi
     'a própria aba Estudos tem que buscar os estudos — sem isso a fixture não prova nada' + relato(a),
   );
 
+  assert.equal(
+    chamadas.filter((r) => r === '/estudos' || r.startsWith('/estudos?')).length, 1,
+    `abrir a tela lê a lista uma vez só. Chamadas vistas: ${JSON.stringify(chamadas)}` + relato(a),
+  );
+
   const rotasQueNaoDeviam = chamadas.filter((r) =>
     r.includes('/avancado/curvas') || r.includes('/benchmarks') || r.includes('/mercado/regioes')
     || r.startsWith('/terrenos/'));
