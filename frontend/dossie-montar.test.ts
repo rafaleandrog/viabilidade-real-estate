@@ -401,9 +401,9 @@ test('ROTULO_TIPO_OPERACAO: os rótulos são os da tela (seletor de Funding e ca
     assert.ok(funding.includes(`{ valor: '${valor}', rotulo: '${ROTULO_TIPO_OPERACAO[valor]}'`), `${valor} difere de tela-funding.ts`);
   }
   // `divida` é "Dívida / Capital de giro" no seletor e "Dívida" nos cards de resultado — o dossiê usa o dos cards.
-  const fluxo = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+  const partes = readFileSync(new URL('./retorno-por-parte-dados.ts', import.meta.url), 'utf8');
   assert.equal(ROTULO_TIPO_OPERACAO.divida, 'Dívida');
-  assert.ok(fluxo.includes("eDivida(s.operacao.tipo) ? 'Dívida' : 'Equity'"));
+  assert.ok(partes.includes("eDivida(s.operacao.tipo) ? 'Dívida' : 'Equity'"));
 });
 
 test('Avançado: a seção de funding diz "(depois do funding)" e o saldo devedor em aberto', () => {

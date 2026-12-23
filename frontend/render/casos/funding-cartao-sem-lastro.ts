@@ -1,7 +1,7 @@
 // Caso de render: a LINHA de uma antecipação de recebíveis SEM LASTRO.
 //
 // A cessão no mês 0, antes de qualquer venda, não tem parcela a ceder: o motor
-// devolve valor de face zero, e a linha aberta troca os números da cessão por "—" e
+// devolve valor de face zero, e o cartão da operação troca os números da cessão por "—" e
 // mostra o aviso de que não há o que ceder, abaixo da grade de KPIs. O conteúdo
 // da linha é testado como função pura (`funding-cartao-dados.test.ts`); este
 // caso prova que a tela de verdade chega a esse estado e o desenha: a grade
@@ -19,27 +19,28 @@ const ANTECIPACAO = {
 export const caso = {
   nome: 'funding-cartao-sem-lastro',
   exigir: [
-    { seletor: 'div.linhas-render urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-banner.variante',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-badge.cor',
+    'urbi-botao.ariaLabel',
+    'urbi-botao.icone',
+    'urbi-botao.pequeno',
+    'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
-    'urbi-icone.classe',
-    'urbi-kpi.variante',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
+    'urbi-kpi.variante',
     'urbi-linha.alinhar',
     'urbi-linha.justificar',
     'urbi-linha.quebrar',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.clicavel',
-    'urbi-lista.separador',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
-    'urbi-prosa.papel',
     'urbi-prosa.inline',
+    'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.responsivo',
@@ -62,7 +63,7 @@ export const caso = {
     await abrirLinha(el, ANTECIPACAO.id);
   },
   async medir(raiz: HTMLElement) {
-    const detalhe = linhasDe(raiz.querySelector('viab-funding'))!.querySelector('urbi-stack.detalhe-linha') as HTMLElement;
+    const detalhe = linhasDe(raiz.querySelector('viab-funding'))!.querySelector('urbi-grid.detalhe-linha') as HTMLElement;
     const grade = detalhe.querySelector('urbi-grid.resumo-kpis') as HTMLElement;
     const kpis = [...grade.querySelectorAll('urbi-kpi')].map((k: any) => ({
       rotulo: k.getAttribute('rotulo') ?? '',

@@ -188,3 +188,22 @@ export function errosRetornoPorModo(operacoes: readonly OperacaoFunding[]): stri
   }
   return erros;
 }
+
+const percentual = (v: unknown): string | null =>
+  (typeof v === 'number' && v >= 0 && v <= 100 ? null : 'informe um percentual entre 0 e 100');
+
+/**
+ * Os campos do Financiamento à produção que o "Salvar alterações" confere antes do
+ * pedido, com os limites do servidor. Campo apagado não é zero: fica por salvar.
+ */
+export const CONFERIR_FINANCIAMENTO: Record<string, (v: any) => string | null> = {
+  nome: (v) => (recusaDoNome(v) ? 'informe um nome de até 100 caracteres' : null),
+  taxa_anual: (v) => (typeof v === 'number' && v >= 0 ? null : 'informe uma taxa a partir de zero'),
+  exposicao_minima: percentual,
+  percentual_financiavel: percentual,
+};
+
+/** O digitado que já pode entrar na prévia. Campo apagado ou fora do limite sai, e vale o gravado. */
+export function digitadoValido(dados: Record<string, any>): Record<string, any> {
+  return Object.fromEntries(Object.entries(dados).filter(([k, v]) => !CONFERIR_FINANCIAMENTO[k]?.(v)));
+}

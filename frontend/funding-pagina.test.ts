@@ -3,32 +3,32 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { reordenarDentroDoTipo, camadasComOrdemAlterada } from './funding-motor.js';
 import { TIPOS_DE_CARTAO, operacoesDeCartao } from './funding-cartao-dados.js';
+import { ABAS_FUNDING, abaFundingValida } from './funding-abas.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// A página única do Funding: avisos, totais, operações em linhas, estrutura de
-// capital
+// A página Funding em três abas: Operações, Financiamento à produção e
+// Estrutura de capital
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // Duas coisas são provadas aqui, e elas são de naturezas diferentes:
 //
 //  1. a PARTIÇÃO dos tipos entre linhas comuns e a linha do Financiamento à
-//     produção — todo tipo tem lugar, e nenhum em dois — e a ORDEM dos blocos
-//     da página, sem abas internas;
+//     produção — todo tipo tem lugar, e nenhum em dois — e o que cada aba traz;
 //  2. a REORDENAÇÃO por tipo, que é lógica pura e testável como tal (Subir e
-//     Descer ficam no detalhe da linha aberta).
+//     Descer ficam no cartão da operação escolhida).
 //
 // ⚠️ O que este arquivo NÃO prova, e os casos de render provam: que as linhas
-// chegam ao DOM e que o clique abre o detalhe. Teste de função pura não enxerga
+// chegam ao DOM e que o clique troca o cartão. Teste de função pura não enxerga
 // fiação — é a classe de defeito nº 1 do `CLAUDE.md`. A defesa daquela metade
-// é `frontend/render/casos/funding-pagina.ts` e `funding-linha-aberta.ts`.
+// é `frontend/render/casos/funding-pagina.ts` e `funding-operacoes.ts`.
 
 const fonte = readFileSync(new URL('./tela-funding.ts', import.meta.url), 'utf8');
 
 // ── 1. O particionamento: todo tipo tem lugar — linha comum ou linha do FàP ──
 //
 // Dívida, equity e antecipação são linhas comuns (`operacoesDeCartao`), e o
-// Financiamento à produção é a última linha, à parte (único por estudo, com
-// liga/desliga). A partição só vale se todo tipo estiver num dos dois lugares —
+// Financiamento à produção é uma linha à parte (único por estudo, com aba
+// própria). A partição só vale se todo tipo estiver num dos dois lugares —
 // um tipo novo que ninguém pusesse em nenhum sumiria da UI sem nada mais ficar
 // vermelho: a operação continuaria no banco e no fluxo, e não apareceria em
 // lugar nenhum da tela.
@@ -78,29 +78,20 @@ test('todo tipo declarado em TIPOS tem lugar — linha comum ou linha do FàP; t
   assert.equal(new Set(cobertos).size, cobertos.length, 'tipo em dois lugares');
 });
 
-test('a página é uma só: avisos, totais, operações e estrutura, nesta ordem, sem barra de abas', () => {
-  assert.equal(fonte.includes('class="barra"'), false, 'a barra do topo voltou');
-  assert.equal(/<urbi-abas[\s>]/.test(fonte), false, 'voltou uma barra de abas interna ao Funding');
-  assert.equal(/\babaAtiva\b|\bopAbertaId\b|\bABAS\b/.test(fonte), false, 'sobrou estado de aba ou de página da operação');
-  const de = fonte.indexOf('\n  render() {');
-  const render = fonte.slice(de, fonte.indexOf('<viab-funding-janela', de));
-  const pos = ['class="aviso-regulatorio"', 'aviso-tarifa', 'this._renderTotais(', 'this._renderOperacoes()', 'this._renderEstrutura(']
-    .map((marca) => ({ marca, i: render.indexOf(marca) }));
-  for (const p of pos) assert.notEqual(p.i, -1, `o bloco ${p.marca} sumiu do render`);
-  assert.deepEqual(pos.map((p) => p.i), [...pos.map((p) => p.i)].sort((a, b) => a - b), 'a ordem dos blocos da página mudou');
-  // A comparação de estruturas não existe: nem a aba, nem o painel que ela montava.
-  assert.equal(fonte.includes("id: 'comparar'"), false, 'a aba Comparar estruturas voltou');
-  assert.equal(fonte.includes('viab-funding-alternativas'), false, 'o painel de alternativas voltou à tela');
+test('três abas, na ordem da tela; endereço sem aba ou com aba desconhecida abre Operações', () => {
+  assert.deepEqual(ABAS_FUNDING.map((a) => a.label), ['Operações', 'Financiamento à produção', 'Estrutura de capital']);
+  for (const a of ABAS_FUNDING) assert.equal(abaFundingValida(a.id), a.id);
+  for (const v of [undefined, null, '', 'divida', 'comparar']) assert.equal(abaFundingValida(v), 'operacoes');
 });
 
-test('a lista de operações é `urbi-lista` clicável, com `itemAtivo`, e o clique alterna a linha', () => {
-  const de = fonte.indexOf('private _renderOperacoes(');
-  assert.notEqual(de, -1, 'a lista de operações não tem render próprio');
-  const corpo = fonte.slice(de, fonte.indexOf('\n  /** Os dados da estrutura', de));
-  assert.ok(/<urbi-lista[\s\S]*?separador clicavel/.test(corpo), 'a lista não é clicável (o teclado do item depende disso)');
-  assert.ok(corpo.includes('.itemAtivo='), 'a linha aberta não é anunciada (`itemAtivo` marca `aria-current`)');
-  assert.ok(corpo.includes('.render_item='), 'a lista não desenha as linhas');
-  assert.ok(corpo.includes('@urbi:lista-click=') && corpo.includes('_alternarLinha('), 'o clique não alterna a linha');
+test('cada bloco na sua aba: a sequência e a comparação de estruturas não existem', () => {
+  const de = fonte.indexOf('private _renderAba(');
+  const abas = fonte.slice(de, fonte.indexOf('\n  render() {', de));
+  const pos = ['this._renderKpis(', 'aviso-tarifa', 'this._renderOperacoes()', 'class="aviso-regulatorio"'].map((m) => abas.indexOf(m));
+  assert.equal(pos.includes(-1), false, 'um bloco sumiu da aba Operações');
+  assert.deepEqual(pos, [...pos].sort((a, b) => a - b), 'a ordem dos blocos da aba Operações mudou');
+  assert.ok(abas.includes('this._renderFinanciamento()') && abas.includes('this._renderEstrutura(d)'));
+  assert.equal(/tabela-sequencia|viab-funding-alternativas|id: 'comparar'/.test(fonte), false, 'voltou um bloco que saiu');
 });
 
 test('Nova operação não usa urbiVerso.formulario (exige SDK acima do piso do manifesto)', () => {

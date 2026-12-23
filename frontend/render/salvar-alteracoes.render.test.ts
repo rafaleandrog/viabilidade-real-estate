@@ -213,3 +213,36 @@ test('leitura que saiu antes da gravação e chega depois não devolve o valor a
 test('salvar com o Fluxo de Caixa aberto refaz a página, sem sair dela', opcoes, async () => {
   assert.equal((await medir('salvar-alteracoes-releitura')).paginaRelida, true);
 });
+
+test('Financiamento à produção: os campos gravam pelo botão do cabeçalho, e só por ele', opcoes, async () => {
+  const x = await medir('salvar-alteracoes-funding');
+  assert.deepEqual(x.semMexer, { botao: 'desligado', proprio: false, escritas: 0 });
+  assert.deepEqual(x.digitou, { botao: 'ligado', previaMudou: true, escritas: 0 });
+  assert.deepEqual(x.apagouTaxa, { botao: 'ligado', previaDoSalvo: true }, 'campo apagado entrou na prévia como zero');
+  assert.deepEqual(x.desfez, { botao: 'desligado', previaVoltou: true });
+  assert.deepEqual(x.base, { mudou: 'ligado', desfez: 'desligado' }, 'marcar e desmarcar uma linha de custo não é mudança');
+  assert.deepEqual(x.voltou, { emCustos: 'ligado', taxa: 15, botao: 'ligado' }, 'sair da página perdeu o digitado');
+});
+
+test('Financiamento à produção: o interruptor grava na hora sem levar nem perder o digitado', opcoes, async () => {
+  const x = await medir('salvar-alteracoes-funding');
+  const rota = '/estudos/4242/avancado/funding/90';
+  assert.deepEqual(x.desligou, { corpos: [[rota, { ativo: false }]], taxa: 15, botao: 'ligado', indicadores: null });
+  assert.deepEqual(x.ligou, { corpos: [[rota, { ativo: true }]], taxa: 15, botao: 'ligado', previa: true });
+});
+
+test('Financiamento à produção: campo apagado fica por salvar, com aviso, e os outros gravam', opcoes, async () => {
+  const x = await medir('salvar-alteracoes-funding');
+  assert.deepEqual(x.apagado, {
+    aviso: 'erro: Não foi salvo: Financiamento à produção, Exposição mín. p/ liberação (informe um percentual entre 0 e 100). As outras alterações foram salvas.',
+    corpos: [['/estudos/4242/avancado/funding/90', { taxa_anual: 15 }]], exposicao: null, taxa: 15, botao: 'ligado',
+  });
+  assert.equal(x.consertou, 'desligado');
+});
+
+test('Financiamento à produção: leitura atrasada não devolve o valor antigo, e nada passa para outro estudo', opcoes, async () => {
+  const x = await medir('salvar-alteracoes-funding');
+  assert.deepEqual(x.atrasada, { taxa: 18, botao: 'desligado' });
+  assert.equal(x.conciliou, 'desligado', 'o valor que já está gravado seguiu como mudança');
+  assert.deepEqual(x.outro, { taxa: 9, botao: 'desligado' });
+});

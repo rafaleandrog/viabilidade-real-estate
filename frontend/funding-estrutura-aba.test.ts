@@ -1,10 +1,9 @@
-// Estrutura de capital do Funding (totais e bloco) — o rótulo de nível, os dados da aba,
-// a geometria da torre e a pureza dos módulos novos.
+// Estrutura de capital do Funding (totais, torre) e os KPIs da aba Operações — o
+// rótulo de nível, os dados, a geometria da torre e a pureza dos módulos.
 //
-// ⚠️ O que este arquivo NÃO prova, e os casos de render provam: que a aba
-// MONTA a torre com as camadas, na ordem, e que a tabela da sequência repete na
-// tela o texto dos cartões. Teste de função pura não enxerga fiação — classe de
-// defeito nº 1 do `CLAUDE.md`. A defesa daquela metade é
+// ⚠️ O que este arquivo NÃO prova, e os casos de render provam: que a aba MONTA
+// a torre com as camadas, na ordem. Teste de função pura não enxerga fiação —
+// classe de defeito nº 1 do `CLAUDE.md`. A defesa daquela metade é
 // `frontend/render/casos/funding-estrutura.ts` e `grafico-stack-capital.ts`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,8 +16,8 @@ import { mesRepasse } from './fluxo-shared.js';
 import {
   camadasDoStack, indicadoresEstrutura, rotuloNivelCamada, sequenciaDeEstrutura, totaisDaEstrutura,
 } from './funding-estrutura.js';
-import { dadosDaEstrutura, estruturaCompleta } from './funding-estrutura-dados.js';
-import { dadosDoCartao, valorEmReais, valorPercentual } from './funding-cartao-dados.js';
+import { dadosDaEstrutura } from './funding-estrutura-dados.js';
+import { valorEmReais } from './funding-cartao-dados.js';
 import { corDoTipo, numeroDaCor, COR_DO_TIPO } from './funding-cores.js';
 import {
   ALTURA_MINIMA_CAMADA, ALTURA_TORRE, alturasDasCamadas, nomeAcessivelCamada,
@@ -84,11 +83,6 @@ function montar(ops: OperacaoFunding[]) {
   return { calc, funding, sequencia };
 }
 
-const ROTULO: Record<string, string> = {
-  financiamento_producao: 'Financiamento à produção', divida: 'Dívida',
-  antecipacao_recebiveis: 'Antecipação de recebíveis', equity: 'Equity',
-};
-const rotuloTipo = (t: string) => ROTULO[t] ?? t;
 const somaDe = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 // ── Rótulo de nível ─────────────────────────────────────────────────────
@@ -122,7 +116,7 @@ test('cor: o incorporador tem o quinto N, distinto dos quatro tipos', () => {
 // ── Dados da aba ────────────────────────────────────────────────────────
 
 const M = montar(QUATRO);
-const D = dadosDaEstrutura({ calc: M.calc, funding: M.funding, sequencia: M.sequencia, operacoes: QUATRO, rotuloTipo });
+const D = dadosDaEstrutura({ calc: M.calc, funding: M.funding, operacoes: QUATRO });
 
 test('camadas: senioridade, nível, cor da categoria e percentuais somando 100', () => {
   assert.deepEqual(D.camadas.map((c) => c.tipo), ['financiamento_producao', 'divida', 'antecipacao_recebiveis', 'equity', 'incorporador']);
@@ -133,12 +127,21 @@ test('camadas: senioridade, nível, cor da categoria e percentuais somando 100',
   assert.ok(Math.abs(somaDe(D.camadas.map((c) => c.pct ?? 0)) - 100) < 1e-9);
 });
 
-test('a estrutura completa é o "depois" do último passo — igual à simulação com todas as operações', () => {
-  const completa = estruturaCompleta(M.sequencia);
-  assert.deepEqual(completa, indicadoresEstrutura(M.calc, M.funding));
-  // As camadas são exatamente as do núcleo, sobre essa estrutura.
-  const brutas = camadasDoStack(M.funding, completa);
-  assert.deepEqual(D.camadas.map(({ nivel, cor, ...c }) => c), brutas);
+test('as camadas são as do núcleo, sobre a estrutura completa', () => {
+  const completa = indicadoresEstrutura(M.calc, M.funding);
+  assert.deepEqual(M.sequencia.passos.at(-1)!.depois, completa, 'fora do empate, o último passo da sequência é a estrutura completa');
+  assert.deepEqual(D.camadas.map(({ nivel, cor, ...c }) => c), camadasDoStack(M.funding, completa));
+});
+
+test('KPIs da aba Operações: os mesmos números dos totais, e a dívida sobre a soma das camadas', () => {
+  const completa = indicadoresEstrutura(M.calc, M.funding);
+  const t = totaisDaEstrutura(M.calc, camadasDoStack(M.funding, completa), completa);
+  assert.equal(D.kpis.dividaTotal, t.divida);
+  assert.equal(D.kpis.equityTerceiros, t.equityTerceiros);
+  assert.equal(D.kpis.exposicaoMaxima, Math.abs(completa.exposicaoMaxima));
+  const capital = somaDe(D.camadas.map((c) => c.valor));
+  assert.ok(Math.abs(D.kpis.dividaSobreCapitalPct! - (t.divida / capital) * 100) < 1e-9);
+  assert.ok(D.kpis.dividaSobreCapitalPct! > 0 && D.kpis.dividaSobreCapitalPct! < 100);
 });
 
 test('totais: os quatro números de `totaisDaEstrutura`, no formatador do cartão', () => {
@@ -152,64 +155,33 @@ test('totais: os quatro números de `totaisDaEstrutura`, no formatador do cartã
   ]);
 });
 
-test('tabela: começa no projeto sem funding, um passo por operação, termina na estrutura completa', () => {
-  assert.equal(D.linhas.length, M.sequencia.passos.length + 1);
-  assert.equal(D.linhas[0].passo, 'Projeto sem funding');
-  assert.deepEqual(D.linhas[0].tir, valorPercentual(M.sequencia.base.tirAlavancada, true));
-  assert.deepEqual(D.linhas.slice(1).map((l) => l.id), ['10', '20', '30', '40']);
-  // Operação sem nome: o rótulo do tipo.
-  assert.equal(D.linhas[4].passo, 'Equity');
-  const completa = estruturaCompleta(M.sequencia);
-  const ultima = D.linhas[D.linhas.length - 1];
-  assert.deepEqual(ultima.exposicao, valorEmReais(Math.abs(completa.exposicaoMaxima)));
-  assert.deepEqual(ultima.tir, valorPercentual(completa.tirAlavancada, true));
-  // E o "incorporador no pico" é a mesma figura da última linha (fora do empate
-  // de antecipações, coberto no teste próprio).
-  assert.deepEqual(D.totais[3].valor, ultima.exposicao);
-});
-
-test('tabela: o "depois" de cada passo é o MESMO texto do cartão da operação', () => {
-  for (const p of M.sequencia.passos) {
-    if (p.operacao.tipo === 'financiamento_producao') continue; // não tem cartão
-    const serie = M.funding!.operacoes.find((s) => s.operacao.id === p.operacao.id) ?? null;
-    const cartao = dadosDoCartao({
-      operacao: p.operacao as any, serie, passo: p, vgvTotal: M.calc.vgvTotal, dataInicio: 'jan/2027', rotuloTipo: rotuloTipo(p.operacao.tipo),
-    });
-    const kpi = (r: string) => cartao.kpis.find((k) => k.rotulo === r)!.valor;
-    const linha = D.linhas.find((l) => l.id === String(p.operacao.id))!;
-    assert.deepEqual(linha.tir, kpi('TIR alavancada (depois do funding)'), `TIR do passo ${p.operacao.id}`);
-    assert.deepEqual(linha.exposicao, kpi('Exposição máxima (depois do funding)'), `exposição do passo ${p.operacao.id}`);
-  }
-});
-
-test('sem operação: só a camada do incorporador, e a tabela só com o projeto sem funding', () => {
+test('sem operação: só a camada do incorporador, e dívida de 0% do capital', () => {
   const s = montar([]);
-  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, sequencia: s.sequencia, operacoes: [], rotuloTipo });
+  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, operacoes: [] });
   assert.deepEqual(d.camadas.map((c) => c.tipo), ['incorporador']);
   assert.equal(d.camadas[0].valor, Math.abs(s.sequencia.base.exposicaoMaxima));
-  assert.deepEqual(d.linhas.map((l) => l.passo), ['Projeto sem funding']);
+  assert.equal(d.kpis.dividaTotal, 0);
+  assert.equal(d.kpis.dividaSobreCapitalPct, 0);
 });
 
-test('Financiamento à produção desligado não vira camada nem passo', () => {
+test('Financiamento à produção desligado não vira camada', () => {
   const ops = [{ ...FAP, ativo: false }, DIVIDA];
   const s = montar(ops);
-  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, sequencia: s.sequencia, operacoes: ops, rotuloTipo });
+  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, operacoes: ops });
   assert.deepEqual(d.camadas.map((c) => c.tipo), ['divida', 'incorporador']);
-  assert.deepEqual(d.linhas.map((l) => l.id), ['base', '20']);
 });
 
 test('só o Financiamento à produção ligado: ele é a base e a única operação, abaixo do incorporador', () => {
   const ops = [FAP];
   const s = montar(ops);
-  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, sequencia: s.sequencia, operacoes: ops, rotuloTipo });
+  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, operacoes: ops });
   assert.deepEqual(d.camadas.map((c) => c.tipo), ['financiamento_producao', 'incorporador']);
   assert.equal(d.camadas[0].nivel, 'sênior · base');
   assert.ok(d.camadas[0].valor > 0, 'o Financiamento à produção ligado não liberou nada na fixture');
-  assert.deepEqual(d.linhas.map((l) => l.id), ['base', '10']);
   assert.ok(Math.abs(somaDe(d.camadas.map((c) => c.pct ?? 0)) - 100) < 1e-9);
 });
 
-test('antecipação sem lastro: camada de valor zero, que continua passo da tabela', () => {
+test('antecipação sem lastro: camada de valor zero, e não camada ausente', () => {
   // Venda 100% à vista: não há carteira para ceder.
   const avista: FluxoConfig = {
     ...CONFIG,
@@ -222,27 +194,22 @@ test('antecipação sem lastro: camada de valor zero, que continua passo da tabe
   const calc = calcularFluxo({ ...avista, operacoesFunding: ops });
   const rl = receitaLiquidaComCorretagemMensal(calc.receitaMensal, calc.linhasCusto, avista.linhasCusto);
   const resultadoFinal = calc.fluxoAcumulado[calc.fluxoAcumulado.length - 1] ?? 0;
-  const sim = (sub: OperacaoFunding[]) => fundingDoEstudo(
-    sub, calc.fluxoMensal, rl, resultadoFinal, mesRepasse(CRONO), 12,
+  const funding = fundingDoEstudo(
+    ops, calc.fluxoMensal, rl, resultadoFinal, mesRepasse(CRONO), 12,
     { custosRaw: avista.linhasCusto, linhasCusto: calc.linhasCusto, cronograma: CRONO, recebimentoPorSafraMensal: calc.recebimentoPorSafraMensal },
   );
-  const funding = sim(ops);
-  const sequencia = sequenciaDeEstrutura(ops, (sub) => indicadoresEstrutura(calc, sub.length ? sim(sub) : null))!;
-  const d = dadosDaEstrutura({ calc, funding, sequencia, operacoes: ops, rotuloTipo });
+  const d = dadosDaEstrutura({ calc, funding, operacoes: ops });
   const camada = d.camadas.find((c) => c.tipo === 'antecipacao_recebiveis');
   assert.ok(camada, 'a antecipação sem lastro sumiu das camadas');
   assert.equal(camada!.valor, 0);
   assert.equal(camada!.pct, 0);
-  assert.deepEqual(d.linhas.map((l) => l.id), ['base', '20', '30']);
 });
 
-test('TIR sem troca de sinal sai "—", nunca "0,0%"; sem exposição, nenhuma camada com valor', () => {
-  // Fluxo só positivo: a TIR não existe e o projeto nunca fica no vermelho.
+test('sem exposição e sem funding, nenhuma camada com valor, e a dívida sobre o capital não existe', () => {
+  // Fluxo só positivo: o projeto nunca fica no vermelho.
   const calc = { custoMensal: [0, 0, 0], fluxoMensal: [100, 200, 300] };
-  const base = indicadoresEstrutura(calc, null);
-  assert.equal(base.tirAlavancada, null);
-  const d = dadosDaEstrutura({ calc, funding: null, sequencia: { base, passos: [] }, operacoes: [], rotuloTipo });
-  assert.equal(d.linhas[0].tir.texto, '—');
+  const d = dadosDaEstrutura({ calc, funding: null, operacoes: [] });
+  assert.equal(d.kpis.dividaSobreCapitalPct, null, 'sem capital não há percentual: a tela mostra "—", nunca 0%');
   assert.deepEqual(d.camadas.map((c) => [c.tipo, c.valor, c.pct]), [['incorporador', 0, null]]);
   assert.equal(d.totais[3].valor.texto, valorEmReais(0).texto);
 });
@@ -255,10 +222,10 @@ test('empate de antecipações: camadas, incorporador e totais saem da MESMA sim
   const a2 = { ...ANTECIPACAO, id: 32, ordem: 1, inicio_mes: 6, pct_carteira_cedida: 30, taxa_anual: 40 } as OperacaoFunding;
   const ops = [a2, a1];
   const s = montar(ops);
-  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, sequencia: s.sequencia, operacoes: ops, rotuloTipo });
+  const d = dadosDaEstrutura({ calc: s.calc, funding: s.funding, operacoes: ops });
   const real = indicadoresEstrutura(s.calc, s.funding);
   // A fixture exercita o empate de verdade: as duas simulações divergem.
-  assert.notEqual(estruturaCompleta(s.sequencia).exposicaoMaxima, real.exposicaoMaxima, 'a fixture não produz o empate');
+  assert.notEqual(s.sequencia.passos.at(-1)!.depois.exposicaoMaxima, real.exposicaoMaxima, 'a fixture não produz o empate');
   const inc = d.camadas.find((c) => c.tipo === 'incorporador')!;
   assert.equal(inc.valor, Math.abs(real.exposicaoMaxima));
   assert.deepEqual(d.totais[3].valor, valorEmReais(Math.abs(real.exposicaoMaxima)));
@@ -315,24 +282,17 @@ test('o componente e os módulos da aba não simulam: sem funding do estudo, sem
   }
 });
 
-test('o bloco lê a sequência do estado e monta a torre com as camadas do bloco', () => {
+test('as abas Operações e Estrutura de capital leem os mesmos dados, da simulação que a tela já fez', () => {
   const t = fonte('tela-funding.ts');
-  // Os dados saem de UMA chamada a `dadosDaEstrutura`, sobre a sequência e o
-  // funding que `_recalcular` já calculou; os totais e o bloco leem o mesmo
-  // objeto, e é isso que mantém torre e totais na mesma simulação.
+  // Os dados saem de UMA chamada a `dadosDaEstrutura`, sobre o funding que
+  // `_recalcular` já calculou; os KPIs, os totais e a torre leem o mesmo objeto.
   const de = t.indexOf('private _dadosDaEstrutura(');
   assert.notEqual(de, -1, 'a página não tem o ponto único dos dados da estrutura');
-  const dados = t.slice(de, t.indexOf('\n  /** Os quatro totais', de));
-  assert.ok(dados.includes('sequencia: this.sequencia'), 'os dados não leem a sequência do @state');
-  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(dados), false, 'a estrutura simula por conta própria');
-  const r = t.indexOf('private _renderEstrutura(');
-  assert.notEqual(r, -1, 'o bloco Estrutura de capital não tem render próprio');
-  const corpo = t.slice(r, t.indexOf('\n  render() {', r));
-  assert.ok(corpo.includes('<viab-grafico-stack-capital .camadas=${d.camadas}>'), 'a torre não recebe as camadas');
-  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(corpo), false, 'o bloco simula por conta própria');
-  // Totais e bloco recebem o MESMO objeto, calculado uma vez em `render()`.
+  const dados = t.slice(de, t.indexOf('\n  render() {', de));
+  assert.ok(dados.includes('funding: this.funding'), 'os dados não leem o funding do @state');
+  assert.equal(/fundingDoEstudo\(|sequenciaDeEstrutura\(|calcularFluxo\(/.test(dados), false, 'uma das abas simula por conta própria');
+  assert.ok(dados.includes('<viab-grafico-stack-capital .camadas=${d.camadas}>'), 'a torre não recebe as camadas');
+  assert.ok(dados.includes('this._renderKpis(d)') && dados.includes('this._renderEstrutura(d)'), 'KPIs e estrutura não leem o mesmo objeto');
   const render = t.slice(t.indexOf('\n  render() {'));
   assert.equal(render.split('this._dadosDaEstrutura()').length - 1, 1, 'os dados da estrutura são calculados mais de uma vez por desenho');
-  assert.ok(render.includes('this._renderTotais(estrutura)') && render.includes('this._renderEstrutura(estrutura)'),
-    'totais e estrutura não leem o mesmo objeto');
 });

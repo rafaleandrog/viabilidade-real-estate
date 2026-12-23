@@ -133,7 +133,7 @@ export class ViabGraficoStackCapital extends LitElement {
   render(): TemplateResult {
     const desenhadas = this.camadas.filter((c) => c.valor > 0);
     if (desenhadas.length === 0) return html`<p class="vazio">Nenhuma camada com valor.</p>`;
-    // A ordem do DOM é a de senioridade (a mesma da tabela da sequência), e é
+    // A ordem do DOM é a de senioridade (a mesma da tabela de Operações), e é
     // a que o leitor de tela lê; o `column-reverse` da torre põe a base embaixo.
     const alturas = alturasDasCamadas(desenhadas.map((c) => c.valor), ALTURA_TORRE, ALTURA_MINIMA_CAMADA);
     return html`

@@ -1,5 +1,5 @@
 // Caso de render: o painel "Visão do investidor" do Funding (`urbi-grid.indicadores`
-// dentro do detalhe da linha aberta) com uma operação de 9 DÍGITOS (#579 — "o
+// no cartão da operação escolhida) com uma operação de 9 DÍGITOS (#579 — "o
 // VALOR salta para fora do quadro do KPI"). Os KPIs são `urbi-kpi`, o primitivo
 // da plataforma; a defesa do valor comprido deixou de ser CSS da tela e passou
 // a ser a do primitivo, e este caso continua medindo que a grade e o valor
@@ -33,30 +33,32 @@ const OPERACAO: OperacaoFunding & { id: number } = {
 export const caso = {
   nome: 'ind-funding',
   exigir: [
-    { seletor: 'div.linhas-render urbi-grid.indicadores', minimo: 1 },
-    { seletor: 'div.linhas-render urbi-grid.indicadores urbi-kpi', minimo: 1 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.indicadores', minimo: 1 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.indicadores urbi-kpi', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-banner.variante',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-badge.cor',
+    'urbi-botao.ariaLabel',
+    'urbi-botao.icone',
+    'urbi-botao.pequeno',
+    'urbi-botao.variante',
     'urbi-card.titulo',
-    'urbi-estado-vazio.icone',
-    'urbi-estado-vazio.mensagem',
+    'urbi-grid.gap',
     'urbi-grid.min',
-    'urbi-icone.classe',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.alinhar',
     'urbi-linha.justificar',
     'urbi-linha.quebrar',
-    'urbi-lista.clicavel',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.separador',
     'urbi-prosa.inline',
     'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     listaDoStubRedesenha();
@@ -80,8 +82,8 @@ export const caso = {
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;
-    // O painel "Visão do investidor" mora no detalhe da linha, aberta pelo
-    // clique na lista de operações.
+    // O painel "Visão do investidor" mora no cartão da operação, escolhida pelo
+    // clique na tabela.
     await abrirLinha(el, OPERACAO.id);
   },
 };

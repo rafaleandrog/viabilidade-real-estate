@@ -30,7 +30,7 @@ import '../../tela-funding.js';
 import { receitaLiquidaComCorretagemMensal, type OperacaoFunding } from '../../funding-motor.js';
 import { calcularFluxo, type FluxoConfig } from '../../fluxo-caixa-motor.js';
 import { rotuloMesRelativo } from '../../fluxo-shared.js';
-import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirLinha, desenharLinhas, forcarEstado, listaDoStubRedesenha } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, RECEITAS, abrirLinha, forcarEstado, linhasDe, listaDoStubRedesenha } from './dados.js';
 
 const MES_GRAVADO = 5;
 const EVENTO_NOVO = 'lancamento';
@@ -143,9 +143,9 @@ export const caso = {
     janela().shadowRoot.querySelector('urbi-botao.confirmar')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     for (let i = 0; i < 4; i++) await esperar();
-    // O mês gravado, lido no detalhe da linha (a linha continua aberta depois de salvar).
-    const cont = await desenharLinhas(tela);
-    const termoMes = [...cont.querySelectorAll('urbi-stack.linha-funding[data-id="1"] urbi-stack.termos-grupo urbi-linha')]
+    // O mês gravado, lido no cartão da operação (ela continua escolhida depois de salvar).
+    const cont = linhasDe(tela)!;
+    const termoMes = [...cont.querySelectorAll('urbi-grid.linha-funding[data-id="1"] urbi-grid.termos-grupo urbi-linha')]
       .find((t: any) => t.querySelector('urbi-prosa')?.textContent?.trim() === 'Mês do aporte')
       ?.querySelectorAll('urbi-prosa')[1]?.textContent?.trim() ?? null;
     const salvo = {
@@ -186,10 +186,10 @@ async function montarTela(raiz: HTMLElement, ops: any[], editavel: boolean): Pro
   return el;
 }
 
-/** A linha da dívida (pelo clique da lista) e o botão Editar do detalhe dela, como a pessoa faz. */
+/** A linha da dívida (pelo clique na tabela) e o botão Editar do cartão dela, como a pessoa faz. */
 async function abrirEdicao(el: any) {
   const cont = await abrirLinha(el, DIVIDA.id);
-  cont.querySelector('urbi-stack.linha-funding[data-id="1"] urbi-botao.editar')!
+  cont.querySelector('urbi-grid.linha-funding[data-id="1"] urbi-botao.editar')!
     .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
   await el.updateComplete;
   await el.shadowRoot.querySelector('viab-funding-janela')?.updateComplete;

@@ -29,6 +29,7 @@ import {
   type FundingCalc, type OperacaoFunding,
 } from './funding-motor.js';
 import { roiProjetoAnalise, ViabFluxoVer } from './tela-fluxo-ver.js';
+import { retornoPorParte } from './retorno-por-parte-dados.js';
 
 const CRONO: EventoCrono[] = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -273,15 +274,45 @@ const semComentarios = TELA
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^[ \t]*\/\/.*$/gm, '');
 
-test('#594 critério 4: a Análise Financeira NÃO recalcula os indicadores por tranche', () => {
-  assert.ok(
-    semComentarios.includes('indicadoresOperacao(s, taxa)'),
-    'a tela parou de ler `indicadoresOperacao` — os indicadores por tranche passaram a ter uma segunda fonte de verdade',
-  );
-  assert.ok(
-    semComentarios.includes('tranchesDeInvestimento(fundingProjeto)'),
-    'a tela parou de filtrar as operações por `tranchesDeInvestimento` — o financiamento à produção volta à abertura',
-  );
+test('retornoPorParte: o incorporador só tem retorno, e cada tranche repete indicadoresOperacao', () => {
+  const c = fluxo(RECEITAS_INCORPORACAO, TRES_OPERACOES);
+  const f = funding(c, TRES_OPERACOES)!;
+  const [inc, ...tranches] = retornoPorParte({ funding: f, fluxoLivreMensal: c.fluxoMensal, taxaDescontoAa: 12 });
+  assert.equal(inc.papel, 'incorporador');
+  assert.equal(inc.nome, 'Incorporador — resíduo de caixa (depois do funding)');
+  assert.equal(inc.retornoTotal, f.noFluxo.fluxoMensal.reduce((s, v) => s + v, 0));
+  assert.deepEqual([inc.investimento, inc.lucro, inc.moic, inc.tirPct, inc.vpl, inc.paybackMes], [null, null, null, null, null, null]);
+  const series = tranchesDeInvestimento(f);
+  assert.deepEqual(tranches.map((t) => [t.nome, t.rotuloTipo]), [['CCB Sênior', 'Dívida'], ['Sócio investidor', 'Equity']]);
+  tranches.forEach((t, i) => {
+    const ind = indicadoresOperacao(series[i], 12);
+    assert.deepEqual(
+      [t.investimento, t.retornoTotal, t.lucro, t.moic, t.tirPct, t.vpl, t.paybackMes],
+      [ind.investimentoTotal, ind.retornoTotal, ind.lucro, ind.moic, ind.tirAnual === null ? null : ind.tirAnual * 100, ind.vpl, ind.paybackMes],
+    );
+  });
+});
+
+test('retornoPorParte: sem funding o resíduo é a soma do fluxo livre; tranche sem aporte não tem MOIC', () => {
+  const c = fluxo(RECEITAS_INCORPORACAO, []);
+  const so = retornoPorParte({ funding: null, fluxoLivreMensal: c.fluxoMensal, taxaDescontoAa: 12 });
+  assert.equal(so.length, 1);
+  assert.equal(so[0].nome, 'Incorporador — resíduo de caixa');
+  assert.equal(so[0].retornoTotal, c.fluxoMensal.reduce((s, v) => s + v, 0));
+  const zerada = [{ id: 9, tipo: 'divida', nome: '', valor: 0, inicio_mes: 0 }] as OperacaoFunding[];
+  const cz = fluxo(RECEITAS_INCORPORACAO, zerada);
+  const linhas = retornoPorParte({ funding: funding(cz, zerada), fluxoLivreMensal: cz.fluxoMensal, taxaDescontoAa: 12 });
+  assert.equal(linhas[1].nome, 'Dívida', 'operação sem nome sai com o tipo');
+  assert.equal(linhas[1].moic, null);
+});
+
+test('#594 critério 4: Análise Financeira e Funding leem `retornoPorParte`, e nenhuma das duas recalcula', () => {
+  assert.ok(semComentarios.includes('retornoPorParte({\n      funding: fundingProjeto,'),
+    'a Análise Financeira parou de ler `retornoPorParte` com o funding do projeto inteiro');
+  const telaFunding = readFileSync(new URL('./tela-funding.ts', import.meta.url), 'utf8');
+  assert.ok(telaFunding.includes('retornoPorParte({ funding: this.funding,'), 'o Funding parou de ler `retornoPorParte`');
+  assert.ok(telaFunding.includes('visaoInvestidor({'), 'o Funding parou de ler `visaoInvestidor`');
+  assert.equal(semComentarios.includes('indicadoresOperacao('), false, 'a Análise Financeira voltou a montar a tranche por conta própria');
   // Nenhuma aritmética de indicador de investidor no arquivo: TIR, MOIC e VPL
   // são de `funding-motor.ts`, e a tela só formata.
   for (const proibido of [/\bmoic\s*\(/, /\btirAnual\s*\(/, /\btirMensal\s*\(/, /\bvplFluxo\s*\(/]) {
@@ -419,7 +450,7 @@ test('#594 P1: a Análise Financeira lê `calcProjeto`/`fundingCalcProjeto`, nã
     'a abertura por parte voltou a ler `fundingCalc` (filtrado) em vez de `fundingCalcProjeto`',
   );
   assert.ok(
-    semComentarios.includes('tranchesDeInvestimento(fundingProjeto)'),
+    semComentarios.includes('funding: fundingProjeto,'),
     'as tranches deixaram de sair do funding do projeto inteiro',
   );
 });
