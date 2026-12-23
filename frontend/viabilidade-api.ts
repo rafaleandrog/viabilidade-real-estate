@@ -380,9 +380,9 @@ export function buscarImovelNucleo(id: number): Promise<any> {
 // ── Cadastro do terreno no app (aba Terrenos do Painel) ──
 // Cidade, UF e localização (lote e gleba) e os parâmetros urbanísticos (lote), guardados no schema do app e
 // ligados ao imóvel do módulo imobiliário pelo id dele (único). Nada é escrito no módulo.
-/** Todos os cadastros; com `imoveis`, só os desses ids (até 200 por chamada). */
+/** Todos os cadastros; com `imoveis`, só os desses ids (até 200 por chamada; a lista vai separada por vírgula). */
 export function listarLoteParametros(imoveis?: number[]): Promise<any> {
-  return urbiVerso.api(imoveis ? `/lote-parametros?imoveis=${imoveis.join(',')}` : `/lote-parametros`);
+  return urbiVerso.api(imoveis ? `/lote-parametros?imoveis=${imoveis}` : `/lote-parametros`);
 }
 export function salvarLoteParametros(imovelId: number, dados: Record<string, any>): Promise<any> {
   return urbiVerso.api(`/lote-parametros/${imovelId}`, { method: 'PUT', body: JSON.stringify(dados) });
