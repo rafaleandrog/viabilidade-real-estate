@@ -86,6 +86,10 @@ export class ViabFluxoCronograma extends LitElement {
       font-size: var(--texto-corpo, 0.8125rem);
     }
     table.crono td.evento { white-space: nowrap; }
+    /* Em leitura o nome é texto, e não campo: longo, ele quebra dentro da coluna. */
+    .nome-fase { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    /* No celular a coluna é mais estreita: menos respiro, e "Pré-lançamento" quebra no hífen. */
+    @media (max-width: 600px) { table.crono td.evento { white-space: normal; padding-inline: 4px; } }
     table.crono tbody tr { border-left: 3px solid transparent; }
     .ponto-cor {
       display: inline-block; width: 10px; height: 10px; border-radius: 50%;
@@ -227,10 +231,10 @@ export class ViabFluxoCronograma extends LitElement {
             </tr>
           </thead>
           <tbody>
-            <tr><td colspan="5" class="secao-titulo">Fases fixas</td></tr>
+            <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases fixas</td></tr>
             ${this.crono.map((ev) => this._linhaEvento(ev, dataInicio, dis))}
             ${this.fases.length > 0 ? html`
-              <tr><td colspan="5" class="secao-titulo">Fases customizadas</td></tr>
+              <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases customizadas</td></tr>
               ${this.fases.map((f, i) => this._linhaFase(f, i, dataInicio, dis))}
             ` : nothing}
           </tbody>
@@ -406,7 +410,7 @@ export class ViabFluxoCronograma extends LitElement {
         <td class="evento" title=${nomeExibido || nothing}>
           <span class="evento-label">
             <span class="ponto-cor" style="background:${cor}"></span>
-            ${dis ? html`${f.nome || 'Fase'}` : html`
+            ${dis ? html`<span class="nome-fase">${f.nome || 'Fase'}</span>` : html`
               <urbi-input .valor=${nomeExibido} placeholder="Nome da fase" ?desabilitado=${bloqueado}
                 @urbi:input-change=${(e: CustomEvent) => this._rascunharFase(f, { nome: e.detail.valor })}
               ></urbi-input>`}

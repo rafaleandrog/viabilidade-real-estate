@@ -19,6 +19,7 @@ coluna: cabe o maior valor realista dela e o título, medida em Chromium com os 
 - **Nome parcial, sempre com `title`:** Tipologia (Receitas) e Distribuição (Custos), exceção do dono; em Custos, também a tipologia
   da permuta física, a fase no Cronograma e a subcategoria livre de "Outro" (`seletorNome`), por decisão da coordenação da rodada,
   que o dono pode vetar; e o Nome nas tabelas em que ele não cabe inteiro. Sem isso, Custos › Terreno rolava em 1360px.
+- **Cronograma em leitura:** o nome da fase é texto, e não campo; longo, ele quebra dentro da coluna em vez de passar por cima do Início.
 - **De um bilhão em diante** a coluna de R$ troca para o tipo largo (`tipoMoeda`, `orcamentoBilhao`, `resultadoBilhao`).
 - **Teste:** `frontend/render/larguras-colunas.render.test.ts` reprova corte, coluna sem folga e tabela que não cabe em 1360, 1440 e
   1920, com primitivos de markup real (`casos/primitivos-fieis.ts`, opção `semStubDe` do `render-check.mjs`) e Montserrat.

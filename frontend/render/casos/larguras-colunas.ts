@@ -144,6 +144,7 @@ const EXCECOES_DE_CORTE: Record<string, string[]> = {
   'custos-financeiro': ['Distribuição', 'Cronograma'],
   'tipologias-incorporacao.tip': ['Nome'],
   'tipologias-loteamento.tip': ['Nome'],
+  'tipologias-leitura.tip': ['Nome'],
   'cronograma.crono': ['Fase'],
   'produtos-incorporacao.prod': ['Nome'],
   'produtos-loteamento.prod': ['Nome'],
@@ -164,8 +165,8 @@ export interface TabelaMedida { tabela: string; colunas: ColunaMedida[]; largura
 export const caso = {
   nome: 'larguras-colunas',
   exigir: [
-    { seletor: 'table.tip', minimo: 2 },
-    { seletor: 'table.crono', minimo: 1 },
+    { seletor: 'table.tip', minimo: 3 },
+    { seletor: 'table.crono', minimo: 2 },
     { seletor: 'table.aloc', minimo: 1 },
     { seletor: 'table.abs', minimo: 1 },
     { seletor: 'table.areas', minimo: 2 },
@@ -199,6 +200,7 @@ export const caso = {
     'urbi-grafico-colunas.series',
     'urbi-grid.min',
     'urbi-icone.classe',
+    'urbi-input-data.desabilitado',
     'urbi-input-data.label',
     'urbi-input-data.obrigatorio',
     'urbi-input.desabilitado',
@@ -230,20 +232,22 @@ export const caso = {
       return { dados: [] };
     };
 
-    for (const padrao of ['incorporacao', 'loteamento']) {
-      await montarEl(raiz, 'viab-empreendimento-tipologias', `tipologias-${padrao}`, {
-        estudo: { nivel_analise: 'avancado', tipo_empreendimento: padrao },
-        editavel: true, carregando: false, tipologias: TIPOLOGIAS,
+    for (const id of ['incorporacao', 'loteamento', 'leitura']) {
+      await montarEl(raiz, 'viab-empreendimento-tipologias', `tipologias-${id}`, {
+        estudo: { nivel_analise: 'avancado', tipo_empreendimento: id === 'loteamento' ? id : 'incorporacao' },
+        editavel: id !== 'leitura', carregando: false, tipologias: TIPOLOGIAS,
       });
     }
 
-    await montarEl(raiz, 'viab-fluxo-cronograma', 'cronograma', {
-      estudo: { id: 1, nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
-      editavel: true, cronoCarregado: true,
-      paramsForm: { data_inicio_projeto: DATA_INICIO, tem_pre_lancamento: true },
-      crono: CRONO.map((e) => ({ ...e, inicio_mes: 120, duracao_meses: 120 })),
-      fases: [{ id: 1, nome: NOME, inicio_mes: 120, duracao_meses: 120 }],
-    });
+    for (const id of ['cronograma', 'cronograma-leitura']) {
+      await montarEl(raiz, 'viab-fluxo-cronograma', id, {
+        estudo: { id: 1, nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
+        editavel: id === 'cronograma', cronoCarregado: true,
+        paramsForm: { data_inicio_projeto: DATA_INICIO, tem_pre_lancamento: true },
+        crono: CRONO.map((e) => ({ ...e, inicio_mes: 120, duracao_meses: 120 })),
+        fases: [{ id: 1, nome: NOME, inicio_mes: 120, duracao_meses: 120 }],
+      });
+    }
 
     for (const id of [...GRUPOS_CUSTO, 'terreno-leitura', 'terreno-bilhao']) {
       const grupo = id.split('-')[0];

@@ -17,7 +17,9 @@ const TAGS_FIEIS = ['urbi-tabela', 'urbi-input', 'urbi-select', 'urbi-botao', 'u
 const TABELAS: Record<string, number> = {
   'tipologias-incorporacao.tip': 8,
   'tipologias-loteamento.tip': 5,
+  'tipologias-leitura.tip': 7,
   'cronograma.crono': 5,
+  'cronograma-leitura.crono': 4,
   'custos-terreno': 9,
   'custos-terreno-leitura': 8,
   'custos-terreno-bilhao': 9,
@@ -156,6 +158,10 @@ test('tabelas de edição no celular: o Nome deixa ver a coluna seguinte', { ski
   for (const l of larguras) {
     const tabelas = (a.extra?.[String(l)] as any).tabelas as Tabela[];
     const de = (nome: string) => tabelas.find((t) => t.tabela === nome)!;
+    // As que seguem em colunas no celular; Custos, Áreas e Produtos viram bloco.
+    const emColunas = tabelas.filter((t) => /\.(tip|crono|aloc)$/.test(t.tabela));
+    assert.equal(emColunas.length, 8, `tabelas em colunas medidas em ${l}px`);
+    assert.deepEqual(porColuna(emColunas, (c) => c.problemas), [], `corte em ${l}px`);
     for (const nome of NOME_INTEIRO) {
       const [col, seguinte] = de(nome).colunas;
       assert.ok(col.largura >= 110, `${nome} em ${l}px: Nome com ${col.largura}px, menos que o mínimo legível`);
