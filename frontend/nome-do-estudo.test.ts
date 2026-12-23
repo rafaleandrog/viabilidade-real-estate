@@ -12,6 +12,7 @@ import { dossiePreliminar } from './dossie-montar.js';
 // `viabilidade-api.ts` captura o global na carga: ele existe antes de importar o Painel.
 const AVISOS: string[] = [];
 (globalThis as any).urbiVerso = { api: async () => ({}), notificar: (m: string) => { AVISOS.push(m); } };
+const { cartaoEstudo } = await import('./estudo-cartao.js');
 const { linhasEstudosFiltradas, ViabTelaDashboard } = await import('./tela-dashboard.js');
 
 /** Um estudo anterior à regra: a coluna `nome_exibicao` guarda o rótulo montado. */
@@ -131,13 +132,13 @@ function valorDe(t: any, prop: string): any {
 test('Painel: lista, estudos do terreno e confirmação de remover mostram só o nome', () => {
   const tela = new ViabTelaDashboard() as any;
   const semNome = { ...ANTIGO, id: 8, nome: null };
-  const coluna = (l: any) => tela._colunas().map((c: any) => textoDe(c.render?.(l))).join('|');
+  const cartao = (l: any) => textoDe(cartaoEstudo(l, null, false, { abrir() {}, menu() {} }, false));
   const remover = (l: any) => { tela.removerAlvo = l; return textoDe(tela._renderConfirmRemover()); };
   const terreno = (l: any) => {
     tela.estudosTerreno = [{ ...l, imoveis: [{ imovel_nucleo_id: 3, tipo_imovel: 'gleba' }] }];
     return textoDe(valorDe(tela._renderEstudosDoTerreno({ id: 3, _tipo: 'gleba' }), '.render_item')(l));
   };
-  for (const superficie of [coluna, remover, terreno]) {
+  for (const superficie of [cartao, remover, terreno]) {
     assert.match(superficie(ANTIGO), /Residencial X/);
     assert.doesNotMatch(superficie(ANTIGO), MONTADO);
     assert.match(superficie(semNome), /Estudo sem nome/);

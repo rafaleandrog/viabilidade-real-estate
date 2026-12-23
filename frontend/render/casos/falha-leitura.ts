@@ -132,8 +132,8 @@ export const caso = {
   nome: 'falha-leitura',
   exigir: [{ seletor: 'urbi-banner.falha-leitura', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir', 'urbi-banner.variante', 'urbi-botao.ariaLabel',
-    'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-shell-page.titulo',
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir', 'urbi-banner.variante',
+    'urbi-shell-page.titulo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const globais = (globalThis as any).urbiVerso;

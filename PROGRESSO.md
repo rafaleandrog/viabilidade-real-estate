@@ -28,6 +28,25 @@ coluna: cabe o maior valor realista dela e o título, medida em Chromium com os 
 Sem mudança de cálculo, rótulo, dado, `schema.json`, migração ou `versao`.
 
 ---
+## 2026-12-23 — Tela de Estudos no desenho aprovado (issue 1174)
+
+Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
+
+- A tabela virou um cartão por estudo (`frontend/estudo-cartao.ts`, só primitivos, sem CSS da tela): foto ou ícone do tipo, nome,
+  segunda linha com tipo, nível, criador, áreas e data; VGV, Margem, ROI e status em quatro colunas iguais; menu "⋯" e seta.
+- Lista estreita (menos de 986 px): VGV, Margem e ROI ficam numa fileira só abaixo do nome, à esquerda, na linha vertical da foto; no
+  celular o status vem embaixo. A tela mede a lista (`ResizeObserver`) e escolhe o arranjo; continua sem CSS próprio.
+- Reler a lista com a leitura anterior em voo descarta a resposta atrasada, da lista e de cada cálculo do Avançado.
+- As ações da antiga coluna estão no menu (`urbi-menu-contexto`), pela mesma `acoesDoEstudo`. Tipo e Status são botões que abrem o
+  mesmo menu; mostrar ou ocultar arquivados mora no de Status.
+- O total do filtro soma o VGV do que está na tela, só depois de tudo calculado, e diz quantos estudos ficaram fora da soma.
+- A 4ª exceção de exibição (`fmtR$Mi`) passou a valer no VGV do cartão e no total do filtro.
+- Abrir a tela lia `/estudos` duas vezes (`connectedCallback` e `updated`), refazendo cada cálculo do Avançado. Agora lê uma.
+- O espelho de UI ganhou o `urbi-menu-contexto`; a sonda do celular aceita nome com reticências que tenha o texto inteiro no `title`.
+
+Falta na plataforma, para ficar igual ao desenho: abas no meio do cabeçalho do `urbi-shell-page` e um papel de `urbi-prosa` de 16 px
+com peso forte. Capturas em `historico/rodada-19/estudos/`.
+
 ## 2026-12-23 — Data room: arquivos e links em cada seção (issue 1172)
 
 Três colunas novas e nulas em `estudo_documentos` (`secao`, `nome`, `link`) e os tipos Word, Excel e PowerPoint. Sem migração e
