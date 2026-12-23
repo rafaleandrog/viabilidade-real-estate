@@ -211,7 +211,9 @@ a interface degrada com aviso, sem quebrar — ver [Administração](administrac
 
 O app consome apenas a área do imóvel (e o `id_legivel`, para exibir). Ao vincular ou desvincular
 imóveis (só em Rascunho), a área somada é persistida em `estudos.area_terreno_nucleo`, para a
-Proforma calcular sobre o próprio estudo em todas as telas. Coeficientes, áreas dedutíveis e demais
+Proforma calcular sobre o próprio estudo em todas as telas. A soma só é gravada quando todos os
+imóveis vinculados foram lidos: se a leitura de qualquer um falhar, o total gravado antes permanece.
+Imóvel lido sem área cadastrada conta como zero. Coeficientes, áreas dedutíveis e demais
 parâmetros continuam premissas do estudo.
 
 ## Instruções para não humanos

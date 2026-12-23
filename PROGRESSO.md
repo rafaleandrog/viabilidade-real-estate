@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Terreno: falha de leitura não grava área parcial (issue 1180)
+
+Sem mudança em `schema.json`, migração, `versao` ou campo novo.
+
+- A soma das áreas dos imóveis vinculados só é gravada com todas as leituras certas. Com uma falha, o total anterior fica,
+  o aviso sai na tela e o vínculo ou a remoção não são anunciados como sucesso completo.
+- Imóvel que falhou aparece como **indisponível**, e a soma como parcial. Imóvel lido sem área continua valendo zero.
+- A pendência não é gravada: é a diferença entre a soma lida e a área do estudo, por isso sobrevive à recarga. O botão
+  **Refazer soma** (rascunho, quem edita) grava sem desvincular. Estudo antigo com total divergente também mostra o aviso.
+- As áreas da seção passam a sair com 2 casas (`fmtM2`).
+- Capturas em `historico/rodada-19/terreno-soma/`. Não conferido na instância.
+
 ## 2026-12-22 — Rodada 18, achado de QA: falha de leitura não vira tela vazia (issue 1145)
 
 Quando a leitura falhava (`urbiVerso.api` lança), o `catch` só escrevia no console ou notificava, a
