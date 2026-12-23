@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { notaApeloExibida } from '../frontend/mercado-leitura.js';
+import { nomeDoEstudo } from '../frontend/estudo-status.js';
 
 // Helpers de eventos do app `viabilidade`.
 // Os tipos são declarados no manifesto (§6.9). Ao publicar, o shell prefixa
@@ -74,7 +75,7 @@ export async function desinscreverMembroEstudo(
 export function payloadEstudoCriado(estudo: any, autorNome: string): Record<string, unknown> {
   return {
     estudo_id: Number(estudo.id),
-    nome_estudo: String(estudo.nome_exibicao ?? estudo.nome ?? ''),
+    nome_estudo: nomeDoEstudo(estudo),
     tipo_empreendimento: String(estudo.tipo_empreendimento ?? ''),
     autor: autorNome,
   };
@@ -88,7 +89,7 @@ export function payloadStatusAlterado(
 ): Record<string, unknown> {
   return {
     estudo_id: Number(estudo.id),
-    nome_estudo: String(estudo.nome_exibicao ?? estudo.nome ?? ''),
+    nome_estudo: nomeDoEstudo(estudo),
     tipo_empreendimento: String(estudo.tipo_empreendimento ?? ''),
     status_anterior: statusAnterior,
     status_novo: statusNovo,
@@ -99,7 +100,7 @@ export function payloadStatusAlterado(
 export function payloadApeloConcluido(estudo: any, scoreGeral: number): Record<string, unknown> {
   return {
     estudo_id: Number(estudo.id),
-    nome_estudo: String(estudo.nome_exibicao ?? estudo.nome ?? ''),
+    nome_estudo: nomeDoEstudo(estudo),
     score_geral: scoreGeral,
     // A nota como a tela a mostra (0 a 100); é a que o texto da notificação usa. Sem número,
     // vai o "—": o shell interpola `null` como texto vazio.

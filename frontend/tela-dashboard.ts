@@ -6,13 +6,13 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct, fmtPctOuIndef, fmtNum, fmtM2 } from './viab-format.js';
 import { calcularProforma } from './proforma.js';
 import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado, mesRepasse } from './fluxo-shared.js';
-import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
+import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import {
   acoesDoEstudo,
   podeCriarEstudo,
   type AcaoTransicao,
+  nomeDoEstudo,
 } from './estudo-status.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
@@ -105,7 +105,7 @@ export function linhasEstudosFiltradas(
 ): any[] {
   const termo = semAcento(filtros.busca ?? '').trim();
   return estudos.filter((e) =>
-    (!termo || semAcento(String(e.nome_exibicao || e.nome || '')).includes(termo)) &&
+    (!termo || semAcento(String(e.nome || '')).includes(termo)) &&
     (!filtros.tipo || e.tipo_empreendimento === filtros.tipo) &&
     (!filtros.status || e.status === filtros.status) &&
     // Arquivado é o estado "fora do radar": some da lista a menos que o botão
@@ -486,10 +486,10 @@ export class ViabTelaDashboard extends LitElement {
    * do que o usuário vê ao abrir o estudo. Cada linha resolve de forma
    * independente: uma falha não derruba as demais.
    *
-   * ⚠️ #426: a proforma é DESALAVANCADA, então este caminho não carrega mais
-   * as operações de Funding — elas não movem nenhuma das quatro colunas (VGV,
-   * Resultado, Margem, ROI). Efeito colateral: um request a menos por estudo
-   * Avançado da página.
+   * Resultado, Margem e ROI são os da Proforma, ANTES do funding (decisão do
+   * dono: a mesma base em toda tela). As operações de Funding continuam sendo
+   * lidas porque definem o PRAZO do fluxo (`operacoesFunding` do config), como
+   * nas outras telas; nenhum valor delas entra nas colunas.
    */
   private async _calcularUmAvancado(estudo: any, curvas: any[]) {
     try {
@@ -500,9 +500,9 @@ export class ViabTelaDashboard extends LitElement {
         buscarParametrosAvancado(estudo.id),
         listarFundingOperacoes(estudo.id),
       ]);
-      // Falha na leitura das operações NÃO é "estudo sem funding": o Painel
-      // publicaria o resultado sem funding como se fosse o real. Vira erro, e
-      // o estudo cai no estado `indisponivel` do catch abaixo.
+      // Falha na leitura das operações NÃO é "estudo sem funding": o prazo do
+      // fluxo poderia sair mais curto que o da tela do estudo. Vira erro, e o
+      // estudo cai no estado `indisponivel` do catch abaixo.
       if (operacoes?.erro) throw new Error('não foi possível ler as operações de funding');
       const ops = operacoes?.dados || [];
       const linhasReceita = receitas?.erro ? [] : (receitas.dados || []);
@@ -527,38 +527,11 @@ export class ViabTelaDashboard extends LitElement {
       };
       const c = calcularFluxo(config);
 
-      // #474 (Passos 23–25): este arquivo é consumidor da cadeia
-      // `resultadoFinal → fundingDoEstudo` — a montagem logo abaixo é LOCAL,
-      // como em cada um dos outros (fonte única foi CONSIDERADA E RECUSADA
-      // pelo autor, `referencia/fluxo-investidor-formulas.md` §9). Os outros
-      // seis: frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
-      // frontend/tela-cenarios.ts · frontend/tela-resumo.ts ·
-      // scripts/conferir-estudo.ts · frontend/indicadores-ao-vivo.ts. Decisão do dono: o Painel mostra o
-      // resultado DEPOIS do funding. A Proforma continua desalavancada (#426);
-      // o Painel soma a ela o efeito líquido do funding (entradas − saídas),
-      // o mesmo que separa a última linha da tabela do Fluxo de Caixa Livre.
-      const receitaLiquida = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, linhasCusto);
-      const funding = ops.length > 0
-        ? fundingDoEstudo(
-          ops, c.fluxoMensal, receitaLiquida, c.fluxoAcumulado[c.fluxoAcumulado.length - 1] ?? 0,
-          mesRepasse(cronograma), taxaDescontoAa,
-          { custosRaw: linhasCusto, linhasCusto: c.linhasCusto, cronograma, recebimentoPorSafraMensal: c.recebimentoPorSafraMensal },
-        )
-        : null;
-      const efeitoFunding = funding
-        ? funding.noFluxo.fluxoMensal.reduce((s, v) => s + v, 0) - c.fluxoMensal.reduce((s, v) => s + v, 0)
-        : 0;
-      const area = areaPrivativaTotalLinhas(linhasReceita);
-      const p = proformaAvancado(c, area);
+      const p = proformaAvancado(c, areaPrivativaTotalLinhas(linhasReceita));
       // #677: área VENDÁVEL do Avançado (`areaVendavelTotalLinhas`), NUNCA
       // `areaPrivativaTotalLinhas` (usada acima só para `proformaAvancado`/custo).
       // Sem as unidades da permuta física (reservadas pelos Custos, como no
       // motor): a área líquida de venda é a do incorporador.
-      const resultadoPainel = Math.round((p.resultado + efeitoFunding) * 100) / 100;
-      // Mesmas bases da Proforma: Receita Bruta (VGV sem a permuta física) e
-      // investimento total — `null` sem base, como lá.
-      const margemPainel = p.vgv > 0 ? (resultadoPainel / p.vgv) * 100 : null;
-      const roiPainel = p.investimentoTotal > 0 ? (resultadoPainel / p.investimentoTotal) * 100 : null;
       const areaVendavel = areaVendavelTotalLinhas(linhasReceitaComPermutaReservada(linhasReceita, linhasCusto));
       // #427 — a EVI fecha com TRÊS leituras (Resultado / +Perm. Financ. /
       // +Permutas — ver `proforma-avancado.ts`). O Painel só declara UMA: esta
@@ -569,7 +542,7 @@ export class ViabTelaDashboard extends LitElement {
         ...this.calculosAvancado,
         [estudo.id]: {
           vgv: p.vgv,
-          resultado: resultadoPainel,
+          resultado: p.resultado,
           // #604: `margemPct` virou `number | null` (indefinido com Receita
           // Bruta ≤ 0). O `?? 0` aqui é a MESMA convenção que o Preliminar já
           // usa em `resumoListagem` acima, e pelo mesmo motivo: `resumoListagem`
@@ -578,7 +551,7 @@ export class ViabTelaDashboard extends LitElement {
           // muda de comportamento com esta issue.** Trocá-lo por "—" é decisão
           // de desenho de uma tabela compacta, e vale igualmente para o
           // Preliminar: fica fora desta issue, de propósito.
-          margemPct: margemPainel ?? 0,
+          margemPct: p.margemPct ?? 0,
           areaLiquidaVenda: areaVendavel,
           // #611: idem para o Avançado — `roiPct` passa DIRETO, sem `?? 0`,
           // pelo mesmo motivo do ramo Preliminar: a guarda `calc.vgv > 0` de
@@ -589,7 +562,7 @@ export class ViabTelaDashboard extends LitElement {
           // Bruta, que a guarda de VGV de fato cobre. Dois campos vizinhos, a
           // mesma forma de código, garantias OPOSTAS — é por isso que "mesma
           // convenção" tem de ser conferida pelo predicado, nunca pela forma.
-          roiPct: roiPainel,
+          roiPct: p.roiPct,
         },
       };
     } catch (e) {
@@ -758,7 +731,7 @@ export class ViabTelaDashboard extends LitElement {
         // linha inteira; as demais colunas dividem as linhas de baixo.
         colapsarMobile: true,
         // O tipo do empreendimento mora sob o nome (como no desenho aprovado), não numa coluna à parte.
-        render: (l: any) => html`<span class="cel-nome">${l.nome_exibicao || l.nome}</span>
+        render: (l: any) => html`<span class="cel-nome">${nomeDoEstudo(l)}</span>
           <urbi-prosa papel="dica">${TIPO_LABEL[l.tipo_empreendimento] || '—'}</urbi-prosa>`,
       },
       {
@@ -796,7 +769,7 @@ export class ViabTelaDashboard extends LitElement {
         render: numeroTitulo(
           (p) => fmtPct(p.margemPct),
           (l) => l.nivel_analise === 'avancado'
-            ? 'Margem sobre Receita Bruta — "= Resultado", sem permutas (Avançado)'
+            ? 'Margem sobre Receita Bruta — "= Resultado" da Proforma, sem permutas e antes do funding (Avançado)'
             : 'Margem sobre VGV — resultado / VGV nominal (Preliminar)',
         ),
       },
@@ -918,7 +891,7 @@ export class ViabTelaDashboard extends LitElement {
     try {
       await transicaoStatus(l.id, novo);
       this.estudos = this.estudos.map((e) => (e.id === l.id ? { ...e, status: novo } : e));
-      urbiVerso.notificar(`Status de "${l.nome_exibicao || l.nome}" agora é ${STATUS_LABEL[novo] || novo}.`, 'sucesso');
+      urbiVerso.notificar(`Status de "${nomeDoEstudo(l)}" agora é ${STATUS_LABEL[novo] || novo}.`, 'sucesso');
     } catch (e: any) {
       // O backend recusou (transição inválida ou falta de alçada). A linha volta
       // ao que era — sem isso o select ficaria mostrando um estado que o servidor
@@ -1188,7 +1161,7 @@ export class ViabTelaDashboard extends LitElement {
         .itens=${estudos}
         .render_item=${(e: any) => html`
           <urbi-linha justificar="entre" quebrar>
-            <urbi-prosa inline>${e.nome_exibicao || e.nome}</urbi-prosa>
+            <urbi-prosa inline>${nomeDoEstudo(e)}</urbi-prosa>
             <urbi-linha>
               <urbi-prosa papel="dica" inline>${NIVEL_LABEL[e.nivel_analise] || e.nivel_analise}</urbi-prosa>
               ${this._renderStatus(e)}
@@ -1296,7 +1269,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderConfirmRemover(): TemplateResult {
-    const nome = this.removerAlvo.nome_exibicao || this.removerAlvo.nome;
+    const nome = nomeDoEstudo(this.removerAlvo);
     return html`
       <urbi-modal title="Remover estudo" maxWidth="420px" @urbi-modal:close=${() => this.removerAlvo = null}>
         <div class="form-campos">

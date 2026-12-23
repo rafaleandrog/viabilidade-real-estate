@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Painel "Resultado ao vivo" do estudo Avançado (Rodada 18, fase 5).
 //
-// Só leitura. Mostra, de cima para baixo, os números que o Resumo mostra
-// depois do funding (`indicadoresAoVivo`, fase 3), lidos do contexto do
+// Só leitura. Mostra, de cima para baixo, os números que o Resumo mostra,
+// antes do funding (`indicadoresAoVivo`, fase 3), lidos do contexto do
 // estudo (`EstudoAvancadoContexto`), que refaz a carga a cada gravação:
 //
-//   1. Resultado em destaque e a margem de caixa;
+//   1. Resultado em destaque e a margem;
 //   2. a curva do fluxo acumulado, pequena;
 //   3. VGV potencial, TIR, VPL, Payback e Exposição máxima;
 //   4. as pendências do estudo, resumidas, num banner de alerta (some sem
@@ -177,7 +177,7 @@ export class ViabPainelAoVivo extends LitElement {
       <urbi-stack>
         <urbi-prosa papel="secao">Resultado ao vivo</urbi-prosa>
         <urbi-kpi rotulo="Resultado" formato="texto" .valor=${v.resultado} variante=${v.varianteResultado}></urbi-kpi>
-        <urbi-prosa papel="dica">Margem de caixa ${v.margem}${ind.aposFunding ? ' · depois do funding' : ''}</urbi-prosa>
+        <urbi-prosa papel="dica">Margem ${v.margem}</urbi-prosa>
         ${this._curva(ind, dataInicio)}
         ${this._termo('VGV potencial', v.vgv)}
         ${this._termo('TIR', v.tir)}

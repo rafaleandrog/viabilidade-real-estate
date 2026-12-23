@@ -24,7 +24,7 @@ test('Funding: a linha aberta de antecipação sem lastro mostra a grade de quat
   for (const largura of ['1280', '600']) {
     const x = (a.extra as any)?.[largura];
     assert.ok(x, `sem medida extra em ${largura}px` + relato(a));
-    assert.deepEqual(x.kpis.map((k: any) => k.rotulo), ['Deságio', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima'],
+    assert.deepEqual(x.kpis.map((k: any) => k.rotulo), ['Deságio', 'Custo efetivo', 'TIR alavancada (depois do funding)', 'Exposição máxima (depois do funding)'],
       `${largura}px: a grade não tem os quatro KPIs`);
     assert.equal(x.kpis[0].valor, '—', `${largura}px: deságio sem lastro`);
     assert.equal(x.kpis[1].valor, '—', `${largura}px: custo efetivo sem lastro`);

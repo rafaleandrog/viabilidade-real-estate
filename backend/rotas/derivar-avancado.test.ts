@@ -133,7 +133,7 @@ test('1: Incorporação R+NR sem área aberta — VGV igual ao centavo, tipologi
   assert.deepEqual(Object.keys(plano.copiaEstudo).filter((k) => k.startsWith('permuta_fisica')), []);
   assert.equal(plano.copiaEstudo.nivel_analise, 'avancado');
   assert.equal(plano.copiaEstudo.tipo_empreendimento, 'incorporacao');
-  assert.ok(String(plano.copiaEstudo.notas).includes('Criado a partir do estudo Preliminar inc_torre-teste_df_007 em 24/11/2026.'));
+  assert.ok(String(plano.copiaEstudo.notas).includes('Criado a partir do estudo Preliminar "Torre Teste" em 24/11/2026.'));
   assert.ok(plano.relatorio.some((r) => /Cronograma/.test(r.origem)), 'o relatório sempre fala do cronograma padrão');
 });
 
@@ -734,4 +734,14 @@ test('rota: parâmetro de alíquota vazio não vira 0 — vale o ret_pct copiado
       assert.ok(corpo.relatorio.some((r: any) => r.alerta === true && /alíquota/.test(r.nota ?? '')));
     });
   }
+});
+
+test('#1160: derivar um estudo antigo mantém só o nome, na cópia e na nota', () => {
+  const plano = planejarDerivacao(
+    estudoInc({ nome_exibicao: 'INC - Torre Teste - DF - 007' }), catalogoBase(), OPTS,
+  );
+  assert.equal(plano.copiaEstudo.nome, 'Torre Teste');
+  assert.equal('nome_exibicao' in plano.copiaEstudo, false);
+  assert.match(plano.copiaEstudo.notas, /Criado a partir do estudo Preliminar "Torre Teste" em 24\/11\/2026\./);
+  assert.doesNotMatch(plano.copiaEstudo.notas, /inc_torre|INC - /);
 });

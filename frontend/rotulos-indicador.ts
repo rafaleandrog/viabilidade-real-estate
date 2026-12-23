@@ -42,14 +42,15 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
     fonte: 'c.vgvTotal — grandeza 1 da taxonomia (fluxo-caixa-motor.ts:248)',
   },
   {
-    rotulo: 'Margem de caixa',
-    arquivos: ['frontend/tela-resumo.ts'],
-    fonte: 'fluxoAcumulado[último] / vgvVendavel — tela-resumo.ts:_kpisAvancado (regime de caixa)',
+    // A mesma margem em toda tela do Avançado: a da Proforma, antes do funding.
+    rotulo: 'Margem',
+    arquivos: ['frontend/tela-resumo.ts', 'frontend/painel-ao-vivo.ts', 'frontend/cenarios-kpis.ts', 'frontend/dossie-montar.ts'],
+    fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
   },
   {
     rotulo: 'ROI sobre custo total',
     arquivos: ['frontend/tela-resumo.ts'],
-    fonte: 'resultado / custoTotal — tela-resumo.ts:_kpisAvancado (custoTotal = soma de TODAS as linhas de custo)',
+    fonte: 'p.roiPct — proforma-avancado.ts (resultado / investimentoTotal, a soma de TODAS as linhas de custo; null sem custo)',
   },
 
   // ── Proforma do Avançado (frontend/proforma-avancado.ts, via tela-fluxo-ver.ts) ──

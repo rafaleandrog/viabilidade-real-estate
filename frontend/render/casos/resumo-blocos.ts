@@ -5,7 +5,7 @@
 // forçado por dentro: o Resumo recebe o contexto do estudo e as situações das
 // etapas pela mesma fiação de produção. A medida devolve:
 //
-//   · a ORDEM dos blocos dentro do Resumo (nota, selos, segunda fileira,
+//   · a ORDEM dos blocos dentro do Resumo (selos, segunda fileira,
 //     cartões de leitura, acumulado + "O que falta", mensal + pizza e
 //     medidores, imagem principal);
 //   · todos os `urbi-kpi` (rótulo, valor e variante), para o teste comparar
@@ -130,7 +130,6 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       const pilha = [...r0.shadowRoot.children].find((x: Element) => x.tagName === 'URBI-STACK') as HTMLElement;
       const marca = (x: Element): string => {
         if (x.matches('urbi-banner.aviso-funding')) return 'aviso-funding';
-        if (x.matches('urbi-prosa.kpis-nota')) return 'nota';
         if (x.matches('urbi-grid.selos')) return 'selos';
         if (x.matches('urbi-grid.selos-mais')) return 'selos-mais';
         if (x.matches('urbi-grid.cartoes-leitura')) return 'cartoes';

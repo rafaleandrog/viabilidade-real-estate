@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
+import { proformaAvancado } from './proforma-avancado.js';
 import { VELOCIDADE_VENDAS_MIN, VELOCIDADE_VENDAS_MAX } from './fluxo-shared.js';
 
 /** Faixa de variação de uma alavanca, em %: `min ≤ 0 ≤ max`. */
@@ -77,9 +78,9 @@ export function cenariosPadrao(faixaPreco: Faixa, faixaCusto: Faixa, faixaVeloci
 export interface IndicadoresCenario {
   /** VGV potencial do cenário (`vgvTotal`), que escala com o preço. */
   vgv: number;
-  /** Resultado = fluxo de caixa livre acumulado no fim do horizonte. */
+  /** Resultado da Proforma do cenário, antes do funding. */
   resultado: number;
-  /** Resultado ÷ VGV do incorporador (potencial menos a permuta física), em %; `null` sem base. */
+  /** Margem da Proforma: resultado ÷ receita bruta, em %; `null` sem base. */
   margemPct: number | null;
   tir: number | null;
   vpl: number;
@@ -88,21 +89,17 @@ export interface IndicadoresCenario {
 }
 
 /**
- * Os seis indicadores da comparação, lidos de um `FluxoCalc`. O resultado e a
- * margem seguem a leitura de caixa do Resumo do Avançado (resultado =
- * `fluxoAcumulado[último]`, margem = resultado ÷ `vgvVendavel` — o VGV do
- * incorporador, sem a permuta física; o `vgv` exibido continua o potencial,
- * que conta o projeto inteiro). A aba Cenários passa aqui o fluxo REAL
- * (depois do funding), então o resultado dela é o da última linha.
+ * Os seis indicadores da comparação, lidos do `FluxoCalc` do cenário ANTES do
+ * funding. Resultado e margem são os da Proforma, a mesma base do Resumo e do
+ * Painel de estudos; o `vgv` exibido é o potencial, que conta o projeto inteiro.
+ * A área só entra no R$/m² da Proforma, que esta leitura não usa.
  */
 export function indicadoresCenario(c: FluxoCalc): IndicadoresCenario {
-  const vgv = c.vgvTotal;
-  const vgvIncorporador = c.vgvVendavel;
-  const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
+  const p = proformaAvancado(c, 0);
   return {
-    vgv,
-    resultado,
-    margemPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
+    vgv: c.vgvTotal,
+    resultado: p.resultado,
+    margemPct: p.margemPct,
     tir: c.tir,
     vpl: c.vpl,
     exposicao: Math.abs(c.exposicaoMaxima),

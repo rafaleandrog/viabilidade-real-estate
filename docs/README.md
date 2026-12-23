@@ -37,8 +37,8 @@ nome** (sem acento e sem maiúscula: "agua" acha "Água Branca"), filtros por ti
 os filtros combinam — e as colunas Nome (com o tipo embaixo), Status, Nível, Área do terreno, Área líquida de venda,
 VGV, Margem, ROI, Atualização e Criador. Sem estudos, ou sem resultado para a busca, a aba mostra um
 aviso, cada caso com o seu texto. No estudo Avançado, a Área líquida de venda já sai sem a área das unidades da permuta
-física, e Resultado, Margem e ROI são os depois do funding: o resultado da Proforma mais o efeito
-líquido das operações de funding. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
+física, e Margem e ROI são os da Proforma, antes do funding: a Margem é o Resultado dividido pela Receita
+bruta. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
 de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
 nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
 o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
@@ -80,9 +80,9 @@ Pelo **Criar estudo** da aba **Terrenos**, o terreno, a origem e o tipo já vêm
 Loteamento; lote cria Incorporação), e o estudo nasce com o terreno vinculado e a área dele. Se o
 vínculo falhar, o estudo é criado mesmo assim e a tela avisa: refaça o vínculo dentro do estudo.
 
-O estudo recebe um identificador legível e estável, composto pela sigla do tipo, o nome dado na
-criação, a UF e uma sequência. Renomear o estudo depois muda só o nome exibido, nunca esse
-identificador.
+O estudo aparece em toda parte — Painel, cabeçalho, exportações, Dossiê e notificações — com o
+nome que a pessoa escreveu, sem sigla, UF ou número. Tipo e UF são dados do estudo, mostrados junto
+do nome e não dentro dele. Nomes repetidos são permitidos.
 
 ### Estudo Preliminar
 

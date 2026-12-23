@@ -1,7 +1,7 @@
 // Caso de render: os cards da sub-aba Fluxo de Caixa COM funding efetivo (#1060).
 //
-// `kpisFluxo` (função pura) desenha a nota "após funding" e o rótulo
-// "Exposição máxima (após funding)" quando recebe `aposFunding = true`; quem
+// `kpisFluxo` (função pura) desenha a nota e o "(depois do funding)" em
+// cada rótulo (Resultado, TIR, VPL, Payback e Exposição máxima) quando recebe `aposFunding = true`; quem
 // decide isso é `_kpis` em `tela-fluxo-ver.ts` (`this.funding !== null`). Os
 // testes de fonte casavam o texto por regex; nenhum via a tela montar a nota.
 // Apagar o terceiro argumento de `kpisFluxo` em `_kpis` deixa este caso
@@ -9,7 +9,7 @@
 
 import { caso as base } from './tabela-fluxo-funding.js';
 
-/** Roda no navegador: a nota acima dos cards e o rótulo do card de exposição. */
+/** Roda no navegador: a nota acima dos cards e os rótulos que dizem "depois do funding". */
 export async function medirNotaKpis(sr: ShadowRoot) {
   const rotulos = [...sr.querySelectorAll('div.fx-kpis .kpi-card .rotulo')].map((n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim());
   const nota = sr.querySelector('.fx-kpis-nota') as HTMLElement | null;
@@ -18,6 +18,7 @@ export async function medirNotaKpis(sr: ShadowRoot) {
     notas: sr.querySelectorAll('.fx-kpis-nota').length,
     // A nota fica ACIMA dos cards, não entre eles nem depois.
     notaAntesDosCards: !!(nota && kpis && (nota.compareDocumentPosition(kpis) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    depois: rotulos.filter((r) => r.endsWith('(depois do funding)')),
     exposicao: rotulos.filter((r) => r.startsWith('Exposição máxima')),
   };
 }

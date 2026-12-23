@@ -20,7 +20,7 @@ import {
   chavesColapso, alternarColapso, controlesFluxo, relatorioReconciliacao,
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
-import { AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
+import { AVISO_FUNDING_ILEGIVEL, DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
 import { exportarFluxoCSV, exportarFluxoPDF } from './exportar.js';
 import { exportarDossiePDF } from './dossie.js';
 import { dossieAvancado } from './dossie-montar.js';
@@ -446,19 +446,6 @@ export class ViabFluxoVer extends LitElement {
     );
   }
 
-  /**
-   * O fluxo de caixa REAL de um cálculo qualquer do estudo (depois do funding):
-   * a montagem `_fundingDe` desta tela, mais `fluxoCalcAposFunding`. É o que o
-   * Dossiê recebe para os cenários salvos, como a aba Cenários os mostra — e é
-   * por ele passar por aqui que o Dossiê não vira um sexto consumidor de
-   * `fundingDoEstudo`.
-   */
-  private _fluxoReal(c: FluxoCalc): FluxoCalc {
-    if (this.operacoes.length === 0 || !this.dados) return c;
-    const receitaLiquida = receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, this.dados.custos);
-    return fluxoCalcAposFunding(c, this._fundingDe(c, receitaLiquida)?.noFluxo ?? null, this.dados.dataInicio);
-  }
-
   private _recalcular() {
     if (!this.dados) return;
     const d = this.dados;
@@ -479,10 +466,10 @@ export class ViabFluxoVer extends LitElement {
     // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
     // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
     // foi CONSIDERADA E RECUSADA pelo autor; ver
-    // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
-    // consumidores: frontend/tela-funding.ts:366 · frontend/tela-cenarios.ts:311
-    // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
-    // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
+    // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
+    // consumidores: frontend/tela-funding.ts · frontend/tela-cenarios.ts
+    // · frontend/tela-resumo.ts · scripts/conferir-estudo.ts
+    // · frontend/indicadores-ao-vivo.ts.
     //
     // Sem operações de Funding, `fundingDoEstudo` devolve `null` e a tabela
     // não ganha nenhuma linha nova (blast radius zero em estudo sem captação).
@@ -580,7 +567,7 @@ export class ViabFluxoVer extends LitElement {
     const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
     return html`
       ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
-      ${kpisFluxo(final, null, this.funding !== null)}`;
+      ${kpisFluxo(final, null, this.funding !== null, saldoDevedorEmAberto(this.fundingCalc))}`;
   }
 
   /**
@@ -692,7 +679,8 @@ export class ViabFluxoVer extends LitElement {
         </table>
         </div>
         <p class="sec">Área privativa: ${fmtNum(p.areaPrivativa)} m² · Margem sobre Receita Bruta: ${fmtPctOuIndef(p.margemPct)}.
-          A coluna "Margem" do Painel de estudos usa esta mesma linha — "= Resultado", sem permutas.
+          O Resumo, o painel ao vivo, os Cenários e a coluna "Margem" do Painel de estudos usam esta
+          mesma linha — "= Resultado", sem permutas.
           Esta proforma é desalavancada: nenhuma ponta do funding entra aqui — nem liberações e aportes
           na receita, nem amortização e juros no custo. “Despesas Financeiras” vale só as linhas de custo
           que você classificou nesse grupo. Quem quiser ler o efeito do funding lê a aba Fluxo de Caixa,
@@ -727,6 +715,12 @@ export class ViabFluxoVer extends LitElement {
           <div class="graf">${grafico}</div>
         </div>
       </urbi-card>`;
+  }
+
+  /** "Saldo devedor em aberto: R$ …", ao lado de um número depois do funding; nada quando as operações quitam. */
+  private _fraseSaldoEmAberto(f: FundingCalc | null): TemplateResult | typeof nothing {
+    const saldo = saldoDevedorEmAberto(f);
+    return saldo >= 0.01 ? html`<strong>Saldo devedor em aberto: ${fmtR$(saldo)}.</strong>` : nothing;
   }
 
   /**
@@ -773,7 +767,7 @@ export class ViabFluxoVer extends LitElement {
               <td class="num ${sinalFunding}">${fmtR$(-custoFunding)}</td>
             </tr>
             <tr class="n0 resultado">
-              <td>= Fluxo de Caixa</td>
+              <td>= Fluxo de Caixa${this.funding ? ` ${DEPOIS_DO_FUNDING}` : ''}</td>
               <td class="num ${sinalReal}">${fmtR$(real)}</td>
             </tr>
           </tbody>
@@ -781,7 +775,8 @@ export class ViabFluxoVer extends LitElement {
         </div>
         <p class="sec">${this.funding
           ? html`TIR, VPL e Payback continuam <strong>desalavancados</strong> — leem o Fluxo de Caixa Livre,
-              para manter comparabilidade entre estruturas de capital.`
+              para manter comparabilidade entre estruturas de capital.
+              ${this._fraseSaldoEmAberto(this.fundingCalc)}`
           : html`Este estudo não tem operações de Funding: sem funding, o Fluxo de Caixa é
               igual ao Livre.`}</p>
       </urbi-card>
@@ -857,7 +852,7 @@ export class ViabFluxoVer extends LitElement {
         </div>
         <p class="sec">${medido
           ? html`Mesma fórmula da coluna <strong>ROI</strong> do Painel de estudos — resultado sobre
-              custo direto + indireto. Os dois números são o mesmo para este estudo, de propósito.`
+              custo direto + indireto. Os dois são antes do funding e dão o mesmo número para este estudo.`
           : html`Sem custo direto ou indireto modelado não há denominador: o ROI não é exibido em vez
               de sair como 0,0%.`}
           ${this.faseFiltro
@@ -984,7 +979,7 @@ export class ViabFluxoVer extends LitElement {
             </thead>
             <tbody>
               <tr class="n0 parte-incorporador">
-                <td>Incorporador — resíduo de caixa</td>
+                <td>Incorporador — resíduo de caixa${fundingProjeto ? ` ${DEPOIS_DO_FUNDING}` : ''}</td>
                 ${vazio}
                 <td class="num ${retornoIncorporador >= 0 ? 'pos' : 'neg'}">${fmtR$(retornoIncorporador)}</td>
                 ${vazio}${vazio}${vazio}${vazio}${vazio}
@@ -996,6 +991,7 @@ export class ViabFluxoVer extends LitElement {
         <p class="sec">
           O <strong>incorporador</strong> fica com o resíduo: é o total do Fluxo de Caixa
           alavancado (a linha "= Fluxo de Caixa" acima), depois de servir todo o funding.
+          ${this._fraseSaldoEmAberto(fundingProjeto)}
           Ele sai <strong>sem ROI</strong> de propósito — o app não modela o capital próprio
           aportado por ele, então não existe denominador; "0,0%" ali seria um número inventado.
           <strong>MOIC</strong> é múltiplo sobre o capital investido (retorno ÷ investimento:
@@ -1133,7 +1129,7 @@ export class ViabFluxoVer extends LitElement {
     const c = this._exportavel();
     if (!c) return;
     exportarFluxoCSV(this.estudo, c, this.dados?.dataInicio ?? null, this._fundingExportavel(), this.divergencias, this.permutaFisica,
-      this._kpisExportaveis());
+      this._kpisExportaveis(), saldoDevedorEmAberto(this.fundingCalc));
     urbiVerso.notificar('CSV do fluxo exportado.', 'sucesso');
   };
 
@@ -1143,7 +1139,7 @@ export class ViabFluxoVer extends LitElement {
     if (!c) return;
     const ok = exportarFluxoPDF(this.estudo, c, this.dados?.dataInicio ?? null,
       this.visao === 'anual' ? 'Anos' : 'Meses', this._fundingExportavel(), this.divergencias, this.permutaFisica,
-      this._kpisExportaveis());
+      this._kpisExportaveis(), saldoDevedorEmAberto(this.fundingCalc));
     if (!ok) urbiVerso.notificar('Permita pop-ups para exportar o PDF.', 'alerta');
   };
 
@@ -1185,7 +1181,6 @@ export class ViabFluxoVer extends LitElement {
     return {
       estudo: this.estudo, dados: d, calc, config: this._configFluxo(d.receitas),
       operacoes: this.operacoes, fundingCalc: this.fundingCalcProjeto,
-      fluxoReal: (c) => this._fluxoReal(c),
     };
   }
 

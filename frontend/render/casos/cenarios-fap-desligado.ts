@@ -1,5 +1,5 @@
 // Caso de render: a aba Cenários com SÓ um Financiamento à produção desligado
-// (#1060) — a nota "após funding" não pode aparecer. Ver `cenarios-nota-funding.ts`.
+// (#1060) — o "depois do funding" não pode aparecer. Ver `cenarios-nota-funding.ts`.
 
 import '../../tela-cenarios.js';
 import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, forcarEstado } from './dados.js';
@@ -15,8 +15,6 @@ const SO_FAP_DESLIGADO = [{
 export const caso = {
   ...base,
   nome: 'cenarios-fap-desligado',
-  // Sem funding efetivo não há a nota do topo (`urbi-prosa.papel`).
-  aceitaNaoReproduzido: base.aceitaNaoReproduzido.filter((p) => p !== 'urbi-prosa.papel'),
   exigir: [
     { seletor: 'div.fx-kpis', minimo: 1 },
     { seletor: 'table.fx', minimo: 1 },

@@ -83,7 +83,7 @@ function calc() {
 
 test('cartoesDeLeitura: terreno, obra, vendas e funding sem operação', () => {
   const c = calc();
-  const l = cartoesDeLeitura({ calc: c, livre: c, funding: null, fundingIlegivel: false, receitas: RECEITAS, crono: CRONO });
+  const l = cartoesDeLeitura({ livre: c, funding: null, fundingIlegivel: false, receitas: RECEITAS, crono: CRONO });
   const total = c.linhasCusto.reduce((s, x) => s + x.total, 0);
   assert.equal(l.terreno.custo, 9_000_000);
   assert.equal(l.terreno.pctDoCusto, (9_000_000 / total) * 100);
@@ -100,7 +100,7 @@ test('cartoesDeLeitura: com funding, o captado é a soma das camadas de terceiro
   const dados = respostasEstudoAvancado(true);
   const fv = fluxoAoVivo(dados, dados.operacoesFunding.dados);
   const l = cartoesDeLeitura({
-    calc: fv.calc, livre: fv.livre, funding: fv.fundingCalc, fundingIlegivel: false,
+    livre: fv.livre, funding: fv.fundingCalc, fundingIlegivel: false,
     receitas: dados.receitas.dados, crono: dados.cronograma.dados,
   });
   const camadas = camadasDoStack(fv.fundingCalc, indicadoresEstrutura(fv.livre, fv.fundingCalc));
@@ -113,10 +113,10 @@ test('cartoesDeLeitura: com funding, o captado é a soma das camadas de terceiro
 
 test('cartoesDeLeitura: funding ilegível não vira zero; sem custo e sem obra, sem base', () => {
   const c = calc();
-  const ilegivel = cartoesDeLeitura({ calc: c, livre: c, funding: null, fundingIlegivel: true, receitas: RECEITAS, crono: CRONO });
+  const ilegivel = cartoesDeLeitura({ livre: c, funding: null, fundingIlegivel: true, receitas: RECEITAS, crono: CRONO });
   assert.equal(ilegivel.funding, null);
   const vazio = cartoesDeLeitura({
-    calc: { linhasCusto: [], meses: [] }, livre: { fluxoMensal: [] }, funding: null,
+    livre: { linhasCusto: [], meses: [], fluxoMensal: [] }, funding: null,
     fundingIlegivel: false, receitas: [], crono: [],
   });
   assert.equal(vazio.terreno.pctDoCusto, null);

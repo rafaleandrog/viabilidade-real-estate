@@ -17,6 +17,8 @@ import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js'
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celula as celulaCompartilhada, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
 import { type FundingNoFluxo, type FormatoLinhaFinanciamento } from './funding-motor.js'; import { TIPO_LABEL, STATUS_LABEL } from './viab-shared.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
+import { nomeDoEstudo, nomeArquivoDoEstudo } from './estudo-status.js';
+import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 
 function baixar(nome: string, conteudo: string, mime: string) {
   const blob = new Blob(['﻿' + conteudo], { type: mime });
@@ -218,7 +220,7 @@ export function linhasProforma(p: Proforma, lot: boolean): LinhaPf[] {
 export function csvProforma(estudo: any, p: Proforma, lot: boolean): string {
   const linhas = linhasProforma(p, lot);
   const rows: string[] = [];
-  rows.push('Estudo;' + celulaTextoCsv(estudo.nome_exibicao || estudo.nome));
+  rows.push('Estudo;' + celulaTextoCsv(nomeDoEstudo(estudo)));
   rows.push('Tipo;' + celulaTextoCsv(rotuloTipo(estudo.tipo_empreendimento)));
   rows.push('');
   rows.push('Linha;R$;% VGV');
@@ -237,7 +239,7 @@ export function csvProforma(estudo: any, p: Proforma, lot: boolean): string {
 }
 
 export function exportarExcel(estudo: any, p: Proforma, lot: boolean) {
-  const nome = (estudo.id_legivel || 'estudo') + '_proforma.csv';
+  const nome = nomeArquivoDoEstudo(estudo) + '_proforma.csv';
   baixar(nome, csvProforma(estudo, p, lot), 'text/csv;charset=utf-8');
 }
 
@@ -339,7 +341,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     ? [['Área vendável', `${fmtNum(p.areaVendavel)} m²`], ['VGV', fmtR$(p.vgv)], ['Vendável / gleba', fmtPctOuIndef(p.eficienciaPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]]
     : [['Área privativa', `${fmtNum(p.areaPrivativa)} m²`], ['VGV', fmtR$(p.vgv)], ['Custo obras/VGV', fmtPctOuIndef(p.custoObrasVgvPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]];
 
-  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</title>
+  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
   <style>${temaCss}</style>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; color: var(--cor-texto-forte); margin: 32px; }
@@ -353,7 +355,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     tr.nota td { font-size: 11px; font-style: italic; color: var(--cor-texto); background: var(--cor-alerta-fundo); }
     @media print { button { display: none; } }
   </style></head><body>
-    <h1>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</h1>
+    <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>
     <div class="sub-h">${escaparHtml(rotuloTipo(estudo.tipo_empreendimento))} · ${escaparHtml(rotuloStatus(estudo.status))} · Estudo de Viabilidade — UrbiVerso</div>
     <div class="kpis">${kpis.map(([r, v]) => `<div class="kpi"><div class="r">${escaparHtml(r)}</div><div class="v">${escaparHtml(v)}</div></div>`).join('')}</div>
     <table><thead><tr><td>Linha</td><td class="v">R$</td><td class="v">% VGV</td></tr></thead>
@@ -541,14 +543,15 @@ export function linhasFluxo(c: FluxoCalc, funding: FundingNoFluxo | null = null)
       linhas.push({ nivel: 1, nome: l.nome, custo: true, total: l.total, vpl: l.vpl, mensal: l.mensal });
     }
   }
+  const depois = funding ? ` ${DEPOIS_DO_FUNDING}` : '';
   const fluxoMensal = funding?.fluxoMensal ?? c.fluxoMensal;
   const fluxoAcumulado = funding?.fluxoAcumulado ?? c.fluxoAcumulado;
   linhas.push({
-    nivel: 0, nome: 'Fluxo de Caixa Mensal', custo: false, separadorAntes: true,
+    nivel: 0, nome: `Fluxo de Caixa Mensal${depois}`, custo: false, separadorAntes: true,
     total: totalSerie(fluxoMensal), vpl: vplAlavancado, mensal: fluxoMensal,
   });
   linhas.push({
-    nivel: 0, nome: 'Fluxo de Caixa Acumulado', custo: false,
+    nivel: 0, nome: `Fluxo de Caixa Acumulado${depois}`, custo: false,
     total: fluxoAcumulado[fluxoAcumulado.length - 1] ?? 0, vpl: vplAlavancado, mensal: fluxoAcumulado,
   });
   return linhas;
@@ -561,11 +564,13 @@ export function csvFluxo(
   funding: FundingNoFluxo | null = null,
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
-  /** KPIs após funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
+  /** KPIs depois do funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
   kpisAposFunding: FluxoCalc | null = null,
+  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`), ao lado dos KPIs depois do funding. */
+  saldoEmAberto = 0,
 ): string {
   const rows: string[] = [];
-  rows.push('Estudo;' + celulaTextoCsv(estudo.nome_exibicao || estudo.nome));
+  rows.push('Estudo;' + celulaTextoCsv(nomeDoEstudo(estudo)));
   rows.push('Nível;Avançado');
   rows.push('');
   rows.push(['Linha', 'Início', 'Duração', 'Total', 'VPL', '% VGV', ...c.meses].join(';'));
@@ -586,11 +591,12 @@ export function csvFluxo(
   }
   rows.push('');
   const k = kpisAposFunding ?? c;
-  const sufixo = kpisAposFunding ? ' (após funding)' : '';
+  const sufixo = kpisAposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
   rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
   rows.push(`VPL${sufixo};${fmtR$(k.vpl, false)}`);
   rows.push(`Payback${sufixo};${k.paybackData ?? ''}`);
   rows.push(`Exposição Máxima${sufixo};${fmtR$(k.exposicaoMaxima, false)}`);
+  if (kpisAposFunding && saldoEmAberto >= 0.01) rows.push(`Saldo devedor em aberto;${fmtR$(saldoEmAberto, false)}`);
   // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
   // da tela (tooltip do KPI "VGV Vendável", fluxo-tabela.ts), nunca antes
   // exportadas.
@@ -631,9 +637,11 @@ export function exportarFluxoCSV(
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
   kpisAposFunding: FluxoCalc | null = null,
+  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`), ao lado dos KPIs depois do funding. */
+  saldoEmAberto = 0,
 ) {
-  const nome = (estudo.id_legivel || 'estudo') + '_fluxo-caixa.csv';
-  baixar(nome, csvFluxo(estudo, c, dataInicio, funding, divergencias, permutaFisica, kpisAposFunding), 'text/csv;charset=utf-8');
+  const nome = nomeArquivoDoEstudo(estudo) + '_fluxo-caixa.csv';
+  baixar(nome, csvFluxo(estudo, c, dataInicio, funding, divergencias, permutaFisica, kpisAposFunding, saldoEmAberto), 'text/csv;charset=utf-8');
 }
 
 /** SVG (string) de barras do fluxo mensal para o PDF. As cores vêm das classes, no CSS de `htmlFluxo`. */
@@ -691,15 +699,17 @@ export function htmlFluxo(
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
   temaCss = '',
-  /** KPIs após funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
+  /** KPIs depois do funding (`fluxoCalcAposFunding`), os mesmos dos cards da sub-aba; `null` = os de `c`. */
   kpisAposFunding: FluxoCalc | null = null,
+  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`), ao lado dos KPIs depois do funding. */
+  saldoEmAberto = 0,
 ): string {
   const POR_PAGINA = 18; // colunas por página (paisagem)
   const linhas = linhasFluxo(c, funding);
   const k = kpisAposFunding ?? c;
-  const sufixo = kpisAposFunding ? ' (após funding)' : '';
-  // Os gráficos acompanham os cards: com os KPIs após funding, as barras e a
-  // curva são as do Fluxo de Caixa após funding (`funding`, na MESMA visão das
+  const sufixo = kpisAposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
+  // Os gráficos acompanham os cards: com os KPIs depois do funding, as barras e a
+  // curva são as do Fluxo de Caixa depois do funding (`funding`, na MESMA visão das
   // colunas de `c`) e o marco de payback é o dos cards — senão o PDF mostraria
   // um Payback no topo e outro anotado na curva.
   const graficos: FluxoCalc = kpisAposFunding && funding
@@ -711,6 +721,8 @@ export function htmlFluxo(
     [`VPL${sufixo}`, fmtR$(k.vpl)],
     [`Payback${sufixo}`, k.paybackData ?? '—'],
     [`Exposição Máx.${sufixo}`, fmtR$(k.exposicaoMaxima)],
+    ...(kpisAposFunding && saldoEmAberto >= 0.01
+      ? [['Saldo devedor em aberto', fmtR$(saldoEmAberto)] as [string, string]] : []),
     // #241: mesmo cálculo-base da tela (tooltip do KPI "VGV Vendável").
     ['Venda Bruta Contratada', fmtR$(c.vendaBrutaContratada)],
     ['Desconto Comercial', fmtR$(c.descontoComercial)],
@@ -720,7 +732,7 @@ export function htmlFluxo(
     ['Carteira Máxima', fmtR$(c.carteiraClientesMaxima)],
   ];
   const cab = `
-    <h1>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</h1>
+    <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>
     <div class="sub-h">Fluxo de Caixa (Avançado) · ${escaparHtml(rotuloTipo(estudo.tipo_empreendimento))} · Estudo de Viabilidade — UrbiVerso</div>
     <div class="kpis">${kpis.map(([r, v]) => `<div class="kpi"><div class="r">${escaparHtml(r)}</div><div class="v">${escaparHtml(v)}</div></div>`).join('')}</div>`;
 
@@ -787,7 +799,7 @@ export function htmlFluxo(
     </section>`);
   }
 
-  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(estudo.nome_exibicao || estudo.nome)} — Fluxo de Caixa</title>
+  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
   <style>${temaCss}</style>
   <style>
     @page { size: A4 landscape; margin: 10mm; }
@@ -835,10 +847,12 @@ export function exportarFluxoPDF(
   divergencias: Divergencia[] = [],
   permutaFisica: PermutaFisicaTipologia[] = [],
   kpisAposFunding: FluxoCalc | null = null,
+  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`), ao lado dos KPIs depois do funding. */
+  saldoEmAberto = 0,
 ): boolean {
   const w = window.open('', '_blank');
   if (!w) return false;
-  w.document.write(htmlFluxo(estudo, c, dataInicio, rotuloColunas, funding, divergencias, permutaFisica, cssTemaClaro(document), kpisAposFunding));
+  w.document.write(htmlFluxo(estudo, c, dataInicio, rotuloColunas, funding, divergencias, permutaFisica, cssTemaClaro(document), kpisAposFunding, saldoEmAberto));
   w.document.close();
   setTimeout(() => w.print(), 400);
   return true;

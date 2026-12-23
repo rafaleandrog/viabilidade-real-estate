@@ -187,7 +187,7 @@ test('resumo da dívida: custo efetivo, custo financeiro, maior saldo e capital 
   });
   const passo: PassoEstrutura = { operacao: s.operacao, antes: est(-9000), depois: est(-7000) };
   const r = resumoDaJanela('divida', s, passo, 100_000);
-  assert.deepEqual(r.map((k) => k.rotulo), ['Custo efetivo', 'Custo financeiro', 'Maior saldo devedor', 'Capital do incorporador no pico']);
+  assert.deepEqual(r.map((k) => k.rotulo), ['Custo efetivo', 'Custo financeiro', 'Maior saldo devedor', 'Capital do incorporador no pico (depois do funding)']);
   assert.match(r[0].texto, /a\.a\.$/);
   assert.equal(norm(r[1].texto), 'R$ 320,00', 'juros mais tarifas');
   assert.equal(norm(r[2].texto), 'R$ 1.000,00');

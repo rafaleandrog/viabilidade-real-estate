@@ -171,6 +171,35 @@ export function nomeEstudoLimpo(v: unknown): string | null {
 }
 
 /**
+ * O nome do estudo como tela, exportação, notificação e evento o mostram: só o
+ * `nome` que a pessoa escreveu. Sem sigla de tipo, UF nem sequência — a coluna
+ * `nome_exibicao` não é lida por superfície nenhuma.
+ */
+export function nomeDoEstudo(estudo: { nome?: unknown } | null | undefined): string {
+  const nome = typeof estudo?.nome === 'string' ? estudo.nome.trim() : '';
+  return nome || 'Estudo sem nome';
+}
+
+/** `nomeDoEstudo` sem o que sistema de arquivo não aceita, para o arquivo exportado. */
+export function nomeArquivoDoEstudo(estudo: { nome?: unknown } | null | undefined): string {
+  const limpo = nomeDoEstudo(estudo)
+    // Proibidos, controles e marcas de direção de texto (invertem a extensão na tela).
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[. ]+/, '');
+  // O limite do sistema de arquivos é em bytes (255, com o sufixo). Corta entre
+  // caracteres Unicode, sem deixar metade de um.
+  let nome = '';
+  let bytes = 0;
+  for (const c of limpo) {
+    bytes += new TextEncoder().encode(c).length;
+    if (bytes > 200) break;
+    nome += c;
+  }
+  return nome.trim() || 'estudo';
+}
+
+/**
  * Função efetiva a partir do `_permissao` do `GET /estudos/:id`. `podeAprovar`
  * já inclui o admin do app (`perm.ehAprovador || perm.ehAdminApp`) e
  * `podeEditar` já inclui o aprovador — é a mesma elevação que o backend aplica

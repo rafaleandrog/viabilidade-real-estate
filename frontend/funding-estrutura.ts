@@ -77,7 +77,7 @@ const soma = (xs: number[]): number => xs.reduce((s, v) => s + v, 0);
  *
  * O acumulado segue a convenção do motor de fluxo: `round2` a cada passo.
  * `custoFinanceiro` é a soma das saídas menos a das entradas arredondada só no
- * fim; por isso, contra "resultado sem funding − resultado após funding" (cada
+ * fim; por isso, contra "resultado sem funding − resultado depois do funding" (cada
  * mês do alavancado é arredondado em separado) pode haver diferença de centavos.
  */
 export function indicadoresEstrutura(

@@ -62,7 +62,7 @@ test('resumo das pendências: nomeia três e conta o resto', () => {
 
 const BASE: IndicadoresAoVivo = {
   vgv: 120_000_000.4, resultado: 27_120_000.6, margemPct: 22.63, tir: 18.44, vpl: 21_700_000,
-  paybackMes: 30, exposicaoMaxima: -18_800_000, acumulado: [-1, 2], aposFunding: true, motivos: [],
+  paybackMes: 30, exposicaoMaxima: -18_800_000, acumulado: [-1, 2], motivos: [],
 };
 
 test('textos: R$ sem casas, % com uma casa, payback pelo mês da data de início', () => {

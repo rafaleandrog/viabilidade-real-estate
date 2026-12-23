@@ -207,7 +207,7 @@ sempre feita por quem compara; o app não publica as duas versões.
 ```text
 Resultado da planilha = Resultado do app − Total de juros do financiamento à produção
 VPL na origem do lançamento = VPL do app × (1 + tm)^(n + 1)
-Exposição máxima da planilha = mín.(Fluxo de Caixa Acumulado, após o funding), meses ≥ lançamento
+Exposição máxima da planilha = mín.(Fluxo de Caixa Acumulado, depois do funding), meses ≥ lançamento
 ```
 
 `tm` é a taxa de desconto mensal, `(1 + taxa a.a.)^(1/12) − 1`, e `n` o número de meses entre o início
@@ -255,7 +255,7 @@ a leitura `= Resultado`.
 
 As fórmulas de dívida, equity, financiamento à produção e antecipação de recebíveis estão em
 [Funding](funding). Duas coisas
-que o fluxo de caixa mantém: `fluxo após funding = fluxo livre do projeto + entradas de funding −
+que o fluxo de caixa mantém: `fluxo depois do funding = fluxo livre do projeto + entradas de funding −
 saídas de funding`, conferido pela reconciliação da aba Fluxo de Caixa — que também acusa saldo de
 dívida negativo, dívida que não zera no horizonte e caixa acumulado negativo depois do funding; e
 **funding nunca integra a Receita bruta (VGV)**: liberações e aportes aparecem só no bloco de
