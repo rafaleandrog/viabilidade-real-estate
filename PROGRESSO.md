@@ -25,6 +25,42 @@ Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum núme
   primitivos reais.
 
 Capturas em `historico/rodada-19/resumo/`.
+## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
+
+Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_parametros` ganhou `cidade`, `uf` e `localizacao`.
+
+- O cadastro do terreno vale para lote e gleba, na mesma tabela e pela mesma chave. Medido na instância de teste, só leitura: os dois
+  dividem a numeração de `imoveis` (nenhum id em comum), então o tipo não é guardado. O módulo não devolve cidade nem UF.
+- O carimbo que confere o lote é dos **parâmetros**: gravar só a localização não o exige, não o confere e não o regrava. Registro só com
+  localização não tem carimbo (vínculo "Sem dados"), e os primeiros parâmetros, pela janela ou pela planilha, o gravam.
+- O `PUT` confere o imóvel no módulo antes de gravar. Módulo fora do ar, imóvel removido ou parâmetro em gleba: recusa, e nada é gravado.
+  A importação por planilha segue como era, sem consultar o módulo.
+- Uma janela para tudo, com duas seções no lote. "Lote mudou" trava só os parâmetros. A recusa mantém o que foi digitado: a API lança
+  com o código em `codigo`, e antes disso o conflito com outra pessoa caía no caminho de resposta perdida.
+- Busca por cidade, UF e localização, sem acento. O aviso de cadastro sem imóvel conta glebas, e gleba existente não entra nele.
+- Para o estudo criado a partir do terreno: `cadastrosDosImoveis(dados, ids)` no backend e `GET /lote-parametros?imoveis=ids` na tela.
+- Roteiro `scripts/celular/roteiros/terrenos.mjs`; capturas em `historico/rodada-19/terrenos/`.
+
+## 2026-12-23 — Informações vira uma página para ver (issue 1173)
+
+Sem mudança em motor, rota, migração ou `versao`. Nenhum número muda. **Uma coluna nova em `schema.json`**: `terreno_manual_cidade`
+(texto, 100, em `estudos`), a cidade do terreno digitado.
+
+- A página é: imagens do Data room (todas as seções, a principal primeiro, clicar amplia), Dados gerais (editáveis só nome,
+  matrícula, UF e descrição, pelo "Salvar alterações"; o resto em leitura) e Projetos e links (seções Projeto e Comercial).
+- Saíram os envios de imagem principal, renders e plantas. Os arquivos antigos aparecem no Data room e na própria página.
+- O terreno continua editável atrás do botão **Alterar terreno**: é o único lugar do Avançado que muda a área, o nome, os
+  coeficientes e os imóveis vinculados.
+- O lápis do cabeçalho espera a gravação em curso, grava e descarta o nome que já estava por salvar. O título e a UF do cabeçalho
+  mostram o gravado.
+- **Cidade é dado do terreno** (decisão do dono em 2026-12-23), não do estudo: só o terreno digitado a tem, em "Alterar terreno". O terreno
+  do módulo imobiliário mostra os imóveis e a área somada; a cidade dele virá do cadastro do terreno no app, em outra entrega. O ponto
+  único é `cidadeDoTerreno`, em `frontend/informacoes-dados.ts`.
+- Os arquivos das fontes do Apelo aparecem só pelo nome: a rota delas não devolve o endereço do arquivo.
+- Trocar de estudo fecha a janela do lápis, e o "Salvar alterações" espera a renomeação em curso.
+- Unidades e área privativa vêm de `frontend/tipologias-totais.ts`, a mesma conta da página de Tipologias.
+
+Capturas em `historico/rodada-19/informacoes/`.
 
 ## 2026-12-23 — Receitas: os dois botões no topo do Grupo e o Resumo das vendas (issue 1168)
 

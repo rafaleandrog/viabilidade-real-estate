@@ -8,6 +8,7 @@ import {
   listarReceitasAvancado,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { totaisTipologias } from './tipologias-totais.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import { sumiu } from './rascunho-gravacao.js';
 import { RascunhoEstudo, type EventoRascunho } from './premissas-rascunho.js';
@@ -206,9 +207,7 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   private _renderTabela(tips: any[], lote: boolean): TemplateResult {
     const dis = !this.editavel;
-    const totalUnidades = tips.reduce((s, t) => s + n(t.quantidade), 0);
-    const areaTotal = tips.reduce((s, t) => s + n(t.area_privativa_m2) * n(t.quantidade), 0);
-    const totalVagas = tips.reduce((s, t) => s + n(t.vagas) * n(t.quantidade), 0);
+    const { unidades: totalUnidades, areaPrivativa: areaTotal, vagas: totalVagas } = totaisTipologias(tips);
     // #1030: wrapper com rolagem lateral — sem ele o card cortava as colunas da direita.
     return html`
       <div class="tip-rolagem">

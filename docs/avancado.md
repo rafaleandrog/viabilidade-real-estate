@@ -150,9 +150,35 @@ cartão.
 
 | Sub-aba | O que se informa |
 |---|---|
-| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação; com o terreno do Núcleo, a lista de imóveis vinculados e a soma das áreas, com o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar)) e **Anexos** (renders e plantas; os demais arquivos e os links ficam no Data room). Trocar ou remover a imagem principal aqui só muda a marca: o arquivo continua no Data room. Os cartões ficam em duas colunas na tela larga e em uma no celular. Anexos gravam na hora; os campos, em **Salvar alterações**. |
+| **Informações** | A página para ver o estudo: as imagens, os dados gerais e os projetos e links. Ver [Informações](#informações). |
 | **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; tudo isso é gravado em **Salvar alterações**. Acrescentar e remover fase grava na hora. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
+
+#### Informações
+
+De cima para baixo:
+
+- **Imagens do projeto**: as imagens de todas as seções do Data room numa faixa que rola de lado, a
+  imagem principal primeiro. Clicar numa imagem a amplia, com o botão **Baixar**. Imagem que não carrega
+  aparece com o nome e o aviso de indisponível. Sem imagem, a página diz isso e oferece o atalho para o
+  Data room.
+- **Dados gerais**: os campos **Nome**, **Matrícula**, **UF** e **Descrição**, que gravam
+  em **Salvar alterações**; e, só para leitura, o tipo, o terreno, os coeficientes (Incorporação), as unidades e a área privativa (do catálogo de Tipologias), o
+  início do projeto, o lançamento e a entrega, que é o fim da obra (do Cronograma). Dado que o estudo não
+  tem aparece como "—". Quem só lê o estudo vê os campos como texto. Do terreno digitado aparecem nome,
+  cidade e área; do terreno vindo do módulo imobiliário, os imóveis vinculados e a área somada, sem cidade.
+- **Alterar terreno**: o botão abre os campos do terreno (nome, cidade, área e, na
+  Incorporação, coeficientes). Com o terreno vindo do módulo imobiliário, abre a escolha dos imóveis, só em
+  Rascunho, e os coeficientes da Incorporação. Os valores digitados aparecem nos dados
+  gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
+  **Imóveis vinculados** mostra os imóveis e a soma das áreas; em Rascunho, se a soma diverge da
+  área do estudo, traz o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar).
+- **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
+  imagens da faixa, com **Abrir** ou **Baixar**. Os arquivos das fontes do Apelo aparecem só pelo nome: não
+  abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.
+
+O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome que já estava digitado em Informações
+e por salvar é descartado.
 
 #### Data room
 
@@ -174,7 +200,7 @@ um com o seu nome.
 Tudo isso grava na hora, com um aviso. Se a gravação falhar, a janela continua aberta, com o motivo e o
 que você preencheu.
 
-Os anexos de **Informações** (imagem principal, renders e plantas) aparecem aqui também. Documento
+Arquivos anexados como imagem principal, render ou planta em versões anteriores aparecem aqui também. Documento
 guardado sem seção fica em **Projeto**, com o nome do arquivo. As fontes do Apelo Comercial aparecem em
 **Comercial**, ou em **Outros** quando o tipo é outro ou não foi informado, só para leitura: elas se anexam e removem em
 **Análise de mercado › Fontes do apelo**. A seção Outros só aparece

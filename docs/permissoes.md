@@ -118,6 +118,8 @@ que aparece: o app não acrescenta sigla, UF nem número.
   aceitam `busca`, `pagina` e `por_pagina`. A recusa do módulo (`403` sem a leitura ligada pelo
   administrador, `404`) chega com o status e o código dele; módulo indisponível ou com falha responde
   `502` (`MODULO_INDISPONIVEL` ou `MODULO_FALHOU`), nunca lista vazia.
+- O cadastro do terreno (`PUT /lote-parametros/:imovelId` e a importação de coeficientes) exige nível
+  `escrita` ou `admin` no app; quem só lê recebe `403 SEM_PERMISSAO` e vê os dados sem poder editar.
 - A permissão é conferida antes do status. Quem não é membro (nem `admin` do app) recebe o mesmo
   `403` com qualquer status do estudo, inclusive ao vincular ou desvincular imóvel e ao excluir o
   estudo; o `leitor` também, nessas três ações. A resposta nunca revela o status de um estudo de
@@ -140,7 +142,7 @@ que aparece: o app não acrescenta sigla, UF nem número.
   `403` no detalhe.
 - **Ferramentas para agentes de IA.** O bloco `rotas` do manifesto declara todas as rotas do app. As
   leituras com sentido próprio são ferramentas: estudos, benchmarks, apelo comercial, análise e regiões
-  de mercado, as premissas do Preliminar e do Avançado, os parâmetros por lote e os terrenos do módulo
+  de mercado, as premissas do Preliminar e do Avançado, o cadastro dos terrenos (localização e parâmetros) e os terrenos do módulo
   imobiliário. O agente age como a pessoa que o conectou e passa pelas mesmas conferências da tela:
   nível no app, função no estudo e status. Nenhuma rota que grava é ferramenta.
 - Essas leituras devolvem **premissas**, não resultados: a Proforma e o fluxo de caixa são calculados na

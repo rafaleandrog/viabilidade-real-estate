@@ -54,10 +54,11 @@
         { id: 102, id_legivel: 'GLEBA-VALE-VERDE', nome: 'Gleba Vale Verde', area: 1234567.89 },
       ]);
       if (caminho.startsWith('/lotes')) return pg([
-        { id: 201, id_legivel: 'LOTE-12-QUADRA-305-SUDOESTE', area: 5400, parcelamento_id: 1 },
-        { id: 202, id_legivel: 'LOTE-7-QUADRA-104-NOROESTE', area: 3200.5, parcelamento_id: 1 },
-        { id: 203, id_legivel: 'LOTE-1-CONJUNTO-A-SETOR-COMERCIAL-SUL', area: 12850, parcelamento_id: null },
+        { id: 201, id_legivel: 'LOTE-12-QUADRA-305-SUDOESTE', area: 5400, parcelamento_id: 1, rua: 'EQSW 304/504', numero_lote: '12', quadra: '305', conjunto: null },
+        { id: 202, id_legivel: 'LOTE-7-QUADRA-104-NOROESTE', area: 3200.5, parcelamento_id: 1, rua: 'SQNW 104', numero_lote: '7', quadra: '104', conjunto: null },
+        { id: 203, id_legivel: 'LOTE-1-CONJUNTO-A-SETOR-COMERCIAL-SUL', area: 12850, parcelamento_id: null, rua: null, numero_lote: '1', quadra: null, conjunto: 'A' },
       ]);
+      if (caminho.startsWith('/imoveis/')) return { id: Number(caminho.split('/')[2]), id_legivel: 'LOTE-12-QUADRA-305-SUDOESTE', area: 5400 };
       if (caminho.startsWith('/parcelamentos')) return pg([{ id: 1, nome: 'Parcelamento Sudoeste', regularizacao: false }]);
       return { dados: [], total: 0, pagina: 1, paginas: 1 };
     },

@@ -427,13 +427,15 @@ export class ViabTelaResumo extends LitElement {
               const l = item as LinhaOQueFalta;
               const b = BADGE_ESTADO[l.estado];
               return html`
-                <urbi-linha alinhar="centro" justificar="entre">
-                  <urbi-stack expandir>
-                    <urbi-prosa>${l.rotulo}</urbi-prosa>
-                    <urbi-prosa papel="dica">${l.texto}</urbi-prosa>
-                  </urbi-stack>
-                  <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
-                </urbi-linha>`;
+                <urbi-hospedeiro class="linha-etapa">
+                  <urbi-linha alinhar="centro" justificar="entre">
+                    <urbi-stack expandir>
+                      <urbi-prosa>${l.rotulo}</urbi-prosa>
+                      <urbi-prosa papel="dica">${l.texto}</urbi-prosa>
+                    </urbi-stack>
+                    <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
+                  </urbi-linha>
+                </urbi-hospedeiro>`;
             }}
             @urbi:lista-click=${(e: CustomEvent) => {
               const l = e.detail?.item as LinhaOQueFalta | undefined;

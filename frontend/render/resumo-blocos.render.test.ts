@@ -146,6 +146,7 @@ test('Resumo: "O que falta" lista as oito etapas, e o total bate com a barra de 
   assert.ok(f.total > 0, 'a fixture devia ter pendência');
   assert.equal(f.total, f.totalDaBarra, `o total do cartão (${f.total}) não bate com a barra (${f.totalDaBarra})`);
   assert.equal(f.titulo, 'O que falta em cada etapa', 'a quantidade fica no nome da aba');
+  assert.ok(f.desenho.every((d: any) => d.respiro), 'a lista não dá espaço às linhas: sem o hospedeiro elas ficam coladas');
   // Cada linha: o badge do estado e o nome da etapa com a explicação.
   const badge: Record<string, [string, string]> = {
     concluida: ['Concluída', 'sucesso'], pendente: ['Pendente', 'alerta'], a_fazer: ['A fazer', 'padrao'],

@@ -9,7 +9,7 @@ import { formatarData } from './viab-shared.js';
 import {
   agruparDataRoom, categoriaIncompleta, categoriaVisivel, CATEGORIAS_DATA_ROOM, checklistDoPainel, deveRecarregarDataRoom,
   ICONE_FAMILIA, respostaDaCargaVale,
-  type CategoriaDataRoom, type ItemDataRoom,
+  type CategoriaDataRoom, type ItemDataRoom, enderecoParaAbrir,
 } from './data-room.js';
 import type { SecaoDataRoom } from './documento-regras.js';
 import './data-room-janela.js';
@@ -125,8 +125,7 @@ export class ViabDataRoom extends LitElement {
 
   private _renderAcoes(i: ItemDataRoom): TemplateResult {
     const espera = this.ocupado != null;
-    // PDF e imagem abrem no navegador; os demais só baixam.
-    const abre = i.link ?? (i.familia === 'pdf' || i.familia === 'imagem' ? i.url : null);
+    const abre = enderecoParaAbrir(i);
     const editavel = this.editavel && i.origem === 'empreendimento';
     // Dois grupos, um em cada ponta: abrir e baixar à esquerda; estrela, lápis e lixeira à
     // direita, sempre nesta ordem, para cada botão cair na mesma posição em todas as linhas.

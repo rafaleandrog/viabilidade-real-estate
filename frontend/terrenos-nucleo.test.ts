@@ -121,7 +121,8 @@ test('filtrarTerrenos: tipo e busca somam; a busca ignora acento e caixa e alcan
     { id: 2, id_legivel: 'LT-2', _tipo: 'lote', rua: 'Rua das Águas', numero_lote: '4910', quadra: 'Q 7' },
     { id: 3, _tipo: 'lote' },
   ];
-  const ids = (tipo: string, busca: string) => filtrarTerrenos(t, tipo, busca).map((x) => x.id);
+  const cadastros = new Map([[1, { cidade: 'Goiânia', uf: 'GO', localizacao: 'Setor Bueno' }], [3, { cidade: null }]]);
+  const ids = (tipo: string, busca: string) => filtrarTerrenos(t, tipo, busca, cadastros).map((x) => x.id);
   assert.deepEqual(ids('', ''), [1, 2, 3]);
   assert.deepEqual(ids('', '  '), [1, 2, 3], 'só espaço não filtra');
   assert.deepEqual(ids('lote', ''), [2, 3]);
@@ -129,5 +130,8 @@ test('filtrarTerrenos: tipo e busca somam; a busca ignora acento e caixa e alcan
   assert.deepEqual(ids('', '4910'), [2]);
   assert.deepEqual(ids('', 'estancia'), [1]);
   assert.deepEqual(ids('lote', 'estancia'), []);
+  assert.deepEqual(ids('', 'GOIANIA'), [1], 'cidade do cadastro do app');
+  assert.deepEqual(ids('gleba', 'bueno'), [1], 'localização do cadastro do app');
+  assert.deepEqual(ids('lote', 'goiania'), []);
   assert.deepEqual(ids('', '#3'), [3], 'sem código legível, a busca acha pelo #id mostrado');
 });

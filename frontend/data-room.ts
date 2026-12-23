@@ -143,6 +143,11 @@ export function agruparDataRoom(
   return grupos;
 }
 
+/** O que o botão "Abrir" abre: o link, ou o arquivo que o navegador mostra (PDF e imagem). Os demais só baixam. */
+export function enderecoParaAbrir(i: ItemDataRoom): string | null {
+  return i.link ?? (i.familia === 'pdf' || i.familia === 'imagem' ? i.url : null);
+}
+
 /**
  * O que a lista de pendências pede. Em Projeto, a imagem principal (em qualquer seção) e
  * algum outro arquivo ou link. As demais seções não pedem nada: vazias, não são pendência.

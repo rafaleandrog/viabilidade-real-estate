@@ -333,7 +333,7 @@ test('cadastro com `ausente`: se o registro já existe (ou foi criado na corrida
   const f = falso([{ id: 1, imovel_nucleo_id: 781, coef_maximo: '3.00', ...CARIMBO }]);
   const r = await gravarParametros(f.dados, 781, { ...CARIMBO, coef_maximo: 9 }, { esperaAusente: true });
   assert.equal(r.http, 400);
-  assert.match((r as any).mensagem, /já recebeu parâmetros/);
+  assert.match((r as any).mensagem, /já foi cadastrado/);
   assert.equal(f.linhas[0].coef_maximo, '3.00');
   // Corrida: a busca não vê, o criar bate no único, o vencedor existe.
   const g = falso([], { falhaCriar: new Error('único'), criarInsere: true });

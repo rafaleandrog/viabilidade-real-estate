@@ -137,7 +137,14 @@ async function subirServidor() {
     req.contexto = { usuario: { id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin' }, nivel: 'admin', nivelApp: 'admin', roles: ['admin'] };
     // Eventos e notificações não fazem parte do que o smoke mede.
     req.eventos = new Proxy({}, { get: () => async () => {} });
-    req.modulos = {};
+    // O módulo imobiliário, só na leitura de um imóvel, que é o que a gravação do cadastro do terreno confere.
+    // Os ids são os da lista simulada em `pagina.html`; o cabeçalho deixa um roteiro tirar o módulo do ar.
+    req.modulos = req.get('x-smoke-modulo') === 'fora' ? {} : { imobiliario: { chamar: async (_metodo, caminho) => {
+      const id = Number(/^\/imoveis\/(\d+)$/.exec(caminho)?.[1]);
+      const tipo = { 101: 'gleba', 102: 'gleba', 201: 'lote', 202: 'lote', 203: 'lote' }[id];
+      if (!tipo) throw Object.assign(new Error('Imóvel não encontrado'), { status: 404, codigo: 'NAO_ENCONTRADO' });
+      return { id, tipo, removido_em: null };
+    } } };
     next();
   }, rotas);
   // Os ícones que os primitivos pedem vêm da instância, só leitura: sem eles a foto sai com
@@ -327,8 +334,11 @@ async function semear() {
     await servidor.dados.criar('estudo_imoveis', { estudo_id, imovel_nucleo_id, tipo_imovel });
   }
   await servidor.dados.criar('lote_parametros', {
-    imovel_nucleo_id: 201, parcelamento_id: 1, area_m2: 5400, coef_minimo: 1, coef_maximo: 6, gabarito_maximo: 18, uos: 'CSIIR 2', uso: 'Residencial e comercial',
+    imovel_nucleo_id: 201, parcelamento_id: 1, rua: 'EQSW 304/504', numero_lote: '12', quadra: '305', conjunto: null, area_m2: '5400.00',
+    coef_minimo: '1.00', coef_maximo: '6.00', gabarito_maximo: '18.00', uos: 'CSIIR 2', uso: 'Misto',
+    cidade: 'Brasília', uf: 'DF', localizacao: 'Setor Sudoeste, ao lado do Parque da Cidade',
   });
+  await servidor.dados.criar('lote_parametros', { imovel_nucleo_id: 101, cidade: 'Goiânia', uf: 'GO', localizacao: 'Rodovia GO-020, km 12' });
   return { inc: inc.id, lot: lot.id, av: av.id };
 }
 
@@ -344,6 +354,14 @@ function medirResumo() {
   if (graficos.length === 0) return null;
   const itens = [...sr.querySelectorAll('.item-benchmark')].map((i) => Math.round(i.getBoundingClientRect().top));
   return { graficos: graficos.map((r) => [Math.round(r.left), Math.round(r.width), Math.round(r.height)]), linhasBenchmark: new Set(itens).size, itens: itens.length };
+}
+
+/** Roda no navegador: a menor distância entre o texto de uma etapa e o nome da seguinte, em Pendências. */
+function medirPendencias() {
+  const textos = [];
+  const andar = (no, dentro) => { for (const el of no.querySelectorAll('*')) { const d = dentro || el.tagName === 'VIAB-TELA-RESUMO'; if (d && el.matches('.linha-etapa')) textos.push([...el.querySelectorAll('urbi-prosa')].map((p) => p.getBoundingClientRect())); if (el.shadowRoot) andar(el.shadowRoot, d); } };
+  andar(document, false);
+  return { linhas: textos.length, vao: Math.round(Math.min(...textos.slice(1).map((t, i) => t[0].top - textos[i].at(-1).bottom))) };
 }
 
 /** Roda no navegador: o que não cabe nas tabelas visíveis do Funding, com o primitivo real. */
@@ -700,6 +718,10 @@ try {
           await new Promise((r) => setTimeout(r, 300));
         });
       }
+      if (/\/resumo\/pendencias/.test(rota)) {
+        const p = await pag.evaluate(medirPendencias);
+        if (p.linhas !== 8 || p.vao < 24) problemas.push(`linhas de Pendências coladas: ${JSON.stringify(p)}`);
+      }
       const resumo = await pag.evaluate(medirResumo);
       if (resumo && /\/resumo\/indicadores/.test(rota)) {
         const [a, b] = resumo.graficos;
@@ -824,7 +846,7 @@ try {
         if (erroDataRoom) throw new Error(`${erroDataRoom} em ${rota}`);
       }
       // Rodada 18, fase 14.1: `/terrenos/detalhe` seleciona o primeiro lote da tabela
-      // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele,
+      // (o detalhe não tem endereço próprio) e a sonda mede os quatro blocos dele,
       // com a lista de estudos preenchida pelo vínculo da semeadura.
       if (rota === '/terrenos/detalhe') {
         const blocos = await pag.evaluate(async () => {
@@ -838,7 +860,7 @@ try {
           const det = tela.shadowRoot.querySelector('#detalhe-terreno');
           return { cartoes: det.querySelectorAll('urbi-card').length, estudos: det.querySelector('urbi-lista')?.itens?.length ?? 0 };
         });
-        if (blocos.cartoes !== 3 || !blocos.estudos) throw new Error(`o detalhe do terreno devia ter 3 blocos e ao menos um estudo: ${JSON.stringify(blocos)}`);
+        if (blocos.cartoes !== 4 || !blocos.estudos) throw new Error(`o detalhe do terreno devia ter 4 blocos e ao menos um estudo: ${JSON.stringify(blocos)}`);
       }
       // Rodada 18, fase 4: toda página do Avançado tem a barra de etapas, e a
       // lista lateral de páginas não volta — conferido com os primitivos reais.

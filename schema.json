@@ -20,6 +20,7 @@
 
         "origem_terreno":      { "tipo": "texto", "limite": 10, "opcoes": ["nucleo", "manual"], "padrao": "manual" },
         "terreno_manual_nome": { "tipo": "texto", "limite": 200 },
+        "terreno_manual_cidade": { "tipo": "texto", "limite": 100 },
         "terreno_manual_area": { "tipo": "decimal", "precisao": 12, "escala": 2 },
         "area_terreno_nucleo": { "tipo": "decimal", "precisao": 12, "escala": 2 },
 
@@ -530,6 +531,9 @@
         "uos":               { "tipo": "texto", "limite": 40 },
         "uso":               { "tipo": "texto", "limite": 40 },
         "origem":            { "tipo": "texto", "limite": 200 },
+        "cidade":            { "tipo": "texto", "limite": 100 },
+        "uf":                { "tipo": "texto", "limite": 2 },
+        "localizacao":       { "tipo": "texto", "limite": 200 },
         "carimbo_chave":     { "tipo": "texto", "limite": 400 },
         "conteudo_chave":    { "tipo": "texto", "limite": 64 }
       },

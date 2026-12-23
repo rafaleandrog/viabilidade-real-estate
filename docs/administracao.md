@@ -37,12 +37,25 @@ que falta a leitura. A de parcelamentos tem dois efeitos:
 O seletor de lotes da Incorporação é mais restrito que a aba Terrenos: além da regularização, exclui
 lotes de parcelamento vinculado a setor habitacional.
 
+### Localização dos terrenos
+
+Na aba **Terrenos** do Painel, cada lote e cada gleba pode ter **cidade**, **UF** e **bairro, setor ou endereço**. O
+módulo imobiliário não traz esses dados: eles ficam no app, ligados ao imóvel pelo id dele, e nada é gravado no módulo.
+Quem tem nível de escrita edita selecionando o terreno e clicando em **Editar localização** (gleba) ou **Editar
+localização e parâmetros** (lote). A gravação é na hora.
+
+- **Localização e parâmetros são independentes.** Gravar um não altera o outro, e a localização não mexe no carimbo que
+  confere o vínculo do lote. Ela continua editável num lote que mudou no módulo.
+- **O imóvel é conferido no módulo antes de gravar.** Com o módulo fora do ar, ou se o imóvel foi removido, a janela
+  avisa, mantém o que foi digitado e nada é gravado.
+- **Imóvel que sai do módulo.** O cadastro do lote ou da gleba fica guardado e é contado num aviso da aba.
+
 ### Parâmetros urbanísticos dos lotes
 
 Na aba **Terrenos** do Painel, cada lote tem **coeficiente de aproveitamento mínimo e máximo** e **gabarito máximo**,
 guardados no próprio app e ligados ao lote do módulo imobiliário pelo id dele, sem escrever nada no módulo. O id é
 único: um lote não pode ter dois registros. Quem tem nível de escrita edita um lote selecionando a linha
-e clicando em **Editar parâmetros** no detalhe ao lado, ou importa vários de uma vez em **Importar coeficientes
+e clicando em **Editar localização e parâmetros** no detalhe ao lado, ou importa vários de uma vez em **Importar coeficientes
 (CSV)**. A tabela mostra o coeficiente máximo e o vínculo; o detalhe traz os demais valores e a **área máxima construída** do lote: a área
 do lote no módulo multiplicada pelo coeficiente máximo (vazia quando não há coeficiente máximo ou quando o lote mudou
 no módulo e o vínculo ainda não foi reconfirmado).
@@ -64,13 +77,12 @@ no módulo e o vínculo ainda não foi reconfirmado).
 - **Importar de novo não apaga nada.** Célula vazia ou coluna ausente significam "não mexer": o CSV da etapa 1 traz só
   o coeficiente máximo, e reimportá-lo não apaga o mínimo, o gabarito, a UOS ou o uso já gravados. Só o
   modal limpa um valor. O carimbo do lote é gravado no **cadastro** do registro; importar por cima de um registro que
-  já existe não o regrava. Planilhas com mais de 300 lotes são enviadas em blocos de 300.
+  já existe não o regrava, a não ser que ele só tenha localização e ainda não tenha carimbo. Planilhas com mais de 300 lotes são enviadas em blocos de 300.
 - **Status do vínculo.** Junto dos valores o app guarda um carimbo do lote (parcelamento, rua, número, quadra, conjunto
   e área; o parcelamento pode ser vazio, e lote que ganha ou perde parcelamento depois conta como lote que mudou). A
   coluna **Vínculo** compara o carimbo com o lote de hoje: *Conferido*; *Área mudou* (alerta, os valores
   seguem valendo, pode ser retificação); *Lote mudou* (parcelamento, rua, número, quadra ou conjunto diferentes: a edição
-  fica bloqueada até **Reconfirmar vínculo**). Registros cujo lote não existe mais ou foi removido ficam guardados e são
-  contados num aviso.
+  dos parâmetros fica bloqueada até **Reconfirmar vínculo**). Lote só com localização aparece como *Sem dados*.
 - **Etapas sem lote.** Só lotes que já existem no módulo recebem parâmetros: as linhas de uma etapa ainda sem lote
   cadastrado aparecem como "sem lote" e entram quando o lote for criado, importando de novo.
 
@@ -191,7 +203,7 @@ dispara a manutenção. Dentro de um estudo, o que vale é a função de membro 
 | Benchmarks | `GET /benchmarks?tipo_empreendimento=…` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` (idempotente) | leitura para todos; escrita e semear só `admin` |
 | Curvas | `GET /avancado/curvas` (cria a Curva S se faltar; com `?com_uso=1`, cada curva traz `estudos_em_uso`) · `POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` | escrita só `admin` |
 | Regiões | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` | escrita só `admin` |
-| Parâmetros dos lotes | `GET /lote-parametros` · `PUT /lote-parametros/:imovelId` (o corpo da atualização leva `base`, o registro visto; alterado por outra pessoa no intervalo, `400`) · `POST /lote-parametros/importar` (`{ itens }`, até 300, resultado por lote) | leitura: qualquer usuário do app; escrita: `escrita` ou `admin` (`403 SEM_PERMISSAO`) |
+| Cadastro do terreno | `GET /lote-parametros` (`?imoveis=3,7` filtra por imóvel, até 200) · `PUT /lote-parametros/:imovelId` (o imóvel é conferido no módulo: `404 IMOVEL_NAO_ENCONTRADO`, `502` com o módulo fora do ar, `422 CAMPO_SO_DE_LOTE` para parâmetro em gleba; o corpo da atualização leva `base`, o registro visto; alterado por outra pessoa no intervalo, `400`) · `POST /lote-parametros/importar` (`{ itens }`, até 300, resultado por lote) | leitura: qualquer usuário do app; escrita: `escrita` ou `admin` (`403 SEM_PERMISSAO`) |
 | Manutenção | `POST /manutencao/arquivar-inativos` → `{ ok, arquivados, prazo_dias }` | só `admin` (`403 SEM_PERMISSAO`) |
 
 Eventos publicados no barramento da instância: `estudo_criado`, `estudo_status_alterado` e

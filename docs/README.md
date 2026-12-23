@@ -57,14 +57,18 @@ no app.
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
 detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não
-são de regularização fundiária, com busca (por nome, rua, número, quadra ou conjunto) e filtro por tipo.
+são de regularização fundiária, com filtro por tipo e busca por nome, rua, número, quadra, conjunto,
+cidade, UF, bairro, setor ou endereço.
 Clicar num terreno mostra, sem abrir janela:
 
 - os **dados** dele no Núcleo;
+- a **localização** que o app guarda por conta própria, em lote e em gleba: cidade, UF e bairro, setor ou
+  endereço. Na gleba, **Editar localização** abre a janela de edição;
 - num lote, os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de
   aproveitamento mínimo e máximo, gabarito máximo, UOS e uso —, a **área máxima construída** (área do
-  lote × coeficiente máximo) e o status do vínculo com o lote do Núcleo. **Editar parâmetros** abre a
-  janela de edição; quem só lê vê **Ver parâmetros**;
+  lote × coeficiente máximo) e o status do vínculo com o lote do Núcleo. **Editar
+  localização e parâmetros** abre a janela, uma só para os dois; quem só lê vê **Ver localização e
+  parâmetros**;
 - os **estudos neste terreno**, entre os que você acessa. Clicar num deles abre o estudo. Só conta o
   estudo vinculado ao terreno pelo Núcleo: terreno inserido manualmente não aparece aqui, ainda que
   tenha o mesmo nome;
@@ -111,8 +115,8 @@ Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar 
 
 Páginas numa barra de etapas no topo, que mostra em cada uma o que falta preencher (✓ concluída, ! com
 a contagem de pendências), nesta ordem: **Resumo** (Proforma, Indicadores e
-Pendências); **Empreendimento** (sub-abas Informações — dados
-do terreno, imagem e anexos —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
+Pendências); **Empreendimento** (sub-abas Informações — imagens,
+dados gerais e projetos e links —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
 Indiretos e Financeiro; a distribuição de cada custo no tempo é linear ou por uma curva do
 catálogo, o preço do terreno pode também acompanhar a receita das vendas — a que entra em caixa
 ou o VGV vendido —, e três linhas não escolhem: a corretagem sai no mês da venda, a permuta física na entrega
@@ -181,7 +185,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Terreno (Núcleo) | `GET /estudos/:id/imoveis` · `POST /estudos/:id/imoveis` · `PATCH /estudos/:id/imoveis/:vinculoId/remover` |
 | Apelo comercial | `GET`/`POST /estudos/:id/apelo-comercial` · `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` |
 | Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `POST /estudos/:id/analise-mercado/coletar` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` |
-| Parâmetros dos lotes | `GET /lote-parametros` · `PUT /lote-parametros/:imovelId` (id do lote no módulo; cadastro exige número e área do lote; a atualização do modal leva `base`, o registro que a pessoa viu, e é recusada com `400` se outra pessoa o alterou antes (o cadastro, se alguém já cadastrou o lote); `403` sem nível de escrita) · `POST /lote-parametros/importar` (até 300 lotes, resultado por lote) |
+| Cadastro do terreno (localização e parâmetros) | `GET /lote-parametros` (`?imoveis=3,7` traz só os desses imóveis, até 200) · `PUT /lote-parametros/:imovelId` (id do lote ou da gleba no módulo, conferido lá antes de gravar; gleba aceita só `cidade`, `uf` e `localizacao`; os primeiros parâmetros de um lote exigem número e área dele; a atualização do modal leva `base`, o registro que a pessoa viu, e é recusada com `400` se outra pessoa o alterou antes (o cadastro, se alguém já cadastrou o terreno); `403` sem nível de escrita) · `POST /lote-parametros/importar` (até 300 lotes, resultado por lote) |
 | Benchmarks | `GET /benchmarks` · `POST /benchmarks` · `PATCH`/`DELETE /benchmarks/:id` · `POST /benchmarks/semear` |
 | Configuração e manutenção | `GET /config` · `POST /manutencao/arquivar-inativos` |
 | Avançado — cronograma e fases | `GET`/`PATCH /estudos/:id/avancado/cronograma` · `GET`/`POST /estudos/:id/avancado/fases` · `PATCH /estudos/:id/avancado/fases/:fid` · `PATCH …/fases/:fid/remover` · `POST /estudos/:id/avancado/fases/:fid/alocacoes` · `PATCH …/alocacoes/:aid` · `PATCH …/alocacoes/:aid/remover` |

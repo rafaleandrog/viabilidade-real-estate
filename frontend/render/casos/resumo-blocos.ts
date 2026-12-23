@@ -215,6 +215,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
         const tmp = document.createElement('div');
         render(lista.render_item(it, i), tmp);
         return {
+          respiro: tmp.firstElementChild?.matches('urbi-hospedeiro') ?? false,
           badge: tmp.querySelector('urbi-badge')?.textContent?.trim() ?? null,
           cor: tmp.querySelector('urbi-badge')?.getAttribute('cor') ?? null,
           textos: [...tmp.querySelectorAll('urbi-prosa')].map((x) => x.textContent?.trim()),
