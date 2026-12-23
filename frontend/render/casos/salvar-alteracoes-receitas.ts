@@ -111,6 +111,7 @@ export const caso = {
 
     // 3. A Torre A recebe unidades que só ficam livres quando a Torre B, gravada depois, diminui.
     await digitarNumero(el, unidades(71, 0), '50');
+    await digitarNumero(el, preco(71, 0), '11500');
     r.troca = { aviso: await clicarSalvar(el, s), escritas: novas(), botao: estadoDoBotao(el), vendido: vendido() };
     await esperarAte(() => faixa() !== faixaSalva);
 

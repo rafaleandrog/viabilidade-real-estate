@@ -44,9 +44,9 @@ test('salvar leva unidades de um grupo para outro mesmo quando o que diminui vem
   assert.equal(troca.aviso, 'sucesso: Alterações salvas.');
   assert.deepEqual(troca.escritas, [
     ['/71', { nome: 'Torre Aurora' }],
-    ['/71/alocacoes/701', { unidades: 50 }], // recusada: a Torre B ainda tinha 40
+    ['/71/alocacoes/701', { unidades: 50, preco_m2: 11_500 }], // recusada: a Torre B ainda tinha 40
     ['/72/alocacoes/703', { unidades: 25 }],
-    ['/71/alocacoes/701', { unidades: 50 }],
+    ['/71/alocacoes/701', { unidades: 50, preco_m2: 11_500 }],
   ]);
   assert.deepEqual([troca.botao, troca.vendido], ['desligado', 85]);
 });
