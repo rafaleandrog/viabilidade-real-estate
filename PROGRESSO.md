@@ -14,7 +14,10 @@ Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. N
 - A linha do Financiamento à produção só existe na tabela quando ele está ligado; desligado, os campos seguem visíveis na aba dele.
 - `frontend/retorno-por-parte-dados.ts` é a conta única do Retorno por parte: a Análise Financeira e a aba nova leem dela.
 - Saíram, por ordem da issue, a tabela da sequência e os parágrafos da Estrutura de capital. O "antes e depois" de cada operação
-  continua no cartão dela, agora com o rótulo "(sem → com a operação)": o "antes" não é depois do funding.
+  continua no cartão dela, com o rótulo "(só as mais seniores → com esta)", que é o que cada lado conta.
+- O resumo da operação, no cartão, não repete o que os termos do contrato já dizem logo acima. Taxa ou retorno zero sai "0,00%", e "—"
+  fica só para o campo vazio. Blocos e cartões das três abas têm 16 px entre si, com o `urbi-grid`.
+- O `urbi-botao` não repassa o foco ao botão de dentro: a tela foca o de dentro ao fechar a janela, excluir, subir e descer.
 - Falha ao ler as operações mostra o aviso com "Tentar de novo", em vez de uma tabela vazia.
 - Os campos do Financiamento à produção gravam pelo "Salvar alterações" do cabeçalho (tipo `funding` do rascunho do estudo). Campo
   apagado ou fora do limite fica por salvar, com o motivo no aviso; antes, apagar gravava zero. O interruptor segue gravando na hora.

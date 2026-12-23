@@ -145,7 +145,7 @@ export const caso = {
     for (let i = 0; i < 4; i++) await esperar();
     // O mês gravado, lido no cartão da operação (ela continua escolhida depois de salvar).
     const cont = linhasDe(tela)!;
-    const termoMes = [...cont.querySelectorAll('urbi-stack.linha-funding[data-id="1"] urbi-stack.termos-grupo urbi-linha')]
+    const termoMes = [...cont.querySelectorAll('urbi-grid.linha-funding[data-id="1"] urbi-grid.termos-grupo urbi-linha')]
       .find((t: any) => t.querySelector('urbi-prosa')?.textContent?.trim() === 'Mês do aporte')
       ?.querySelectorAll('urbi-prosa')[1]?.textContent?.trim() ?? null;
     const salvo = {
@@ -189,7 +189,7 @@ async function montarTela(raiz: HTMLElement, ops: any[], editavel: boolean): Pro
 /** A linha da dívida (pelo clique na tabela) e o botão Editar do cartão dela, como a pessoa faz. */
 async function abrirEdicao(el: any) {
   const cont = await abrirLinha(el, DIVIDA.id);
-  cont.querySelector('urbi-stack.linha-funding[data-id="1"] urbi-botao.editar')!
+  cont.querySelector('urbi-grid.linha-funding[data-id="1"] urbi-botao.editar')!
     .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
   await el.updateComplete;
   await el.shadowRoot.querySelector('viab-funding-janela')?.updateComplete;

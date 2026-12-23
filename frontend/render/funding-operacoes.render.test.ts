@@ -32,6 +32,9 @@ test('Funding: clicar numa linha a destaca e mostra o cartão dela embaixo', { s
     const uma = [[id], [id], nomes[id]];
     return { porNome: uma, porLinha: uma };
   }), 'cada linha tinha de trocar o cartão, pelo botão do nome e pelo clique na linha, uma por vez');
+  assert.deepEqual(x.resumos, {
+    1: { termos: [], pares: 2 }, 2: { termos: [], pares: 0 }, 3: { termos: ['Quando recebe', 'Retorno total'], pares: 2 }, 4: { termos: ['Valor antecipado'], pares: 2 },
+  }, 'o resumo do cartão perdeu um termo, repetiu um do contrato ou deixou de mostrar o antes → depois');
   assert.deepEqual(x.cartaoFap, {
     botoes: ['Abrir Financiamento à produção'], kpis: ['Principal máximo previsto', 'Taxa', '1ª liberação'],
   });
@@ -40,8 +43,8 @@ test('Funding: clicar numa linha a destaca e mostra o cartão dela embaixo', { s
 
   assert.deepEqual(x.mover, {
     antes: { ids: ['1', '5'], passos: ['1', '5'], escolhida: ['5'], marcadas: ['5'], desabilitados: ['Descer'] },
-    subir: { ids: ['5', '1'], passos: ['5', '1'], escolhida: ['5'], marcadas: ['5'], desabilitados: ['Subir'], antesDoPrimeiro: true },
-    descer: { ids: ['1', '5'], passos: ['1', '5'], escolhida: ['5'], marcadas: ['5'], desabilitados: ['Descer'], antesDoPrimeiro: true },
+    subir: { ids: ['5', '1'], passos: ['5', '1'], escolhida: ['5'], marcadas: ['5'], desabilitados: ['Subir'], focados: ['descer'], antesDoPrimeiro: true },
+    descer: { ids: ['1', '5'], passos: ['1', '5'], escolhida: ['5'], marcadas: ['5'], desabilitados: ['Descer'], focados: ['subir'], antesDoPrimeiro: true },
   }, 'mover tinha de trocar a ordem, recalcular a sequência e manter a escolha');
 
   assert.deepEqual(x.leitorTabela, { novaOperacao: false, linhas: 3 }, 'leitor: sem Nova operação, com as linhas');

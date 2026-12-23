@@ -54,7 +54,7 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-botao.ariaLabel', 'urbi-botao.desabilitado', 'urbi-botao.icone',
     'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grafico-linha.categorias', 'urbi-grafico-linha.formato',
-    'urbi-grafico-linha.legenda', 'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo', 'urbi-grid.gap', 'urbi-grid.min',
+    'urbi-grafico-linha.legenda', 'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir',
     'urbi-input.label', 'urbi-kpi.formato', 'urbi-kpi.variante', 'urbi-linha.alinhar', 'urbi-linha.justificar', 'urbi-linha.quebrar',
     'urbi-prosa.inline', 'urbi-prosa.papel', 'urbi-shell-page.subtitulo', 'urbi-shell-page.titulo', 'urbi-toggle.ariaLabel',
     'urbi-toggle.checked',

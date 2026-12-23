@@ -53,6 +53,11 @@ test('Funding: três abas, com a tabela de operações, os KPIs e a estrutura de
     assert.deepEqual(x.abas.estrutura, { paineis: ['estrutura'], cards: ['estrutura', 'camadas'] });
     assert.deepEqual(x.abas.operacoes, { paineis: ['operacoes'], cards: ['operacoes'] });
 
+    assert.deepEqual(x.gaps, {
+      'financiamento-producao': ['16px'], estrutura: ['16px'], operacoes: ['16px'],
+      contrato: ['Nome', 'Taxa', 'Exposição mín. p/ liberação', '% do custo financiado'],
+    }, 'um bloco perdeu o vão de 16px, ou o Nome saiu da fileira dos campos do contrato');
+
     assert.deepEqual(x.estudos.zero, {
       linhas: [], fap: false, vazia: 'Nenhuma operação de funding. O Fluxo de Caixa é igual ao Livre.',
       kpis: ['R$ 0', 'R$ 0', '0,0%', x.estudos.zero.kpis[3]],

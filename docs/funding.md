@@ -82,7 +82,8 @@ O cartão de uma dívida, equity ou antecipação mostra a operação em leitura
 
 - os **termos** agrupados pelas etapas da janela (os campos do tipo, abaixo, com os valores
   gravados);
-- o **resumo da operação**: os termos do contrato e **quatro indicadores**. Dívida: LTV (principal
+- o **resumo da operação**: **quatro indicadores**, e só o que os termos não dizem — no equity, quando o
+  investidor recebe e o retorno total; na antecipação, o valor antecipado. Dívida: LTV (principal
   liberado ÷ VGV potencial), custo efetivo (a taxa anual do fluxo do credor, com as tarifas), TIR
   alavancada e exposição máxima. Equity: ROI do investidor (lucro ÷ aporte; −100% quando nada
   volta), TIR do investidor, TIR alavancada e exposição máxima. Antecipação: deságio (em percentual
@@ -98,17 +99,21 @@ O cartão de uma dívida, equity ou antecipação mostra a operação em leitura
 O **resumo da operação** sai em milhões; o resto do cartão — termos por etapa, painéis de indicadores e
 gráfico — aparece em reais cheios.
 
-**TIR alavancada (sem → com a operação)** e **Exposição máxima (sem → com a operação)** mostram o número
-antes e depois de a operação entrar. As operações entram numa
+**TIR alavancada (só as mais seniores → com esta)** e **Exposição máxima (só as mais seniores → com
+esta)** mostram o número antes e depois de a operação entrar. As operações entram numa
 sequência, na ordem de senioridade, a partir do financiamento à produção (quando ligado): o "antes"
 de uma operação é o projeto com as operações anteriores na sequência, e o "depois" é com ela também;
-o "depois" de uma é o "antes" da seguinte. A ordem só muda a leitura — o resultado do estudo é o
+o "depois" de uma é o "antes" da seguinte. Por isso o "depois" só é igual ao número depois de todo o
+funding na última operação da sequência, e o "antes" só é igual ao do projeto sem funding na primeira.
+Uma dívida pode aumentar a exposição máxima, quando ela é paga antes de as receitas entrarem.
+A ordem só muda a leitura — o resultado do estudo é o
 mesmo em qualquer ordem. A exceção é o empate de duas antecipações no mesmo mês e na mesma posição:
 a ordem em que o app simula as duas muda o resultado. Mudar a posição de uma operação recalcula a
 sequência, as camadas e os indicadores na hora.
 
-A tabela mostra a operação gravada. O que está sendo digitado aparece na prévia da janela de
-operação, até ser gravado.
+A tabela mostra a operação gravada: o que é digitado na janela de operação aparece na prévia dela, até
+ser gravado. A exceção é a linha do Financiamento à produção, que já acompanha o que foi digitado na
+aba dele e ainda não foi salvo.
 
 Com permissão de edição, **Nova operação** abre a janela de operação (abaixo) em **Detalhes gerais**,
 com a escolha do tipo — Dívida / Capital de giro, Equity ou Antecipação de recebíveis. Sem nenhuma

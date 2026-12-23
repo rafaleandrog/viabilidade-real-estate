@@ -33,8 +33,8 @@ const OPERACAO: OperacaoFunding & { id: number } = {
 export const caso = {
   nome: 'ind-funding',
   exigir: [
-    { seletor: 'urbi-stack.detalhe-linha urbi-grid.indicadores', minimo: 1 },
-    { seletor: 'urbi-stack.detalhe-linha urbi-grid.indicadores urbi-kpi', minimo: 1 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.indicadores', minimo: 1 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.indicadores urbi-kpi', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
     'urbi-abas.abas',
@@ -45,7 +45,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.alinhar',

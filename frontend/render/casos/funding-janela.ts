@@ -149,7 +149,7 @@ const descreverFoco = (e: Element | undefined) => {
   if (campo) return `campo:${campo}`;
   if (e.matches('urbi-botao.nova-operacao')) return 'nova-operacao';
   if (e.matches('urbi-botao.editar')) return 'editar';
-  if (e.matches('urbi-stack.linha-funding')) return `linha:${(e as HTMLElement).dataset.id}`;
+  if (e.matches('urbi-grid.linha-funding')) return `linha:${(e as HTMLElement).dataset.id}`;
   return e.tagName.toLowerCase();
 };
 const ultimoFoco = () => descreverFoco(focados[focados.length - 1]);
@@ -208,7 +208,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-input.erro',
     'urbi-input.label',
     'urbi-kpi.formato',
@@ -367,7 +369,7 @@ export const caso = {
       corpo: posts[0]?.corpo ?? null,
       janelaFechada: !janelaDe(cr),
       opAberta: cr.linhaAbertaId,
-      grafico: !!linhasDe(cr)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"] viab-funding-grafico-operacao'),
+      grafico: !!linhasDe(cr)?.querySelector('urbi-grid.linha-funding[data-aberta="sim"] viab-funding-grafico-operacao'),
     };
     cr.remove();
 
@@ -440,10 +442,10 @@ export const caso = {
     const pagina = await abrirLinha(ed, DIVIDA.id);
     const paginaLeitura = {
       campos: pagina.querySelectorAll('viab-num, urbi-input, urbi-select, urbi-checkbox').length,
-      termos: pagina.querySelectorAll('urbi-stack.termos-grupo urbi-linha').length,
+      termos: pagina.querySelectorAll('urbi-grid.termos-grupo urbi-linha').length,
       indicadores: pagina.querySelectorAll('urbi-grid.indicadores urbi-kpi').length,
       grafico: !!pagina.querySelector('viab-funding-grafico-operacao'),
-      botoes: botoes(pagina.querySelector('urbi-stack.detalhe-linha')!).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
+      botoes: botoes(pagina.querySelector('urbi-grid.detalhe-linha')!).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
     };
     clicar(pagina.querySelector('urbi-botao.editar'));
     await esperar(ed, 2);
@@ -487,7 +489,7 @@ export const caso = {
     // real depende de a plataforma delegar o foco ao botão de dentro), então
     // aqui vale a chamada de `focus()`, que a espia registra.
     const remover = {
-      pagina: !!linhasDe(ed)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"]'),
+      pagina: !!linhasDe(ed)?.querySelector('urbi-grid.linha-funding[data-aberta="sim"]'),
       foco: ultimoFoco(),
     };
     ed.remove();
@@ -522,7 +524,7 @@ export const caso = {
     const aberta = await abrirLinha(le, DIVIDA.id);
     const leitor = {
       nova: novaLeitor, janela: janelaLeitor,
-      botoesNaPagina: botoes(aberta.querySelector('urbi-stack.detalhe-linha')!).length,
+      botoesNaPagina: botoes(aberta.querySelector('urbi-grid.detalhe-linha')!).length,
     };
     le.remove();
     montagem.remove();

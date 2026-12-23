@@ -31,7 +31,7 @@ import {
   indicadoresEstrutura, sequenciaDeEstrutura, type SequenciaEstrutura,
 } from './funding-estrutura.js';
 import {
-  AVISO_SEM_LASTRO, TIPOS_DE_CARTAO, dadosDoCartao, linhaDaOperacao, operacoesDeCartao, resumoFinanciamento, valorEmReais,
+  AVISO_SEM_LASTRO, TIPOS_DE_CARTAO, antesEDepois, dadosDoCartao, linhaDaOperacao, operacoesDeCartao, resumoFinanciamento, valorEmReais,
   type KpiCartao, type LinhaOperacao, type ValorCartao,
 } from './funding-cartao-dados.js';
 import { dadosDaEstrutura, type DadosEstrutura } from './funding-estrutura-dados.js';
@@ -117,6 +117,10 @@ const comoErro = (e: any) => ({ erro: true, mensagem: e?.message as string | und
 
 const rotuloTipo = (t: string) => TIPOS.find((x) => x.valor === t)?.rotulo ?? t;
 
+/** O `urbi-botao` não repassa o foco ao `<button>` de dentro: focar só o primitivo não faz nada. */
+const focarBotao = (b: Element | null | undefined): void =>
+  ((b?.shadowRoot?.querySelector('button') ?? b) as HTMLElement | null | undefined)?.focus();
+
 @customElement('viab-funding')
 export class ViabFunding extends LitElement {
   @property({ type: Object }) estudo: any = null;
@@ -149,7 +153,7 @@ export class ViabFunding extends LitElement {
   // Para onde o foco vai quando a tela for desenhada de novo: o botão que abriu
   // a janela, ou "Nova operação" depois de remover. Semântico, e não a
   // referência do elemento, que pode não ser o mesmo depois da recarga.
-  private focarAlvo: 'nova' | 'editar' | null = null;
+  private focarAlvo: 'nova' | 'editar' | 'subir' | 'descer' | null = null;
   // A sequência "antes → depois" por senioridade. Calculada em `_recalcular`,
   // NUNCA em `render()`: são N+1 simulações a cada tecla.
   @state() private sequencia: SequenciaEstrutura | null = null;
@@ -568,12 +572,15 @@ export class ViabFunding extends LitElement {
         if (r?.erro) { urbiVerso.notificar('Não foi possível reordenar.', 'erro'); await this._carregar(); return; }
       }
     } finally {
-      if (this.estudo?.id === estudoId) this.movendoId = null;
+      if (this.estudo?.id === estudoId) {
+        this.movendoId = null;
+        this.focarAlvo = direcao === 'cima' ? 'subir' : 'descer';
+      }
     }
   }
 
   private _num(o: any, campo: string, label: string, sufixo: string, casas = 2): TemplateResult {
-    return html`<viab-num label=${label} sufixo=${sufixo} casas-decimais=${String(casas)}
+    return html`<viab-num rotulo-em-uma-linha label=${label} sufixo=${sufixo} casas-decimais=${String(casas)}
       ?desabilitado=${!this.editavel}
       .valor=${this._valor(o, campo) ?? null}
       @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(o, campo, label, e.detail.valor)}
@@ -596,7 +603,7 @@ export class ViabFunding extends LitElement {
 
   private _kpiCartao(k: KpiCartao): TemplateResult {
     const valor: ValorCartao = k.antes
-      ? { texto: `${k.antes.texto} → ${k.valor.texto}`, titulo: k.valor.titulo }
+      ? { texto: antesEDepois(k.antes.texto, k.valor.texto), titulo: k.valor.titulo }
       : k.valor;
     return this._kpi(k.rotulo, valor);
   }
@@ -626,11 +633,14 @@ export class ViabFunding extends LitElement {
     const teto = Number(o.valor) || 0;
     return html`
       <urbi-prosa papel="secao">Contrato</urbi-prosa>
-      <urbi-linha quebrar alinhar="base">
+      <urbi-grid class="contrato" sem-expandir min=${minDaFileira('240px', 4)} gap="16px">
+        <urbi-input label="Nome" .valor=${this._valor(o, 'nome') ?? ''} ?desabilitado=${!this.editavel}
+          @urbi:input-change=${(e: CustomEvent) => this._mudar(o, 'nome', 'Nome', e.detail.valor)}
+        ></urbi-input>
         ${this._num(o, 'taxa_anual', 'Taxa', '% a.a.')}
         ${this._num(o, 'exposicao_minima', 'Exposição mín. p/ liberação', '%')}
         ${this._num(o, 'percentual_financiavel', '% do custo financiado', '%')}
-      </urbi-linha>
+      </urbi-grid>
       <urbi-prosa papel="dica">
         O banco só começa a liberar quando o custo financiável incorrido atinge a exposição
         mínima; nesse mês a liberação cobre retroativamente todo o custo já incorrido. A janela de
@@ -683,7 +693,7 @@ export class ViabFunding extends LitElement {
     return html`
       ${ind.valorFace > 0 ? html`
         <urbi-prosa papel="secao">Resultado da antecipação</urbi-prosa>
-        <urbi-grid min=${minDaFileira('140px', 2)} class="resultado-antecipacao">
+        <urbi-grid min=${minDaFileira('140px', 2)} gap="16px" class="resultado-antecipacao">
           ${this._kpi('Parcelas cedidas (face)', fmtR$Kpi(ind.valorFace))}
           ${this._kpi('Valor presente', fmtR$Kpi(ind.valorPresente), 'sucesso')}
           ${this._kpi('Recebido líquido', fmtR$Kpi(ind.valorLiquido), 'sucesso')}
@@ -702,7 +712,7 @@ export class ViabFunding extends LitElement {
     const ind = indicadoresOperacao(serie, this.taxaDescontoAa);
     return html`
       <urbi-prosa papel="secao">Visão do investidor</urbi-prosa>
-      <urbi-grid class="indicadores" min=${minDaFileira('140px', 2)}>
+      <urbi-grid class="indicadores" min=${minDaFileira('140px', 2)} gap="16px">
         ${this._kpi('Investimento', fmtR$Kpi(ind.investimentoTotal), 'erro')}
         ${this._kpi('Retorno total', fmtR$Kpi(ind.retornoTotal), 'sucesso')}
         ${this._kpi('Lucro', fmtR$Kpi(ind.lucro), ind.lucro >= 0 ? 'sucesso' : 'erro')}
@@ -733,7 +743,7 @@ export class ViabFunding extends LitElement {
     const mes = (m: number | null) => (m == null ? '—' : rotuloMesRelativo(this.dataInicio, m));
     return html`
       <urbi-prosa papel="secao">Financiamento à produção — resumo</urbi-prosa>
-      <urbi-grid class="indicadores" min="200px">
+      <urbi-grid class="indicadores" min="200px" gap="16px">
         ${this._kpi('Custo financiável total', fmtR$Kpi(ind.custoFinanciavelTotal))}
         ${this._kpi('% financiado', fmtPct(ind.percentualFinanciado * 100))}
         ${this._kpi('Principal máximo previsto', fmtR$Kpi(ind.principalMaximoPrevisto))}
@@ -792,7 +802,7 @@ export class ViabFunding extends LitElement {
     });
     return html`
       <urbi-card class="cartao-operacao" titulo=${cartao.nome}>
-        <urbi-stack class="linha-funding detalhe-linha" data-id=${String(o.id)} data-aberta="sim">
+        <urbi-grid sem-expandir min="100%" gap="16px" class="linha-funding detalhe-linha" data-id=${String(o.id)} data-aberta="sim">
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-badge cor=${cartao.corBadge}>${cartao.rotuloTipo}</urbi-badge>
             ${this.editavel ? html`
@@ -808,24 +818,24 @@ export class ViabFunding extends LitElement {
                   @click=${() => this._abrirJanela('editar', o)}>Editar</urbi-botao>
               </urbi-linha>` : nothing}
           </urbi-linha>
-          <urbi-grid min=${minDaFileira('300px', 2)}>
-            <urbi-stack>
+          <urbi-grid min=${minDaFileira('300px', 2)} gap="16px">
+            <urbi-grid sem-expandir min="100%" gap="16px">
               ${termosDaOperacao(o, this.dataInicio).map((g) => html`
-                <urbi-stack class="termos-grupo" data-etapa=${g.etapa}>
+                <urbi-grid sem-expandir min="100%" gap="16px" class="termos-grupo" data-etapa=${g.etapa}>
                   <urbi-prosa papel="secao">${g.label}</urbi-prosa>
                   ${g.termos.map((t) => this._termo(t.rotulo, t.texto))}
-                </urbi-stack>`)}
+                </urbi-grid>`)}
               <urbi-prosa papel="secao">Resumo da operação</urbi-prosa>
-              ${cartao.termos.map((t) => this._termo(t.rotulo, t.valor))}
-              <urbi-grid class="resumo-kpis" min=${minDaFileira('140px', 2)}>${cartao.kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
+              ${cartao.termos.length > 0 ? html`<urbi-grid class="termos-resumo" sem-expandir min="100%" gap="16px">${cartao.termos.map((t) => this._termo(t.rotulo, t.valor))}</urbi-grid>` : nothing}
+              <urbi-grid class="resumo-kpis" min=${minDaFileira('140px', 2)} gap="16px">${cartao.kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
               ${cartao.semLastro ? html`<urbi-prosa papel="dica">${AVISO_SEM_LASTRO}</urbi-prosa>` : nothing}
-            </urbi-stack>
-            <urbi-stack>
+            </urbi-grid>
+            <urbi-grid sem-expandir min="100%" gap="16px">
               ${o.tipo === 'antecipacao_recebiveis' ? this._renderIndicadoresAntecipacao(o) : this._renderIndicadores(o)}
               ${grafico ? html`<viab-funding-grafico-operacao class="grafico-operacao" .serie=${grafico} titulo="Fluxo da operação"></viab-funding-grafico-operacao>` : nothing}
-            </urbi-stack>
+            </urbi-grid>
           </urbi-grid>
-        </urbi-stack>
+        </urbi-grid>
       </urbi-card>
     `;
   }
@@ -835,14 +845,14 @@ export class ViabFunding extends LitElement {
     const kpis = resumoFinanciamento({ taxaAnual: this._efetiva(o).taxa_anual, serie: this._serieDe(o), dataInicio: this.dataInicio });
     return html`
       <urbi-card class="cartao-operacao" titulo=${this._efetiva(o).nome || rotuloTipo(o.tipo)}>
-        <urbi-stack class="linha-funding detalhe-linha" data-id=${String(o.id)} data-aberta="sim">
+        <urbi-grid sem-expandir min="100%" gap="16px" class="linha-funding detalhe-linha" data-id=${String(o.id)} data-aberta="sim">
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-badge cor=${varianteDoBadge(o.tipo)}>${rotuloTipo(o.tipo)}</urbi-badge>
             <urbi-botao class="abrir-fap" variante="secundario" pequeno icone="fa-solid fa-arrow-right"
               @click=${() => this._irParaAba('financiamento-producao')}>Abrir Financiamento à produção</urbi-botao>
           </urbi-linha>
-          <urbi-grid class="resumo-kpis" min=${minDaFileira('140px', kpis.length)}>${kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
-        </urbi-stack>
+          <urbi-grid class="resumo-kpis" min=${minDaFileira('140px', kpis.length)} gap="16px">${kpis.map((k) => this._kpiCartao(k))}</urbi-grid>
+        </urbi-grid>
       </urbi-card>
     `;
   }
@@ -897,18 +907,15 @@ export class ViabFunding extends LitElement {
     const serie = this._serieDe(o);
     return html`
       <urbi-card class="financiamento" titulo="Financiamento à produção">
-        <urbi-stack>
+        <urbi-grid sem-expandir min="100%" gap="16px">
           ${this._renderLigaDesliga(o, ativo)}
           ${ativo ? nothing : html`
             <urbi-banner variante="info">
               Desligado — não entra no Fluxo de Caixa. Os valores abaixo ficam guardados; ligue
               para voltar a aplicá-los, sem digitar de novo.
             </urbi-banner>`}
-          <urbi-input label="Nome" .valor=${this._valor(o, 'nome') ?? ''} ?desabilitado=${!this.editavel}
-            @urbi:input-change=${(e: CustomEvent) => this._mudar(o, 'nome', 'Nome', e.detail.valor)}
-          ></urbi-input>
           ${this._renderCamposFinanciamentoProducao(o)}
-        </urbi-stack>
+        </urbi-grid>
       </urbi-card>
       ${ativo && serie ? this._renderIndicadoresFinanciamentoProducao(serie) : nothing}
     `;
@@ -941,8 +948,23 @@ export class ViabFunding extends LitElement {
       // Limpa já: guardado, ele roubaria o foco num desenho posterior qualquer
       // em que o elemento voltasse a existir.
       this.focarAlvo = null;
-      (this.shadowRoot?.querySelector(alvo === 'nova' ? 'urbi-botao.nova-operacao' : 'urbi-botao.editar') as HTMLElement | null)?.focus();
+      if (alvo === 'subir' || alvo === 'descer') { void this._focarDepoisDeMover(alvo); return; }
+      focarBotao(this.shadowRoot?.querySelector(alvo === 'nova' ? 'urbi-botao.nova-operacao' : 'urbi-botao.editar'));
     }
+  }
+
+  /**
+   * Subir e Descer ficam desabilitados enquanto a ordem é gravada, e botão
+   * desabilitado perde o foco: devolve ao mesmo botão, ou ao outro quando a
+   * operação chegou à ponta. Quem já levou o foco para outro lugar fica lá.
+   */
+  private async _focarDepoisDeMover(alvo: 'subir' | 'descer') {
+    const botao = (nome: string) => this.shadowRoot?.querySelector(`.cartao-operacao urbi-botao.${nome}`);
+    const b = [botao(alvo), botao(alvo === 'subir' ? 'descer' : 'subir')].find((x) => x && !x.hasAttribute('desabilitado'));
+    if (!b || (document.activeElement && document.activeElement !== document.body)) return;
+    // O botão de dentro do primitivo só volta a aceitar foco no desenho dele.
+    await (b as { updateComplete?: Promise<unknown> }).updateComplete;
+    focarBotao(b);
   }
 
   /**
@@ -985,7 +1007,7 @@ export class ViabFunding extends LitElement {
     const fapEscolhido = fapLigado && String(fap.id) === this.linhaAbertaId;
     return html`
       <urbi-card class="operacoes" titulo="Operações de funding">
-        <urbi-stack>
+        <urbi-grid sem-expandir min="100%" gap="16px">
           ${this.editavel ? html`
             <urbi-linha justificar="fim">
               <urbi-botao class="nova-operacao" variante="primario" pequeno icone="fa-solid fa-plus"
@@ -998,7 +1020,7 @@ export class ViabFunding extends LitElement {
           ${fapLigado ? this._tabela('tabela-fap', [fap]) : nothing}
           ${(ops.length || fapLigado) && !escolhida && !fapEscolhido
             ? html`<urbi-prosa papel="dica" class="escolha-uma">Clique numa operação para ver o resumo dela.</urbi-prosa>` : nothing}
-        </urbi-stack>
+        </urbi-grid>
       </urbi-card>
       ${escolhida ? this._renderCartaoOperacao(escolhida) : fapEscolhido ? this._renderCartaoFinanciamento(fap) : nothing}
     `;
@@ -1026,7 +1048,7 @@ export class ViabFunding extends LitElement {
   private _renderKpis(d: DadosEstrutura | null): TemplateResult {
     if (!d) return html`${nothing}`;
     const k = d.kpis;
-    return html`<urbi-grid class="kpis-funding" min=${minDaFileira('140px', 4)}>
+    return html`<urbi-grid class="kpis-funding" min=${minDaFileira('140px', 4)} gap="16px">
       ${this._kpi('Dívida total', fmtR$Kpi(k.dividaTotal))}
       ${this._kpi('Equity de terceiros', fmtR$Kpi(k.equityTerceiros))}
       ${this._kpi('Dívida ÷ capital total', k.dividaSobreCapitalPct === null ? '—' : fmtPct(k.dividaSobreCapitalPct))}
@@ -1067,21 +1089,21 @@ export class ViabFunding extends LitElement {
     ];
     return html`
       <urbi-card class="estrutura" titulo="Resumo">
-        <urbi-stack>
-          <urbi-grid class="totais" min=${minDaFileira('140px', d.totais.length)}>
+        <urbi-grid sem-expandir min="100%" gap="16px">
+          <urbi-grid class="totais" min=${minDaFileira('140px', d.totais.length)} gap="16px">
             ${d.totais.map((t) => this._kpi(t.rotulo, t.valor))}
           </urbi-grid>
           ${this._renderSaldoEmAberto()}
           <urbi-prosa papel="secao">Visão do investidor</urbi-prosa>
-          <urbi-grid class="visao-investidor" min=${minDaFileira('140px', 2)}>
+          <urbi-grid class="visao-investidor" min=${minDaFileira('140px', 2)} gap="16px">
             ${this._kpi('Equity Multiple', v.equityMultiple === null ? '—' : `${fmtNum(v.equityMultiple, 2)}×`)}
             ${this._kpi('Yield a.a. (sobre a exposição máxima)', v.yieldPct === null ? '—' : fmtPct(v.yieldPct))}
           </urbi-grid>
           <!-- O LTV é um por operação e leva o nome dela: em linha, o nome comprido quebra; no rótulo de um KPI, cortaria. -->
-          ${v.ltvs.length ? html`<urbi-stack class="ltvs">${v.ltvs.map((l) => this._termo(`LTV — ${l.nome}`, l.ltvPct === null ? '—' : fmtPct(l.ltvPct)))}</urbi-stack>` : nothing}
+          ${v.ltvs.length ? html`<urbi-grid sem-expandir min="100%" gap="16px" class="ltvs">${v.ltvs.map((l) => this._termo(`LTV — ${l.nome}`, l.ltvPct === null ? '—' : fmtPct(l.ltvPct)))}</urbi-grid>` : nothing}
           <urbi-prosa papel="secao">Retorno por parte</urbi-prosa>
           <urbi-tabela class="retorno-por-parte" responsivo="multiline" .colunas=${colunas} .linhas=${partes}></urbi-tabela>
-        </urbi-stack>
+        </urbi-grid>
       </urbi-card>
       <urbi-card class="camadas" titulo="Camadas por senioridade">
         <viab-grafico-stack-capital .camadas=${d.camadas}></viab-grafico-stack-capital>
@@ -1089,11 +1111,12 @@ export class ViabFunding extends LitElement {
     `;
   }
 
+  /** Cada aba é uma coluna só com vão de 16px, como em Cenários (o do `urbi-stack` é fixo em 8px). */
   private _renderAba(id: AbaFunding, d: DadosEstrutura | null): TemplateResult {
-    if (id === 'financiamento-producao') return html`<urbi-stack>${this._renderFinanciamento()}</urbi-stack>`;
-    if (id === 'estrutura') return html`<urbi-stack>${this._renderEstrutura(d)}</urbi-stack>`;
+    if (id === 'financiamento-producao') return html`<urbi-grid class="blocos" sem-expandir min="100%" gap="16px">${this._renderFinanciamento()}</urbi-grid>`;
+    if (id === 'estrutura') return html`<urbi-grid class="blocos" sem-expandir min="100%" gap="16px">${this._renderEstrutura(d)}</urbi-grid>`;
     return html`
-      <urbi-stack>
+      <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
         ${this._renderKpis(d)}
         ${riscoTarifaDuplicada(this.operacoes, this.custos) ? html`
           <!-- #478: mesma classe de defeito do EVI-008 — dedução contada duas
@@ -1112,7 +1135,7 @@ export class ViabFunding extends LitElement {
              da captação. Aviso permanente e não fechável, também sem operação
              nenhuma: ele é sobre a ferramenta, não sobre o dado. -->
         <urbi-prosa papel="dica" class="aviso-regulatorio">Simulação de contratos privados: não valida a legalidade da captação nem substitui assessoria jurídica, tributária ou regulatória.</urbi-prosa>
-      </urbi-stack>
+      </urbi-grid>
     `;
   }
 

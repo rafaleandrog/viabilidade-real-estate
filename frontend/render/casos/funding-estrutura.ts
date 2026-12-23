@@ -42,7 +42,7 @@ export const caso = {
     { seletor: 'urbi-card.estrutura', minimo: 1 },
     { seletor: 'urbi-grid.totais urbi-kpi', minimo: 4 },
     { seletor: 'urbi-grid.visao-investidor urbi-kpi', minimo: 2 },
-    { seletor: 'urbi-stack.ltvs urbi-linha', minimo: 2 },
+    { seletor: 'urbi-grid.ltvs urbi-linha', minimo: 2 },
     { seletor: 'div.linha-render', minimo: 3 },
   ],
   aceitaNaoReproduzido: [
@@ -51,7 +51,9 @@ export const caso = {
     'urbi-banner.icone',
     'urbi-banner.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.justificar',
@@ -112,7 +114,7 @@ export const caso = {
       titulos,
       linhasAf, visaoAf,
       visao: Object.fromEntries([...sr.querySelectorAll('urbi-grid.visao-investidor urbi-kpi')].map((k: any) => [k.getAttribute('rotulo'), String(k.valor)])),
-      ltvs: Object.fromEntries([...sr.querySelectorAll('urbi-stack.ltvs urbi-linha')].map((l) => [...l.children].map(limpo))),
+      ltvs: Object.fromEntries([...sr.querySelectorAll('urbi-grid.ltvs urbi-linha')].map((l) => [...l.children].map(limpo))),
       totais: [...sr.querySelectorAll('urbi-grid.totais urbi-kpi')].map((t: any) => ({
         rotulo: t.getAttribute('rotulo') ?? '',
         valor: String(t.valor ?? '').replace(/\s+/g, ' ').trim(),

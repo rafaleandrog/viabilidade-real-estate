@@ -73,7 +73,7 @@ export const caso = {
   exigir: [
     { seletor: 'div.linha-render', minimo: 2 },
     // O cartão da escolhida: os termos da operação e o painel "Visão do investidor".
-    { seletor: '.cartao-operacao urbi-stack.termos-grupo urbi-linha', minimo: 6 },
+    { seletor: '.cartao-operacao urbi-grid.termos-grupo urbi-linha', minimo: 6 },
     { seletor: '.cartao-operacao urbi-grid.indicadores urbi-kpi', minimo: 6 },
   ],
   aceitaNaoReproduzido: [
@@ -86,7 +86,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.alinhar',
@@ -126,9 +128,16 @@ export const caso = {
     const inicio = { escolhida: escolhida(nav), dica: dica() };
     // Pelo teclado (o clique do botão do nome) e pelo mouse (a célula do valor).
     const passos: unknown[] = [];
+    const resumos: Record<number, unknown> = {};
     for (const id of [1, 4, 3, 2]) {
       await abrirLinha(nav, id);
       const porNome = [escolhida(nav), marcadas(nav), sr(nav).querySelector('.cartao-operacao')?.getAttribute('titulo')];
+      // O resumo do cartão, com os termos do tipo e o par "antes → depois" num valor só.
+      const cartao = cartoes(nav)[0];
+      resumos[id] = {
+        termos: [...cartao.querySelectorAll('.termos-resumo urbi-linha > urbi-prosa:first-child')].map((e) => e.textContent?.trim()),
+        pares: [...cartao.querySelectorAll('urbi-kpi')].map((k: any) => String(k.valor ?? k.getAttribute('valor') ?? '')).filter((v) => v.includes('→')).length,
+      };
       nav.linhaAbertaId = null;
       await esperar(nav);
       linhasDaTabela(nav).find((l) => l.dataset.id === String(id))!.querySelector('[data-coluna="valor"]')!
@@ -221,7 +230,7 @@ export const caso = {
     const aposRemover = { removido, escolhida: escolhida(ed), ids: ids(ed) };
     ed.remove();
 
-    // ── Subir e Descer: recalculam o "sem → com" na ordem nova e mantêm a escolha ──
+    // ── Subir e Descer: recalculam o "antes → depois" na ordem nova e mantêm a escolha ──
     const OUTRA = { ...DIVIDA, id: 5, ordem: 3, nome: 'Segunda dívida', valor: 2_000_000 };
     lst = [{ ...DIVIDA }, { ...OUTRA }, fap(false)];
     // O PATCH de `ordem` entra na lista, como no servidor.
@@ -241,14 +250,18 @@ export const caso = {
     const desabilitados = () => botoes(cartoes(mv)[0]).filter((b) => b.hasAttribute('desabilitado')).map((b) => b.textContent?.trim());
     const mover: Record<string, unknown> = { antes: { ...estado(), desabilitados: desabilitados() } };
     for (const [nome, botao] of [['subir', 'Subir'], ['descer', 'Descer']] as const) {
+      const focados: string[] = [];
+      const focar = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (this: HTMLElement) { focados.push(this.className); };
       porTexto(cartoes(mv)[0], botao)!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       for (let i = 0; i < 6; i++) await esperar(mv);
-      mover[nome] = { ...estado(), desabilitados: desabilitados(), antesDoPrimeiro: mv.sequencia?.passos?.[0]?.antes === mv.sequencia?.base };
+      HTMLElement.prototype.focus = focar;
+      mover[nome] = { ...estado(), focados, desabilitados: desabilitados(), antesDoPrimeiro: mv.sequencia?.passos?.[0]?.antes === mv.sequencia?.base };
     }
     montagem.remove();
 
     return {
-      editor, inicio, passos, cartaoFap, repetido, fantasma, leitorTabela, leitorCartao,
+      editor, inicio, passos, cartaoFap, repetido, fantasma, leitorTabela, leitorCartao, resumos,
       msgLigado, linhasLigado, janela, aposCriar, aposRemover, mover,
     };
   },

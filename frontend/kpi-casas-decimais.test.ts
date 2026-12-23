@@ -157,11 +157,11 @@ const PCT_ENTRADA: { arquivo: string; chamadas: number; motivo: string }[] = [
     motivo: 'as três derivadas de % DIGITADA: pós-obra numa <td>, o saldo de chaves e a carteira própria (#850) dentro de div.repasse-box — uma caixa com forma de card exibindo derivada de valor digitado. Se ela conta como card de KPI é decisão do autor (registrada no PR da #581); enquanto não decidida, mantém as 2 casas do valor digitado',
   },
   {
-    // Os percentuais digitados aparecem nos TERMOS do cartão da operação
-    // escolhida, na tabela de Operações (#1169, uma chamada para todas as
-    // colunas) e na taxa do Financiamento à produção, no resumo dele.
-    arquivo: 'funding-cartao-dados.ts', chamadas: 6,
-    motivo: 'os TERMOS do cartão de operação do Funding, não os KPIs dele: a taxa da Dívida, o % de retorno do Equity, e a carteira cedida e a taxa de desconto da Antecipação. Os quatro, mais as células da tabela de Operações e a taxa do Financiamento à produção no resumo dele, são % DIGITADA pelo usuário, que a tela repete como termo do contrato, e por isso em 2 casas. Os quatro KPIs do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
+    // Funding: a % DIGITADA na tabela de Operações (uma chamada para todas as
+    // colunas) e a taxa do Financiamento à produção, no resumo dele. A taxa e as
+    // porcentagens do contrato no cartão vêm de `termosDaOperacao`, não daqui.
+    arquivo: 'funding-cartao-dados.ts', chamadas: 2,
+    motivo: 'as células da tabela de Operações (% do custo, % da carteira, taxa e % de retorno) e a taxa do Financiamento à produção no resumo dele: são % DIGITADA pelo usuário, que a tela repete como termo do contrato, e por isso em 2 casas. Os KPIs calculados do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
   },
 ];
 

@@ -28,7 +28,6 @@ import {
   kpisDaOperacao, ordenarPorSenioridade, LIMIAR_MES_COM_VALOR, type PassoEstrutura,
 } from './funding-estrutura.js';
 import { varianteDoBadge } from './funding-cores.js';
-import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 import { MODOS_RETORNO, textoAncora } from './funding-janela-dados.js';
 
 /**
@@ -72,6 +71,7 @@ export interface DadosCartao {
   rotuloTipo: string;
   /** Valor da prop `cor` do `urbi-badge`. */
   corBadge: string;
+  /** Só o que os termos do contrato, mostrados logo acima no cartão, não dizem. */
   termos: TermoCartao[];
   kpis: KpiCartao[];
   /** Antecipação sem parcela a ceder: o detalhe mostra o aviso abaixo dos KPIs. */
@@ -97,8 +97,12 @@ export const AVISO_SEM_LASTRO = 'Nenhuma parcela a ceder. Ou não há, até o m�
   + 'cada Grupo, em Receitas, e clique em Aplicar).';
 
 const SEM = '—';
-/** Rótulo de KPI "antes → depois": sem a operação, com a operação. */
-export const SEM_E_COM_A_OPERACAO = '(sem → com a operação)';
+/**
+ * Rótulos dos KPIs da sequência. Cada lado conta só as operações mais seniores
+ * que esta, e não o projeto sem funding nem o funding inteiro.
+ */
+export const SENIORES_E_COM_ESTA = '(só as mais seniores → com esta)';
+export const COM_AS_SENIORES_E_ESTA = '(com as mais seniores e esta)';
 const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const num = (v: unknown): number => Number(v) || 0;
 
@@ -117,6 +121,11 @@ export function valorPercentual(v: number | null | undefined, anual = false): Va
   return { texto: anual ? `${fmtPct(v)} a.a.` : fmtPct(v) };
 }
 
+/** "R$ 18,2 mi → 22,4 mi" e "62,2% → 84,1% a.a.": a unidade uma vez só, para o par caber numa linha do cartão. */
+export function antesEDepois(antes: string, depois: string): string {
+  return `${antes.replace(/ a\.a\.$/, '')} → ${depois.replace(/^R\$\s/, '')}`;
+}
+
 function mesesComValor(xs: readonly number[]): number[] {
   const meses: number[] = [];
   xs.forEach((v, i) => { if (Math.abs(v) >= LIMIAR_MES_COM_VALOR) meses.push(i); });
@@ -132,59 +141,23 @@ function periodo(xs: readonly number[] | undefined, dataInicio: string | null): 
   return { texto: a === b ? a : `${a} a ${b}` };
 }
 
-function termosDivida(e: EntradaCartao): TermoCartao[] {
-  const o = e.operacao;
-  const valor = num(o.valor);
-  const meses = Math.max(1, Math.round(num(o.aporte_meses)));
-  const distribuido = o.distribuir_aporte === true && meses > 1;
-  const aporte = valorEmReais(valor > 0 ? valor : null);
-  const amort = Math.max(0, Math.round(num(o.periodo_amortizacao_meses)));
-  const car = Math.max(0, Math.round(num(o.periodo_carencia_meses)));
-  return [
-    {
-      rotulo: 'Aporte',
-      valor: aporte.titulo
-        ? { texto: `${aporte.texto} ${distribuido ? `em ${meses} meses` : 'à vista'}`, titulo: aporte.titulo }
-        : aporte,
-    },
-    { rotulo: 'Taxa', valor: { texto: `${fmtPctEntrada(num(o.taxa_anual))} a.a.` } },
-    { rotulo: 'Prazo', valor: { texto: `${amort} meses, ${car > 0 ? `${car} de carência` : 'sem carência'}` } },
-    { rotulo: 'Amortização', valor: { texto: 'Price' } },
-  ];
-}
-
 function termosEquity(e: EntradaCartao): TermoCartao[] {
-  const o = e.operacao;
-  const valor = num(o.valor);
-  const modo = (o.modo_retorno ?? 'permuta_financeira') === 'permuta_financeira'
-    ? 'da receita líquida' : 'do resultado final';
   const retornoTotal = e.serie ? indicadoresOperacao(e.serie, 0).retornoTotal : null;
   return [
-    { rotulo: 'Aporte', valor: valorEmReais(valor > 0 ? valor : null) },
-    { rotulo: 'Retorno', valor: { texto: `${fmtPctEntrada(num(o.pct_retorno))} ${modo}` } },
     { rotulo: 'Quando recebe', valor: periodo(e.serie?.saidas, e.dataInicio) },
     { rotulo: 'Retorno total', valor: valorEmReais(retornoTotal !== null && retornoTotal > 0 ? retornoTotal : null) },
   ];
 }
 
-function termosAntecipacao(e: EntradaCartao, valorAntecipado: number | null): TermoCartao[] {
-  const o = e.operacao;
-  return [
-    { rotulo: 'Carteira cedida', valor: { texto: fmtPctEntrada(num(o.pct_carteira_cedida)) } },
-    { rotulo: 'Taxa de desconto', valor: { texto: `${fmtPctEntrada(num(o.taxa_anual))} a.a.` } },
-    { rotulo: 'Mês da cessão', valor: { texto: rotuloMesRelativo(e.dataInicio, num(o.inicio_mes)) } },
-    { rotulo: 'Valor antecipado', valor: valorEmReais(valorAntecipado) },
-  ];
-}
-
 /**
- * Os dois KPIs da sequência. Com "antes", o KPI compara o estudo sem e com esta
- * operação, e o rótulo diz isso: o "antes" da primeira operação é o projeto sem
- * funding nenhum, então "(depois do funding)" valeria só para metade do texto.
+ * Os dois KPIs da sequência, que entra por senioridade: o "antes" é o projeto
+ * com as operações mais seniores que esta (na primeira, o projeto sem funding),
+ * e o "depois", com elas e esta. As mais júniores não entram em nenhum dos lados,
+ * então o "depois" só é o do funding inteiro na última operação.
  * Sem "antes" (sem passo, ou sem troca de sinal só no antes), sai só o "depois".
  */
 function kpisDaSequencia(k: ReturnType<typeof kpisDaOperacao> | null): KpiCartao[] {
-  const rotulo = (nome: string, antes: number | null) => `${nome} ${antes === null ? DEPOIS_DO_FUNDING : SEM_E_COM_A_OPERACAO}`;
+  const rotulo = (nome: string, antes: number | null) => `${nome} ${antes === null ? COM_AS_SENIORES_E_ESTA : SENIORES_E_COM_ESTA}`;
   const tir = (antes: number | null, depois: number | null): KpiCartao => ({
     rotulo: rotulo('TIR alavancada', antes),
     valor: valorPercentual(depois, true),
@@ -207,11 +180,10 @@ export function dadosDoCartao(e: EntradaCartao): DadosCartao {
   const tipo = String(o.tipo);
   const k = e.serie ? kpisDaOperacao(e.serie, e.vgvTotal, e.passo) : null;
 
-  let termos: TermoCartao[];
+  let termos: TermoCartao[] = [];
   let proprios: KpiCartao[];
   let semLastro = false;
   if (tipo === 'divida') {
-    termos = termosDivida(e);
     proprios = [
       { rotulo: 'LTV', valor: valorPercentual(k?.tipo === 'divida' ? k.ltvPct : null) },
       { rotulo: 'Custo efetivo', valor: valorPercentual(k?.tipo === 'divida' ? k.custoEfetivoPct : null, true) },
@@ -219,7 +191,7 @@ export function dadosDoCartao(e: EntradaCartao): DadosCartao {
   } else if (tipo === 'antecipacao_recebiveis') {
     const ind = e.serie ? indicadoresAntecipacao(e.serie) : null;
     semLastro = !ind || !(ind.valorFace > 0);
-    termos = termosAntecipacao(e, semLastro || !ind ? null : ind.valorPresente);
+    termos = [{ rotulo: 'Valor antecipado', valor: valorEmReais(semLastro || !ind ? null : ind.valorPresente) }];
     proprios = [
       { rotulo: 'Deságio', valor: valorPercentual(k?.tipo === 'antecipacao_recebiveis' ? k.desagioPct : null) },
       { rotulo: 'Custo efetivo', valor: valorPercentual(k?.tipo === 'antecipacao_recebiveis' ? k.custoEfetivoPct : null, true) },
@@ -269,16 +241,18 @@ export function linhaDaOperacao(
 ): LinhaOperacao {
   const tipo = String(o.tipo);
   const pct = (v: unknown): string => fmtPctEntrada(num(v));
+  // Taxa zero é um valor aceito e simulado: "—" fica só para o campo que ninguém preencheu.
+  const vazio = (v: unknown): boolean => v === null || v === undefined || v === '';
   const valor = tipo === 'financiamento_producao' ? `${pct(o.percentual_financiavel ?? PADRAO_PERCENTUAL_FINANCIAVEL)} do custo`
     : tipo === 'antecipacao_recebiveis' ? `${pct(o.pct_carteira_cedida)} da carteira`
       : num(o.valor) > 0 ? fmtR$(num(o.valor)) : SEM;
   const taxa: ValorCartao = tipo === 'equity'
     ? {
-      texto: num(o.pct_retorno) > 0 ? pct(o.pct_retorno) : SEM,
+      texto: vazio(o.pct_retorno) ? SEM : pct(o.pct_retorno),
       titulo: `Retorno do investidor: ${MODOS_RETORNO.find((m) => m.valor === (o.modo_retorno ?? 'permuta_financeira'))?.rotulo ?? ''}`,
     }
     : {
-      texto: num(o.taxa_anual) > 0 ? `${pct(o.taxa_anual)} a.a.` : SEM,
+      texto: vazio(o.taxa_anual) ? SEM : `${pct(o.taxa_anual)} a.a.`,
       titulo: tipo === 'antecipacao_recebiveis' ? 'Taxa de desconto da antecipação, ao ano' : 'Juros da operação, ao ano',
     };
   return {

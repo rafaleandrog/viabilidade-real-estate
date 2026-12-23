@@ -43,4 +43,7 @@ test('Funding: o que é de um estudo não passa para outro, e falha de leitura n
   }, 'desligar tinha de tirar a linha e o cálculo e manter o valor digitado');
   assert.deepEqual(x.religado, { nomes: ['Do estudo um', 'Financiamento à produção'], cartao: null, taxa: 33 },
     'religar tinha de devolver a linha, sem escolhê-la, e o valor digitado');
+  assert.deepEqual(x.removidaPorOutro, {
+    avisos: ['Financiamento à produção, Taxa: a operação foi removida, e a mudança nela foi descartada.'], taxa: 12.5, pendente: false, escritas: [],
+  }, 'operação removida por outra pessoa: o digitado tinha de sair, com o aviso');
 });

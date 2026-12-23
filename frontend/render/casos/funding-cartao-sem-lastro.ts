@@ -19,7 +19,7 @@ const ANTECIPACAO = {
 export const caso = {
   nome: 'funding-cartao-sem-lastro',
   exigir: [
-    { seletor: 'urbi-stack.detalhe-linha urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
+    { seletor: 'urbi-grid.detalhe-linha urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
     'urbi-abas.abas',
@@ -30,7 +30,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.alinhar',
@@ -61,7 +63,7 @@ export const caso = {
     await abrirLinha(el, ANTECIPACAO.id);
   },
   async medir(raiz: HTMLElement) {
-    const detalhe = linhasDe(raiz.querySelector('viab-funding'))!.querySelector('urbi-stack.detalhe-linha') as HTMLElement;
+    const detalhe = linhasDe(raiz.querySelector('viab-funding'))!.querySelector('urbi-grid.detalhe-linha') as HTMLElement;
     const grade = detalhe.querySelector('urbi-grid.resumo-kpis') as HTMLElement;
     const kpis = [...grade.querySelectorAll('urbi-kpi')].map((k: any) => ({
       rotulo: k.getAttribute('rotulo') ?? '',

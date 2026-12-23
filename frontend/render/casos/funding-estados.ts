@@ -106,7 +106,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.justificar',
@@ -198,7 +200,21 @@ export const caso = {
     await esperar(d);
     const religado = { nomes: nomes(d), cartao: cartao(d), taxa: taxa(d).valor };
     d.remove();
+
+    // ── Operação removida por outra pessoa com um valor digitado: o aviso diz qual, e a mudança sai ──
+    instalarApi();
+    const r = await tela(montagem, 1);
+    await digitarTaxa(r, 33);
+    const avisos: string[] = [];
+    const notificar = (globalThis as any).urbiVerso.notificar;
+    (globalThis as any).urbiVerso.notificar = (m: string) => { avisos.push(m); };
+    porEstudo[1] = [divida(11, 'Do estudo um'), fap(13)];
+    await r._carregar();
+    await esperar(r);
+    const removidaPorOutro = { avisos, taxa: taxa(r).valor, pendente: r.rascunho.pendente, escritas: [...escritas] };
+    (globalThis as any).urbiVerso.notificar = notificar;
+    r.remove();
     montagem.remove();
-    return { limites, antes, mesmoEstudo, depois, deVolta, escritasNaTroca, atrasada, falhas, desligado, religado };
+    return { limites, antes, mesmoEstudo, depois, deVolta, escritasNaTroca, atrasada, falhas, desligado, religado, removidaPorOutro };
   },
 };

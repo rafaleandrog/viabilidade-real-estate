@@ -77,7 +77,9 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
     'urbi-linha.justificar',
@@ -94,7 +96,7 @@ export const caso = {
   async medir(raiz: HTMLElement) {
     const el = raiz.querySelector('viab-funding') as any;
     const sr: ShadowRoot = el.shadowRoot;
-    const pilha = painel(el)[0].querySelector('urbi-stack')!;
+    const pilha = painel(el)[0].querySelector('urbi-grid.blocos')!;
     const temas: Record<string, unknown> = {};
     for (const v of ['0', '1']) {
       document.documentElement.dataset.variante = v;
@@ -114,6 +116,10 @@ export const caso = {
       escolhida: !!sr.querySelector('.cartao-operacao'),
     };
 
+    // O vão de 16px dos blocos, declarado em toda grade da aba (o espaço em pixels só o primitivo real desenha).
+    const vaos = (p: Element) => [...new Set([...p.querySelectorAll('urbi-grid')].map((g) => g.getAttribute('gap')))];
+    const gaps: Record<string, unknown> = {};
+
     // A troca de aba pelo evento da barra: a tela muda e avisa quem navega.
     const barra = sr.querySelector('urbi-abas') as any;
     const avisos: string[] = [];
@@ -123,6 +129,10 @@ export const caso = {
       barra.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
       await assentar(el);
       const p = painel(el);
+      gaps[id] = vaos(p[0]);
+      if (id === 'financiamento-producao') {
+        gaps.contrato = [...p[0].querySelector('urbi-grid.contrato')!.children].map((c) => c.getAttribute('label'));
+      }
       abas[id] = { paineis: p.map((x) => x.getAttribute('slot')), cards: [...p[0].querySelectorAll('urbi-card')].map((c) => c.classList[0] ?? c.getAttribute('titulo')) };
     }
 
@@ -156,6 +166,6 @@ export const caso = {
       t.remove();
     }
     montagem.remove();
-    return { operacoes, temas, avisos, abas, estudos, antigos };
+    return { operacoes, temas, avisos, abas, gaps, estudos, antigos };
   },
 };
