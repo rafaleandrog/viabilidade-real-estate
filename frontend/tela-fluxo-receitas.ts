@@ -157,8 +157,11 @@ export class ViabFluxoReceitas extends LitElement {
     .aviso-cat { padding: 8px 0; }
 
     /* Modal de absorção */
-    .abs-grid { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+    .abs-grid { display: grid; grid-template-columns: 1fr 300px; gap: 16px; margin-bottom: 16px; }
     @media (max-width: 760px) { .abs-grid { grid-template-columns: 1fr; } }
+    /* Avisos das janelas e o Resumo não encostam no que vem ao lado. */
+    .nao-aplicada, .nao-aplicado { display: block; margin-bottom: 14px; }
+    .resumo-vendas { margin-top: 16px; }
     .abs-grafico svg { display: block; width: 100%; height: auto; }
     table.abs { width: 100%; border-collapse: collapse; }
     table.abs td, table.abs th {
@@ -496,7 +499,7 @@ export class ViabFluxoReceitas extends LitElement {
             ${r.formas.map((f) => html`
               <urbi-kpi rotulo=${`${f.rotulo} · ${fmtPct(f.pct)}`} .valor=${fmtR$Kpi(f.valor)} formato="texto" title=${f.detalhe}></urbi-kpi>`)}
           </urbi-grid>
-          <urbi-prosa papel="dica">Total recebido ${fmtR$(r.recebido)}, com os juros de tabela e sem os descontos. Parcelas incluem a carteira própria; reforços são as parcelas trimestrais, semestrais e anuais.</urbi-prosa>
+          <urbi-prosa papel="dica">Total recebido ${fmtR$(r.recebido)}, com os juros de tabela e já tirados os descontos. Parcelas incluem a carteira própria; reforços são as parcelas trimestrais, semestrais e anuais.</urbi-prosa>
           <urbi-grafico-linha class="vendas-acumuladas" titulo=${lote ? 'Lotes vendidos, acumulado' : 'Unidades vendidas, acumulado'}
             formato="numero" legenda="nunca" altura="320px" min-y="0"
             .categorias=${r.acumulado.map((p) => p.rotulo)}
