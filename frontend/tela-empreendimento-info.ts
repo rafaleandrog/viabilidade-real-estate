@@ -2,11 +2,12 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
-  urbiVerso, atualizarEstudo,
+  urbiVerso,
   listarDocumentosEmpreendimento, uploadDocumentoEmpreendimento,
   anexarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
-import { avisarSeGravou } from './estudo-alterado.js';
+import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
@@ -36,36 +37,26 @@ export class ViabEmpreendimentoInfo extends LitElement {
   /** true quando a sub-aba Informações é a visível; a volta a ela relê os anexos e a imagem. */
   @property({ type: Boolean }) ativa = true;
 
-  @state() private form: {
-    matricula: string; descricao: string;
-    terreno_manual_nome: string;
-    terreno_manual_area: number | null;
-    coef_aproveitamento_basico: number | null;
-    coef_aproveitamento_maximo: number | null;
-  } = {
-    matricula: '', descricao: '',
-    terreno_manual_nome: '', terreno_manual_area: null,
-    coef_aproveitamento_basico: null, coef_aproveitamento_maximo: null,
-  };
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
+
   @state() private documentos: any[] = [];
   @state() private carregando = true;
-  @state() private salvando = false;
-  private carregado = false;
+  /** O estudo cujos anexos estão na tela: outro estudo relê do zero. */
+  private _idCarregado: number | null = null;
   private ativaAntes = true;
   /** Só a leitura mais recente desenha; uma remoção também invalida as que estão em voo. */
   private seqDocumentos = 0;
 
-  // Proteção contra race de PATCH stale (#87): os campos de texto salvam sozinhos
-  // com debounce, e cada save cancela o anterior ainda pendente via AbortController
-  // — assim a resposta de um PATCH antigo nunca chega depois e apaga o que o
-  // usuário acabou de digitar.
-  private _debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  private _salvarController: AbortController | null = null;
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    if (this._debounceTimer) { clearTimeout(this._debounceTimer); this._debounceTimer = null; }
-    this._salvarController?.abort();
+  /** O campo como está na tela: o digitado, ou o salvo. */
+  private _valor(campo: string): any { return this.rascunho.aplicar('estudo', this.estudo)[campo]; }
+  private _texto(campo: string): string { return this._valor(campo) ?? ''; }
+  private _numero(campo: string): number | null {
+    const v = this._valor(campo);
+    return v === null || v === undefined || v === '' ? null : Number(v);
+  }
+  private _mudar(campo: string, rotulo: string, valor: any): void {
+    this.rascunho.mudar({ tipo: 'estudo', id: REGISTRO_UNICO, rotulo }, campo, valor, this.estudo[campo]);
   }
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
@@ -86,20 +77,14 @@ export class ViabEmpreendimentoInfo extends LitElement {
   `];
 
   updated() {
-    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, this.carregado);
+    const id = this.estudo?.id ?? null;
+    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, id !== null && id === this._idCarregado);
     this.ativaAntes = this.ativa;
     if (voltou) this._carregarDocumentos();
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      const e = this.estudo;
-      this.form = {
-        matricula: e.matricula || '',
-        descricao: e.descricao || '',
-        terreno_manual_nome: e.terreno_manual_nome || '',
-        terreno_manual_area: e.terreno_manual_area != null ? Number(e.terreno_manual_area) : null,
-        coef_aproveitamento_basico: e.coef_aproveitamento_basico != null ? Number(e.coef_aproveitamento_basico) : null,
-        coef_aproveitamento_maximo: e.coef_aproveitamento_maximo != null ? Number(e.coef_aproveitamento_maximo) : null,
-      };
+    if (id !== null && id !== this._idCarregado) {
+      this._idCarregado = id;
+      this.documentos = [];
+      this.carregando = true;
       this._carregarDocumentos();
     }
   }
@@ -110,7 +95,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
     try {
       const res = await listarDocumentosEmpreendimento(this.estudo.id);
       if (seq !== this.seqDocumentos) return;
-      if (!res?.erro) this.documentos = res.dados || [];
+      if (res?.erro) urbiVerso.notificar(res.mensagem || 'Erro ao carregar anexos', 'erro');
+      else this.documentos = res.dados || [];
     } catch (e: any) {
       if (seq !== this.seqDocumentos) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar anexos', 'erro');
@@ -122,8 +108,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     const dis = !this.editavel;
     // Rodada 18, fase 7: os quatro cartões em duas colunas no desktop e uma no
-    // celular (`urbi-grid`); o botão de salvar fica numa linha própria depois
-    // da grade, porque grava os campos de mais de um cartão.
+    // celular (`urbi-grid`). Os campos são gravados pelo "Salvar alterações" do
+    // cabeçalho do estudo; anexos e imagem, na hora.
     return html`
       <urbi-stack>
         <urbi-grid min=${minDaFileira('440px', 2)}>
@@ -131,8 +117,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
             <div class="grid">
               <div class="campo matricula">
                 <span class="rotulo">Matrícula</span>
-                <urbi-input ?desabilitado=${dis} placeholder="Nº da matrícula" .valor=${this.form.matricula}
-                  @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, matricula: e.detail.valor }; this._agendarSalvarTexto(); }}
+                <urbi-input ?desabilitado=${dis} placeholder="Nº da matrícula" .valor=${this._texto('matricula')}
+                  @urbi:input-change=${(e: CustomEvent) => this._mudar('matricula', 'Matrícula', e.detail.valor)}
                 ></urbi-input>
               </div>
             </div>
@@ -140,8 +126,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
             <div class="descricao">
               <urbi-textarea label="Descrição" rows="4" ?desabilitado=${dis}
                 placeholder="Descrição do empreendimento"
-                .valor=${this.form.descricao}
-                @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, descricao: e.detail.valor }; this._agendarSalvarTexto(); }}
+                .valor=${this._texto('descricao')}
+                @urbi:input-change=${(e: CustomEvent) => this._mudar('descricao', 'Descrição', e.detail.valor)}
               ></urbi-textarea>
             </div>
           </urbi-card>
@@ -158,11 +144,6 @@ export class ViabEmpreendimentoInfo extends LitElement {
               : CATEGORIAS.map((c) => this._renderCategoria(c, dis))}
           </urbi-card>
         </urbi-grid>
-
-        ${!dis ? html`
-          <urbi-linha>
-            <urbi-botao variante="secundario" ?carregando=${this.salvando} @click=${this._salvar}>Salvar informações</urbi-botao>
-          </urbi-linha>` : nothing}
       </urbi-stack>
     `;
   }
@@ -207,101 +188,39 @@ export class ViabEmpreendimentoInfo extends LitElement {
               <div class="grid">
                 <div class="campo nome">
                   <span class="rotulo">Nome do terreno</span>
-                  <urbi-input ?desabilitado=${dis} .valor=${this.form.terreno_manual_nome}
-                    @urbi:input-change=${(e: CustomEvent) => { this.form = { ...this.form, terreno_manual_nome: e.detail.valor }; }}
+                  <urbi-input ?desabilitado=${dis} .valor=${this._texto('terreno_manual_nome')}
+                    @urbi:input-change=${(e: CustomEvent) => this._mudar('terreno_manual_nome', 'Nome do terreno', e.detail.valor)}
                   ></urbi-input>
                 </div>
                 <viab-num label="Área do terreno" sufixo="m²" ?desabilitado=${dis}
-                  .valor=${this.form.terreno_manual_area}
-                  @urbi:input-numero-change=${(e: CustomEvent) => { this.form = { ...this.form, terreno_manual_area: e.detail.valor }; }}
+                  .valor=${this._numero('terreno_manual_area')}
+                  @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('terreno_manual_area', 'Área do terreno', e.detail.valor)}
                 ></viab-num>
               </div>`}
         ${inc ? html`
           <div class="grid" style="margin-top:12px">
             <viab-num label="Coeficiente mínimo" ?desabilitado=${dis}
-              .valor=${this.form.coef_aproveitamento_basico}
-              @urbi:input-numero-change=${(e: CustomEvent) => { this.form = { ...this.form, coef_aproveitamento_basico: e.detail.valor }; }}
+              .valor=${this._numero('coef_aproveitamento_basico')}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('coef_aproveitamento_basico', 'Coeficiente mínimo', e.detail.valor)}
             ></viab-num>
             <viab-num label="Coeficiente máximo" ?desabilitado=${dis}
-              .valor=${this.form.coef_aproveitamento_maximo}
-              @urbi:input-numero-change=${(e: CustomEvent) => { this.form = { ...this.form, coef_aproveitamento_maximo: e.detail.valor }; }}
+              .valor=${this._numero('coef_aproveitamento_maximo')}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar('coef_aproveitamento_maximo', 'Coeficiente máximo', e.detail.valor)}
             ></viab-num>
           </div>` : nothing}
       </urbi-card>
     `;
   }
 
-  // Só os campos de identificação (texto) — os que salvam sozinhos ao digitar.
-  private _dadosTexto(): Record<string, any> {
-    return {
-      matricula: this.form.matricula.trim() || null,
-      descricao: this.form.descricao.trim() || null,
-    };
-  }
-
-  // Agenda o auto-save dos campos de texto (#87): debounce evita um PATCH por
-  // tecla; o disparo efetivo passa por _salvarCampos, que cancela o anterior.
-  private _agendarSalvarTexto() {
-    if (!this.editavel) return;
-    if (this._debounceTimer) clearTimeout(this._debounceTimer);
-    this._debounceTimer = setTimeout(() => {
-      this._debounceTimer = null;
-      void this._salvarCampos(this._dadosTexto(), { silencioso: true });
-    }, 500);
-  }
-
-  // Save primitivo com proteção de race (#87): aborta o PATCH pendente anterior e
-  // dispara um novo com AbortSignal próprio. Se este for cancelado por um save
-  // mais recente, a rejeição por aborto é engolida (comportamento esperado) — a
-  // resposta antiga nunca volta para sobrescrever o campo.
-  private async _salvarCampos(dados: Record<string, any>, opts: { silencioso?: boolean } = {}): Promise<boolean> {
-    this._salvarController?.abort();
-    const ctrl = new AbortController();
-    this._salvarController = ctrl;
-    try {
-      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(this.estudo.id, dados, ctrl.signal));
-      if (ctrl.signal.aborted) return false;
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return false; }
-      if (!opts.silencioso) urbiVerso.notificar('Informações salvas.', 'sucesso');
-      return true;
-    } catch (e: any) {
-      if (e?.name === 'AbortError' || ctrl.signal.aborted) return false; // cancelado por um save mais novo
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-      return false;
-    } finally {
-      if (this._salvarController === ctrl) this._salvarController = null;
-    }
-  }
-
-  private async _salvar() {
-    // Flush do auto-save pendente: o clique salva tudo agora, num único PATCH.
-    if (this._debounceTimer) { clearTimeout(this._debounceTimer); this._debounceTimer = null; }
-    this.salvando = true;
-    try {
-      const nucleo = this.estudo.origem_terreno === 'nucleo';
-      const inc = this.estudo.tipo_empreendimento === 'incorporacao';
-      const dados: Record<string, any> = { ...this._dadosTexto() };
-      if (!nucleo) {
-        dados.terreno_manual_nome = this.form.terreno_manual_nome.trim() || null;
-        dados.terreno_manual_area = this.form.terreno_manual_area != null ? Number(this.form.terreno_manual_area) : null;
-      }
-      if (inc) {
-        dados.coef_aproveitamento_basico = this.form.coef_aproveitamento_basico != null ? Number(this.form.coef_aproveitamento_basico) : null;
-        dados.coef_aproveitamento_maximo = this.form.coef_aproveitamento_maximo != null ? Number(this.form.coef_aproveitamento_maximo) : null;
-      }
-      await this._salvarCampos(dados);
-    } finally {
-      this.salvando = false;
-    }
-  }
-
   private async _arquivo(e: CustomEvent, categoria: string) {
     const file: File | null = e.detail?.arquivo ?? (e.detail?.arquivos?.[0] ?? null);
     if (!file) return;
+    // O estudo pode mudar enquanto o arquivo sobe: o anexo é do estudo em que foi escolhido.
+    const estudoId = this.estudo.id;
     try {
       const up = await uploadDocumentoEmpreendimento(file);
       if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, {
+      const doc = await anexarDocumentoEmpreendimento(estudoId, {
         upload_id: up.upload_id, categoria, secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name), nome_arquivo: file.name,
       });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
@@ -317,6 +236,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       const res = await removerDocumentoEmpreendimento(this.estudo.id, docId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       this.documentos = this.documentos.filter((d) => d.id !== docId);
+      urbiVerso.notificar('Arquivo removido.', 'sucesso');
       this._carregarDocumentos();
     } catch (err: any) {
       urbiVerso.notificar(err?.message || 'Erro ao remover', 'erro');

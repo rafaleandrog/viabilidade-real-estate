@@ -1,162 +1,221 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  premissasNaoSalvas, camposAlterados, retratoSalvo, reaplicarRascunho, avisarSaidaSeNaoSalvo,
-  dadosPropagaveis, estudoDepoisDaRecarga, transicaoDescartaRascunho, rebasearRascunho, retratoAposSalvar,
+  RascunhoEstudo, algumRascunhoPendente, avisarSaidaSeNaoSalvo, mesmoValor, rascunhoDoEstudo, type EventoRascunho,
 } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 
-// O estado "não salvo" das Premissas, sem DOM. A prova de que a tela usa estas
-// funções na troca de página é o caso de render
-// `render/casos/premissas-rascunho-troca-aba.ts`.
+// O rascunho do estudo, sem DOM. A prova de que as telas o usam são os casos de
+// render `salvar-alteracoes-*`; a da gravação, `rascunho-gravacao.test.ts`.
 
-const SALVO = { id: 7, nome: 'X', status: 'rascunho', custo_terreno_m2: '1000.00', obs: null, membros: [] };
+const ESTUDO = { tipo: 'estudo', id: 0, rotulo: 'Premissas' } as const;
+const fase = (id: number, rotulo = `Fase ${id}`) => ({ tipo: 'fase', id, rotulo }) as const;
 
-test('premissasNaoSalvas: o registro do servidor comparado consigo mesmo não é rascunho', () => {
-  assert.equal(premissasNaoSalvas({ ...SALVO }, SALVO), false);
+test('mesmoValor: vazio é um só, e zero e false não são vazio', () => {
+  for (const [a, b] of [['', null], [undefined, null], ['', undefined]]) assert.equal(mesmoValor(a, b), true);
+  for (const v of ['', null, undefined]) {
+    assert.equal(mesmoValor(0, v), false, `0 contra ${String(v)}`);
+    assert.equal(mesmoValor(false, v), false, `false contra ${String(v)}`);
+  }
 });
 
-test('premissasNaoSalvas: campo editado é rascunho; `\'\'` contra `null` não é', () => {
-  assert.equal(premissasNaoSalvas({ ...SALVO, custo_terreno_m2: 1500 }, SALVO), true);
-  assert.equal(premissasNaoSalvas({ ...SALVO, obs: '' }, SALVO), false);
+test('mesmoValor: campo numérico compara como número; texto, como texto', () => {
+  assert.equal(mesmoValor(4, '4.00'), true);
+  assert.equal(mesmoValor(4.5, '4.00'), false);
+  assert.equal(mesmoValor('10.0', '10'), false, 'nome de texto com cara de número');
+  assert.equal(mesmoValor('0123', '123'), false, 'matrícula com zero à esquerda');
+  assert.equal(mesmoValor(true, false), false);
 });
 
-test('premissasNaoSalvas: chave que o Salvar não manda não liga o rascunho', () => {
-  assert.equal(premissasNaoSalvas({ ...SALVO, status: 'aprovado', membros: [1] }, SALVO), false);
+test('guarda só o campo mudado, e aplica por cima da linha salva', () => {
+  const r = new RascunhoEstudo(7);
+  const salvo = { id: 7, a: '10.00', b: 'x' };
+  assert.equal(r.aplicar('estudo', salvo), salvo, 'sem mudança devolve a própria linha');
+  r.mudar(ESTUDO, 'a', 12, salvo.a);
+  assert.deepEqual(r.dados('estudo'), { a: 12 });
+  assert.deepEqual(r.aplicar('estudo', salvo), { id: 7, a: 12, b: 'x' });
+  assert.deepEqual(salvo, { id: 7, a: '10.00', b: 'x' }, 'a linha salva não é tocada');
 });
 
-test('premissasNaoSalvas: sem retrato (estudo não carregado) não há rascunho a acusar', () => {
-  assert.equal(premissasNaoSalvas({ ...SALVO, custo_terreno_m2: 1 }, null), false);
-  assert.equal(premissasNaoSalvas(null, SALVO), false);
+test('voltar ao valor salvo apaga a mudança: nada pendente', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, '10.00');
+  r.mudar(ESTUDO, 'b', '', 'texto');
+  assert.equal(r.pendente, true);
+  r.mudar(ESTUDO, 'a', 10, '10.00');
+  assert.equal(r.pendente, true, 'o outro campo continua');
+  r.mudar(ESTUDO, 'b', 'texto', 'texto');
+  assert.equal(r.pendente, false);
+  assert.deepEqual(r.pendentes(), []);
 });
 
-test('retratoSalvo: remontada com o rascunho no `estudo`, compara contra o servidor e acusa o rascunho', () => {
-  const estudoComRascunho = { ...SALVO, custo_terreno_m2: 1500 };
-  const retrato = retratoSalvo(estudoComRascunho, SALVO);
-  assert.equal(premissasNaoSalvas(estudoComRascunho, retrato), true);
-  assert.deepEqual(camposAlterados(estudoComRascunho, retrato), ['custo_terreno_m2']);
+test('zero, vazio e nulo: apagar um número é mudança, e zerar também, com valores diferentes', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', null, '10.00');
+  assert.deepEqual(r.dados('estudo'), { a: null });
+  r.mudar(ESTUDO, 'a', 0, '10.00');
+  assert.deepEqual(r.dados('estudo'), { a: 0 });
+  r.mudar(ESTUDO, 'b', 0, null);
+  assert.equal(r.dados('estudo').b, 0, 'zero num campo que nunca teve valor é mudança');
+  r.mudar(ESTUDO, 'b', null, null);
+  assert.equal('b' in r.dados('estudo'), false);
 });
 
-test('retratoSalvo: sem retrato do servidor, ou de OUTRO estudo, cai no próprio estudo', () => {
-  const estudo = { ...SALVO, custo_terreno_m2: 1500 };
-  assert.equal(premissasNaoSalvas(estudo, retratoSalvo(estudo, null)), false);
-  assert.equal(premissasNaoSalvas(estudo, retratoSalvo(estudo, { ...SALVO, id: 8 })), false);
+test('pendentes: sai na ordem de dependência, e é uma foto', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar({ tipo: 'custo', id: 3, rotulo: 'c' }, 'x', 1, 0);
+  r.mudar({ tipo: 'receita', id: 2, rotulo: 'r' }, 'x', 1, 0);
+  r.mudar({ tipo: 'tipologia', id: 1, rotulo: 't' }, 'x', 1, 0);
+  r.mudar(fase(9), 'x', 1, 0);
+  r.mudar(fase(4), 'x', 1, 0);
+  r.mudar({ tipo: 'cronograma', id: 0, rotulo: 'k' }, 'x', 1, 0);
+  r.mudar(ESTUDO, 'x', 1, 0);
+  const foto = r.pendentes();
+  assert.deepEqual(foto.map((p) => `${p.tipo}:${p.id}`),
+    ['estudo:0', 'cronograma:0', 'fase:4', 'fase:9', 'tipologia:1', 'receita:2', 'custo:3']);
+  r.mudar(ESTUDO, 'x', 2, 0);
+  assert.equal(foto[0].dados.x, 1);
 });
 
-test('reaplicarRascunho: a linha nova do servidor entra, e o rascunho volta por cima dela', () => {
-  const atual = { ...SALVO, custo_terreno_m2: 1500 };
-  const novo = { ...SALVO, nome: 'Y', nome_exibicao: 'INC - Y' };
-  const r = reaplicarRascunho(novo, atual, SALVO);
-  assert.equal(r.nome, 'Y');
-  assert.equal(r.nome_exibicao, 'INC - Y');
-  assert.equal(r.custo_terreno_m2, 1500);
-  assert.equal(premissasNaoSalvas(r, { ...SALVO, ...novo }), true);
+test('editar durante a gravação: o digitado depois do clique fica pendente', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  r.mudar(ESTUDO, 'b', 5, 1);
+  r.marcarEnvio('estudo', 0, { a: 12, b: 5 });
+  r.mudar(ESTUDO, 'a', 13, 10);
+  r.mudar(ESTUDO, 'c', 9, null);
+  r.confirmar('estudo', 0, { a: 12, b: 5 });
+  assert.deepEqual(r.dados('estudo'), { a: 13, c: 9 });
+  r.mudar(ESTUDO, 'a', 12, 12);
+  assert.deepEqual(r.dados('estudo'), { c: 9 }, 'agora o salvo é 12');
+});
+
+test('voltar ao valor antigo DURANTE a gravação é uma edição, porque o salvo está mudando', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  r.marcarEnvio('estudo', 0, { a: 12 });
+  r.mudar(ESTUDO, 'a', 10, 10);
+  assert.equal(r.pendente, true);
+  r.confirmar('estudo', 0, { a: 12 });
+  assert.deepEqual(r.dados('estudo'), { a: 10 }, 'o servidor ficou com 12 e a pessoa quer 10');
+});
+
+test('voltar ao valor antigo durante uma gravação que FALHOU não deixa mudança', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  r.marcarEnvio('estudo', 0, { a: 12 });
+  r.mudar(ESTUDO, 'a', 10, 10);
+  r.falhar('estudo', 0, 'erro');
+  assert.equal(r.pendente, false);
+});
+
+test('falhar mantém o digitado e diz o motivo a quem assina', () => {
+  const r = new RascunhoEstudo(7);
+  const eventos: EventoRascunho[] = [];
+  r.mudar(ESTUDO, 'a', 12, 10);
+  const cancelar = r.assinar((e) => eventos.push(e));
+  r.marcarEnvio('estudo', 0, { a: 12 });
+  r.falhar('estudo', 0, 'erro 500', { a: 'x' });
+  assert.deepEqual(r.dados('estudo'), { a: 12 });
+  assert.deepEqual(eventos, [{ tipo: 'falhou', registro: { tipo: 'estudo', id: 0 }, motivo: 'erro 500', campos: { a: 'x' } }]);
+  cancelar();
+  r.mudar(ESTUDO, 'a', 13, 10);
+  assert.equal(eventos.length, 1, 'cancelada a assinatura, não chega mais nada');
+});
+
+test('conciliar: a leitura nova não apaga o digitado, e tira o que já está gravado', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  r.mudar(ESTUDO, 'b', 5, 1);
+  r.conciliar('estudo', { a: '12.00', b: 3 });
+  assert.deepEqual(r.dados('estudo'), { b: 5 });
+  r.conciliar('estudo', {});
+  assert.deepEqual(r.dados('estudo'), { b: 5 }, 'coluna que não veio na leitura não decide nada');
+});
+
+test('conciliar: o campo que está viajando num pedido não é decidido por uma leitura', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  r.marcarEnvio('estudo', 0, { a: 12 });
+  r.conciliar('estudo', { a: 12 });
+  assert.equal(r.tem('estudo', 0), true);
+});
+
+test('conciliarLista: linha removida por outra pessoa leva a mudança junto e devolve o nome dela', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(1, 'Fase Obra 2'), 'inicio_mes', 3, 0);
+  r.mudar(fase(2), 'inicio_mes', 3, 0);
+  assert.deepEqual(r.conciliarLista('fase', [{ id: 2, inicio_mes: 0 }]), ['Fase Obra 2']);
+  assert.equal(r.tem('fase', 1), false);
+  assert.equal(r.tem('fase', 2), true);
+});
+
+test('esquecer: removida a linha durante o próprio pedido, nada dela sobra', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(1), 'inicio_mes', 3, 0);
+  r.marcarEnvio('fase', 1, { inicio_mes: 3 });
+  r.esquecer('fase', 1);
+  assert.equal(r.pendente, false);
+  r.confirmar('fase', 1, { inicio_mes: 3 });
+  assert.equal(r.pendente, false);
+});
+
+test('gravadosDesde: a leitura que começou antes da gravação recupera o que foi gravado', () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(ESTUDO, 'a', 12, 10);
+  const desde = r.versao;
+  r.confirmar('estudo', 0, { a: 12 }, { id: 7 });
+  assert.equal(r.gravadosDesde(desde).length, 1);
+  assert.deepEqual(r.gravadosDesde(r.versao), []);
+});
+
+test('rascunhoDoEstudo: um por estudo e por pessoa; o de um nunca aparece no outro', () => {
+  const a = rascunhoDoEstudo(101, 1);
+  a.mudar(ESTUDO, 'a', 12, 10);
+  const b = rascunhoDoEstudo(102, 1);
+  assert.notEqual(a, b);
+  assert.equal(b.pendente, false);
+  assert.equal(rascunhoDoEstudo(101, 1), a, 'voltar ao estudo reencontra o rascunho');
+  assert.equal(rascunhoDoEstudo(101, 2).pendente, false, 'outra pessoa na mesma página não o herda');
+  assert.equal(algumRascunhoPendente(), true);
+  a.descartarTudo();
+  assert.equal(algumRascunhoPendente(), false);
 });
 
 test('avisarSaidaSeNaoSalvo: cancela a saída só com rascunho', () => {
-  const com = { prevenido: false, returnValue: undefined as any, preventDefault() { this.prevenido = true; } };
+  const evento = () => ({ prevenido: false, returnValue: undefined as any, preventDefault() { this.prevenido = true; } });
+  const com = evento();
   assert.equal(avisarSaidaSeNaoSalvo(com, true), true);
   assert.equal(com.prevenido, true);
   assert.equal(com.returnValue, '');
-  const sem = { prevenido: false, returnValue: undefined as any, preventDefault() { this.prevenido = true; } };
+  const sem = evento();
   assert.equal(avisarSaidaSeNaoSalvo(sem, false), false);
   assert.equal(sem.prevenido, false);
   assert.equal(sem.returnValue, undefined);
 });
 
-test('camposAlterados: varre as chaves do formulário menos CHAVES_NAO_ENVIADAS, com campoMudou', () => {
-  const form = { ...SALVO, custo_terreno_m2: 1500, obs: 'a', id: 99, atualizado_em: 'agora' };
-  assert.deepEqual(camposAlterados(form, SALVO).sort(), ['custo_terreno_m2', 'obs']);
+test('aplicarLista: cada linha recebe o digitado dela, e a lista sem mudança volta como veio', () => {
+  const r = new RascunhoEstudo(7);
+  const salvas = [{ id: 1, nome: 'A', meses: 3 }, { id: 2, nome: 'B', meses: 4 }];
+  assert.equal(r.aplicarLista('fase', salvas), salvas);
+  r.mudar(fase(2), 'meses', 9, 4);
+  assert.deepEqual(r.aplicarLista('fase', salvas), [{ id: 1, nome: 'A', meses: 3 }, { id: 2, nome: 'B', meses: 9 }]);
+  assert.equal(salvas[1].meses, 4, 'a linha salva não é tocada');
 });
 
-test('campoMudou (via premissasNaoSalvas): campo numérico compara como número — 4 e "4.00" são o mesmo valor', () => {
-  const salvo = { id: 1, juros_tabela_aa_padrao: '4.00' };
-  assert.equal(premissasNaoSalvas({ id: 1, juros_tabela_aa_padrao: 4 }, salvo), false);
-  assert.equal(premissasNaoSalvas({ id: 1, juros_tabela_aa_padrao: 4.5 }, salvo), true);
-  assert.equal(premissasNaoSalvas({ id: 1, juros_tabela_aa_padrao: 0 }, { id: 1, juros_tabela_aa_padrao: null }), true);
-  assert.equal(premissasNaoSalvas({ id: 1, obs: 'abc' }, { id: 1, obs: 'abc' }), false);
-});
-
-test('campoMudou (via premissasNaoSalvas): campo de TEXTO compara como texto, mesmo com cara de número', () => {
-  // `terreno_manual_nome` é campo de texto: "10" → "10.0" é edição.
-  assert.equal(premissasNaoSalvas({ id: 1, terreno_manual_nome: '10.0' }, { id: 1, terreno_manual_nome: '10' }), true);
-  assert.deepEqual(camposAlterados({ id: 1, terreno_manual_nome: '10.0' }, { id: 1, terreno_manual_nome: '10' }), ['terreno_manual_nome']);
-  assert.equal(premissasNaoSalvas({ id: 1, matricula: '123' }, { id: 1, matricula: '0123' }), true);
-});
-
-test('Avançado: depois de salvar o Financeiro (Number(v) espalhado no estudo), não há rascunho', () => {
-  // `tela-financeiro` grava `Number(v)` e o espalha no `estudo` corrente; o
-  // retrato do servidor veio do GET, com o decimal em string.
-  const salvo = { id: 3, nivel_analise: 'avancado', juros_tabela_aa_padrao: '4.00', taxa_desconto_aa: '12.00' };
-  const dados = { juros_tabela_aa_padrao: 4, taxa_desconto_aa: 12 };
-  const estudo = { ...salvo, ...dados };
-  // Mesmo sem o retrato acompanhar o save, o número salvo é o mesmo valor:
-  assert.equal(premissasNaoSalvas(estudo, salvo), false);
-  // E com o retrato acompanhando (`viab:premissas-salvas` do Financeiro):
-  assert.equal(premissasNaoSalvas(estudo, { ...salvo, ...dados }), false);
-});
-
-test('dadosPropagaveis: o formulário propagado não leva nome, nome_exibicao nem chaves do servidor', () => {
-  const r = dadosPropagaveis({ id: 1, nome: 'Velho', nome_exibicao: 'INC - Velho', status: 'rascunho', custo_terreno_m2: 10 });
-  assert.deepEqual(r, { custo_terreno_m2: 10 });
-});
-
-test('estudoDepoisDaRecarga: recarga do mesmo estudo preserva o rascunho; status só leitura e outro estudo não', () => {
-  const salvo = { id: 5, status: 'rascunho', custo_terreno_m2: '1000.00', area_terreno_nucleo: '100.00' };
-  const atual = { ...salvo, custo_terreno_m2: 1500 };
-  const novo = { ...salvo, area_terreno_nucleo: '200.00' };
-  const r = estudoDepoisDaRecarga(novo, atual, salvo);
-  assert.equal(r.custo_terreno_m2, 1500, 'o rascunho sobreviveu à recarga');
-  assert.equal(r.area_terreno_nucleo, '200.00', 'o campo que o servidor mudou entrou');
-  assert.equal(premissasNaoSalvas(r, novo), true);
-  for (const status of ['aprovado', 'reprovado']) {
-    assert.equal(estudoDepoisDaRecarga({ ...novo, status }, atual, salvo).custo_terreno_m2, '1000.00', status);
-  }
-  assert.equal(estudoDepoisDaRecarga({ ...novo, id: 6 }, atual, salvo).custo_terreno_m2, '1000.00');
-  assert.equal(estudoDepoisDaRecarga(novo, null, null), novo);
-});
-
-test('transicaoDescartaRascunho: só com rascunho pendente E status novo só de leitura', () => {
-  const salvo = { id: 9, status: 'em_analise', custo_terreno_m2: '1000.00' };
-  const comRascunho = { ...salvo, custo_terreno_m2: 1500 };
-  assert.equal(transicaoDescartaRascunho('aprovado', comRascunho, salvo), true);
-  assert.equal(transicaoDescartaRascunho('reprovado', comRascunho, salvo), true);
-  assert.equal(transicaoDescartaRascunho('rascunho', comRascunho, salvo), false);
-  assert.equal(transicaoDescartaRascunho('arquivado', comRascunho, salvo), false);
-  assert.equal(transicaoDescartaRascunho('aprovado', { ...salvo }, salvo), false);
-});
-
-test('rebasearRascunho: campo não editado adota o servidor, campo editado mantém a edição', () => {
-  const antigo = { id: 4, status: 'rascunho', area_terreno_nucleo: '500.00', custo_terreno_m2: '1000.00' };
-  const form = { ...antigo, custo_terreno_m2: 1500 };
-  const novo = { ...antigo, area_terreno_nucleo: '1000.00' };
-  const r = rebasearRascunho(form, antigo, novo);
-  assert.equal(r.form.area_terreno_nucleo, '1000.00', 'o valor que o Núcleo gravou entrou no formulário');
-  assert.equal(r.form.custo_terreno_m2, 1500, 'a edição do usuário ficou');
-  assert.deepEqual(r.snapshot, novo);
-  assert.deepEqual(camposAlterados(r.form, r.snapshot), ['custo_terreno_m2'],
-    'o Salvar mandaria só a edição — nunca a área velha do terreno');
-});
-
-test('rebasearRascunho: status novo só de leitura descarta as edições', () => {
-  const antigo = { id: 4, status: 'em_analise', custo_terreno_m2: '1000.00' };
-  const form = { ...antigo, custo_terreno_m2: 1500 };
-  for (const status of ['aprovado', 'reprovado']) {
-    const r = rebasearRascunho(form, antigo, { ...antigo, status });
-    assert.equal(r.form.custo_terreno_m2, '1000.00', status);
-    assert.equal(premissasNaoSalvas(r.form, r.snapshot), false, status);
-  }
-});
-
-test('retratoAposSalvar: tecla digitada com o PATCH em voo continua rascunho e não é revertida pelo rebase', () => {
-  const salvo = { id: 2, status: 'rascunho', custo_terreno_m2: '1000.00', custo_decoracao_m2: '100.00' };
-  // O usuário edita `a` e clica Salvar; `salvos` sai do form antes do await.
-  const salvos = { custo_terreno_m2: 1500 };
-  // Durante o await digita `b`.
-  const formDepois = { ...salvo, custo_terreno_m2: 1500, custo_decoracao_m2: 150 };
-  const retrato = retratoAposSalvar(salvo, salvos);
-  assert.deepEqual(camposAlterados(formDepois, retrato), ['custo_decoracao_m2'], 'b segue como edição pendente');
-  // A tela do estudo funde `salvos` no retrato do servidor e o devolve: rebase.
-  const r = rebasearRascunho(formDepois, retrato, { ...salvo, ...salvos });
-  assert.equal(r.form.custo_decoracao_m2, 150, 'o rebase reverteu a tecla digitada durante o save');
-  assert.equal(premissasNaoSalvas(r.form, r.snapshot), true);
+test('LigacaoRascunho: trocado o estudo, o evento do anterior não chega à tela nem antes de ela redesenhar', () => {
+  const a = new RascunhoEstudo(1);
+  const b = new RascunhoEstudo(2);
+  let atual = a;
+  const vistos: string[] = [];
+  const host = { addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) };
+  const l = new LigacaoRascunho(host, () => atual, (e) => vistos.push(e.tipo));
+  l.hostConnected();
+  a.mudar(ESTUDO, 'x', 1, 0);
+  atual = b;
+  a.confirmar('estudo', 0, { x: 1 });
+  assert.deepEqual(vistos, ['mudou']);
+  l.hostUpdate();
+  b.mudar(ESTUDO, 'x', 1, 0);
+  assert.deepEqual(vistos, ['mudou', 'mudou']);
 });

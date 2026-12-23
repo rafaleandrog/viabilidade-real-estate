@@ -56,6 +56,6 @@ test('falha ao ler as operações de funding: Painel indisponível; Resumo, Flux
 
 test('falha ao ler as operações de funding: CSV, PDF e Dossiê são recusados (fiação)', () => {
   const f = fonte('./tela-fluxo-ver.ts');
-  for (const m of ['_csv', '_pdf']) assert.match(f, new RegExp(`private ${m} = \\(\\) => \\{\\n    if \\(this\\._recusarSemFunding\\(\\)\\) return;`), m);
+  for (const m of ['_csv', '_pdf']) assert.match(f, new RegExp(`private ${m} = async \\(\\) => \\{\\n    if \\(this\\._recusarSemFunding\\(\\)\\) return;`), m);
   assert.match(f, /private _dossie = async \(\) => \{\n    if \(this\._recusarSemFunding\(\)\) return;/);
 });

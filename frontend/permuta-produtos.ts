@@ -65,3 +65,14 @@ export function permutaFisicaPorCategoria(
   return { residencial: daCategoria('residencial'), nao_residencial: daCategoria('nao_residencial') };
 }
 
+/**
+ * O que gravar ao editar `unidades` de um produto: se a nova quantidade fica
+ * abaixo do que já está permutado, as `unidades_permutadas` descem junto — a API
+ * recusa o par inconsistente (permutadas > unidades), e a edição de `unidades`
+ * não pode morrer por um valor que o usuário nem está olhando.
+ */
+export function dadosEdicaoUnidades(p: { unidades_permutadas?: unknown }, unidades: number | null): Record<string, any> {
+  const permutadas = Number(p.unidades_permutadas) || 0;
+  const novas = unidades ?? 0;
+  return permutadas > novas ? { unidades, unidades_permutadas: Math.max(0, novas) } : { unidades };
+}

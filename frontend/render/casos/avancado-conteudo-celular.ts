@@ -30,7 +30,6 @@ export const caso = {
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-banner.variante',
-    'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.variante',
     'urbi-card.titulo',

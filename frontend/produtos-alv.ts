@@ -142,3 +142,24 @@ export function validarSomaPctAlv(
       + ` (${estado === 'falta' ? `faltam ${fmt(100 - soma)}%` : `excedem ${fmt(soma - 100)}%`}).`,
   };
 }
+
+/**
+ * A edição de um produto como ela é gravada e desenhada. Produto LEGADO (sem
+ * `pct_alv`) tem o percentual derivado da área antiga: editar outro campo sem
+ * fixá-lo deixaria o % se mover junto (mais unidades, % maior). A primeira edição
+ * da linha leva o percentual efetivo dela.
+ *
+ * Só com base positiva e entre 0 e 100%: sem base o percentual não é expressível
+ * e gravar 0 destruiria a área legada; fora da faixa a API recusa, e a edição de
+ * outro campo não pode morrer por isso.
+ */
+export function comPctAlvFixado(
+  p: ProdutoAlv, dados: Record<string, any>, alvM2: number,
+): Record<string, any> {
+  const atual = (p as any).pct_alv;
+  if (Object.keys(dados).length === 0 || dados.pct_alv !== undefined) return dados;
+  if (atual !== null && atual !== undefined && atual !== '') return dados;
+  const efetivo = pctAlvEfetivo(p, alvM2);
+  if (!(alvM2 > 0 && efetivo >= 0 && efetivo <= 100)) return dados;
+  return { ...dados, pct_alv: Math.round(efetivo * 10000) / 10000 };
+}

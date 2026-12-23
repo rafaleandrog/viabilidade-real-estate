@@ -21,6 +21,7 @@ export const caso = {
     'urbi-abas.ativa',
     'urbi-badge.cor',
     'urbi-botao.ariaLabel',
+    'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',

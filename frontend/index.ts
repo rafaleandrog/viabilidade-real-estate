@@ -2,6 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import './tela-dashboard.js';
 import './tela-estudo.js';
+import type { ViabTelaEstudo } from './tela-estudo.js';
 import './viabilidade-config-benchmarks.js';
 import './viabilidade-config-curvas.js';
 import './viabilidade-config-mercado.js';
@@ -46,6 +47,9 @@ function parsearSubRota(sub: string): Rota {
 export class AppViabilidade extends LitElement {
   @state() private rota: Rota = { tela: 'dashboard', aba: 'estudos' };
   private _cleanupRota?: () => void;
+  /** A sub-rota que está na tela: é para ela que a URL volta quando a pessoa desiste de sair. */
+  private _subAtual = '';
+  private _seqRota = 0;
 
   // Contrato de página: o shell provê fundo e cor; a raiz só ancora a
   // cadeia de altura (height:100%) pras telas filhas herdarem.
@@ -53,8 +57,32 @@ export class AppViabilidade extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.rota = parsearSubRota(urbiVerso.subRota());
-    this._cleanupRota = urbiVerso.escutarRota((sub) => { this.rota = parsearSubRota(sub); });
+    this._subAtual = urbiVerso.subRota();
+    this.rota = parsearSubRota(this._subAtual);
+    this._cleanupRota = urbiVerso.escutarRota((sub) => { void this._aoMudarRota(sub); });
+  }
+
+  /**
+   * Aplica a rota nova. Quando ela tira a pessoa do estudo aberto, a tela dele
+   * decide antes (alterações não salvas). A URL já mudou nesse momento, inclusive
+   * pelo voltar do navegador; desistir a repõe.
+   */
+  private async _aoMudarRota(sub: string): Promise<void> {
+    const nova = parsearSubRota(sub);
+    const seq = ++this._seqRota;
+    const estudo = this.renderRoot.querySelector('viab-tela-estudo') as ViabTelaEstudo | null;
+    if (estudo && this.rota.tela === 'estudo') {
+      const sai = nova.tela !== 'estudo' || nova.estudoId !== this.rota.estudoId;
+      if (!sai) estudo.cancelarPergunta();
+      else {
+        const pode = await estudo.podeSair();
+        // Outra navegação chegou enquanto a pergunta estava aberta: ela é que vale.
+        if (seq !== this._seqRota) return;
+        if (!pode) { urbiVerso.navegarSub(this._subAtual); return; }
+      }
+    }
+    this._subAtual = sub;
+    this.rota = nova;
   }
 
   disconnectedCallback() {

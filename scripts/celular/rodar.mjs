@@ -31,7 +31,7 @@
 //   pnpm build
 //   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
 //     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/{av}/mercado] [--fotos <pasta>]
-//     [--so <trecho da rota>] [--altura 900] [--rolado]
+//     [--so <trecho da rota>] [--altura 900] [--rolado] [--roteiro <arquivo.mjs>]
 //
 // `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
 // (toque, viewport móvel, 844px de altura); acima, de desktop (900px de altura,
@@ -39,6 +39,8 @@
 // `--rolado`: com `--fotos`, cada rota sai em duas fotos do tamanho da janela, uma no
 // topo (`-topo`) e outra depois de rolar 1.000px (`-rolado`), em vez da foto da tela
 // inteira. É o par que mostra se a faixa de indicadores ficou no lugar.
+// `--roteiro`: conduz a página passo a passo em vez de medir as rotas; os que existem estão
+// em `scripts/celular/roteiros/`.
 // `--tema`: padrão os dois esquemas. Aplica no `<html>` o que a página-base da
 // instância aplica: `data-theme="urbiverso"` (o tema da plataforma) e
 // `data-esquema="escuro"|"claro"`. É `data-esquema`, e não `data-theme`, que
@@ -74,7 +76,7 @@ const temas = (opcao('--tema') ?? 'escuro,claro').split(',');
 const alturaDesktop = Number(opcao('--altura') ?? 900);
 if (!Number.isInteger(alturaDesktop) || alturaDesktop < 400) { console.error(`--altura inválido: ${opcao('--altura')}`); process.exit(2); }
 if (!instancia) {
-  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--so <trecho da rota>] [--altura 900] [--rolado]');
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--so <trecho da rota>] [--altura 900] [--rolado] [--roteiro <arquivo.mjs>]');
   process.exit(2);
 }
 if (larguras.some((l) => !Number.isInteger(l) || l < 200)) { console.error(`--larguras inválido: ${opcao('--larguras')}`); process.exit(2); }
@@ -542,7 +544,39 @@ try {
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
   const fotos = opcao('--fotos');
-  for (const tema of temas) for (const largura of larguras) {
+  // --roteiro <arquivo.mjs>: em vez de medir as rotas, conduz a página passo a passo (digitar, clicar,
+  // esperar o aviso) e fotografa. Lança se algo não for como o roteiro espera.
+  const roteiro = opcao('--roteiro');
+  if (roteiro) {
+    const { default: conduzir } = await import(resolve(roteiro));
+    for (const tema of temas) for (const largura of larguras) {
+      const celular = largura <= 480;
+      const ctx = await nav.newContext({ viewport: { width: largura, height: celular ? 844 : alturaDesktop }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 2 });
+      const pag = await ctx.newPage();
+      const excecoes = [];
+      pag.on('pageerror', (e) => excecoes.push(e.message));
+      const nome = `${largura}px ${tema}`;
+      await conduzir({
+        pag, ids, nome,
+        abrir: async (rota, { recarregar = true } = {}) => {
+          if (recarregar) {
+            await pag.goto('about:blank');
+            await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);
+            await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
+          } else await pag.evaluate((r) => window.urbiVerso.navegarSub(r), rota);
+          await esperarConteudo(pag, rota);
+        },
+        foto: async (passo) => {
+          if (!fotos) return;
+          mkdirSync(fotos, { recursive: true });
+          await pag.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
+        },
+      });
+      if (excecoes.length) throw new Error(`${nome}: exceção na página: ${excecoes.join('; ')}`);
+      console.log(`✓ roteiro ${nome}`);
+      await ctx.close();
+    }
+  } else for (const tema of temas) for (const largura of larguras) {
     const celular = largura <= 480;
     const altura = celular ? 844 : alturaDesktop;
     const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 1 });
@@ -767,5 +801,6 @@ try {
 } finally {
   servidor.close();
 }
-console.log(falhas ? `\n${falhas} defeito(s): conteúdo cortado sem rolagem, ou o que está marcado ERRADO.` : '\nNenhum conteúdo cortado sem rolagem.');
+if (opcao('--roteiro')) console.log('\nRoteiro concluído.');
+else console.log(falhas ? `\n${falhas} defeito(s): conteúdo cortado sem rolagem, ou o que está marcado ERRADO.` : '\nNenhum conteúdo cortado sem rolagem.');
 process.exit(falhas ? 1 : 0);

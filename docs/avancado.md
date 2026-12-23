@@ -26,11 +26,32 @@ aqui: o que existe é o que se descreve abaixo.
 
 O cabeçalho do estudo traz o nome e, ao lado dele, o **status** (Rascunho, Em análise, Aprovado,
 Reprovado ou Arquivado), com o lápis de **Renomear** para quem pode editar. Logo abaixo do nome
-ficam o nível, o tipo de empreendimento, a UF (quando informada) e a sua função no estudo. À direita, as ações: os botões do
+ficam o nível, o tipo de empreendimento, a UF (quando informada) e a sua função no estudo. À direita, as ações: **Salvar
+alterações**, para quem pode editar; os botões do
 ciclo de vida (Submeter para análise, Aprovar, Reprovar, Devolver ao rascunho, Reabrir), conforme o
 status e a sua função; **Exportar**, que abre o mesmo **Dossiê do projeto** que a página Resultados
 oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a cópia e a abre; e
 **Membros**.
+
+### Salvar alterações
+
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Financeiro e no imposto de Custos,
+de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
+
+- **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
+  que falhou continua por salvar e o aviso diz qual é e por quê.
+- **O que se digita durante a gravação** não se perde: fica por salvar.
+- **Sair com mudança por salvar** (voltar aos estudos, abrir outro estudo, **Submeter para análise**,
+  **Duplicar**, exportar ou criar o Avançado a partir de um Preliminar) abre a pergunta **Há alterações não
+  salvas**, com **Salvar e continuar**, seguir sem salvar ou **Cancelar**. Sair sem salvar descarta as
+  mudanças; duplicar, exportar, submeter e criar o Avançado sem salvar usam o que está salvo e as mantêm na
+  tela. Fechar ou recarregar a página pede confirmação do navegador.
+- **Gravam na hora**, com aviso: criar e remover linha, anexos, o que se faz numa janela com botão próprio
+  e o interruptor do Financiamento à produção. Remover uma linha descarta a mudança que estava nela.
+- Tipologias, os grupos e as alocações de Receitas e as linhas de Custos se gravam sozinhos ao editar, e as
+  operações do Funding têm o botão delas.
+- Quem só lê o estudo não vê o botão.
 
 ### Barra de etapas
 
@@ -72,7 +93,7 @@ faixa fica parada enquanto o conteúdo rola; em telas de até 900 px ela rola co
 cartões ficam em duas linhas de dois.
 
 Os números são os da Proforma e do Resumo, **antes do funding**, e mostram o que está **salvo**: mudam
-quando a página grava, sem recarregar. O que ainda está sendo digitado (por exemplo, uma operação aberta
+ao salvar, sem recarregar. O que ainda está sendo digitado (por exemplo, uma operação aberta
 na janela do Funding) não entra. Como em todo cartão de indicador, os valores em R$ saem sem centavos e os
 percentuais com uma casa. Número que não existe aparece como "—", nunca como zero, e o motivo aparece ao
 passar o mouse: uma leitura do estudo que falhou, um estudo ainda sem receita (sem base para a margem) ou
@@ -124,8 +145,8 @@ cartão.
 
 | Sub-aba | O que se informa |
 |---|---|
-| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação; com o terreno do Núcleo, a lista de imóveis vinculados e a soma das áreas, com o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar)) e **Anexos** (renders e plantas; os demais arquivos e os links ficam no Data room). Trocar ou remover a imagem principal aqui só muda a marca: o arquivo continua no Data room. Os cartões ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
-| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**, gravadas pelo botão **Salvar** ao lado delas; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; **Salvar cronograma** grava de uma vez os inícios, as durações e as fases alteradas e **Cancelar** descarta o rascunho. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
+| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação; com o terreno do Núcleo, a lista de imóveis vinculados e a soma das áreas, com o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar)) e **Anexos** (renders e plantas; os demais arquivos e os links ficam no Data room). Trocar ou remover a imagem principal aqui só muda a marca: o arquivo continua no Data room. Os cartões ficam em duas colunas na tela larga e em uma no celular. Anexos gravam na hora; os campos, em **Salvar alterações**. |
+| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; tudo isso é gravado em **Salvar alterações**. Acrescentar e remover fase grava na hora. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Data room
@@ -214,9 +235,9 @@ em Projetos, que também aceita **% do VGV**. As bases estão em [Fórmulas](for
 O **imposto sobre a receita** tem dois regimes, escolhidos na sub-aba Financeiro dos Custos, no
 campo **Imposto sobre a receita**: o **Imposto padrão do estudo** (a mesma alíquota que o Preliminar
 usa fora do RET, 7% por padrão) ou o **RET** (patrimônio de afetação, 4% por padrão). Ao lado vem a
-alíquota do regime escolhido, de 0 a 100%; trocar de regime não apaga a alíquota do outro, e o
-**Salvar** grava as duas — por isso ele fica desabilitado também quando a alíquota inválida é a do
-regime que não está à vista, e um aviso abaixo diz qual corrigir. O fluxo sempre deduz a alíquota do regime escolhido da receita recebida,
+alíquota do regime escolhido, de 0 a 100%; trocar de regime não apaga a alíquota do outro.
+**Salvar alterações** grava o que mudou nas duas: uma alíquota fora da faixa não é gravada, e quando ela é
+a do regime que não está à vista um aviso abaixo diz qual corrigir. O fluxo sempre deduz a alíquota do regime escolhido da receita recebida,
 mês a mês. A unidade da permuta física não gera recebido, então não paga imposto; a permuta
 financeira não reduz a base do imposto, porque a incorporadora recebe tudo e paga ao terrenista a
 parte dele. Com alíquota zero no regime escolhido, o fluxo sai sem imposto e a reconciliação avisa.
@@ -250,7 +271,7 @@ reconciliação.
 | Sub-aba | O que se informa |
 |---|---|
 | **Receitas** | A **absorção de vendas** — quanto do estoque se vende em cada mês, em percentual acumulado, a partir de uma curva que pode ser substituída — e o **fluxo de pagamento** de cada safra de vendas: **Sinal**, **Nº parcelas**, o que é pago **Ao longo da obra**, o **Desconto**, o **Resíduo sem prazo** (o que o parcelamento ao longo da obra não alcança: caixa imediato, o padrão, ou rolando para o repasse) e o **Saldo de chaves** — o que restar após entrada e parcelamento, dividido entre o **Repasse bancário** (% do saldo, pago de uma vez no 1º mês após o fim da obra) e a **carteira própria** (o restante, financiado direto ao comprador em **Nº parcelas** mensais após uma **Carência (meses)** contada da entrega). |
-| **Financeiro** | Os parâmetros financeiros do estudo: a **Taxa de desconto p/ VP** (usada no VPL; `0` é uma taxa válida e não desconta nada, de modo que o VPL iguala a soma do fluxo; estudo sem taxa gravada usa 12% a.a.) e os **Juros de tabela** padrão aplicados às parcelas. A alíquota do **Imposto (se não RET)** aparece aqui só para leitura; ela é editada em Custos › Financeiro e é a que o fluxo deduz da receita quando o regime é o imposto padrão. |
+| **Financeiro** | Os parâmetros financeiros do estudo: a **Taxa de desconto p/ VP** (usada no VPL; `0` é uma taxa válida e não desconta nada, de modo que o VPL iguala a soma do fluxo; estudo sem taxa gravada usa 12% a.a.) e os **Juros de tabela** padrão aplicados às parcelas. A alíquota do **Imposto (se não RET)** aparece aqui só para leitura; ela é editada em Custos › Financeiro e é a que o fluxo deduz da receita quando o regime é o imposto padrão. Os campos são gravados em **Salvar alterações**. |
 
 Cada **Grupo** é um cartão recolhível, e o primeiro abre expandido. O cabeçalho traz o nome, as
 unidades alocadas e o VGV do Grupo, e uma pílula de aviso — "Absorção não definida" ou "Fluxo de pagamento não definido" — para o que ainda não foi aplicado; o corpo

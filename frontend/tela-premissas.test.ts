@@ -11,7 +11,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PERMUTA_UNIDADE, PERMUTA_FIS_NR, modoEfetivo, colunasProduto, linhasCascataIncorporacao, campoMudou } from './tela-premissas.js';
+import { PERMUTA_UNIDADE, PERMUTA_FIS_NR, modoEfetivo, colunasProduto, linhasCascataIncorporacao } from './tela-premissas.js';
+import { comPctAlvFixado } from './produtos-alv.js';
 
 /** Mesma função das outras suítes de fiação — comentário não pode fingir chamada. */
 function semComentariosPremissas(conteudo: string): string {
@@ -112,100 +113,27 @@ test('#698: linhasCascataIncorporacao cai em 0% sem coeficiente máximo preenchi
   assert.equal(porId.pvt_r_fechada.pctAncora1, 0);
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-// Salvar premissas manda só o DIFF — as duas camadas
-// ─────────────────────────────────────────────────────────────────────────
-//
-// Por que existe: até 2026-09-15 `_salvar` mandava o registro quase inteiro
-// (tudo menos 16 chaves de identidade) a partir de um retrato feito quando a
-// aba carregou. Enquanto o PATCH falhava — a coluna `decimal` volta do
-// Postgres como STRING e o shell recusava por `typeof` —, o estrago ficava
-// escondido atrás do erro. Com o PATCH consertado, o eco vira SOBRESCRITA
-// silenciosa de campos cujo dono é outra tela (`ret_pct` é escrito por
-// Custos → Financeiro; num estudo Avançado, a aba Financeiro inteira, que o
-// filtro de nível do backend não protege).
-//
-// Duas camadas, como `tela-estudo.test.ts` faz: a SEMÂNTICA do predicado, e a
-// FIAÇÃO dele (que olha o fonte, porque teste de função pura não prova que o
-// componente a chama — classe de defeito nº 1 do CLAUDE.md).
-
-test('campoMudou: campo intocado não conta como alteração, inclusive decimal em string', () => {
-  const registro = { ret_pct: '4.00', gabarito_maximo: '12.00', nome: 'X', custo_construcao_m2: '4800.00' };
-  const form = { ...registro };
-  for (const k of Object.keys(registro)) {
-    assert.equal(campoMudou(form, registro, k), false, `${k} não deveria contar como alterado`);
-  }
-});
-
-test('campoMudou: `\'\'` e `null` são a mesma coisa — limpar input vazio não é edição', () => {
-  assert.equal(campoMudou({ a: '' }, { a: null }, 'a'), false);
-  assert.equal(campoMudou({ a: null }, { a: '' }, 'a'), false);
-  assert.equal(campoMudou({ a: undefined }, { a: null }, 'a'), false);
-});
-
-test('campoMudou: edição de verdade conta — inclusive limpar um valor', () => {
-  assert.equal(campoMudou({ a: 5 }, { a: '4.00' }, 'a'), true);
-  assert.equal(campoMudou({ a: null }, { a: '4.00' }, 'a'), true, 'limpar um custo por unidade é edição');
-  assert.equal(campoMudou({ a: 'novo' }, { a: 'velho' }, 'a'), true);
-});
-
-test('fiação: `_salvar` pula o campo que não mudou, e usa o MESMO predicado da faixa de não-salvo', () => {
-  // Mutação que este teste existe para pegar: apagar o `continue` de `_salvar`
-  // devolve o eco do registro inteiro, e nenhum teste de função pura fica
-  // vermelho por causa disso.
-  const fonte = semComentariosPremissas(
-    readFileSync(new URL('./tela-premissas.ts', import.meta.url), 'utf8'),
-  );
-  assert.match(fonte, /if \(!this\._campoMudou\(k\)\) continue;/,
-    '`_salvar` deixou de filtrar pelo diff — o registro inteiro voltou a viajar');
-  assert.match(fonte, /_campoMudou\(k: string\): boolean \{\s*return campoMudou\(this\.form, this\._snapshot, k\);/,
-    '`_campoMudou` deixou de delegar à função pura testada acima');
-  // A faixa delega a `premissasNaoSalvas` (premissas-rascunho.ts), que varre
-  // `Object.keys(form)` menos `CHAVES_NAO_ENVIADAS` com `campoMudou` — o mesmo
-  // conjunto e o mesmo predicado do Salvar, provados em premissas-rascunho.test.ts.
-  assert.match(fonte, /_formDifereSnapshot\(\): boolean \{\s*return premissasNaoSalvas\(this\.form, this\._snapshot\);/,
-    'a faixa de "alterações não salvas" deixou de usar o predicado compartilhado com o Salvar');
-  assert.match(fonte, /if \(CHAVES_NAO_ENVIADAS\.has\(k\)\) continue;/,
-    '`_salvar` deixou de usar a lista compartilhada — duas listas iguais divergem');
-});
-
-// #781 fiação — os dois portões do componente. `validarSomaPctAlv` é pura e testada
-// em `produtos-alv.test.ts`; nenhum caso do harness de render clica em Salvar, então apagar a chamada
-// deixaria a suíte verde e o usuário voltaria a salvar com a soma aberta.
+// Fiação da soma e do catálogo. O portão que recusa as Premissas com a soma aberta
+// mora na gravação e é provado em `rascunho-gravacao.test.ts`.
 const FONTE_TELA_ALV = readFileSync(new URL('./tela-premissas.ts', import.meta.url), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .split('\n').map((l) => { const i = l.indexOf('//'); return i === -1 ? l : l.slice(0, i); })
   .join('\n');
-
-test('#781/#784 fiação: _salvar (os dois tipos) espera o catálogo e recusa soma ≠ 100% ANTES de gravar', () => {
-  const iCatalogo = FONTE_TELA_ALV.indexOf('if (!this._produtosLidos) {\n      this.erroGeral = \'Aguarde o carregamento dos produtos');
-  const iSoma = FONTE_TELA_ALV.indexOf('validarSomaPctAlv(this.produtos, baseProdutosM2(this._entradaProforma()), rotuloBase)');
-  const iGrava = FONTE_TELA_ALV.indexOf('this.salvando = true;');
-  // ...e cada portão RETORNA (sem o `return;` ele só avisa e o salvamento segue).
-  assert.match(FONTE_TELA_ALV, /if \(!this\._produtosLidos\) \{[\s\S]{0,300}?return;\s*\}/, 'a espera pelo catálogo perdeu o return');
-  assert.match(FONTE_TELA_ALV, /if \(!soma\.ok\) \{[\s\S]{0,300}?return;\s*\}/, 'a recusa da soma perdeu o return (ou o predicado foi invertido)');
-  assert.ok(iCatalogo > 0, 'a espera pelo catálogo saiu do _salvar');
-  assert.ok(iSoma > iCatalogo, 'a soma é conferida depois da espera pelo catálogo');
-  assert.ok(iGrava > iSoma, 'ambos os portões precedem a gravação');
-  // Vale para os DOIS tipos: o portão não pode voltar a morar dentro de um ramo do Loteamento.
-  const corpoSalvar = FONTE_TELA_ALV.slice(FONTE_TELA_ALV.indexOf('_salvar = async () => {'), iGrava);
-  assert.ok(!corpoSalvar.includes('_ehLoteamento'), 'o portão da soma do _salvar voltou a ser condicional ao Loteamento');
-  assert.ok(!/tipo_empreendimento\s*[!=]==/.test(corpoSalvar), 'o portão da soma do _salvar voltou a ramificar pelo tipo do estudo');
-});
 
 test('#781/#784 fiação: adicionar produto espera o catálogo ser lido', () => {
   assert.match(FONTE_TELA_ALV, /_adicionarProduto = async \(\) => \{\s*if \(!this\._produtosLidos\) \{[\s\S]{0,200}?return;/,
     'o restante do produto novo seria calculado sobre o catálogo placeholder');
 });
 
-test('#781/#784 fiação: a primeira edição de linha legada deriva o % da base PERSISTIDA (snapshot)', () => {
-  assert.ok(FONTE_TELA_ALV.includes('baseProdutosM2({ ...this._snapshot,') && FONTE_TELA_ALV.includes('const alv = this._basePersistida();') && FONTE_TELA_ALV.includes('alocacaoAlv(this.produtos, this._basePersistida())'),
+test('#781/#784 fiação: o restante do produto novo sai da base SALVA, com os produtos como estão na tela', () => {
+  assert.ok(FONTE_TELA_ALV.includes('baseProdutosM2({ ...this._salvo,') && FONTE_TELA_ALV.includes('alocacaoAlv(this._produtosNaTela, this._basePersistida())'),
     'com o formulário, uma premissa de área não salva gravaria um % sobre ALV que o estudo não tem');
 });
 
-test('#781/#784 fiação: a primeira edição de linha legada só grava pct_alv com base positiva', () => {
-  assert.ok(FONTE_TELA_ALV.includes('if (alv > 0 && efetivo >= 0 && efetivo <= 100) enviar = { ...dados, pct_alv:'),
-    'sem esta guarda, ALV ≤ 0 grava pct_alv = 0 e destrói a área legada da linha');
-  assert.ok(FONTE_TELA_ALV.includes('pct_alv: e.detail.valor ?? 0'),
-    'limpar o input grava 0, nunca null (null no banco = produto legado)');
+test('comPctAlvFixado: a edição de linha legada só fixa pct_alv com base positiva', () => {
+  const legado = { id: 1, area_media_m2: 100, unidades: 10, pct_alv: null } as any;
+  assert.deepEqual(comPctAlvFixado(legado, { nome: 'X' }, 4000), { nome: 'X', pct_alv: 25 });
+  assert.deepEqual(comPctAlvFixado(legado, { nome: 'X' }, 0), { nome: 'X' },
+    'sem esta guarda, base zero grava pct_alv = 0 e destrói a área legada da linha');
+  assert.deepEqual(comPctAlvFixado({ ...legado, pct_alv: '40.0000' }, { nome: 'X' }, 4000), { nome: 'X' });
 });

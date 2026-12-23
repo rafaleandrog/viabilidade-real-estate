@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — "Salvar alterações": um botão só no cabeçalho do estudo (issue 1166)
+
+Sem mudança em motor, rota, `schema.json`, migração, `versao` ou manifesto.
+
+- `frontend/premissas-rascunho.ts` virou o rascunho do ESTUDO: por registro, só os campos mudados; voltar ao valor salvo tira o
+  campo. Fica em memória, por estudo e por pessoa. O contrato para a próxima tela está no topo do arquivo.
+- `frontend/rascunho-gravacao.ts` grava tudo o que está pendente, na ordem das dependências, um registro por vez e uma gravação por
+  vez. O que falha continua pendente e o aviso diz qual item e por quê. `frontend/rascunho-ligacao.ts` liga a tela ao rascunho.
+- Adotaram: Informações, Cronograma (data, pré-lançamento, fases fixas e livres), Financeiro, o imposto de Custos e as Premissas do
+  Preliminar com o catálogo de produtos. Os botões próprios delas saíram. Tipologias, Custos, Receitas e Funding seguem como eram.
+- Sair do estudo, submeter, duplicar, exportar e criar o Avançado com mudança pendente perguntam antes; `index.ts` segura a troca de
+  rota até a resposta. Fechar ou recarregar a página cai na confirmação do navegador.
+- Consertado junto: Informações mostrava os anexos do estudo anterior ao trocar de estudo, e a releitura que falhava não avisava.
+- "Parâmetros do lote" é uma janela do Painel, sem estudo aberto, com botão próprio: continua gravando por ele (decisão R8).
+- **Decisões que o dono pode vetar:** "Submeter para análise" ficou com a cor secundária, para o destaque ser do Salvar; duplicar,
+  exportar, submeter e criar o Avançado sem salvar mantêm a mudança pendente na tela; sair sem salvar a descarta.
+- `scripts/celular/rodar.mjs` ganhou `--roteiro`, que conduz a página com os primitivos reais; `roteiros/salvar.mjs` digita com o
+  teclado, sem sair do campo, e confere o botão. Capturas em `historico/rodada-19/salvar/`.
+- Limite: o menu da plataforma que leva a outro app não passa pela pergunta. A mudança volta se a página não for recarregada.
+
 ## 2026-12-23 — Largura de coluna: número e título inteiros, com a tabela inteira na tela (issues 1165 e 1159)
 
 A causa era cada tabela inventar as suas larguras (em `ch` ou px, com `overflow: hidden` e quebra no meio da palavra), e o

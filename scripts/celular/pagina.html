@@ -64,7 +64,7 @@
     usuario: () => ({ id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin', avatar_url: '' }),
     contexto: () => ({ nivel: 'admin', roles: ['admin'] }),
     navegar: () => {},
-    notificar: (m, t) => console.log('notificar', t, m),
+    notificar: (mensagem, tipo) => window.dispatchEvent(new CustomEvent('urbi:notificacao', { detail: { mensagem, tipo } })),
     subRota: () => rota,
     href: (s) => '#' + s,
     navegarSub: (s) => { rota = s; location.hash = s; ouvintes.forEach((f) => f(s)); },
@@ -74,7 +74,7 @@
   // Mesmo contêiner usado nas medições da rodada de celular: uma página do
   // shell (urbi-shell-page) em volta da raiz do app, como na instância.
   document.body.innerHTML = '<div style="height:100%;display:flex;flex-direction:column">'
-    + '<urbi-shell-page titulo="Viabilidade" dashboard><app-viabilidade></app-viabilidade></urbi-shell-page></div>';
+    + '<urbi-shell-page titulo="Viabilidade" dashboard><app-viabilidade></app-viabilidade></urbi-shell-page></div><urbi-toaster></urbi-toaster>';
   await import('/frontend/index.js');
   window.__pronto = true;
 </script>

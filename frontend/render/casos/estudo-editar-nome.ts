@@ -89,6 +89,7 @@ export const caso = {
     forcarEstado(el, {
       carregando: false,
       estudo: ESTUDO,
+      _estudoSalvo: ESTUDO,
       editarAlvo: true,
       editarNome: ESTUDO.nome,
       editarErro: '',

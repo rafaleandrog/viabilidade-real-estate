@@ -511,7 +511,7 @@ function premissasPreliminar(e: EntradaEtapasPreliminar): SituacaoEtapaPrelimina
   if (e.estudo == null) return { estado: 'a_fazer', pendencias: [] };
   const tipo = e.estudo.tipo_empreendimento;
   const p: PendenciaPreliminar[] = [];
-  // Campos obrigatórios: a mesma regra do botão Salvar das Premissas.
+  // Campos obrigatórios: a mesma regra que a gravação das Premissas aplica.
   for (const rotulo of validarObrigatorios(e.estudo, tipo).faltando) {
     p.push(pend('CAMPO_OBRIGATORIO', `Falta preencher: ${rotulo}`, 'terreno'));
   }
