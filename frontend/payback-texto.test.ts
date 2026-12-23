@@ -221,17 +221,46 @@ test('dossiê: indicadores, cenários salvos e operações', () => {
   }
 });
 
+/** As únicas linhas fora de `fluxo-shared.ts` que podem citar `paybackData`: quem o calcula, quem o repassa e o marco do gráfico. */
+const PERMITIDAS = [
+  /^paybackData: string \| null;/,
+  /^paybackData: paybackMes >= 0 \? mesRelativoCompleto\([\w.]+, paybackMes\) : null,$/,
+  /^paybackMes: kpisAposFunding\.paybackMes, paybackData: kpisAposFunding\.paybackData,$/,
+  /^texto: `Payback: \$\{textoPayback\(c\)\}\$\{c\.paybackData \? ` · M\+\$\{c\.paybackMesDoProjeto \?\? c\.paybackMes\}` : ''\}`,$/,
+];
+
+/** Linha de código que escreve (ou pode escrever) o payback sem passar por `textoPayback`. */
+function escrevePorConta(linha: string): boolean {
+  const l = linha.trim();
+  if (/^(\/\/|\/?\*)/.test(l) || PERMITIDAS.some((re) => re.test(l))) return false;
+  return /paybackData/.test(l) || /rotuloMesRelativo\([^)]*paybackMes/i.test(l) || /mesRelativoCompleto\([^)]*paybackMes/i.test(l)
+    || /M\+?\$\{[^}]*paybackMes/i.test(l) || /['"`]M\+?['"`]\s*\+[^+]*paybackMes/i.test(l);
+}
+
+test('a busca reprova cada forma de texto próprio e aceita as linhas legítimas', () => {
+  for (const ruim of [
+    "[`Payback${sufixo}`, k.paybackData ?? '—'],",
+    "valor: c.paybackData || '—'",
+    '`Payback: ${c.paybackData}`',
+    '${escaparHtml(c.paybackData)}',
+    "c.paybackData ? c.paybackData : '—'",
+    "c.paybackData !== null ? c.paybackData : 'sem payback'",
+    'const { paybackData } = c;',
+    "p.paybackMes === null ? '—' : rotuloMesRelativo(dataInicio, p.paybackMes)",
+    "p.paybackMes === null ? '—' : mesRelativoCompleto(dataInicio, p.paybackMes)",
+    "c.paybackMes === null ? '—' : `M+${c.paybackMes}`",
+    "'M+' + c.paybackMes",
+  ]) assert.ok(escrevePorConta(ruim), ruim);
+  for (const boa of ['textoPayback(c)', 'textoPaybackDoMes(ind.paybackMes, dataInicio)', '// c.paybackData ?? null', 'paybackMes: c.paybackMes,']) {
+    assert.ok(!escrevePorConta(boa), boa);
+  }
+});
+
 test('nenhum arquivo do frontend escreve o payback por conta própria', () => {
   const arquivos = execFileSync('git', ['ls-files', 'frontend/*.ts'], { encoding: 'utf8' }).split('\n')
     .filter((a) => a && !a.endsWith('.test.ts') && !a.startsWith('frontend/render/') && a !== 'frontend/fluxo-shared.ts');
   assert.ok(arquivos.includes('frontend/exportar.ts') && arquivos.includes('frontend/dossie-montar.ts'));
-  const proibido = [
-    /paybackData\s*(\?\?|\|\|)/,                              // fallback próprio
-    /\$\{\s*(escaparHtml\(\s*)?[\w.?]*paybackData\s*\)?\}/,     // interpolação direta
-    /(escaparHtml|String)\(\s*[\w.?]*paybackData\s*\)/,
-    /rotuloMesRelativo\([^)]*paybackMes/i,
-  ];
   const achados = arquivos.flatMap((a) => readFileSync(a, 'utf8').split('\n')
-    .flatMap((l, i) => (proibido.some((re) => re.test(l)) ? [`${a}:${i + 1}: ${l.trim()}`] : [])));
+    .flatMap((l, i) => (escrevePorConta(l) ? [`${a}:${i + 1}: ${l.trim()}`] : [])));
   assert.deepEqual(achados, []);
 });

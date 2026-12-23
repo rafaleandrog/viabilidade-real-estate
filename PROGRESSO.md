@@ -15,8 +15,8 @@ Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só
   reprova texto próprio em tela, exportação ou dossiê.
 - Sobras da rodada: o Grupo novo nasce com o cronograma e os juros do estudo do clique; o servidor falso do "Salvar alterações"
   lança no erro, como a plataforma.
-- Pedido à plataforma: o Gantt do Cronograma é SVG do app (não há primitivo de Gantt no SDK fixado) e corta nome longo de fase
-  à esquerda. Fica registrado, sem CSS por cima.
+- Gantt do Cronograma: a margem dos nomes acompanha o nome de fase mais longo, até um teto; acima dele, reticências e o nome
+  inteiro ao parar o mouse (`frontend/gantt-rotulos.ts`). Antes o nome longo saía cortado à esquerda. Roteiro `gantt-nomes.mjs`.
 - Roteiro `scripts/celular/roteiros/graficos-em-milhoes.mjs`; capturas em `historico/rodada-19/graficos/`.
 
 ## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
