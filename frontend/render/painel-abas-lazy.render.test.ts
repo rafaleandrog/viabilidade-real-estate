@@ -31,7 +31,7 @@ test('#683: abrir o Painel na aba Estudos não busca curvas, benchmarks nem regi
 
   const rotasQueNaoDeviam = chamadas.filter((r) =>
     r.includes('/avancado/curvas') || r.includes('/benchmarks') || r.includes('/mercado/regioes')
-    || r.startsWith('/glebas') || r.startsWith('/lotes'));
+    || r.startsWith('/terrenos/'));
   assert.deepEqual(
     rotasQueNaoDeviam, [],
     'abrir a aba Estudos não pode buscar dados de Curvas, Benchmarks, Regiões monitoradas ou '

@@ -25,29 +25,15 @@
 // que "repor a constante é erro de compilação". Era falso, e uma frase falsa e
 // plausível é pior que nenhuma: ela desincentiva a conferência.
 //
-// As três exceções legítimas:
-//   · `urbiVerso.modulo('imobiliario', `/glebas?${qs}`)` — modulo() não passa
-//     pelo resolver: o shell monta `/api/<appId>/modulos/<slug>` sozinho;
+// As duas exceções legítimas:
 //   · `api('/shell/apps/...')`       — `shell` é namespace cross-app, sem injeção;
 //   · `fetch('/api/dados/viabilidade/...')` — fetch nativo, caminho absoluto.
 //
-// ⚠️ A fonte dessas três é o código do resolver no monorepo, NÃO o bundle do
-// SDK que esta app fixa: `SEGMENTOS_CROSS_APP` não aparece em lugar nenhum do
-// bundle, nem no pin `57.0.0` (conferido por grep). É leitura legítima, mas
-// mede uma referência à frente do que a app declara — então está declarado aqui
-// em vez de passar por verificado.
-//
-// (O motivo citado antes era outro: que o pin `0.50.3` não trazia `docs/`. Isso
-// deixou de valer em 2026-09-04, quando o pin subiu; a conclusão continua, a
-// premissa mudou.)
+// A fonte das duas é o código do resolver no monorepo, NÃO o bundle do SDK que esta
+// app fixa: `SEGMENTOS_CROSS_APP` não aparece em lugar nenhum do bundle.
 
 interface UrbiVersoApi {
   api(url: string, opts?: RequestInit): Promise<any>;
-  // Acesso a um módulo da plataforma declarado no bloco `dependencias` do
-  // manifesto. Monta /api/<appId>/modulos/<slug><caminho>, com o caminho
-  // RELATIVO ao módulo, e aplica os gates (flag pedida + toggle do admin na
-  // aba Núcleo). Lança em não-2xx.
-  modulo(slug: string, caminho: string, opts?: RequestInit): Promise<any>;
   usuario(): { id: number; nome: string; email: string; tipo: string; avatar_url: string };
   contexto(): { nivel: string | null; roles: string[] };
   navegar(rota: string): void;
@@ -352,25 +338,26 @@ export function removerCenario(estudoId: number, cid: number): Promise<any> {
 }
 
 // ── Módulo imobiliário (glebas/lotes/imóveis/parcelamentos) ──
-// Consumo via urbiVerso.modulo('imobiliario', …) → /api/viabilidade/modulos/
-// imobiliario/... — o shell monta essas rotas para a dependência
-// `urbiverso/modulos-urbiverso::imobiliario` declarada no bloco `dependencias` do
-// manifesto. No imobiliário os caminhos são os mesmos do antigo contrato do
-// núcleo (`/glebas`, `/lotes`, `/imoveis/:id`); só o prefixo mudou.
-// Loteamento usa glebas; Incorporação usa lotes. Só leitura (flag "ler").
-const MODULO_IMOBILIARIO = 'imobiliario';
-function imobiliario(caminho: string): Promise<any> {
-  return urbiVerso.modulo(MODULO_IMOBILIARIO, caminho);
+// A tela lê o módulo pelas rotas do próprio app (`/terrenos/*`), que buscam no módulo pelo
+// servidor (`backend/rotas/terrenos-imobiliario.ts`) e devolvem o corpo dele. Loteamento usa
+// glebas; Incorporação usa lotes. Só leitura.
+//
+// Resposta de erro sempre LANÇA: os consumidores leem `dados ?? []`, e um `{ erro: true }`
+// resolvido viraria lista vazia — "nenhum lote" no lugar de "sem permissão".
+async function terrenos(caminho: string): Promise<any> {
+  const r = await urbiVerso.api(`/terrenos${caminho}`);
+  if (r?.erro) throw new Error(r.mensagem || 'Módulo imobiliário indisponível');
+  return r;
 }
 export function listarGlebasNucleo(busca = '', pagina = 1, porPagina = 100): Promise<any> {
   const qs = new URLSearchParams({ por_pagina: String(porPagina), pagina: String(pagina) });
   if (busca) qs.set('busca', busca);
-  return imobiliario(`/glebas?${qs}`);
+  return terrenos(`/glebas?${qs}`);
 }
 export function listarLotesNucleo(busca = '', pagina = 1, porPagina = 100): Promise<any> {
   const qs = new URLSearchParams({ por_pagina: String(porPagina), pagina: String(pagina) });
   if (busca) qs.set('busca', busca);
-  return imobiliario(`/lotes?${qs}`);
+  return terrenos(`/lotes?${qs}`);
 }
 // Parcelamentos — usado para descobrir quais parcelamentos ficam FORA do
 // seletor de lotes da Incorporação e da aba Terrenos do Painel (esta só pelo
@@ -382,10 +369,10 @@ export function listarLotesNucleo(busca = '', pagina = 1, porPagina = 100): Prom
 // filtrar no cliente.
 export function listarParcelamentosNucleo(pagina = 1, porPagina = 200): Promise<any> {
   const qs = new URLSearchParams({ por_pagina: String(porPagina), pagina: String(pagina) });
-  return imobiliario(`/parcelamentos?${qs}`);
+  return terrenos(`/parcelamentos?${qs}`);
 }
 export function buscarImovelNucleo(id: number): Promise<any> {
-  return imobiliario(`/imoveis/${id}`);
+  return terrenos(`/imoveis/${id}`);
 }
 
 // ── Parâmetros urbanísticos do lote (aba Terrenos do Painel) ──
