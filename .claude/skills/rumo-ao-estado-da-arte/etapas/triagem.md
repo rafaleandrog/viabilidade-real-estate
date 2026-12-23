@@ -65,8 +65,8 @@ Antes de reescrever o painel, leia nele:
    manutenção e segue a autonomia do prompt; enquanto ele não entra, é a issue que cita a linha que
    impede o item de nascer de novo.
 5. Com credencial: casos do Sentinela desta app sem Ordem de Serviço, **só** por rota de leitura
-   que o `ajuda.md` do SDK fixado documente. Se ele não documentar rota que liste casos (é o caso do
-   SDK 57.0.0, que documenta só o `sentinela/status`), escreva em "Não lido" que não há rota
+   que o `ajuda.md` do SDK fixado documente. Se ele não documentar rota que liste casos (era o
+   caso do SDK 57.0.0, que documentava só o `sentinela/status`; confira no fixado), escreva em "Não lido" que não há rota
    documentada e siga — nunca adivinhe endereço. Bug relatado ali segue o caminho que o processo do
    repositório define para bug.
 6. Os comentários `Observação:` deixados na issue-painel desde o último painel, por qualquer sessão

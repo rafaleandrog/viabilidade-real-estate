@@ -115,11 +115,11 @@ superfície usou**, sempre.
    >   pergunta ao autor. Sem o token no ambiente, volta a ser;
    > - **`dist/index.d.ts` está no disco.** A lente de **props de primitivo `urbi-*`** é
    >   executável, e conferir prop lendo o monorepo perdeu a desculpa;
-   > - **`docs/` e `obsolescencias.json` ESTÃO no bundle `57.0.0`**, que é a versão que o
-   >   `package.json` fixa desde 2026-09-04. A lente de contrato por doc é **executável** — este
+   > - **`docs/` e `obsolescencias.json` ESTÃO no bundle**, na versão que o `package.json`
+   >   fixa. A lente de contrato por doc é **executável** — este
    >   trecho dizia o contrário, e valia para o pin anterior (`0.50.3`, que trazia só `dist/`).
-   >   Medido em 2026-09-16: `node_modules/@urbiverso/sdk` em `57.0.0`, `docs/` com 32 arquivos,
-   >   `obsolescencias.json` com 7 chaves. ⚠️ Executável **não** é o mesmo que executada: só
+   >   Leia a versão em `node_modules/@urbiverso/sdk/package.json` a cada revisão e declare-a no
+   >   relatório; este arquivo não a repete, porque a repetição envelheceu duas vezes. ⚠️ Executável **não** é o mesmo que executada: só
    >   publique `contratos=ok` quando as duas lentes de fato rodaram naquela revisão.
    >   ⚠️ E `contratos=ok` vale contra o SDK **fixado**, não contra o da instância: o catálogo de
    >   obsolescências que a lente lê é o do pin. Com o pin atrás da instância, obsolescência mais
@@ -358,7 +358,7 @@ despachar:
   Elas entram no relatório como **não executadas, com o motivo**, e o resumo curto da §7 diz isso em
   uma linha. **Não substitua por cópia de `docs/shell/` nem por memória.**
   **ADAPTADO:** este item dizia *"o caso normal deste repositório"*, e isso deixou de valer — o
-  `validar-frontend.sh` põe o bundle no disco e o pin `57.0.0` traz `docs/`. O caso sem bundle é
+  `validar-frontend.sh` põe o bundle no disco e o SDK fixado traz `docs/`. O caso sem bundle é
   o da árvore que nunca rodou o validador.
 
 > **ADAPTADO — o bloco `.docs-shell` do upstream foi removido.** Ele mandava copiar
@@ -374,7 +374,7 @@ despachar:
 >
 > **ADAPTADO — este parágrafo descrevia uma ausência PARCIAL que acabou.** Ele dizia *"enquanto o
 > pin do SDK for uma versão sem `docs/`"* e listava verbos do SDK e obsolescências como
-> descobertos. Com o pin `57.0.0` as duas lentes rodam, e a única pergunta que continua sendo do
+> descobertos. Com o SDK que o `package.json` fixa as duas lentes rodam, e a única pergunta que continua sendo do
 > autor é a aderência de `shell_min` ao que a instância de fato roda — essa nenhum bundle
 > responde. O outro ponto cego é o do catálogo: as lentes leem o SDK **fixado**, e obsolescência
 > mais nova que o pin só aparece na instância (ver § Superfície de leitura, item 1).
@@ -653,7 +653,7 @@ Estrutura do comentário:
   não rodaram e **o que ficou descoberto**. Quem lê precisa saber contra qual contrato o "passou"
   foi conferido: um achado ausente pode significar "não existe" ou "não havia contrato para ler".
   **ADAPTADO:** este trecho dizia que *"neste repositório o caso normal é 'nenhuma'"*, e isso
-  deixou de valer — o bundle está no disco desde 2026-09-03 e, com o pin `57.0.0`, traz `dist/`,
+  deixou de valer — o bundle está no disco desde 2026-09-03 e, na versão fixada, traz `dist/`,
   `docs/` e `obsolescencias.json`. O caso normal passou a ser **declarar a versão instalada** e
   quais lentes rodaram de fato. E quando o motor for **nativo**, diga também, em uma linha, que
   revisão nativa de patch escrito pela mesma família de modelo é **menos adversarial** — o que

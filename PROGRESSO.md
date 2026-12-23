@@ -4,6 +4,19 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Avisos da instância, parte 4: a versão do SDK sai do package.json (issue 1177)
+
+Só documentos, o gancho de abertura e um comentário de script. Nada do produto muda.
+
+- `.claude/preparar-sessao.sh` lê a versão do `@urbiverso/sdk` no `package.json`. Antes ela estava escrita nele e seguia
+  dizendo `57.0.0` com o pin em `93.0.0`.
+- `CLAUDE.md`, `INSTRUCOES-CODE.md`, `README.md`, o motor e a skill de revisão apontam para o `package.json` como fonte. Número
+  de versão só ficou onde é registro com data.
+- O `CLAUDE.md` passou a dizer que rota nova se declara no bloco `rotas` do manifesto no mesmo PR, e que
+  `backend/manifesto-rotas.test.ts` cobra. Também registra o `sdk_min` 103 e o motivo.
+
+---
+
 ## 2026-12-23 — Avisos da instância, parte 3: rotas declaradas no manifesto (issues 1070 e 1073)
 
 Sem mudança em `schema.json`, migração, `versao`, `shell_min`, `sdk_min` ou código de rota.

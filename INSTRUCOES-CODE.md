@@ -67,7 +67,7 @@ Gráficos) · **Imóveis** (imóveis do Núcleo e em quais estudos são usados).
 - **Sem `instanceof` cruzando shell↔app** — matching por propriedade (`erro?.name`/`codigo`), `import type`.
 - **Seed fora de migração** — `schema.json` é o genesis; semente idempotente no boot; migração só
   transforma dados de instâncias que já têm a app.
-- **`shell_min` = `0.56.23`** (formato `x.y.z`), SDK alvo `57.0.0`. Subiu de `0.53.20` em
+- **`shell_min` = `0.56.23`** (formato `x.y.z`); o SDK alvo é o que o `package.json` fixa. Subiu de `0.53.20` em
   2026-10-04: a dependência do módulo imobiliário passou a ser declarada pela identidade nova,
   `urbiverso/modulos-urbiverso::imobiliario`, que só o catálogo do shell `0.56.23` conhece. Antes,
   subiu de `0.53.8` para `0.53.20` em 2026-09-04: os 7 parâmetros do manifesto migraram de
@@ -81,8 +81,7 @@ Gráficos) · **Imóveis** (imóveis do Núcleo e em quais estudos são usados).
   > ⚠️ **Superado em 2026-10-01.** O manifesto declara **`sdk_min: 103`** (era `87`,
   > exigido pelo bloco `dependencias`; o `103` é o do `req.modulos.<slug>.chamar`). O bloco
   > `dependencias` (contrato de módulos) substituiu `dependencias_nucleo`/`permissoes_nucleo`
-  > — os campos antigos entraram em obsolescência com gate em 2026-10-06. O pin do pacote segue
-  > `57.0.0`. Ver `PROGRESSO.md` (2026-10-01).
+  > — os campos antigos entraram em obsolescência com gate em 2026-10-06. Ver `PROGRESSO.md` (2026-10-01).
 - **Parâmetro do manifesto usa `padrao`, e o default é VIVO** — não é persistido; o banco guarda só
   a sobrescrita do admin, e mudar o `padrao` num release passa a valer sozinho onde ninguém
   personalizou. Não duplique o default no código.
