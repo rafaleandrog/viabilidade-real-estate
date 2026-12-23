@@ -485,9 +485,9 @@ export const caso = {
     await esperar(ed);
     clicar(porTexto(sr(ed).querySelector('urbi-modal')!, 'Remover'));
     await esperar(ed, 5);
-    // "Nova operação" é `urbi-botao`: o stub dele não é focável (o primitivo
-    // real depende de a plataforma delegar o foco ao botão de dentro), então
-    // aqui vale a chamada de `focus()`, que a espia registra.
+    // "Nova operação" é `urbi-botao`. O real não repassa o foco, e a tela foca o
+    // `<button>` de dentro; o stub não tem esse botão, então a chamada cai no
+    // próprio primitivo, e é ela que a espia registra.
     const remover = {
       pagina: !!linhasDe(ed)?.querySelector('urbi-grid.linha-funding[data-aberta="sim"]'),
       foco: ultimoFoco(),
