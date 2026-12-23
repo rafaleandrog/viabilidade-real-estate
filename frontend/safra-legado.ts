@@ -10,6 +10,9 @@ export interface PedacoSafraLegado {
   total: number;
   /** Mês de cada parcela do pedaço (0-based). */
   meses: number[];
+  /** De que linha do plano o pedaço veio. */
+  origem: 'entrada' | 'parcela' | 'repasse';
+  periodicidade?: string;
 }
 
 /**
@@ -46,6 +49,7 @@ export function pedacosSafraLegado(
     nominais.push(bruto * (1 - n(e?.descontoPct) / 100));
     pedacos.push({
       total: 0,
+      origem: 'entrada',
       meses: Array.from({ length: nParc }, (_, k) => mesVenda + k),
     });
   }
@@ -57,6 +61,8 @@ export function pedacosSafraLegado(
     nominais.push(total);
     pedacos.push({
       total: 0,
+      origem: 'parcela',
+      periodicidade: p?.periodicidade,
       meses: p?.ao_longo_obra
         ? vencimentosAoLongoObra(p)
         : Array.from({ length: nParc }, (_, k) => mesVenda + intervaloDe(p) * (k + 1)),
@@ -65,7 +71,7 @@ export function pedacosSafraLegado(
   if (venda * (pctRepasse / 100) !== 0) {
     somaPct += pctRepasse;
     nominais.push(venda * (pctRepasse / 100));
-    pedacos.push({ total: 0, meses: [Math.max(mesRepasse, mesVenda)] });
+    pedacos.push({ total: 0, origem: 'repasse', meses: [Math.max(mesRepasse, mesVenda)] });
   }
   const alvo = round2(round2(venda * (somaPct / 100)) - round2(desconto));
   repartirAcumulado(alvo, nominais).forEach((v, i) => { pedacos[i].total = v; });
