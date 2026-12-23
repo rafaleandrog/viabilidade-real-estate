@@ -108,8 +108,8 @@ const identidadeFecha = (c: PlanoDerivacao['conferencia']): boolean =>
 
 // ── 1 ──
 test('1: Incorporação R+NR sem área aberta — VGV igual ao centavo, tipologias, alocações e obrigatórias', () => {
-  const plano = planejarDerivacao(estudoInc({ cidade: 'Goiânia' }), catalogoBase(), OPTS);
-  assert.equal(plano.copiaEstudo.cidade, 'Goiânia');
+  const plano = planejarDerivacao(estudoInc({ terreno_manual_cidade: 'Goiânia' }), catalogoBase(), OPTS);
+  assert.equal(plano.copiaEstudo.terreno_manual_cidade, 'Goiânia');
   assert.equal(plano.conferencia.vgvPreliminarBruto, 63_000_000);
   assert.equal(plano.conferencia.vgvAvancado, plano.conferencia.vgvPreliminarBruto);
   assert.equal(plano.conferencia.diferencaQuantizacao, 0);

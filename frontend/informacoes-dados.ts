@@ -28,6 +28,8 @@ export interface LeiturasInformacoes {
   tipologias?: any[] | null;
   cronograma?: any[] | null;
   parametros?: Record<string, any> | null;
+  /** Os nomes dos imóveis vinculados, lidos no módulo imobiliário. */
+  imoveis?: string[] | null;
 }
 
 export interface DadoLeitura { id: string; rotulo: string; valor: string }
@@ -42,6 +44,15 @@ export function areaDoTerreno(estudo: any): number | null {
   return positivo(estudo?.origem_terreno === 'nucleo' ? estudo?.area_terreno_nucleo : estudo?.terreno_manual_area);
 }
 
+/**
+ * A cidade do terreno, e o único lugar que sabe de onde ela vem: o terreno digitado a guarda no
+ * estudo. O terreno do módulo imobiliário ainda não tem cadastro de cidade no app: `null` não mostra nada.
+ */
+export function cidadeDoTerreno(estudo: any): string | null {
+  if (estudo?.origem_terreno === 'nucleo') return null;
+  return String(estudo?.terreno_manual_cidade ?? '').trim() || SEM_DADO;
+}
+
 export function dadosEmLeitura(estudo: any, lido: LeiturasInformacoes): DadoLeitura[] {
   const { tipologias, cronograma, parametros } = lido;
   const dado = (id: string, rotulo: string, valor: string): DadoLeitura => ({ id, rotulo, valor });
@@ -54,7 +65,14 @@ export function dadosEmLeitura(estudo: any, lido: LeiturasInformacoes): DadoLeit
   ];
   if (estudo?.origem_terreno !== 'nucleo') {
     saida.push(dado('terreno-nome', 'Nome do terreno', String(estudo?.terreno_manual_nome ?? '').trim() || SEM_DADO));
+  } else {
+    const { imoveis } = lido;
+    const vinculos = estudo?.imoveis?.length ?? 0;
+    saida.push(dado('terreno-imoveis', 'Imóveis vinculados',
+      vinculos === 0 ? SEM_DADO : dependeDe([imoveis], () => imoveis!.join(', ') || SEM_DADO)));
   }
+  const cidade = cidadeDoTerreno(estudo);
+  if (cidade !== null) saida.push(dado('terreno-cidade', 'Cidade do terreno', cidade));
   saida.push(dado('terreno-area', 'Área do terreno', area === null ? SEM_DADO : fmtM2(area)));
   if (estudo?.tipo_empreendimento === 'incorporacao') {
     for (const [id, rotulo, campo] of [

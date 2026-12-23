@@ -3,6 +3,7 @@
 // de FIAÇÃO — a ordem e o contêiner que a tela de verdade desenha — e não de
 // função pura; apagar a mudança na tela deixa estes casos vermelhos.
 
+import esquema from '../../schema.json';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { verificarRender } from '../../scripts/render-check.mjs';
@@ -56,7 +57,7 @@ test('Informações: 8 imagens com a principal primeiro, ampliar e fechar, sem c
 test('Informações: os dados em leitura saem das mesmas fontes das páginas donas', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(Object.fromEntries(x.oito.dados), {
-    tipo: 'Incorporação', 'terreno-nome': 'Quadra 12', 'terreno-area': '12.500,00 m²', 'coef-minimo': '1', 'coef-maximo': '4',
+    tipo: 'Incorporação', 'terreno-nome': 'Quadra 12', 'terreno-cidade': 'Goiânia', 'terreno-area': '12.500,00 m²', 'coef-minimo': '1', 'coef-maximo': '4',
     unidades: '120', 'area-privativa': '8.560,00 m²', inicio: 'jan/2027', lancamento: 'jan/28', entrega: 'jan/30',
   });
 });
@@ -75,8 +76,8 @@ test('Informações: arquivos antigos de capa, render e planta continuam visíve
 
 test('Informações: estudo vazio mostra "—", nunca zero ou null, e o atalho abre o Data room', opcoes, async () => {
   const x = await informacoes();
-  assert.equal(x.vazio.valores.length, 10);
-  assert.deepEqual(x.vazio.valores.slice(1), Array(9).fill('—'));
+  assert.equal(x.vazio.valores.length, 11);
+  assert.deepEqual(x.vazio.valores.slice(1), Array(10).fill('—'));
   assert.match(x.vazio.imagens, /^Nenhuma imagem\./);
   assert.match(x.vazio.projetos, /^Nenhum projeto ou link\./);
   assert.equal(x.vazio.tabela, false);
@@ -85,10 +86,10 @@ test('Informações: estudo vazio mostra "—", nunca zero ou null, e o atalho a
 
 test('Informações: cada campo só grava no clique, e voltar ao valor desliga o botão', opcoes, async () => {
   const x = await informacoes();
-  for (const c of ['nome', 'matricula', 'cidade', 'uf', 'descricao']) assert.deepEqual(x.desfazer[c], ['ligado', 'desligado'], c);
+  for (const c of ['nome', 'matricula', 'uf', 'descricao']) assert.deepEqual(x.desfazer[c], ['ligado', 'desligado'], c);
   assert.deepEqual(x.antesDoClique, { escritas: 0, titulo: 'Residencial Aurora' });
   assert.deepEqual(x.salvo, {
-    corpos: [{ nome: 'Residencial Aurora II', matricula: '45.999', cidade: 'Brasília', uf: 'DF', descricao: 'Três torres.' }],
+    corpos: [{ nome: 'Residencial Aurora II', matricula: '45.999', uf: 'DF', descricao: 'Três torres.' }],
     titulo: 'Residencial Aurora II', botao: 'desligado',
   });
 });
@@ -98,18 +99,18 @@ test('Informações: nome vazio não vai ao servidor, e a recusa dele deixa o ca
   assert.equal(x.nomeVazio.escritas, 0);
   assert.match(x.nomeVazio.aviso, /Nome \(informe um nome/);
   assert.deepEqual([x.recusado.valor, x.recusado.botao], ['Palmas', 'ligado']);
-  assert.match(x.recusado.aviso, /Cidade \(Sem permissão para editar\)/);
+  assert.match(x.recusado.aviso, /Descrição \(Sem permissão para editar\)/);
 });
 
 test('Informações: editar durante a gravação e trocar de estudo com gravação em voo', opcoes, async () => {
   const x = await informacoes();
-  assert.deepEqual(x.durante, { matricula: '46.000', cidade: 'Palmas', botao: 'ligado' });
-  assert.deepEqual(x.troca, { matricula: '99.001', cidade: 'Anápolis', botao: 'desligado' });
+  assert.deepEqual(x.durante, { matricula: '46.000', descricao: 'Palmas', botao: 'ligado' });
+  assert.deepEqual(x.troca, { matricula: '99.001', descricao: 'Anápolis', botao: 'desligado' });
 });
 
 test('Informações: renomear pelo lápis vence o nome digitado e não mexe no resto', opcoes, async () => {
   const x = await informacoes();
-  assert.deepEqual(x.lapis, { nome: 'Nome do lápis', cidade: 'Catalão', botao: 'ligado' });
+  assert.deepEqual(x.lapis, { nome: 'Nome do lápis', descricao: 'Catalão', botao: 'ligado' });
   assert.deepEqual(x.soONome, { nome: 'Segundo lápis', botao: 'desligado' });
   assert.deepEqual(x.emVoo, {
     nomes: ['Vai pelo botão', 'Terceiro lápis'], campo: 'Terceiro lápis', gravado: 'Terceiro lápis', botao: 'desligado',
@@ -133,8 +134,8 @@ test('Informações: o terreno é lido; "Alterar terreno" abre os campos e grava
 test('Informações: imóveis do Núcleo (nenhum e dois) e Loteamento sem coeficientes', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(x.nucleo, {
-    nenhum: { area: '—', editavel: false, itens: 0, nome: null, aberto: true },
-    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, aberto: true },
+    nenhum: { area: '—', editavel: false, itens: 0, nome: null, cidade: null, imoveis: '—', aberto: true, campoCidade: false },
+    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, cidade: null, imoveis: 'Q11-L01, Q12-L01', aberto: true, campoCidade: false },
   });
   assert.deepEqual(x.loteamento, { tipo: 'Loteamento', coef: [null, null] });
 });
@@ -157,7 +158,7 @@ test('Lápis do nome: a falha devolvida ou lançada mostra o motivo e não mexe 
 test('Lápis do nome: "Salvar alterações" espera a resposta dele, e o digitado depois do clique fica', opcoes, async () => {
   const x = await lapis();
   assert.deepEqual(x.ordem, {
-    antesDaResposta: 1, corpos: [{ nome: 'Do lápis' }, { cidade: 'Catalão' }], titulo: 'Do lápis', gravado: 'Do lápis',
+    antesDaResposta: 1, corpos: [{ nome: 'Do lápis' }, { descricao: 'Catalão' }], titulo: 'Do lápis', gravado: 'Do lápis',
   });
   assert.deepEqual(x.depois, { campo: 'Digitado depois', botao: 'ligado' });
 });
@@ -175,16 +176,33 @@ test('Informações: a UF do cabeçalho é a gravada', opcoes, async () => {
   assert.match(salva, /DF/);
 });
 
-test('Informações: cidade e matrícula com mais de 100 caracteres não vão ao servidor; com 100, vão', opcoes, async () => {
+test('Informações: texto maior que a coluna não vai ao servidor; no limite, vai', opcoes, async () => {
   const { limite } = await lapis();
-  for (const [c, rotulo] of [['cidade', 'Cidade'], ['matricula', 'Matrícula']]) {
-    assert.deepEqual([limite[c].escritas, limite[c].botao, limite[c].gravou], [0, 'ligado', 100], c);
-    assert.match(limite[c].aviso, new RegExp(`${rotulo} \\(use até 100 caracteres\\)`));
+  for (const [c, rotulo] of [['matricula', 'Matrícula'], ['terreno_manual_cidade', 'Cidade do terreno'], ['terreno_manual_nome', 'Nome do terreno']]) {
+    const max = (esquema as any).tabelas.estudos.colunas[c].limite;
+    assert.deepEqual([limite[c].escritas, limite[c].botao, limite[c].gravou], [0, 'ligado', max], c);
+    assert.match(limite[c].aviso, new RegExp(`${rotulo} \\(use até ${max} caracteres\\)`));
   }
 });
 
-test('Informações: estudo lido sem a coluna cidade mostra o campo vazio e salva os outros', opcoes, async () => {
-  assert.deepEqual((await lapis()).semColuna, { vazia: '', corpos: [{ matricula: '46.001' }], botao: 'desligado' });
+test('Informações: estudo lido sem a coluna da cidade mostra "—" e salva os outros', opcoes, async () => {
+  assert.deepEqual((await lapis()).semColuna, { vazia: '—', corpos: [{ matricula: '46.001' }], botao: 'desligado' });
+});
+
+test('Informações: terreno digitado tem cidade; o do módulo mostra os imóveis, e a falha dele aparece em texto', opcoes, async () => {
+  const { terreno } = await lapis();
+  const digitado = {
+    nome: 'Quadra 12', imoveis: null, cidade: 'Goiânia', area: '12.500,00 m²', campoCidade: true, aviso: false,
+    porSalvar: ['Anápolis', 'ligado', 0], corpos: [{ terreno_manual_cidade: 'Anápolis' }],
+  };
+  const real = (imoveis: string, area: string, aviso = false) => ({ nome: null, imoveis, cidade: null, area, campoCidade: false, aviso });
+  const NAO_LIDO = 'não foi possível ler';
+  assert.deepEqual(terreno, {
+    'incorporacao-digitado': digitado, 'loteamento-digitado': digitado,
+    'incorporacao-modulo': real('Q11-L01, Q12-L01', '1.000,00 m²'), 'loteamento-modulo': real('Q11-L01', '500,00 m²'),
+    'incorporacao-recusa': real(NAO_LIDO, '1.000,00 m²', true), 'loteamento-recusa': real(NAO_LIDO, '500,00 m²', true),
+    'incorporacao-cai': real(NAO_LIDO, '1.000,00 m²', true), 'loteamento-cai': real(NAO_LIDO, '500,00 m²', true),
+  });
 });
 
 test('Informações: soma dos imóveis divergente avisa e refaz sem abrir "Alterar terreno"; quem só lê não refaz', opcoes, async () => {

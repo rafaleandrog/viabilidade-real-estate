@@ -5,7 +5,7 @@
 import { assentar, botaoSalvar, clicarSalvar, emitir, estadoDoBotao, patches } from './salvar-apoio.js';
 import { esperarAte, pausa } from './faixa-apoio.js';
 import {
-  campo, caso as comportamento, el, estudo, imagem, montar, nomesNaFaixa, q, renomearPeloLapis, s, texto, titulo,
+  campo, caso as comportamento, dado, el, estudo, imagem, montar, nomesNaFaixa, q, renomearPeloLapis, s, texto, titulo,
 } from './informacoes-comportamento.js';
 
 const A = 4242;
@@ -56,7 +56,7 @@ export const caso = {
     // ── "Salvar alterações" clicado com o lápis em voo: vai depois, sem o nome ──
     await montar(raiz, { [A]: estudo(A) });
     await digitar('nome', 'Digitado');
-    await digitar('cidade', 'Catalão');
+    await digitar('descricao', 'Catalão');
     let soltar = prender();
     await renomearPeloLapis('Do lápis');
     await pausa(20);
@@ -116,21 +116,25 @@ export const caso = {
 
     // ── Limite de 100 caracteres: nada vai ao servidor; 100 cabe ───────────
     const limite: Record<string, any> = {};
-    for (const c of ['cidade', 'matricula']) {
+    for (const [c, coluna, max] of [
+      ['matricula', 'matricula', 100], ['terreno-cidade-campo', 'terreno_manual_cidade', 100], ['terreno-nome-campo', 'terreno_manual_nome', 200],
+    ] as const) {
       await montar(raiz, { [A]: estudo(A) });
-      await digitar(c, 'x'.repeat(101));
+      q('.alterar-terreno')?.click();
+      await assentar(el);
+      await digitar(c, 'x'.repeat(max + 1));
       const aviso = await clicarSalvar(el, s);
       const recusou = { escritas: patches(s).length, aviso, botao: estadoDoBotao(el) };
-      await digitar(c, 'x'.repeat(100));
+      await digitar(c, 'x'.repeat(max));
       await clicarSalvar(el, s);
-      limite[c] = { ...recusou, gravou: s.estudos.get(A).dados.estudo[c].length };
+      limite[coluna] = { ...recusou, gravou: s.estudos.get(A).dados.estudo[coluna].length };
     }
 
     // ── Coluna que a instância ainda não tem: lê vazio e não trava o resto ─
     const antigo = estudo(A);
-    delete antigo.dados.estudo.cidade;
+    delete antigo.dados.estudo.terreno_manual_cidade;
     await montar(raiz, { [A]: antigo });
-    const vazia = campo('cidade').valor;
+    const vazia = dado('terreno-cidade');
     await digitar('matricula', '46.001');
     await clicarSalvar(el, s);
     const semColuna = { vazia, corpos: nomes(), botao: estadoDoBotao(el) };
@@ -156,13 +160,15 @@ export const caso = {
     const nomeHostil = { legenda: texto(q('.legenda')), imagens: q('.imagens').querySelectorAll('img').length };
 
     // ── Soma dos imóveis diferente da área gravada: o aviso não depende de abrir "Alterar terreno" ──
-    const divergente = (mais: Record<string, any> = {}) => estudo(A, {
+    const divergente = (mais: Record<string, any>, id: number) => estudo(id, {
       imoveis: [{ imovel_nucleo_id: 1 }, { imovel_nucleo_id: 2 }],
       estudo: { origem_terreno: 'nucleo', area_terreno_nucleo: '900.00', ...mais },
     });
     const soma: Record<string, any> = {};
     for (const [chave, mais] of [['rascunho', {}], ['aprovado', { status: 'aprovado' }]] as const) {
-      await montar(raiz, { [A]: divergente(mais) });
+      // Um estudo por vez: o "Alterar terreno" aberto vale por estudo.
+      const id = 5900 + Object.keys(soma).length;
+      await montar(raiz, { [id]: divergente(mais, id) }, id);
       const terreno = q('viab-terreno-nucleo');
       await esperarAte(() => !!terreno.shadowRoot.querySelector('.item'));
       await assentar(el);
@@ -170,9 +176,44 @@ export const caso = {
       soma[chave] = { editavel: terreno.editavel, aviso: !!terreno.shadowRoot.querySelector('urbi-banner'), botoes };
     }
 
+    // ── Terreno digitado e do módulo, nos dois tipos, e o módulo falhando ──
+    const terreno: Record<string, any> = {};
+    const vinculos = (n: number) => [11, 12].slice(0, n).map((imovel_nucleo_id, i) => ({ id: i + 1, imovel_nucleo_id }));
+    let id = 6000;
+    for (const tipo of ['incorporacao', 'loteamento']) {
+      for (const situacao of ['digitado', 'modulo', 'recusa', 'cai']) {
+        id += 1;
+        const real = situacao !== 'digitado';
+        const n = tipo === 'loteamento' ? 1 : 2;
+        const e = estudo(id, {
+          imoveis: real ? vinculos(n) : [],
+          estudo: { tipo_empreendimento: tipo, origem_terreno: real ? 'nucleo' : 'manual', area_terreno_nucleo: real ? `${n * 500}.00` : null },
+        });
+        // `montar` instala o servidor; a falha do módulo entra antes de a página ler.
+        const recusa = situacao === 'recusa' ? () => ({ erro: 'MODULO_SEM_PERMISSAO', mensagem: 'Sem permissão no módulo imobiliário' })
+          : situacao === 'cai' ? () => { throw new Error('Módulo fora do ar'); } : null;
+        await montar(raiz, { [id]: e }, id, recusa);
+        if (real) await esperarAte(() => !!q('viab-terreno-nucleo')?.shadowRoot.querySelector('.item, urbi-banner'));
+        await assentar(el);
+        q('.alterar-terreno').click();
+        await assentar(el);
+        terreno[`${tipo}-${situacao}`] = {
+          nome: dado('terreno-nome'), imoveis: dado('terreno-imoveis'), cidade: dado('terreno-cidade'), area: dado('terreno-area'),
+          campoCidade: !!campo('terreno-cidade-campo'),
+          aviso: !!q('viab-terreno-nucleo')?.shadowRoot.querySelector('urbi-banner'),
+        };
+        if (!real) {
+          await digitar('terreno-cidade-campo', 'Anápolis');
+          const porSalvar = [dado('terreno-cidade'), estadoDoBotao(el), patches(s).length];
+          await clicarSalvar(el, s);
+          Object.assign(terreno[`${tipo}-${situacao}`], { porSalvar, corpos: nomes() });
+        }
+      }
+    }
+
     // Deixa na tela o mesmo estado do caso irmão, que é o que o harness mede.
     await comportamento.montar(raiz);
 
-    return { soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, nomeHostil };
+    return { terreno, soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, nomeHostil };
   },
 };

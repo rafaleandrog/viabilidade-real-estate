@@ -184,7 +184,11 @@ export class ViabTerrenoNucleo extends LitElement {
       this.disponivel = false;
       this.motivo = e?.message || 'Indisponível';
     }
-    if (seq === this._cargaSeq) this.carregando = false;
+    if (seq !== this._cargaSeq) return;
+    this.carregando = false;
+    // Quem mostra os nomes fora daqui não lê de novo. `null`: não deu para ler.
+    const lidos = this.disponivel && this.vinculados.every((v) => v.area !== null);
+    this.dispatchEvent(new CustomEvent('viab:imoveis-lidos', { detail: { nomes: lidos ? this.vinculados.map((v) => v.rotulo) : null } }));
   }
 
   // Resolve o conjunto de parcelamentos excluídos (regularização fundiária ou

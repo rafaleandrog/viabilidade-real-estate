@@ -29,9 +29,9 @@ const sr = (): ShadowRoot => info().shadowRoot;
 export const q = (seletor: string): any => achar(sr(), seletor);
 export const todos = (seletor: string): any[] => [...sr().querySelectorAll(seletor)];
 export const texto = (e: any) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const dado = (id: string) => texto(q(`.dado.${id} .valor`)) || null;
+export const dado = (id: string) => texto(q(`.dado.${id} .valor`)) || null;
 const rotuloDoDado = (id: string) => texto(q(`.dado.${id} .rotulo`));
-export const campo = (classe: string) => q(`.campo.${classe} urbi-input`);
+export const campo = (classe: string) => q(classe === 'descricao' ? 'urbi-textarea' : `.campo.${classe} urbi-input`);
 export const nomesNaFaixa = () => todos('.fileira .legenda').map(texto);
 const itensDaTabela = () => (q('.projetos urbi-tabela')?.linhas ?? []).map((i: any) => i.nome);
 
@@ -44,7 +44,7 @@ function fundo(raiz: ParentNode, seletor: string): number {
 
 export function estudo(id: number, o: { estudo?: Record<string, any>; docs?: any[]; apelo?: any[]; semDados?: boolean; imoveis?: any[] } = {}) {
   const e: any = estudoAvancado(id, {
-    cidade: 'Goiânia', uf: 'GO', tipo_empreendimento: 'incorporacao', terreno_manual_area: '12500.00',
+    terreno_manual_cidade: 'Goiânia', uf: 'GO', tipo_empreendimento: 'incorporacao', terreno_manual_area: '12500.00',
     imoveis: o.imoveis ?? [], ...o.estudo,
   });
   e.documentos = o.docs ?? [];
@@ -58,7 +58,7 @@ export function estudo(id: number, o: { estudo?: Record<string, any>; docs?: any
 }
 
 /** O servidor do "Salvar alterações", com o Apelo, o módulo imobiliário e a falha de uma rota. */
-function instalar(estudos: Record<number, any>): void {
+function instalar(estudos: Record<number, any>, modulo: (() => any) | null = null): void {
   s = servidor(estudos);
   const uv = (globalThis as any).urbiVerso;
   const base = uv.api;
@@ -70,6 +70,7 @@ function instalar(estudos: Record<number, any>): void {
       return s.recusarLeitura(rota) ?? { apelo: null, documentos: structuredClone(e.apelo) };
     }
     if (e && doEstudo![2] === 'imoveis') return { dados: structuredClone(e.dados.estudo.imoveis) };
+    if (modulo && limpa.startsWith('/terrenos/')) return modulo();
     const imovel = limpa.match(/^\/terrenos\/imoveis\/(\d+)$/);
     if (imovel) return { id: Number(imovel[1]), id_legivel: `Q${imovel[1]}-L01`, area: 500 };
     if (limpa.startsWith('/terrenos/')) return { dados: [], total: 0, total_paginas: 1 };
@@ -77,9 +78,9 @@ function instalar(estudos: Record<number, any>): void {
   };
 }
 
-export async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A): Promise<void> {
+export async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A, modulo: (() => any) | null = null): Promise<void> {
   raiz.textContent = '';
-  instalar(estudos);
+  instalar(estudos, modulo);
   el = await montarTela(raiz, id, 'empreendimento', 'informacoes');
   await lido();
 }
@@ -120,7 +121,7 @@ export const caso = {
       nomes: nomesNaFaixa(),
       imagens: todos('.fileira img').length,
       enviar: fundo(sr(), 'urbi-seletor-arquivo') + fundo(sr(), 'input[type="file"]'),
-      dados: ['tipo', 'terreno-nome', 'terreno-area', 'coef-minimo', 'coef-maximo', 'unidades', 'area-privativa', 'inicio', 'lancamento', 'entrega']
+      dados: ['tipo', 'terreno-nome', 'terreno-cidade', 'terreno-area', 'coef-minimo', 'coef-maximo', 'unidades', 'area-privativa', 'inicio', 'lancamento', 'entrega']
         .map((id) => [id, dado(id)]),
     };
     // Clicar amplia; fechar tira.
@@ -162,7 +163,7 @@ export const caso = {
     // ── Sem Data room, sem tipologia, sem cronograma, sem terreno ──────────
     await montar(raiz, { [A]: estudo(A, {
       semDados: true,
-      estudo: { cidade: null, uf: null, matricula: null, descricao: null, terreno_manual_nome: null, terreno_manual_area: null,
+      estudo: { terreno_manual_cidade: null, uf: null, matricula: null, descricao: null, terreno_manual_nome: null, terreno_manual_area: null,
         coef_aproveitamento_basico: null, coef_aproveitamento_maximo: null, data_inicio_projeto: null },
     }) });
     s.estudos.get(A).dados.parametros.data_inicio_projeto = null;
@@ -180,11 +181,10 @@ export const caso = {
     const atalho = { sub: achar(el.shadowRoot, 'viab-tela-avancado').subAtiva?.empreendimento, navegou: s.navegou.at(-1) };
 
     // ── Editar: nada grava antes do clique; desfazer; salvar ───────────────
-    await montar(raiz, { [A]: estudo(A), [B]: estudo(B, { estudo: { matricula: '99.001', cidade: 'Anápolis' } }) });
+    await montar(raiz, { [A]: estudo(A), [B]: estudo(B, { estudo: { matricula: '99.001', descricao: 'Anápolis' } }) });
     const campos: [string, () => any, string, string][] = [
       ['nome', () => campo('nome'), 'urbi:input-change', 'Residencial Aurora II'],
       ['matricula', () => campo('matricula'), 'urbi:input-change', '45.999'],
-      ['cidade', () => campo('cidade'), 'urbi:input-change', 'Brasília'],
       ['uf', () => q('.campo.uf urbi-select'), 'urbi:select-change', 'DF'],
       ['descricao', () => q('urbi-textarea'), 'urbi:input-change', 'Três torres.'],
     ];
@@ -208,10 +208,10 @@ export const caso = {
     const avisoNome = await clicarSalvar(el, s);
     const nomeVazio = { escritas: patches(s).length - marca, aviso: avisoNome, botao: estadoDoBotao(el) };
     await emitir(el, campo('nome'), 'urbi:input-change', { valor: 'Residencial Aurora II' });
-    await emitir(el, campo('cidade'), 'urbi:input-change', { valor: 'Palmas' });
+    await emitir(el, campo('descricao'), 'urbi:input-change', { valor: 'Palmas' });
     s.recusar = () => Object.assign(new Error('Sem permissão para editar'), { codigo: 'SEM_PERMISSAO' });
     const avisoRecusa = await clicarSalvar(el, s);
-    const recusado = { aviso: avisoRecusa, valor: campo('cidade').valor, botao: estadoDoBotao(el) };
+    const recusado = { aviso: avisoRecusa, valor: campo('descricao').valor, botao: estadoDoBotao(el) };
     s.recusar = () => undefined;
 
     // ── Editar durante a gravação ──────────────────────────────────────────
@@ -224,7 +224,7 @@ export const caso = {
     soltar();
     await esperarAte(() => estadoDoBotao(el) === 'ligado');
     await assentar(el);
-    const durante = { matricula: campo('matricula').valor, cidade: campo('cidade').valor, botao: estadoDoBotao(el) };
+    const durante = { matricula: campo('matricula').valor, descricao: campo('descricao').valor, botao: estadoDoBotao(el) };
 
     // ── Troca de estudo com gravação em voo ────────────────────────────────
     porta = new Promise<void>((ok) => { soltar = ok; });
@@ -236,16 +236,16 @@ export const caso = {
     soltar();
     await esperarAte(() => s.avisos.length > avisos);
     await lido();
-    const troca = { matricula: campo('matricula').valor, cidade: campo('cidade').valor, botao: estadoDoBotao(el) };
+    const troca = { matricula: campo('matricula').valor, descricao: campo('descricao').valor, botao: estadoDoBotao(el) };
     s.segurar = () => undefined;
 
     // ── Renomear pelo lápis com nome pendente ──────────────────────────────
     await emitir(el, campo('nome'), 'urbi:input-change', { valor: 'Digitado e não salvo' });
-    await emitir(el, campo('cidade'), 'urbi:input-change', { valor: 'Catalão' });
+    await emitir(el, campo('descricao'), 'urbi:input-change', { valor: 'Catalão' });
     await renomearPeloLapis('Nome do lápis');
     await esperarAte(() => titulo() === 'Nome do lápis');
     await assentar(el);
-    const lapis = { nome: campo('nome').valor, cidade: campo('cidade').valor, botao: estadoDoBotao(el) };
+    const lapis = { nome: campo('nome').valor, descricao: campo('descricao').valor, botao: estadoDoBotao(el) };
     // Só o nome pendente: o lápis desliga o botão.
     await clicarSalvar(el, s);
     await emitir(el, campo('nome'), 'urbi:input-change', { valor: 'Outro digitado' });
@@ -318,11 +318,12 @@ export const caso = {
       await assentar(el);
       nucleo[chave] = {
         area: dado('terreno-area'), editavel: terreno().editavel, itens: terreno().shadowRoot.querySelectorAll('.item').length,
-        nome: dado('terreno-nome'),
+        nome: dado('terreno-nome'), cidade: dado('terreno-cidade'), imoveis: dado('terreno-imoveis'),
       };
       q('.alterar-terreno').click();
       await assentar(el);
       nucleo[chave].aberto = terreno().editavel;
+      nucleo[chave].campoCidade = !!campo('terreno-cidade-campo');
     }
     await montar(raiz, { [5003]: estudo(5003, { estudo: { tipo_empreendimento: 'loteamento' } }) }, 5003);
     const loteamento = { tipo: dado('tipo'), coef: [dado('coef-minimo'), dado('coef-maximo')] };
@@ -332,7 +333,7 @@ export const caso = {
     const leitura = {
       campos: todos('urbi-input, urbi-textarea, urbi-select, viab-num').length,
       alterar: !!q('.alterar-terreno'), botao: estadoDoBotao(el),
-      valores: ['nome', 'matricula', 'cidade', 'uf'].map(dado),
+      valores: ['nome', 'matricula', 'terreno-cidade', 'uf'].map(dado),
     };
 
     // ── Preliminar ─────────────────────────────────────────────────────────

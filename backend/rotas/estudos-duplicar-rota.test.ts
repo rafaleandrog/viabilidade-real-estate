@@ -661,7 +661,7 @@ test('duplicar não leva arquivo nem link do Data room: a cópia nasce vazia e o
   });
 });
 
-test('cidade: o PATCH grava e o GET devolve, a cópia leva, e quem só lê é recusado', async () => {
+test('cidade do terreno digitado: o PATCH grava e o GET devolve, a cópia leva, e quem só lê é recusado', async () => {
   const dados = new DadosFakeComValidadorDoShell();
   const id = dados.semear('estudos', {
     id: 1, nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', nome: 'Com cidade', uf: 'GO', status: 'rascunho', sequencia: 1,
@@ -670,14 +670,14 @@ test('cidade: o PATCH grava e o GET devolve, a cópia leva, e quem só lê é re
     method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
   });
   await comServidor(criarApp(dados), async (base) => {
-    assert.equal((await patch(base, { cidade: 'Goiânia' })).status, 200);
-    assert.equal((await (await fetch(`${base}/estudos/${id}`)).json()).cidade, 'Goiânia');
+    assert.equal((await patch(base, { terreno_manual_cidade: 'Goiânia' })).status, 200);
+    assert.equal((await (await fetch(`${base}/estudos/${id}`)).json()).terreno_manual_cidade, 'Goiânia');
     const copia = await (await fetch(`${base}/estudos/${id}/duplicar`, { method: 'POST' })).json();
-    assert.equal((await dados.buscar('estudos', Number(copia.id)))!.cidade, 'Goiânia');
+    assert.equal((await dados.buscar('estudos', Number(copia.id)))!.terreno_manual_cidade, 'Goiânia');
   });
   dados.semear('estudo_membros', { estudo_id: id, usuario_id: 1, funcao: 'leitor' });
   await comServidor(criarApp(dados, 'usuario'), async (base) => {
-    assert.equal((await patch(base, { cidade: 'Outra' })).status, 403);
-    assert.equal((await dados.buscar('estudos', id))!.cidade, 'Goiânia');
+    assert.equal((await patch(base, { terreno_manual_cidade: 'Outra' })).status, 403);
+    assert.equal((await dados.buscar('estudos', id))!.terreno_manual_cidade, 'Goiânia');
   });
 });

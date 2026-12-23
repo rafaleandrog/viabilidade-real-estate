@@ -159,13 +159,13 @@ De cima para baixo:
   imagem principal primeiro. Clicar numa imagem a amplia, com o botão **Baixar**. Imagem que não carrega
   aparece com o nome e o aviso de indisponível. Sem imagem, a página diz isso e oferece o atalho para o
   Data room.
-- **Dados gerais**: os campos **Nome**, **Matrícula**, **Cidade**, **UF** e **Descrição**, que são os
-  únicos editados aqui e gravam em **Salvar alterações**; e, só para leitura, o tipo, o nome e a área do
-  terreno, os coeficientes (Incorporação), as unidades e a área privativa (do catálogo de Tipologias), o
+- **Dados gerais**: os campos **Nome**, **Matrícula**, **UF** e **Descrição**, que gravam
+  em **Salvar alterações**; e, só para leitura, o tipo, o terreno, os coeficientes (Incorporação), as unidades e a área privativa (do catálogo de Tipologias), o
   início do projeto, o lançamento e a entrega, que é o fim da obra (do Cronograma). Dado que o estudo não
-  tem aparece como "—". Quem só lê o estudo vê os campos como texto.
-- **Alterar terreno**: o botão abre os campos do terreno (nome, área e, na Incorporação,
-  coeficientes; com o terreno vindo do módulo imobiliário, a escolha dos imóveis, só em Rascunho). Os valores digitados aparecem nos dados
+  tem aparece como "—". Quem só lê o estudo vê os campos como texto. Do terreno digitado aparecem nome,
+  cidade e área; do terreno vindo do módulo imobiliário, os imóveis vinculados e a área somada, sem cidade.
+- **Alterar terreno**: o botão abre os campos do terreno (nome, cidade, área e, na
+  Incorporação, coeficientes; com o terreno vindo do módulo imobiliário, a escolha dos imóveis, só em Rascunho). Os valores digitados aparecem nos dados
   gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
   **Imóveis vinculados** mostra os imóveis e a soma das áreas; em Rascunho, se a soma diverge da
   área do estudo, traz o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar).

@@ -2,8 +2,8 @@
 //
 //   node scripts/celular/rodar.mjs https://<sua-instancia> --roteiro scripts/celular/roteiros/informacoes.mjs --fotos <pasta>
 //
-// Fotografa a página com 8 imagens, com uma imagem ampliada, com mudança por salvar, sem imagem e
-// num estudo vazio. Confere o que o harness de render não alcança: a faixa rola de lado sem a
+// Fotografa a página com 8 imagens, com uma imagem ampliada, com mudança por salvar, com o terreno digitado e o
+// do módulo imobiliário, sem imagem e num estudo vazio. Confere o que o harness de render não alcança: a faixa rola de lado sem a
 // página rolar, e a imagem se amplia pelo teclado.
 
 const conferir = (ok, mensagem) => { if (!ok) throw new Error(mensagem); };
@@ -64,7 +64,7 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
     const descricao = caixa(p.shadowRoot.querySelector('.descricao urbi-textarea').shadowRoot.querySelector('label').nextElementSibling);
     return {
       direita: descricao.right,
-      campos: ['nome', 'matricula', 'cidade', 'uf'].map((c) => {
+      campos: ['nome', 'matricula', 'uf'].map((c) => {
         const raiz = p.shadowRoot.querySelector(`.campo.${c}`).firstElementChild.shadowRoot;
         const etiqueta = raiz.querySelector('label');
         const [campo, rotulo] = [caixa(etiqueta.nextElementSibling), caixa(etiqueta)];
@@ -99,12 +99,38 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
   // Mudança por salvar.
   const matricula = pagina().locator('.campo.matricula input');
   await matricula.fill('Matrícula 45.210 — 2º Ofício de Registro de Imóveis');
-  await pagina().locator('.campo.cidade input').fill('Brasília');
   await pagina().locator('textarea').first().fill('Duas torres residenciais com lojas no térreo, a 300 m da estação.');
   await pag.locator('urbi-botao.salvar-alteracoes').waitFor();
   await inteira('3-pendente');
+  await pagina().locator('.alterar-terreno').click();
+  await pagina().locator('.campo.terreno-cidade-campo input').fill('Brasília');
+  const desnivel = await pagina().evaluate((p) => {
+    const molduras = [...p.shadowRoot.querySelector('.terreno .campos').children].map((c) => {
+      const campo = c.matches('viab-num') ? c : c.firstElementChild;
+      return campo.shadowRoot.querySelector('label').nextElementSibling.getBoundingClientRect();
+    });
+    const linha = molduras.filter((m) => Math.abs(m.top - molduras[0].top) < 30);
+    return Math.max(...linha.map((m) => Math.abs(m.top - molduras[0].top)));
+  });
+  conferir(desnivel < 1.5, `${nome}: campos do terreno desalinhados em ${desnivel}px`);
+  await inteira('6-terreno-digitado');
   // Desfaz sem gravar: o banco é o mesmo para a próxima largura.
-  await pag.evaluate(() => window.location.reload());
+  await pag.reload();
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+
+  // Terreno do módulo imobiliário: o estudo já tem um lote vinculado; troca a origem, fotografa e volta.
+  const origem = (valor) => pag.evaluate(([id, corpo]) => fetch(`/api/viabilidade/estudos/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) }).then((r) => r.ok),
+    [ids.av, { origem_terreno: valor, area_terreno_nucleo: valor === 'nucleo' ? 5400 : null }]);
+  conferir(await origem('nucleo'), `${nome}: a origem do terreno não gravou`);
+  await pag.reload();
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+  await pagina().locator('.dado.terreno-imoveis').waitFor();
+  await pagina().locator('viab-terreno-nucleo .item').first().waitFor();
+  conferir(await pagina().locator('.dado.terreno-cidade, .campo.terreno-cidade-campo').count() === 0, `${nome}: terreno do módulo não tem cidade digitada`);
+  await semRolagemDaPagina();
+  await inteira('7-terreno-do-modulo', 2200);
+  await origem('manual');
+  await pag.reload();
   await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
 
   // Sem imagem: tira todas no Data room e volta.

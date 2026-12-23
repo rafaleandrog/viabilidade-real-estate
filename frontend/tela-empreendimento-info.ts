@@ -18,12 +18,12 @@ import './viab-num.js';
 // Sub-aba "Empreendimento → Informações" (nível Avançado): uma página para ver.
 //
 // No alto, as imagens do Data room; depois os dados do estudo, dos quais só nome,
-// matrícula, cidade, UF e descrição são editáveis aqui (gravados pelo "Salvar
+// matrícula, UF e descrição são editáveis de cara, e o terreno em "Alterar terreno" (gravados pelo "Salvar
 // alterações" do topo); e os projetos e links. Arquivo e link se acrescentam e
 // removem só no Data room.
 
 /** Os campos do terreno que o "Alterar terreno" edita. */
-const CAMPOS_TERRENO = ['terreno_manual_nome', 'terreno_manual_area', 'coef_aproveitamento_basico', 'coef_aproveitamento_maximo'];
+const CAMPOS_TERRENO = ['terreno_manual_nome', 'terreno_manual_cidade', 'terreno_manual_area', 'coef_aproveitamento_basico', 'coef_aproveitamento_maximo'];
 
 /** A rota do Apelo não devolve o endereço do arquivo, e nenhuma página do app o abre. */
 const SEM_ENDERECO = 'Fonte do Apelo: não abre pelo app';
@@ -46,6 +46,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
 
   @state() private anexos: Anexos | null = null;
   @state() private lido: LeiturasInformacoes = {};
+  /** Os nomes que o cartão "Imóveis vinculados" leu; `null` se ele não conseguiu. */
+  @state() private imoveis: string[] | null | undefined = undefined;
   /** Imagens cujo arquivo o navegador não conseguiu mostrar, pelo endereço. */
   @state() private falhas = new Set<string>();
   @state() private ampliada: ItemDataRoom | null = null;
@@ -69,7 +71,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     .campos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
     .campo { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
     .campo.nome urbi-input { width: 320px; max-width: 100%; }
-    .campo.matricula urbi-input, .campo.cidade urbi-input { width: 220px; }
+    .campo.matricula urbi-input { width: 220px; }
     .campo.uf urbi-select { width: 110px; }
     .descricao { max-width: 720px; margin-bottom: 16px; }
     .descricao .valor { white-space: pre-wrap; }
@@ -85,6 +87,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       this._idCarregado = id;
       this.anexos = null;
       this.lido = {};
+      this.imoveis = undefined;
       this.falhas = new Set();
       this.ampliada = null;
       this._carregar();
@@ -229,7 +232,6 @@ export class ViabEmpreendimentoInfo extends LitElement {
       <div class="campos">
         ${this._campoTexto('nome', 'nome', 'Nome')}
         ${this._campoTexto('matricula', 'matricula', 'Matrícula')}
-        ${this._campoTexto('cidade', 'cidade', 'Cidade')}
         ${this.editavel ? html`
           <div class="campo uf">
             <urbi-select label="UF" .valor=${uf} .opcoes=${opcoesUf(uf)}
@@ -247,14 +249,14 @@ export class ViabEmpreendimentoInfo extends LitElement {
   private _renderDados(): TemplateResult {
     const porSalvar = this.rascunho.dados('estudo');
     const CAMPO_DO_DADO: Record<string, string> = {
-      'terreno-nome': 'terreno_manual_nome', 'terreno-area': 'terreno_manual_area',
+      'terreno-nome': 'terreno_manual_nome', 'terreno-cidade': 'terreno_manual_cidade', 'terreno-area': 'terreno_manual_area',
       'coef-minimo': 'coef_aproveitamento_basico', 'coef-maximo': 'coef_aproveitamento_maximo',
     };
     return html`
       <urbi-card class="gerais" titulo="Dados gerais">
         ${this._renderEditaveis()}
         <div class="dados">
-          ${dadosEmLeitura(this.rascunho.aplicar('estudo', this.estudo), this.lido).map((d) =>
+          ${dadosEmLeitura(this.rascunho.aplicar('estudo', this.estudo), { ...this.lido, imoveis: this.imoveis }).map((d) =>
             this._leitura(CAMPO_DO_DADO[d.id] in porSalvar ? `${d.rotulo} (por salvar)` : d.rotulo, d.valor, d.id))}
         </div>
         ${this._podeAlterarTerreno && !this._terrenoAberto ? html`
@@ -282,7 +284,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
   }
 
   private _numeroTerreno(campo: string, rotulo: string, sufixo = ''): TemplateResult {
-    return html`<viab-num label=${rotulo} sufixo=${sufixo}
+    return html`<viab-num rotulo-em-uma-linha label=${rotulo} sufixo=${sufixo}
       .valor=${this._numero(campo)}
       @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(campo, rotulo, e.detail.valor)}></viab-num>`;
   }
@@ -295,12 +297,15 @@ export class ViabEmpreendimentoInfo extends LitElement {
     return html`
       <urbi-card class="terreno" titulo=${this._nucleo ? 'Imóveis vinculados' : 'Alterar terreno'}>
         ${this._nucleo ? html`
-          <viab-terreno-nucleo .estudo=${this.estudo} .podeRefazer=${this.editavel && this.estudo.status === 'rascunho'}
+          <viab-terreno-nucleo .estudo=${this.estudo}
+            @viab:imoveis-lidos=${(e: CustomEvent) => { this.imoveis = e.detail.nomes; }}
+            .podeRefazer=${this.editavel && this.estudo.status === 'rascunho'}
             .editavel=${aberto && this.estudo.status === 'rascunho'}></viab-terreno-nucleo>` : nothing}
         ${aberto ? html`
           <div class="campos">
             ${this._nucleo ? nothing : html`
               ${this._campoTexto('terreno-nome-campo', 'terreno_manual_nome', 'Nome do terreno')}
+              ${this._campoTexto('terreno-cidade-campo', 'terreno_manual_cidade', 'Cidade do terreno')}
               ${this._numeroTerreno('terreno_manual_area', 'Área do terreno', 'm²')}`}
             ${inc ? html`
               ${this._numeroTerreno('coef_aproveitamento_basico', 'Coeficiente mínimo')}
