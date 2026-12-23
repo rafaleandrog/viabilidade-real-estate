@@ -15,7 +15,7 @@ import {
   payloadEstudoCriado,
   payloadStatusAlterado,
 } from '../eventos-viabilidade.js';
-import { gerarIdentificacao, montarNomeExibicao, siglaDoTipo } from '../identificacao.js';
+import { gerarIdentificacao } from '../identificacao.js';
 import {
   gateTransicao,
   nomeEstudoLimpo,
@@ -176,18 +176,7 @@ export function montarPatchEstudo(
   estudo: {
     nivel_analise?: string;
     status?: string;
-    // #660: as partes que COMPÕEM `nome_exibicao`. Elas entram na assinatura
-    // porque a recomposição acontece AQUI, e não no handler: o comentário do
-    // topo desta função já registra que, enquanto a decisão morava inline,
-    // nenhum teste a alcançava. `nome_exibicao` derivado no handler teria
-    // exatamente esse destino.
     tipo_empreendimento?: string;
-    uf?: string | null;
-    sequencia?: number | null;
-    // #660: o `nome` PERSISTIDO. Ele entra porque a recomposição dispara também
-    // quando só a UF muda — e nesse PATCH o nome não vem no corpo. Sem ele,
-    // mudar a UF gravaria um nome de exibição SEM o nome.
-    nome?: string | null;
   },
 ): { dados: Record<string, any> } | { http: number; codigo: string; mensagem: string } {
   const dados: Record<string, any> = {};
@@ -267,57 +256,10 @@ export function montarPatchEstudo(
     return { http: 400, codigo: 'NENHUM_CAMPO', mensagem: 'Nenhum campo para atualizar' };
   }
 
-  // #660 — `nome_exibicao` é DERIVADO, e é ele que a tela mostra.
-  //
-  // A armadilha que esta issue esconde: o Painel exibe `nome_exibicao || nome`
-  // (`frontend/tela-dashboard.ts`), e `nome_exibicao` é montado UMA vez, na
-  // criação, por `gerarIdentificacao`. Gravar só o `nome` novo deixaria a tela
-  // exibindo o nome velho para sempre — o critério "recarregar a lista mostra o
-  // novo nome" falharia com o PATCH tendo respondido 200.
-  //
-  // `nome_exibicao` continua em CAMPOS_BLOQUEADOS_PATCH, e isso não é
-  // contradição: o cliente segue sem poder ESCREVER o campo (o laço acima
-  // descarta o que ele mandar); quem o escreve é o servidor, a partir das partes.
-  //
-  // ⚠️ `id_legivel` NÃO é recomposto de propósito. Ele é `unico: true` e é a
-  // identidade humana estável do estudo — recompô-lo poderia colidir com outro
-  // registro e quebraria toda referência externa já feita a ele. Renomear muda
-  // como o estudo se APRESENTA, não quem ele é.
-  //
-  // A `sequencia` usada é a que o estudo JÁ tem: `gerarIdentificacao` consulta o
-  // banco pela PRÓXIMA sequência e renumeraria o estudo se fosse chamada aqui.
-  //
-  // ⚠️ **Dispara quando QUALQUER parte componente muda, não só o `nome`.** A
-  // primeira versão condicionava a recomposição a `dados.nome !== undefined`, e
-  // isso reproduzia o próprio defeito da issue pelos outros dois eixos: um PATCH
-  // que mudasse só a UF gravava a parte nova e deixava o `nome_exibicao` com a antiga — a tela
-  // exibindo o rótulo velho para sempre, que é exatamente o que a #660 conserta.
-  //
-  // Cada parte vem do CORPO quando ele a traz, e do registro persistido quando
-  // não — e é por isso que a recomposição não depende de os três virem juntos.
-  //
-  // ⚠️ Esta frase dizia "a tela de Premissas manda o registro inteiro, então os
-  // três chegam juntos por lá". **Deixou de ser verdade no mesmo PR que este
-  // comentário:** `_salvar` passou a mandar só o diff contra o retrato
-  // carregado, então um PATCH de Premissas pode trazer `uf` sem `nome`. O
-  // fallback para o registro persistido é o que mantém a recomposição correta
-  // nesse caso — antes ele era redundante por aqui, agora não é.
-  const parteDoNomeMudou = dados.nome !== undefined
-    || dados.uf !== undefined;
-  // O tipo é imutável: o efetivo é sempre o gravado.
-  const tipoEfetivo = estudo?.tipo_empreendimento;
-  const nomeEfetivo = dados.nome !== undefined ? dados.nome : estudo?.nome;
-  // Sem tipo ou sem nome não há o que compor: recompor aqui produziria um rótulo
-  // pior que o gravado. `siglaDoTipo` faz `slice` — tipo não-string lançaria.
-  if (parteDoNomeMudou && typeof tipoEfetivo === 'string' && tipoEfetivo !== ''
-      && typeof nomeEfetivo === 'string' && nomeEfetivo.trim() !== '') {
-    dados.nome_exibicao = montarNomeExibicao({
-      sigla: siglaDoTipo(tipoEfetivo),
-      nome: nomeEfetivo,
-      uf: dados.uf !== undefined ? dados.uf : estudo?.uf,
-      sequencia: estudo?.sequencia,
-    });
-  }
+  // `nome_exibicao` repete o `nome`: nenhuma tela a lê, e o cliente não a
+  // escreve (CAMPOS_BLOQUEADOS_PATCH). Mudar a UF não toca no nome, e
+  // `id_legivel` nunca muda — é a identidade estável do estudo.
+  if (dados.nome !== undefined) dados.nome_exibicao = dados.nome;
 
   // ── A fronteira numérica. É AQUI que o bug histórico do "Salvar premissas"
   // fecha, e por isso ela roda por ÚLTIMO: sobre o payload já filtrado e já
@@ -665,6 +607,9 @@ rotasEstudos.get('/estudos', async (req: Request, res: Response) => {
     await anexarProdutos(req, estudos);
     await anexarImoveis(req, estudos);
     // `total` é a contagem COMPLETA (a listagem não pagina), não o tamanho de uma página.
+    // A coluna `nome_exibicao` de estudo antigo guarda sigla, UF e número: não
+    // sai na leitura (a listagem também é ferramenta de IA). O nome é `nome`.
+    for (const e of estudos) delete e.nome_exibicao;
     res.json({ dados: estudos, total: estudos.length });
   } catch (e: any) {
     console.error('Erro em GET /estudos:', e);
@@ -700,6 +645,7 @@ rotasEstudos.get('/estudos/:id', async (req: Request, res: Response) => {
     const podeEditar = perm.ehEditor || podeAprovar;
     res.json({
       ...estudo,
+      nome_exibicao: undefined, // ver GET /estudos: o nome é `nome`
       membros: membros.dados,
       imoveis: imoveis.dados,
       _permissao: {
@@ -752,9 +698,6 @@ rotasEstudos.patch('/estudos/:id', async (req: Request, res: Response) => {
       nivel_analise: estudo.nivel_analise as string | undefined,
       status: estudo.status as string | undefined,
       tipo_empreendimento: estudo.tipo_empreendimento as string | undefined,
-      uf: estudo.uf as string | null | undefined,
-      sequencia: estudo.sequencia as number | null | undefined,
-      nome: estudo.nome as string | null | undefined,
     });
     if ('codigo' in decisao) { erro(res, decisao.http, decisao.codigo, decisao.mensagem); return; }
     const dados = decisao.dados;

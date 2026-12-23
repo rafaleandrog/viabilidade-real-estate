@@ -36,7 +36,7 @@ export const caso = {
   /** Roda no navegador: o que o `urbi-shell-page` do estudo recebe no slot `actions`. */
   async medir(raiz: HTMLElement): Promise<{
     noSlot: string[]; foraDaPagina: string[]; rotulos: string[];
-    status: { tag: string; texto: string; diretoNaPagina: boolean }[]; subtitulo: string;
+    status: { tag: string; texto: string; diretoNaPagina: boolean }[]; titulo: string; subtitulo: string;
   }> {
     const tela = raiz.querySelector('viab-tela-estudo') as any;
     const pagina = tela.shadowRoot.querySelector('urbi-shell-page') as HTMLElement;
@@ -50,6 +50,7 @@ export const caso = {
       status: ([...tela.shadowRoot.querySelectorAll('[slot="header-extra"]')] as HTMLElement[]).map((e) => ({
         tag: e.tagName.toLowerCase(), texto: (e.textContent ?? '').trim(), diretoNaPagina: e.parentElement === pagina,
       })),
+      titulo: (pagina as any).titulo ?? '',
       subtitulo: (pagina as any).subtitulo ?? '',
     };
   },

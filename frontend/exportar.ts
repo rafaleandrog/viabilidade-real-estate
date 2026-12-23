@@ -17,6 +17,7 @@ import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js'
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celula as celulaCompartilhada, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
 import { type FundingNoFluxo, type FormatoLinhaFinanciamento } from './funding-motor.js'; import { TIPO_LABEL, STATUS_LABEL } from './viab-shared.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
+import { nomeDoEstudo, nomeArquivoDoEstudo } from './estudo-status.js';
 
 function baixar(nome: string, conteudo: string, mime: string) {
   const blob = new Blob(['﻿' + conteudo], { type: mime });
@@ -218,7 +219,7 @@ export function linhasProforma(p: Proforma, lot: boolean): LinhaPf[] {
 export function csvProforma(estudo: any, p: Proforma, lot: boolean): string {
   const linhas = linhasProforma(p, lot);
   const rows: string[] = [];
-  rows.push('Estudo;' + celulaTextoCsv(estudo.nome_exibicao || estudo.nome));
+  rows.push('Estudo;' + celulaTextoCsv(nomeDoEstudo(estudo)));
   rows.push('Tipo;' + celulaTextoCsv(rotuloTipo(estudo.tipo_empreendimento)));
   rows.push('');
   rows.push('Linha;R$;% VGV');
@@ -237,7 +238,7 @@ export function csvProforma(estudo: any, p: Proforma, lot: boolean): string {
 }
 
 export function exportarExcel(estudo: any, p: Proforma, lot: boolean) {
-  const nome = (estudo.id_legivel || 'estudo') + '_proforma.csv';
+  const nome = nomeArquivoDoEstudo(estudo) + '_proforma.csv';
   baixar(nome, csvProforma(estudo, p, lot), 'text/csv;charset=utf-8');
 }
 
@@ -339,7 +340,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     ? [['Área vendável', `${fmtNum(p.areaVendavel)} m²`], ['VGV', fmtR$(p.vgv)], ['Vendável / gleba', fmtPctOuIndef(p.eficienciaPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]]
     : [['Área privativa', `${fmtNum(p.areaPrivativa)} m²`], ['VGV', fmtR$(p.vgv)], ['Custo obras/VGV', fmtPctOuIndef(p.custoObrasVgvPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]];
 
-  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</title>
+  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
   <style>${temaCss}</style>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; color: var(--cor-texto-forte); margin: 32px; }
@@ -353,7 +354,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     tr.nota td { font-size: 11px; font-style: italic; color: var(--cor-texto); background: var(--cor-alerta-fundo); }
     @media print { button { display: none; } }
   </style></head><body>
-    <h1>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</h1>
+    <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>
     <div class="sub-h">${escaparHtml(rotuloTipo(estudo.tipo_empreendimento))} · ${escaparHtml(rotuloStatus(estudo.status))} · Estudo de Viabilidade — UrbiVerso</div>
     <div class="kpis">${kpis.map(([r, v]) => `<div class="kpi"><div class="r">${escaparHtml(r)}</div><div class="v">${escaparHtml(v)}</div></div>`).join('')}</div>
     <table><thead><tr><td>Linha</td><td class="v">R$</td><td class="v">% VGV</td></tr></thead>
@@ -565,7 +566,7 @@ export function csvFluxo(
   kpisAposFunding: FluxoCalc | null = null,
 ): string {
   const rows: string[] = [];
-  rows.push('Estudo;' + celulaTextoCsv(estudo.nome_exibicao || estudo.nome));
+  rows.push('Estudo;' + celulaTextoCsv(nomeDoEstudo(estudo)));
   rows.push('Nível;Avançado');
   rows.push('');
   rows.push(['Linha', 'Início', 'Duração', 'Total', 'VPL', '% VGV', ...c.meses].join(';'));
@@ -632,7 +633,7 @@ export function exportarFluxoCSV(
   permutaFisica: PermutaFisicaTipologia[] = [],
   kpisAposFunding: FluxoCalc | null = null,
 ) {
-  const nome = (estudo.id_legivel || 'estudo') + '_fluxo-caixa.csv';
+  const nome = nomeArquivoDoEstudo(estudo) + '_fluxo-caixa.csv';
   baixar(nome, csvFluxo(estudo, c, dataInicio, funding, divergencias, permutaFisica, kpisAposFunding), 'text/csv;charset=utf-8');
 }
 
@@ -720,7 +721,7 @@ export function htmlFluxo(
     ['Carteira Máxima', fmtR$(c.carteiraClientesMaxima)],
   ];
   const cab = `
-    <h1>${escaparHtml(estudo.nome_exibicao || estudo.nome)}</h1>
+    <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>
     <div class="sub-h">Fluxo de Caixa (Avançado) · ${escaparHtml(rotuloTipo(estudo.tipo_empreendimento))} · Estudo de Viabilidade — UrbiVerso</div>
     <div class="kpis">${kpis.map(([r, v]) => `<div class="kpi"><div class="r">${escaparHtml(r)}</div><div class="v">${escaparHtml(v)}</div></div>`).join('')}</div>`;
 
@@ -787,7 +788,7 @@ export function htmlFluxo(
     </section>`);
   }
 
-  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(estudo.nome_exibicao || estudo.nome)} — Fluxo de Caixa</title>
+  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
   <style>${temaCss}</style>
   <style>
     @page { size: A4 landscape; margin: 10mm; }

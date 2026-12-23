@@ -4,6 +4,20 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — O nome do estudo é só o que a pessoa escreveu (issue 1160)
+
+Sem mudança em `schema.json`, migração, `versao` ou manifesto.
+
+- Painel (lista, busca, aviso de status, estudos do terreno, confirmação de remover), cabeçalho do estudo, CSV e PDF da Proforma
+  e do Fluxo de Caixa, nomes dos arquivos, Dossiê, eventos/notificações e a nota do Avançado derivado usam `nome`
+  (`nomeDoEstudo`, em `frontend/estudo-status.ts`). Vazio ou nulo vira "Estudo sem nome".
+- O cabeçalho passa a mostrar a UF no subtítulo: ela só aparecia dentro do nome montado.
+- `nome_exibicao` passa a receber o mesmo texto de `nome` (criar, duplicar, derivar, renomear) e não sai em `GET /estudos` nem em
+  `GET /estudos/:id`. `id_legivel` (obrigatório e único) e `sequencia` continuam gerados como antes, sem aparecer como nome.
+- Dois estudos de mesmo nome agora exportam arquivos de mesmo nome.
+
+---
+
 ## 2026-12-23 — Área aberta da tipologia fora da tela e do cálculo (issue 984)
 
 Decisão do dono de 2026-12-23, opção (b). Sem mudança em `schema.json`, migração, `versao` ou manifesto.
