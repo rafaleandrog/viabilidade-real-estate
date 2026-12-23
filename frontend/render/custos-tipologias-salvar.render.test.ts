@@ -128,6 +128,11 @@ test('Custos e Tipologias gravam pelo "Salvar alterações"', { skip: pular ?? f
     criadaAntesDaTroca(x) {
       assert.deepEqual(x, [false, false], 'a linha criada num estudo entrou na lista de outro');
     },
+    grupoCriadoAntesDaTroca(x) {
+      assert.match(x.semTroca.gravado, /\/fases\/950 .*"componentes"/);
+      assert.equal(x.comTroca.gravado, x.semTroca.gravado, 'o plano do Grupo saiu com o cronograma ou os juros de outro estudo');
+      assert.deepEqual([x.semTroca.entrou, x.comTroca.entrou], [true, false]);
+    },
     loteamento(x) {
       assert.deepEqual(x.salvo.gravados, ['tipologias/1 {"area_privativa_m2":250.75,"quantidade":41}', 'custos/1 {"orcamento_valor":0,"orcamento_valor_canonico":0}']);
       assert.equal(x.botao, 'desligado');
