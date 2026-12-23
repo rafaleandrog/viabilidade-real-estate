@@ -107,7 +107,7 @@ const SEM_AVISO: { arquivo: string; trecho: string; motivo: string }[] = [
   { arquivo: 'tela-empreendimento-info.ts', trecho: 'await removerDocumentoEmpreendimento(',
     motivo: 'idem' },
   { arquivo: 'tela-terreno-nucleo.ts', trecho: 'await vincularImovel(',
-    motivo: 'o vínculo em si não entra no cálculo; a área que ele muda é gravada logo depois, por atualizarEstudo, que avisa' },
+    motivo: 'o vínculo em si não entra no cálculo; a área que ele muda é gravada logo depois, por atualizarEstudo, que avisa; se uma leitura falha, nada é gravado e o cálculo não muda' },
   { arquivo: 'tela-terreno-nucleo.ts', trecho: 'await desvincularImovel(',
     motivo: 'idem' },
 ];

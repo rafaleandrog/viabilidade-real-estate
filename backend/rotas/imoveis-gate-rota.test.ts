@@ -66,7 +66,7 @@ async function comServidor(dados: DadosFake, fn: (chamar: Chamada) => Promise<vo
   const { port } = server.address() as AddressInfo;
   const chamar: Chamada = async (uid, metodo, caminho, corpo = {}) => {
     const r = await fetch(`http://127.0.0.1:${port}${caminho}`, {
-      method: metodo, headers: { 'content-type': 'application/json', 'x-usuario': String(uid) }, body: JSON.stringify(corpo),
+      method: metodo, headers: { 'content-type': 'application/json', 'x-usuario': String(uid) }, body: metodo === 'GET' ? undefined : JSON.stringify(corpo),
     });
     return { status: r.status, j: await r.json() };
   };
@@ -156,5 +156,20 @@ test('#871: o admin do app, sem ser membro, segue desvinculando em Rascunho e ex
     assert.equal(travado.status, 422); assert.equal(travado.j.codigo, 'IMOVEL_TRAVADO');
     assert.equal((await chamar(28, 'PATCH', `/estudos/${emAnalise.id}/remover`)).status, 200);
     assert.equal(dados.existe('estudos', emAnalise.id), false);
+  });
+});
+
+// A tela soma as áreas a partir desta lista e a compara com a área gravada: um teto
+// de página faria a soma sair a menos em estudo com mais de 100 lotes.
+test('estudo com 101 lotes: as duas leituras devolvem todos os vínculos', async () => {
+  const dados = new DadosFake();
+  const { id } = estudo(dados, 'rascunho');
+  for (let n = 0; n < 100; n++) dados.semear('estudo_imoveis', { estudo_id: id, imovel_nucleo_id: 100 + n, tipo_imovel: 'lote' });
+  await comServidor(dados, async (chamar) => {
+    const lista = await chamar(26, 'GET', `/estudos/${id}/imoveis`);
+    assert.equal(lista.status, 200);
+    assert.equal(lista.j.dados.length, 101);
+    assert.equal(lista.j.total, 101);
+    assert.equal((await chamar(26, 'GET', `/estudos/${id}`)).j.imoveis.length, 101);
   });
 });
