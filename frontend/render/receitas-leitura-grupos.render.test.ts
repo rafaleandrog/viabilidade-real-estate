@@ -57,7 +57,8 @@ test('o que os blocos do grupo mostravam está nas janelas dele', opcoes, async 
 test('a leitura do plano gravado só aparece quando diz o que os campos não dizem', opcoes, async () => {
   const x = (await medir()).extra['1280'];
   for (const [torre, lojas, vazio, antigo] of [x.grupos, x.leitura]) {
-    assert.match(torre.pagamento.texto, /Plano gravado/, 'gravado só como componentes: os campos não o mostram');
+    assert.match(torre.pagamento.texto, /Plano gravado.*a primeira 6 meses depois da venda.*20% em parcelas gravadas como semestrais/,
+      'gravado só como componentes: os campos não o mostram');
     assert.doesNotMatch(lojas.pagamento.texto, /Plano gravado/, 'os campos já mostram o plano inteiro');
     assert.doesNotMatch(vazio.pagamento.texto, /Plano gravado/);
     assert.match(antigo.pagamento.texto, /Plano gravado 30% em parcelas gravadas como trimestrais/);

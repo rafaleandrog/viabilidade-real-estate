@@ -140,8 +140,13 @@ const PERIODICIDADE: Record<string, string> = { trimestral: 'trimestrais', semes
 
 function parcelasNaoMensais(fluxoPagamento: any): string[] {
   const linhas = Array.isArray(fluxoPagamento?.parcelas) ? fluxoPagamento.parcelas : [];
-  return linhas.flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
-    ? [`${fmtPctTxt(n(p.pct))} em parcelas gravadas como ${PERIODICIDADE[p.periodicidade]}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
+  const frase = (pct: unknown, quais: string) => `${fmtPctTxt(n(pct))} em parcelas gravadas como ${quais}`;
+  const dasLinhas = linhas.flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
+    ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
+  if (dasLinhas.length > 0 || !Array.isArray(fluxoPagamento?.componentes)) return dasLinhas;
+  // Sem linha que o diga, quem sabe é o componente: a defasagem é o intervalo (`formaPrazoFixo`).
+  return fluxoPagamento.componentes.flatMap((c: any) => (c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
+    ? [frase(c.participacaoPct, ({ 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' } as Record<number, string>)[c.defasagemMeses])] : []));
 }
 
 const ROTULO_PARTE: Record<ParteLeitura['chave'], string> = {
@@ -183,7 +188,8 @@ export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): Le
       case 'prazo_fixo': {
         const parcelas = plural(Math.max(1, Math.round(n(c.prazoMeses))), 'parcela', 'parcelas');
         // Pelo mesmo campo que o Resumo das vendas usa para separar entrada de parcela.
-        somar(formaPrazoFixo(c) === 'sinal' ? 'entrada' : 'parcelas', pct, [parcelas, ...sinal, ...jurosTxt]);
+        const inicio = n(c.defasagemMeses) > 1 ? [`a primeira ${fmtNum(n(c.defasagemMeses))} meses depois da venda`] : [];
+        somar(formaPrazoFixo(c) === 'sinal' ? 'entrada' : 'parcelas', pct, [parcelas, ...inicio, ...sinal, ...jurosTxt]);
         break;
       }
       case 'ate_marco':

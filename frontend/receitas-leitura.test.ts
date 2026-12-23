@@ -194,3 +194,13 @@ test('Pagamento: parcela que não é mensal é dita, com ou sem componentes grav
   }
   assert.deepEqual(leituraPagamento(plano(COMPONENTES), 0).foraDosCampos, []);
 });
+
+test('Pagamento: plano só em componentes diz a periodicidade e o mês da primeira parcela', () => {
+  const l = leituraPagamento(plano([
+    { tipo: 'prazo_fixo', participacaoPct: 20, prazoMeses: 4, defasagemMeses: 6, rotulo: 'parcelamento semestral (legado)' },
+    { tipo: 'prazo_fixo', participacaoPct: 80, prazoMeses: 24, defasagemMeses: 3, rotulo: 'carência negociada' },
+  ], { entrada: [], parcelas: [] }), 0);
+  assert.deepEqual(l.foraDosCampos, ['20% em parcelas gravadas como semestrais']);
+  assert.deepEqual(l.partes[0].detalhes,
+    ['4 parcelas', 'a primeira 6 meses depois da venda', '24 parcelas', 'a primeira 3 meses depois da venda']);
+});

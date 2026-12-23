@@ -26,7 +26,8 @@ export const FASES = [
       aplicado: true,
       componentes: [
         { tipo: 'imediato', participacaoPct: 10, descontoPct: 0 },
-        { tipo: 'prazo_fixo', participacaoPct: 30, sinalPct: 5, prazoMeses: 18, defasagemMeses: 1, taxaMensal: 0, jurosNoMesDaContratacao: false },
+        { tipo: 'prazo_fixo', participacaoPct: 10, sinalPct: 5, prazoMeses: 18, defasagemMeses: 1, taxaMensal: 0, jurosNoMesDaContratacao: false },
+        { tipo: 'prazo_fixo', participacaoPct: 20, sinalPct: 0, prazoMeses: 4, defasagemMeses: 6, taxaMensal: 0, jurosNoMesDaContratacao: false, rotulo: 'parcelamento semestral (legado)' },
         { tipo: 'ate_marco', participacaoPct: 20, sinalPct: 0, marcoMes: 36, defasagemMeses: 1, taxaMensal: 0, jurosNoMesDaContratacao: false },
         { tipo: 'concentrado', participacaoPct: 40, mesPagamento: 37, taxaMensal: 0 },
       ],
