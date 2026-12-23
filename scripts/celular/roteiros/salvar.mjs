@@ -5,7 +5,8 @@
 // Digita com o teclado, sem sair do campo, e fotografa o botão desligado, ligado e gravando, o aviso
 // de sucesso, o de falha em parte e a pergunta ao sair. O que o harness de render não alcança, porque
 // lá os primitivos são stubs: se o campo de texto avisa a cada tecla (só no blur, o clique cairia num
-// botão ainda desligado), se o botão desligado ignora o clique e se o botão cabe na tela do celular.
+// botão ainda desligado), se o botão desligado ignora o clique, se ele cabe na tela do celular e se
+// continua do mesmo tamanho e no mesmo lugar quando a cor muda.
 
 const conferir = (ok, mensagem) => { if (!ok) throw new Error(mensagem); };
 
@@ -40,8 +41,16 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
   const original = await matricula.inputValue();
   await matricula.click();
   await pag.keyboard.press('End');
+  const caixa = async () => {
+    const b = await salvar.boundingBox();
+    return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10).join(' ');
+  };
+  const apagado = { caixa: await caixa(), variante: await salvar.evaluate((b) => b.variante) };
   await pag.keyboard.type('7');
   await esperar('ligado');
+  const aceso = { caixa: await caixa(), variante: await salvar.evaluate((b) => b.variante) };
+  conferir(apagado.variante === 'secundario' && aceso.variante === 'primario', `${nome}: a cor não acompanha o estado (${apagado.variante}, ${aceso.variante})`);
+  conferir(apagado.caixa === aceso.caixa, `${nome}: o botão mudou de lugar ou tamanho (${apagado.caixa} → ${aceso.caixa})`);
   await pag.keyboard.press('Backspace');
   await esperar('desligado');
   await matricula.fill(`Matrícula 45.${210 + Math.floor(original.length)}`);

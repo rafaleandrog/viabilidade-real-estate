@@ -27,16 +27,19 @@ async function leituraAtrasada(rotaLida: string, reler: () => Promise<void>, ler
   let soltarLeitura = () => {};
   const gravacao = new Promise<void>((ok) => { soltarGravacao = ok; });
   const leitura = new Promise<void>((ok) => { soltarLeitura = ok; });
+  // A gravação de um produto também lê o catálogo: só a leitura da tela é presa.
+  let relendo = false;
   let leituraSaiu = false;
   s.segurar = (metodo, rota) => {
     if (metodo === 'PATCH') return gravacao;
-    if (rota !== rotaLida || leituraSaiu) return undefined;
+    if (rota !== rotaLida || !relendo || leituraSaiu) return undefined;
     leituraSaiu = true;
     return leitura;
   };
   const avisos = s.avisos.length;
   botaoSalvar(el).click();
   await pausa(20);
+  relendo = true;
   const relida = reler();
   await esperarAte(() => leituraSaiu);
   soltarGravacao();
