@@ -37,7 +37,7 @@ Este README é o mapa do projeto. **Releia-o no início de cada sessão** antes 
 | **Nome da tag / release** | `viabilidade-a<x.y.z>_<sha8>` (ex.: `viabilidade-a0.1.0_c03c34e1`; o `-a` é o tipo app — a forma `-v` antiga está em obsolescência) — ver [Lançar uma release](#lançar-uma-release) |
 | **Web component** | `app-viabilidade` |
 | **Prefixo de rota** | shell prefixa tudo com `/api/viabilidade/` — **nunca** escreva o prefixo você mesmo |
-| **Versão do shell / SDK alvo** | `shell_min` = `0.56.23`; `sdk_min` = `103` (exigido por `req.modulos.<slug>.chamar`); `@urbiverso/sdk` fixado = a versão do `package.json` (os dois não andam juntos desde 2026-08-19 — ver [Os 4 contratos inegociáveis](#os-4-contratos-inegociáveis)) |
+| **Versão do shell / SDK alvo** | `shell_min` = `0.56.23`; `sdk_min` = `109` (exigido pelo `rosca` do `urbi-grafico-pizza`); `@urbiverso/sdk` fixado = a versão do `package.json` (os dois não andam juntos desde 2026-08-19 — ver [Os 4 contratos inegociáveis](#os-4-contratos-inegociáveis)) |
 | **Escopo** | **Somente MVP.** Tudo marcado como "v2" na spec fica **de fora**. |
 
 ### Fontes de verdade que você DEVE ler (não invente contratos)

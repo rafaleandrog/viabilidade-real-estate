@@ -1,7 +1,7 @@
 // Render da Proforma do AVANÇADO com cor por natureza de linha (#593).
 //
 // O `exigir` do caso é a asserção principal e ela roda ANTES destas lentes:
-// sem `class="num ${sinal}"` em `_renderProforma`, `tr.receita td.pos` e
+// sem `class="num ${sinal}"` em `tabelaProformaAvancada`, `tr.receita td.pos` e
 // `tr.resultado td.neg` não casam nada e o harness rejeita a montagem. Ver o
 // cabeçalho de `frontend/render/casos/proforma-avancada-cores.ts` para a
 // divisão de trabalho com `frontend/proforma-cores.test.ts` (que é quem prova
@@ -36,18 +36,17 @@ test('Proforma do Avançado: a marca de sinal chega à célula (fiação da #593
 
 test('#754: a coluna R$ da Proforma do Avançado publica INTEIROS na tela — sonda de DOM contra realocação', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'proforma-avancada-cores', larguras: [1280] });
-  const m = a.extra?.['1280'] as { celulasRs: number; comCentavos: string[]; nota: string } | undefined;
+  const m = a.extra?.['1280'] as { celulasRs: number; comCentavos: string[] } | undefined;
   assert.ok(m, 'o caso não devolveu a medida extra — `medir()` não rodou' + relato(a));
   assert.ok(m!.celulasRs >= 5, `poucas células R$ medidas (${m!.celulasRs}) — a Proforma não montou inteira` + relato(a));
   assert.deepEqual(m!.comCentavos, [], 'célula da coluna R$ da Proforma do Avançado publicou centavos — a exceção de inteiros (#754) não chegou à tela' + relato(a));
-  assert.match(m!.nota, /mesma linha/, 'a nota da Proforma não foi medida' + relato(a));
-  assert.doesNotMatch(m!.nota, /#\d/, 'a nota da Proforma cita número de issue para quem usa o app' + relato(a));
 });
 
 test('Proforma do Avançado: as cores novas resolvem e nenhum texto some no fundo', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'proforma-avancada-cores', larguras: [1280] });
 
-  assert.deepEqual(tokensSemValor(a), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
+  // `--urbi-abas-aba-cor-ativa` é token do próprio `urbi-abas`, fora do espelho.
+  assert.deepEqual(tokensSemValor(a).filter((t) => !JSON.stringify(t).includes('--urbi-abas-aba-cor-ativa')), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
   assert.deepEqual(textosInvisiveis(a), [], 'texto pintado da mesma cor do próprio fundo' + relato(a));
   assert.deepEqual(larguraComOverflowDeDocumento(a), [], 'a tabela rolou o documento na horizontal' + relato(a));
 });

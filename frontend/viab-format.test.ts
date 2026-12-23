@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtR$Kpi, fmtR$Milhoes, celulaInteira, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2, parseNumeroBR, celula, negativoContabil,
- semZeroNegativo } from './viab-format.js';
+ semZeroNegativo, negativoNaProforma } from './viab-format.js';
 
 test('#281: fmtR$ é a fonte única de valores monetários com 2 casas', () => {
   assert.equal(CASAS_DECIMAIS_MONETARIAS, 2);
@@ -256,8 +256,13 @@ test('#754 celulaInteira: sinal normalizado DEPOIS de arredondar — receita a �
   assert.equal(celulaInteira(-1234.56, { comParenteses: false }), '-1.235');
 });
 
-test('#754 celulaInteira: custo SEMPRE entre parênteses, inclusive zero — "(0)"', () => {
-  assert.equal(celulaInteira(0, { comParenteses: true, custo: true, sempreExibir: true }), '(0)');
+test('#1170 celulaInteira: custo entre parênteses em qualquer sinal, menos quando publica zero', () => {
+  for (const zero of [0, -0, 0.3, -0.3, 0.49, NaN]) {
+    assert.equal(celulaInteira(zero, { comParenteses: true, custo: true, sempreExibir: true }), '0', `custo ${zero}`);
+    assert.equal(negativoNaProforma(zero, true), false, `custo ${zero}`);
+  }
+  assert.equal(celulaInteira(0.5, { comParenteses: true, custo: true, sempreExibir: true }), '(1)');
+  assert.equal(celulaInteira(-10_000, { comParenteses: true, custo: true }), '(10.000)');
   assert.equal(celulaInteira(10_000, { comParenteses: true, custo: true }), '(10.000)');
   assert.equal(celulaInteira(10_000, { comParenteses: false, custo: true }), '10.000');
 });

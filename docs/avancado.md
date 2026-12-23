@@ -84,7 +84,8 @@ O sinal acompanha o que é gravado: aplicar a Absorção de um grupo e salvar ap
 na hora, sem recarregar a página. O que se grava fora do cálculo — documentos do data room,
 cenários salvos e a análise de mercado — é relido ao sair da página onde aconteceu.
 
-Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados, e
+Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados,
+`…/fluxo/proforma` e `…/resultados/proforma` abrem a Proforma, no Resumo, e
 um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
 
 ### Faixa de indicadores
@@ -94,7 +95,7 @@ estudo está: **Resultado final**, **Margem líquida**, **TIR** e **Exposição 
 faixa fica parada enquanto o conteúdo rola; em telas de até 900 px ela rola com a página, e no celular os
 cartões ficam em duas linhas de dois.
 
-Os números são os da Proforma e do Resumo, **antes do funding**, e mostram o que está **salvo**: mudam
+Os números são os da Proforma, **antes do funding**, e mostram o que está **salvo**: mudam
 ao salvar, sem recarregar. O que ainda está sendo digitado (por exemplo, uma operação aberta
 na janela do Funding) não entra. Como em todo cartão de indicador, os valores em R$ saem sem centavos e os
 percentuais com uma casa. Número que não existe aparece como "—", nunca como zero, e o motivo aparece ao
@@ -103,39 +104,41 @@ um fluxo que não permite calcular a TIR.
 
 ### Resumo
 
-A página de leitura do estudo: o estudo num relance e o que falta em cada etapa. De cima para
-baixo:
+A página de leitura do estudo, em três abas. Abrir um estudo Avançado cai na primeira.
 
-1. **Quatro selos**: **VGV potencial**, **Resultado** (com a Margem no rótulo), **TIR** e
-   **Exposição máxima**. Numa segunda fileira, **VPL**, **Margem** e **ROI sobre custo
-   total**. Todos são **antes do funding**: Resultado, Margem e ROI são os da Proforma, e TIR, VPL e
-   Exposição máxima leem o Fluxo de Caixa Livre. A Margem divide o Resultado pela Receita bruta (o
-   que o incorporador recebe das vendas: soma os juros de clientes, já tem os descontos abatidos e
-   não conta a permuta física); o VGV potencial conta o projeto inteiro, inclusive as unidades da permuta física. Sem
-   custo lançado, o ROI aparece como **—**. Se as operações de funding não puderem ser lidas, um
-   aviso diz isso, porque são elas que podem alongar o prazo do fluxo.
-2. **Quatro cartões de leitura**, cada um leva à etapa onde aquele número se edita:
-   - **Terreno** — o custo do terreno e a parte dele no custo total (abre Custos › Terreno);
-   - **Obra** — o custo de obras, a duração e o mês de término do evento Obra do cronograma (abre
-     Custos › Obras);
-   - **Vendas** — as unidades alocadas nos grupos de Receitas e o preço médio por m² privativo (abre
-     Viabilidade › Receitas);
-   - **Funding** — o total captado de terceiros (as camadas da aba Estrutura de capital, sem a
-     do incorporador) e o número de fontes, as operações de funding em vigor (abre Funding).
-3. **Fluxo de Caixa Acumulado** ao lado de **O que falta em cada etapa**: as oito etapas da barra,
-   cada uma com o estado (Concluída, Pendente ou A fazer) e a primeira pendência por extenso. O título
-   leva o total de pendências, o mesmo número que a barra de etapas soma. Clicar numa linha abre a
-   etapa e, quando a pendência mora numa sub-aba, a sub-aba (a taxa de desconto vazia abre Viabilidade
-   › Financeiro, por exemplo).
-4. **Fluxo de Caixa Mensal** ao lado da **Composição dos custos** (a pizza, com o seletor "Ver por"
-   grupo) e dos **Indicadores vs. benchmark** (os medidores de Resultado final, Margem, ROI
-   sobre custo total e Custo obras / VGV, este também sobre o VGV do incorporador). Os medidores
-   somem quando nenhum benchmark se aplica.
-5. **Imagem principal** do estudo, quando o data room tem uma (só leitura; ela se troca em
-   Empreendimento › Data room).
+**Proforma.** A tabela de resultado, com a mesma hierarquia de linhas do Preliminar: as séries mensais
+somadas, com os custos itemizados pelo nome dado em Custos e agrupados em blocos. A coluna R$ sai em
+inteiros. A permuta física, quando existe, aparece numa linha acima da tabela. Nenhum resultado dela
+recebe funding; o serviço da dívida é só uma linha informativa. Ver [Fórmulas](formulas).
 
-O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
-números novos, sem recarregar.
+**Indicadores.** De cima para baixo:
+
+1. **Seis cartões**, com o que a faixa de indicadores não mostra: **VGV potencial** (todas as unidades a
+   preço de tabela, inclusive as permutadas), **VPL**, **Payback**, **ROI** (o Resultado sobre o custo
+   total), **Preço médio/m²** (o VGV potencial dividido pela área privativa) e **Área privativa**. São
+   **antes do funding**. Número que não existe aparece como **—**, com o motivo ao passar o mouse.
+2. **Fluxo de caixa acumulado** e, abaixo, **Fluxo de caixa mensal**, os dois na largura inteira e
+   alinhados: a série é o Fluxo de Caixa Livre, antes do funding. Em tela estreita cada gráfico rola de
+   lado, dentro do cartão.
+3. **Indicadores e benchmark**, numa linha: Resultado final, Margem líquida, ROI e Obras / VGV do
+   incorporador. Cada um tem uma barra na escala do [benchmark](benchmarks), com a marca da referência, e
+   a situação por extenso (dentro, perto, abaixo ou acima da referência). Resultado final e Margem não
+   repetem o número, que está na faixa. Indicador sem benchmark cadastrado diz **Sem referência**, sem
+   barra.
+4. **Composição dos custos**, em anel, com o seletor "Ver por" grupo, ao lado de **quatro cartões**, que
+   levam à etapa onde o número se edita: **Terreno** (o custo e a parte dele no custo total), **Obra** (o
+   custo, a duração e o mês de término), **Vendas** (as unidades alocadas nos grupos de Receitas e o preço
+   médio por m²) e **Funding** (o total captado de terceiros e o número de fontes).
+
+**Pendências.** O quadro **O que falta em cada etapa**: as oito etapas da barra, cada uma com o estado
+(Concluída, Pendente ou A fazer) e a primeira pendência por extenso. O nome da aba leva o total, o mesmo
+número que a barra de etapas soma. Clicar numa linha abre a etapa e, quando a pendência mora numa
+sub-aba, a sub-aba. Sem nenhuma pendência, uma frase diz isso; se ainda há etapa "A fazer", a frase diz
+isso também.
+
+O Resumo mostra o que está salvo e acompanha o que é gravado nas outras páginas. Se as operações de
+funding não puderem ser lidas, um aviso diz isso, porque são elas que podem alongar o prazo do fluxo. Se
+faltar uma leitura essencial, o aviso diz qual e traz **Tentar de novo**, e nenhum número aparece.
 
 Nas tabelas de preenchimento (Tipologias, Cronograma, Custos e Receitas), número e título aparecem
 sempre inteiros, e a tabela ocupa a largura do cartão: a coluna do nome fica com o espaço que sobra.
@@ -191,7 +194,7 @@ um com o seu nome.
   **Abrir**, em outra aba do navegador; todo arquivo tem **Baixar**.
 - O lápis muda o **nome** e a **seção**. Para trocar o arquivo ou o endereço, remova o item e adicione
   outro. A lixeira **remove**, depois de confirmar.
-- A estrela marca uma imagem como a **imagem principal** do estudo, que aparece no Resumo, em Informações
+- A estrela marca uma imagem como a **imagem principal** do estudo, que aparece em Informações
   e no Painel. Só existe uma: marcar outra desmarca a anterior, que continua no Data room.
 
 Tudo isso grava na hora, com um aviso. Se a gravação falhar, a janela continua aberta, com o motivo e o
@@ -369,7 +372,6 @@ senioridade). **Nova operação** e **Editar** abrem a janela com etapas onde a 
 | Sub-aba | O que mostra |
 |---|---|
 | **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, cada card leva **(depois do funding)** no rótulo e, quando as operações chegam ao fim do prazo sem quitar, o card de Resultado traz **Saldo devedor em aberto**) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a **Reconciliação do estudo** (recolhida, com o resumo sempre à vista; ela se abre sozinha quando há divergência de erro) e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "depois do funding" quando o estudo tem funding). |
-| **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. Abaixo da tabela, dois cartões recolhíveis — **Fluxo de caixa mensal** e **Fluxo de caixa acumulado** — mostram os mesmos gráficos e a mesma série da Análise Financeira (o Fluxo de Caixa Livre, antes do funding). Nascem abertos; cada usuário tem o seu estado aberto ou fechado lembrado neste navegador. O PDF e o CSV da Proforma não levam os gráficos. |
 | **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
 
 **Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). Veja também [Funding](funding).

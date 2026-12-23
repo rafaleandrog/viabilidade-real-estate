@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { graficoFluxoAcumulado, marcos, resolverColisoesRotulos, type RotuloTopo } from './fluxo-graficos.js';
+import { graficoFluxoAcumulado, graficoFluxoMensal, marcos, tamanhoCheio, resolverColisoesRotulos, type RotuloTopo } from './fluxo-graficos.js';
 import type { EventoCrono } from './fluxo-shared.js';
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 
@@ -126,4 +126,49 @@ test('graficoFluxoAcumulado: sem data de início o payback sai só com M+N, nunc
   assert.match(sem, /Payback: M\+2/);
   assert.doesNotMatch(sem, /null/);
   assert.match(textoDe(graficoFluxoAcumulado(c('mar/28'), '2028-01-01', [])), /Payback: mar\/28 · M\+2/);
+});
+
+/** Os textos do gráfico, com a posição de cada um. */
+const textosDe = (t: any) => [...textoDe(t).matchAll(/<text x=([-\d.]+) y=([-\d.]+)[^>]*>([^<]+)</g)]
+  .map(([, x, y, texto]) => ({ x: Number(x), y: Number(y), texto }));
+
+const CRONO: EventoCrono[] = [
+  { evento: 'lancamento', inicio_mes: 1, duracao_meses: 1 },
+  { evento: 'obra', inicio_mes: 2, duracao_meses: 1 },
+];
+const calc = (fluxoAcumulado: number[]) => ({
+  prazo: fluxoAcumulado.length, fluxoAcumulado, fluxoMensal: fluxoAcumulado.map((v, i) => v - (fluxoAcumulado[i - 1] ?? 0)),
+  paybackMes: null, paybackData: null,
+  mesExposicaoMaxima: fluxoAcumulado.indexOf(Math.min(...fluxoAcumulado)), exposicaoMaxima: Math.min(...fluxoAcumulado),
+  meses: fluxoAcumulado.map((_, i) => `M+${i}`),
+} as unknown as FluxoCalc);
+
+test('largura inteira: nenhum rótulo de marco entra na área do desenho, e a exposição sai embaixo da curva', () => {
+  const c = calc([-10e6, -30e6, -20e6, 40e6]);
+  const tamanho = tamanhoCheio(1200);
+  for (const g of [graficoFluxoAcumulado(c, null, CRONO, undefined, tamanho), graficoFluxoMensal(c, null, CRONO, undefined, tamanho)]) {
+    const marcosDesenhados = textosDe(g).filter((t) => /Obra|Lançamento/.test(t.texto));
+    assert.equal(marcosDesenhados.length, 3);
+    assert.ok(marcosDesenhados.every((t) => t.y <= 44), JSON.stringify(marcosDesenhados));
+  }
+  const textos = textosDe(graficoFluxoAcumulado(c, null, CRONO, undefined, tamanho));
+  const eixoMinimo = textos.find((t) => t.texto === '-R$ 30,0M')!;
+  assert.ok(textos.find((t) => t.texto.startsWith('Exposição'))!.y > eixoMinimo.y);
+});
+
+test('fluxo que nunca passa de zero: o eixo mostra o zero uma vez, sem outro número por cima', () => {
+  const eixo = (v: number[]) => textosDe(graficoFluxoAcumulado(calc(v), null, [])).filter((t) => t.x === 58).map((t) => t.texto);
+  assert.deepEqual(eixo([-10e6, -30e6, -20e6]), ['-R$ 30,0M', 'R$ 0']);
+  assert.deepEqual(eixo([-10e6, -30e6, 20e6]), ['-R$ 30,0M', 'R$ 0', 'R$ 20,0M']);
+});
+
+test('marco no último mês: o rótulo recua e termina dentro do desenho', () => {
+  const crono: EventoCrono[] = [{ evento: 'obra', inicio_mes: 0, duracao_meses: 24 }];
+  const c = calc(Array.from({ length: 24 }, (_, i) => (i - 12) * 1e6));
+  const tamanho = tamanhoCheio(720);
+  for (const g of [graficoFluxoAcumulado(c, null, crono, undefined, tamanho), graficoFluxoMensal(c, null, crono, undefined, tamanho)]) {
+    const fim = textosDe(g).find((t) => t.texto.startsWith('Fim Obra'))!;
+    // Meio glifo por letra é menos do que qualquer letra ocupa: se nem assim cabe, saiu cortado.
+    assert.ok(fim.x + fim.texto.length * 4.5 <= tamanho.largura, JSON.stringify(fim));
+  }
 });

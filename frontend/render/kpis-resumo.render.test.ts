@@ -55,8 +55,11 @@ test('KPIs do Resumo: nenhum urbi-kpi estoura a track nem pinta sobre o vizinho 
   // dígitos positivos — exatamente o exemplo literal da issue
   // (`R$ 171.448.400,00`). Zero, não "reportado": o critério 1 da #579 exige
   // que o valor não ultrapasse a caixa nas 3 larguras.
-  assert.equal(
-    contar(a, 'transbordoDeTexto'), 0,
+  // O `<text>` dos gráficos fica de fora: num SVG escalado, `scrollWidth` vem em pixels da tela e
+  // `clientWidth` em unidades do desenho. Quem mede texto de gráfico cortado é `resumo-blocos`.
+  const textos = Object.values(a.larguras).flatMap((m) => m.transbordoDeTexto).filter((t: any) => !/svg > text$/.test(t.onde));
+  assert.deepEqual(
+    textos, [],
     'Um valor de KPI (9 dígitos) saltou para fora do quadro — #579.' + relato(a),
   );
   for (const [largura, m] of Object.entries(a.larguras)) {
@@ -81,7 +84,7 @@ test('KPIs do Resumo: nenhum urbi-kpi estoura a track nem pinta sobre o vizinho 
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
 
   // E a prova de que havia o que medir não mora aqui: mora no `exigir` do caso
-  // (`div.kpis` ≥ 1 e `urbi-kpi` ≥ 7), que o harness verifica ANTES de medir e
+  // (`div.kpis` ≥ 1 e `urbi-kpi` ≥ 6), que o harness verifica ANTES de medir e
   // com o qual ele LANÇA em vez de devolver zero. Isso não é teoria — foi
   // exatamente o que aconteceu ao consertar a #488: o `exigir` ainda pedia o div
   // intermediário extinto, e o caso recusou montar em vez de reportar limpo.

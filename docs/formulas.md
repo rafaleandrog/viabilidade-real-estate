@@ -191,7 +191,7 @@ restante (`100 − participação da carteira`) é recebido à vista no mês da 
   como ele é capitalizado, e é o que mantém TIR, VPL e ROI comparáveis entre estudos com e sem
   funding. O efeito do funding se lê na sub-aba **Fluxo de Caixa**. Por isso **Despesas Financeiras** aqui
   é só o custo que o usuário classificou como financeiro — o rótulo diz "exclui serviço da dívida"
-  —, enquanto na sub-aba **Fluxo de Caixa** e no **Resumo** "Custos Financeiros" inclui as duas pontas do
+  —, enquanto na sub-aba **Fluxo de Caixa** "Custos Financeiros" inclui as duas pontas do
   funding. São visões diferentes de propósito.
 - **Investimento total e ROI** são a mesma fórmula do Preliminar, somando todo o custo do motor.
 - **TIR.** Calculada sobre o fluxo mensal desalavancado, pelo método de Newton-Raphson. Quando ele
@@ -350,8 +350,8 @@ Quatro exceções de **exibição**, e só quatro — nenhuma muda o que é pers
 Tudo o mais — Fluxo de Caixa (tela, CSV e PDF), orçamento de custos, tipologias, parâmetros
 financeiros, preço unitário e total das alocações, as demais tabelas de Resultados — sai em duas
 casas, e cada função de formatação monetária é única entre tela e exportação. Na tabela da
-Proforma, linha de custo sai sempre entre parênteses; linha de receita ou resultado, só quando o
-valor é de fato negativo.
+Proforma, linha de custo sai entre parênteses; linha de receita ou resultado, só quando o valor é
+de fato negativo; e o valor que se mostra como zero sai `0`, sem parênteses, em qualquer linha.
 
 **Campos de formulário** mostram no máximo duas casas decimais, em qualquer unidade (R$, R$/m²,
 % VGV, m², % da área de venda), tanto em repouso quanto ao receber o cursor para edição. Quando o

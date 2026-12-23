@@ -104,7 +104,7 @@ export interface LinhaProformaAv {
   /**
    * #447: `'informativo'` é uma linha que a TELA soma de fora (nunca dentro
    * de `resultado`/`investimentoTotal`) — hoje só a leitura do serviço da
-   * dívida do funding, montada em `tela-fluxo-ver.ts` porque esta função não
+   * dívida do funding, montada em `proforma-avancada-tabela.ts` porque esta função não
    * recebe `funding` (arity travada em teste, #426). Quem renderiza a lista
    * trata este tipo separado de `'custo'` para não somá-lo por engano.
    */
@@ -294,7 +294,7 @@ function itemizar(linhas: LinhaCalc[], destino: LinhaProformaAv[]): number {
  * informativa, NUNCA somada em `resultado`/`investimentoTotal`. Existe fora
  * de `proformaAvancado` porque a função não recebe `funding` (arity travada
  * em teste pela #426); quem monta esta linha é a TELA
- * (`tela-fluxo-ver.ts`, que ainda tem `this.funding`) e a acrescenta ao final
+ * (`proforma-avancada-tabela.ts`, que tem `funding`) e a insere antes do resultado
  * de `p.linhas` antes de renderizar. `total` é `Σ funding.linhasSaida` — o
  * MESMO total que a aba Fluxo de Caixa soma dentro do subtotal do grupo
  * `financeiro` (`fluxo-tabela.ts`); aqui ele só é EXIBIDO, nunca somado.
@@ -317,7 +317,7 @@ export function linhaInformativaFunding(totalSaidasFunding: number): LinhaProfor
  * de `linhaInformativaFunding` acima: existe FORA de `proformaAvancado`
  * porque a função não recebe `custosRaw` (só `linhasCusto`, sem
  * `categoria` — a arity é a mesma travada pela #426), então quem monta é a
- * TELA (`tela-fluxo-ver.ts`, que tem `d.custos`).
+ * TELA (`proforma-avancada-tabela.ts`, que recebe os custos).
  *
  * ⚠️ #742: desde que Corretagem/Marketing viraram deduções de receita
  * também em `= Receita líquida` (não só nesta linha informativa), as duas

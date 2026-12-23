@@ -328,7 +328,8 @@ novo, por isso a camada dele não é o total liberado.
   quadro **Retorno por parte** mostra, para cada dívida e cada equity, o que o investidor põe e
   recebe — o financiamento à produção e a antecipação de recebíveis não entram ali: nenhum dos dois
   é investidor do projeto, e o custo deles é custo do projeto.
-- **Resultados → Proforma**: não recebe funding — é a proforma desalavancada. O deságio de uma
+- **Resumo → Proforma**: não recebe funding — é a proforma desalavancada; o serviço da dívida aparece
+  só como linha informativa, fora das somas. O deságio de uma
   antecipação, portanto, não aparece como despesa financeira na Proforma: ele está no fluxo
   alavancado e no Resultado da antecipação.
 - **Cenários**: o gráfico e a tabela de cenários são antes do funding; o cartão do fluxo de caixa do

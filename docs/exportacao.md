@@ -33,10 +33,10 @@ da Proforma, com os mesmos rótulos da tela ("Incorporação", "Em análise"), e
 interno.
 
 A coluna **R$** do CSV e do PDF usa a mesma célula da tabela da tela: receita e resultado com o
-sinal real (negativo entre parênteses, positivo sem marca) e custo ou dedução sempre entre
-parênteses, porque o app grava custo como valor positivo; a coluna R$ sai em inteiros, como na
-tela. A coluna **% VGV** segue a regra da tela: no Resultado a fração leva o sinal (é a margem);
-nas demais é a magnitude. Nenhuma célula traz o símbolo "R$" — o cabeçalho da coluna já o diz; os
+sinal real (negativo entre parênteses, positivo sem marca) e custo ou dedução entre parênteses,
+porque o app grava custo como valor positivo; a coluna R$ sai em inteiros, como na tela, e o que
+fica em zero sai como `0`, sem parênteses, em qualquer linha. A coluna **% VGV** segue a regra da
+tela: no Resultado a fração leva o sinal (é a margem); nas demais é a magnitude. Nenhuma célula traz o símbolo "R$" — o cabeçalho da coluna já o diz; os
 KPIs do topo do PDF mantêm o símbolo porque ali não há cabeçalho.
 
 Um efeito no CSV, deliberado: a notação contábil grava custo como `(1.234,56)`, e o Excel em
@@ -72,7 +72,7 @@ tipologia (quantidade permutada, quantidade total do catálogo e área permutada
 fonte da tela. As células monetárias saem em duas casas, com o mesmo limiar de célula vazia da
 tela.
 
-A Proforma do Avançado não tem exportação própria.
+A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
 ### Dossiê do projeto
 

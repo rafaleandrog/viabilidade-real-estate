@@ -44,20 +44,18 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   {
     // A mesma margem em toda tela do Avançado: a da Proforma, antes do funding.
     rotulo: 'Margem',
-    arquivos: ['frontend/tela-resumo.ts', 'frontend/tela-cenarios.ts', 'frontend/dossie-montar.ts'],
+    arquivos: ['frontend/tela-cenarios.ts', 'frontend/dossie-montar.ts'],
     fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
   },
   {
-    rotulo: 'ROI sobre custo total',
+    rotulo: 'Preço médio/m²',
     arquivos: ['frontend/tela-resumo.ts'],
-    fonte: 'p.roiPct — proforma-avancado.ts (resultado / investimentoTotal, a soma de TODAS as linhas de custo; null sem custo)',
+    fonte: 'precoMedioM2Projeto (analise-mercado.ts) — VGV potencial / área privativa',
   },
-
-  // ── Proforma do Avançado (frontend/proforma-avancado.ts, via tela-fluxo-ver.ts) ──
   {
-    rotulo: 'Margem sobre Receita Bruta',
-    arquivos: ['frontend/tela-fluxo-ver.ts'],
-    fonte: 'resultado / receitaBruta — proforma-avancado.ts:margemPct, leitura "= Resultado" (sem permutas)',
+    rotulo: 'Obras / VGV do incorporador',
+    arquivos: ['frontend/tela-resumo.ts'],
+    fonte: 'linhas de custo do grupo obra / c.vgvVendavel (potencial menos a permuta física)',
   },
 
   // ── Proforma do Preliminar (frontend/proforma.ts, via várias telas) ────
@@ -130,7 +128,7 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   // ── Faixa de indicadores do estudo (frontend/faixa-indicadores.ts) ──────
   {
     rotulo: 'Margem líquida',
-    arquivos: ['frontend/faixa-indicadores.ts'],
+    arquivos: ['frontend/faixa-indicadores.ts', 'frontend/tela-resumo.ts'],
     fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
   },
   {
@@ -142,7 +140,7 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   // ── Tela de Estudos (frontend/estudo-cartao.ts) ─────────────────────────
   {
     rotulo: 'ROI',
-    arquivos: ['frontend/estudo-cartao.ts'],
+    arquivos: ['frontend/estudo-cartao.ts', 'frontend/tela-resumo.ts'],
     // A MESMA fórmula nos dois níveis — por isso não precisa de exceção:
     // proforma.ts:320 e proforma-avancado.ts:320 calculam ambas
     // `resultado / (custoDireto + custoIndireto)`.
