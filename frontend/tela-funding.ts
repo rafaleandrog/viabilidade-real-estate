@@ -1,6 +1,9 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { RascunhoEstudo, type EventoRascunho } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { digitadoValido } from './funding-validacao.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct } from './viab-format.js';
 import {
@@ -78,7 +81,8 @@ import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
 // (`viab-funding-janela`), com prévia por tecla sobre o rascunho dela, sem
 // tocar a API; só "Criar operação" ou "Salvar alterações" gravam. O cartão da
 // operação escolhida é leitura. O Financiamento à produção é um formulário fixo
-// na aba dele, com o rascunho em `draft`.
+// na aba dele: o digitado mora no rascunho do estudo, e quem grava é o "Salvar
+// alterações" do cabeçalho.
 //
 // Três abas (`funding-abas.ts`), num componente só, para as três lerem a mesma
 // carga e a mesma simulação: Operações (KPIs, a tabela e o cartão da linha
@@ -120,10 +124,13 @@ export class ViabFunding extends LitElement {
   /** A aba ativa, vinda da URL. Valor desconhecido abre Operações. */
   @property({ type: String }) aba: string = 'operacoes';
 
+  /** O digitado e não salvo do estudo, dado por `viab-tela-estudo`. Aqui só o Financiamento à produção usa. */
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
+
+  /** As operações como estão GRAVADAS. */
   @state() private operacoes: any[] = [];
   @state() private carregando = true;
-  @state() private draft: Record<number, any> = {};
-  @state() private salvandoId: number | null = null;
   @state() private movendoId: number | null = null;
   @state() private removerId: number | null = null;
   @state() private criando = false;
@@ -185,12 +192,12 @@ export class ViabFunding extends LitElement {
 
   /**
    * Trocou de estudo na mesma tela: nada do anterior passa para o novo — nem a
-   * operação escolhida, nem valor digitado, nem janela aberta.
+   * operação escolhida, nem janela aberta. O digitado é do rascunho de cada estudo.
    */
   private _limparEstudo() {
-    this.operacoes = []; this.draft = {}; this.linhaAbertaId = null;
+    this.operacoes = []; this.linhaAbertaId = null;
     this.janela = null; this.janelaErro = ''; this.janelaGravando = false; this.criando = false;
-    this.removerId = null; this.salvandoId = null; this.movendoId = null; this.ligandoFinanciamento = false;
+    this.removerId = null; this.movendoId = null; this.ligandoFinanciamento = false;
     this.focarAlvo = null; this.falhaLeitura = false;
     this.config = null; this.calc = null; this.funding = null; this.sequencia = null; this.calcDaSequencia = null;
   }
@@ -199,6 +206,8 @@ export class ViabFunding extends LitElement {
     const estudoId = this.estudo?.id;
     const carga = ++this.carga;
     const vale = () => carga === this.carga && this.estudo?.id === estudoId;
+    const rascunho = this.rascunho;
+    const desde = rascunho.versao;
     // Só a primeira carga troca a página pelo aviso de carregando: numa recarga
     // (depois de gravar) o conteúdo e o foco do teclado ficam onde estão.
     this.carregando = !this.calc;
@@ -215,6 +224,8 @@ export class ViabFunding extends LitElement {
       if (ops?.erro) { this.falhaLeitura = true; return; }
       this.falhaLeitura = false;
       this.operacoes = ops.dados || [];
+      // O que foi gravado enquanto a leitura viajava pode não estar nela.
+      rascunho.gravadosDesde(desde).forEach((e) => this._juntarGravado(e));
       this.custos = custos?.erro ? [] : (custos.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
       this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
@@ -241,6 +252,8 @@ export class ViabFunding extends LitElement {
       this.receitaLiquida = receitaLiquidaComCorretagemMensal(
         this.calc.receitaMensal, this.calc.linhasCusto, this.custos,
       );
+      const perdidas = rascunho.conciliarLista('funding', this.operacoes);
+      if (perdidas.length > 0) urbiVerso.notificar(`${perdidas.join(', ')}: a operação foi removida, e a mudança nela foi descartada.`, 'alerta');
       this._recalcular();
 
       // #587: cria a operação de FàP (desligada) se o estudo ainda não tiver
@@ -265,18 +278,18 @@ export class ViabFunding extends LitElement {
   // consumidores: frontend/tela-fluxo-ver.ts · frontend/tela-cenarios.ts
   // · frontend/tela-resumo.ts · scripts/conferir-estudo.ts
   // · frontend/indicadores-ao-vivo.ts.
-  /** Prévia sobre o DRAFT: o que está sendo digitado já aparece nos indicadores.
+  /** Prévia sobre o RASCUNHO: o que está sendo digitado já aparece nos indicadores.
    * Operação ancorada com rascunho entra com o mês derivado do Cronograma, o
    * mesmo que o servidor vai gravar no PATCH (`operacaoComRascunho`); operação
    * sem rascunho simula com o `inicio_mes` gravado, como as outras telas. */
   private _recalcular() {
     if (!this.calc) { this.funding = null; this.sequencia = null; this.calcDaSequencia = null; return; }
-    const efetivas = this.operacoes.map((o) => operacaoComRascunho(o, this.draft[o.id], this.crono)) as OperacaoFunding[];
+    const efetivas = this.operacoes.map((o) => this._efetiva(o)) as OperacaoFunding[];
     // O horizonte de `this.calc` vem das operações GRAVADAS (`_carregar`). Com
     // rascunho, o fluxo-base é refeito com as efetivas (a mesma montagem de
     // `_simularJanela`), senão uma operação movida para mais tarde é
     // truncada pelo horizonte antigo e o Salvar muda o número.
-    const comRascunho = !!this.config && Object.keys(this.draft).length > 0;
+    const comRascunho = !!this.config && this.rascunho.tem('funding');
     const calc = comRascunho ? calcularFluxo({ ...this.config!, operacoesFunding: efetivas }) : this.calc;
     const receitaLiquida = comRascunho
       ? receitaLiquidaComCorretagemMensal(calc.receitaMensal, calc.linhasCusto, this.custos)
@@ -320,14 +333,30 @@ export class ViabFunding extends LitElement {
     return v === null ? '—' : fmtR$(v);
   }
 
-  private _set(o: any, campo: string, valor: any) {
-    this.draft = { ...this.draft, [o.id]: { ...(this.draft[o.id] ?? {}), [campo]: valor } };
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    if (e.tipo === 'falhou') return;
+    this._juntarGravado(e);
     this._recalcular();
   }
 
+  /** O que o servidor confirmou de uma operação entra na cópia gravada dela. */
+  private _juntarGravado(e: EventoRascunho) {
+    if (e.tipo !== 'gravado' || e.registro.tipo !== 'funding') return;
+    this.operacoes = this.operacoes.map((o) => (Number(o.id) === e.registro.id ? { ...o, ...e.dados, ...e.resposta } : o));
+  }
+
+  private _mudar(o: any, campo: string, rotulo: string, valor: any, salvo: any = o[campo]) {
+    this.rascunho.mudar({ tipo: 'funding', id: Number(o.id), rotulo: `Financiamento à produção, ${rotulo}` }, campo, valor, salvo);
+  }
+
+  /** O campo como está na tela: o digitado, ou o gravado. */
   private _valor(o: any, campo: string): any {
-    const d = this.draft[o.id];
-    return d && campo in d ? d[campo] : o[campo];
+    return this.rascunho.aplicar('funding', o, Number(o.id))[campo];
+  }
+
+  /** A operação como a prévia a simula: a gravada com o digitado válido por cima. */
+  private _efetiva(o: any): any {
+    return operacaoComRascunho(o, digitadoValido(this.rascunho.dados('funding', Number(o.id))), this.crono);
   }
 
   /** Nome padrão por tipo, no formato do #341 (maior sufixo + 1, não contagem). */
@@ -505,24 +534,6 @@ export class ViabFunding extends LitElement {
     };
   };
 
-  private async _salvar(o: any) {
-    const patch = this.draft[o.id];
-    if (!patch || this.salvandoId) return;
-    const estudoId = this.estudo?.id;
-    this.salvandoId = o.id;
-    try {
-      const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(estudoId, o.id, patch).catch(comoErro));
-      if (this.estudo?.id !== estudoId) return;
-      if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível salvar.', 'erro'); return; }
-      const { [o.id]: _removido, ...resto } = this.draft;
-      this.draft = resto;
-      urbiVerso.notificar('Operação salva.', 'sucesso');
-      await this._carregar();
-    } finally {
-      if (this.estudo?.id === estudoId) this.salvandoId = null;
-    }
-  }
-
   private async _remover(id: number) {
     this.removerId = null;
     const estudoId = this.estudo?.id;
@@ -565,7 +576,7 @@ export class ViabFunding extends LitElement {
     return html`<viab-num label=${label} sufixo=${sufixo} casas-decimais=${String(casas)}
       ?desabilitado=${!this.editavel}
       .valor=${this._valor(o, campo) ?? null}
-      @urbi:input-numero-change=${(e: CustomEvent) => this._set(o, campo, e.detail.valor ?? 0)}
+      @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(o, campo, label, e.detail.valor)}
     ></viab-num>`;
   }
 
@@ -604,7 +615,13 @@ export class ViabFunding extends LitElement {
     const usandoPadrao = !Array.isArray(selecao) || selecao.length === 0;
     const efetiva = usandoPadrao ? padrao : selecao;
     const amortizaAntes = this._valor(o, 'amortizar_com_caixa_disponivel');
-    const percentualFinanciavel = this._valor(o, 'percentual_financiavel');
+    const percentualFinanciavel = this._efetiva(o).percentual_financiavel;
+    // A mesma seleção em outra ordem, ou a base padrão por extenso onde nada foi escolhido, não é mudança.
+    const mudarBase = (ids: number[]) => {
+      const salvos: number[] = Array.isArray(o.custo_linha_ids) && o.custo_linha_ids.length ? o.custo_linha_ids : padrao;
+      const igual = ids.length === salvos.length && ids.every((id) => salvos.includes(id));
+      this._mudar(o, 'custo_linha_ids', 'Base financiável', igual ? o.custo_linha_ids : ids);
+    };
     // Teto de crédito: a tela não o edita, mas o motor aplica o que estiver gravado (0 = sem teto).
     const teto = Number(o.valor) || 0;
     return html`
@@ -627,13 +644,14 @@ export class ViabFunding extends LitElement {
         label="Caixa disponível amortiza antes das chaves"
         ?desabilitado=${!this.editavel}
         ?marcado=${amortizaAntes === undefined || amortizaAntes === null ? PADRAO_AMORTIZAR_COM_CAIXA : Boolean(amortizaAntes)}
-        @urbi:checkbox-change=${(e: CustomEvent) => this._set(o, 'amortizar_com_caixa_disponivel', e.detail.marcado)}
+        @urbi:checkbox-change=${(e: CustomEvent) => this._mudar(o, 'amortizar_com_caixa_disponivel', 'Caixa disponível amortiza antes das chaves',
+          e.detail.marcado, o.amortizar_com_caixa_disponivel ?? PADRAO_AMORTIZAR_COM_CAIXA)}
       ></urbi-checkbox>
       <urbi-prosa papel="dica">Depois da entrega das chaves a amortização passa a ser obrigatória, marcado ou não.</urbi-prosa>
       <urbi-linha justificar="entre" quebrar>
         <urbi-prosa papel="secao">Base financiável (linhas de custo do estudo)</urbi-prosa>
         ${this.editavel ? html`<urbi-botao variante="secundario" pequeno
-          @click=${() => this._set(o, 'custo_linha_ids', padrao)}>Usar base padrão</urbi-botao>` : nothing}
+          @click=${() => mudarBase(padrao)}>Usar base padrão</urbi-botao>` : nothing}
       </urbi-linha>
       ${usandoPadrao ? html`<urbi-prosa papel="dica">
         Sem seleção própria — usando a base padrão: pagamento à vista do terreno, construção,
@@ -650,7 +668,7 @@ export class ViabFunding extends LitElement {
               const novos = e.detail.marcado
                 ? [...new Set([...atuais, custo.id])]
                 : atuais.filter((id) => id !== custo.id);
-              this._set(o, 'custo_linha_ids', novos);
+              mudarBase(novos);
             }}
           ></urbi-checkbox>`)}
       </urbi-stack>
@@ -765,7 +783,7 @@ export class ViabFunding extends LitElement {
     const serie = this._serieDe(o);
     const grafico = serieDoGrafico(serie);
     const cartao = dadosDoCartao({
-      operacao: operacaoComRascunho(o, this.draft[o.id], this.crono) as OperacaoFunding & { id: number },
+      operacao: this._efetiva(o) as OperacaoFunding & { id: number },
       serie,
       passo: this.sequencia?.passos.find((p) => String(p.operacao.id) === String(o.id)) ?? null,
       vgvTotal: this.calc?.vgvTotal ?? 0,
@@ -814,9 +832,9 @@ export class ViabFunding extends LitElement {
 
   /** O cartão da linha do Financiamento à produção: o resumo e o caminho para a aba dele, onde ele é editado. */
   private _renderCartaoFinanciamento(o: any): TemplateResult {
-    const kpis = resumoFinanciamento({ taxaAnual: this._valor(o, 'taxa_anual'), serie: this._serieDe(o), dataInicio: this.dataInicio });
+    const kpis = resumoFinanciamento({ taxaAnual: this._efetiva(o).taxa_anual, serie: this._serieDe(o), dataInicio: this.dataInicio });
     return html`
-      <urbi-card class="cartao-operacao" titulo=${this._valor(o, 'nome') || rotuloTipo(o.tipo)}>
+      <urbi-card class="cartao-operacao" titulo=${this._efetiva(o).nome || rotuloTipo(o.tipo)}>
         <urbi-stack class="linha-funding detalhe-linha" data-id=${String(o.id)} data-aberta="sim">
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-badge cor=${varianteDoBadge(o.tipo)}>${rotuloTipo(o.tipo)}</urbi-badge>
@@ -877,7 +895,6 @@ export class ViabFunding extends LitElement {
     }
     const ativo = o.ativo !== false;
     const serie = this._serieDe(o);
-    const temDraft = !!this.draft[o.id];
     return html`
       <urbi-card class="financiamento" titulo="Financiamento à produção">
         <urbi-stack>
@@ -888,15 +905,9 @@ export class ViabFunding extends LitElement {
               para voltar a aplicá-los, sem digitar de novo.
             </urbi-banner>`}
           <urbi-input label="Nome" .valor=${this._valor(o, 'nome') ?? ''} ?desabilitado=${!this.editavel}
-            @urbi:input-change=${(e: CustomEvent) => this._set(o, 'nome', e.detail.valor)}
+            @urbi:input-change=${(e: CustomEvent) => this._mudar(o, 'nome', 'Nome', e.detail.valor)}
           ></urbi-input>
           ${this._renderCamposFinanciamentoProducao(o)}
-          ${this.editavel ? html`
-            <urbi-linha justificar="fim">
-              <urbi-botao class="salvar-fap" variante="primario" pequeno icone="fa-solid fa-floppy-disk"
-                ?desabilitado=${!temDraft || this.salvandoId === o.id}
-                @click=${() => this._salvar(o)}>Salvar</urbi-botao>
-            </urbi-linha>` : nothing}
         </urbi-stack>
       </urbi-card>
       ${ativo && serie ? this._renderIndicadoresFinanciamentoProducao(serie) : nothing}
@@ -955,7 +966,7 @@ export class ViabFunding extends LitElement {
 
   private _tabela(classe: string, ops: any[]): TemplateResult {
     const linhas = ops.map((o) => linhaDaOperacao(
-      operacaoComRascunho(o, this.draft[o.id], this.crono) as OperacaoFunding, this.dataInicio, rotuloTipo(o.tipo)));
+      this._efetiva(o) as OperacaoFunding, this.dataInicio, rotuloTipo(o.tipo)));
     return html`<urbi-tabela class=${classe} clicavel responsivo="multiline"
       .colunas=${this._colunasOperacoes()} .linhas=${linhas}
       @urbi:tabela-click=${(e: CustomEvent) => { const id = e.detail?.linha?.id; if (id) this.linhaAbertaId = String(id); }}
@@ -999,7 +1010,7 @@ export class ViabFunding extends LitElement {
     return dadosDaEstrutura({
       calc: this.calcDaSequencia,
       funding: this.funding,
-      operacoes: this.operacoes.map((o) => operacaoComRascunho(o, this.draft[o.id], this.crono)),
+      operacoes: this.operacoes.map((o) => this._efetiva(o)),
     });
   }
 

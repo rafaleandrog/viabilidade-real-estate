@@ -177,8 +177,6 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-abas.abas',
     'urbi-abas.ativa',
-    'urbi-botao.desabilitado',
-    'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',

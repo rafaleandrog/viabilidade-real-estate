@@ -35,8 +35,8 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 
 ### Salvar alterações
 
-Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Financeiro e no imposto de Custos,
-de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Financeiro, no imposto de Custos
+e nos campos do Financiamento à produção, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
@@ -50,7 +50,7 @@ mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de p
 - **Gravam na hora**, com aviso: criar e remover linha, anexos, o que se faz numa janela com botão próprio
   e o interruptor do Financiamento à produção. Remover uma linha descarta a mudança que estava nela.
 - Tipologias, os grupos e as alocações de Receitas e as linhas de Custos se gravam sozinhos ao editar, e as
-  operações do Funding têm o botão delas.
+  outras operações do Funding se gravam na janela delas.
 - Quem só lê o estudo não vê o botão.
 
 ### Barra de etapas

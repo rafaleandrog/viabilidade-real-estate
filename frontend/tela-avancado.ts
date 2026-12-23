@@ -407,7 +407,7 @@ export class ViabTelaAvancado extends LitElement {
       case 'funding':
         // #718: página de nível 1 própria. A barra das três abas é do próprio
         // `viab-funding`; daqui sai a aba ativa, e a troca volta para a URL.
-        return html`<viab-funding .estudo=${this.estudo} .editavel=${this._editavelFluxo} .aba=${this.subAtiva['funding']}
+        return html`<viab-funding .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo} .aba=${this.subAtiva['funding']}
           @viab:funding-aba=${(e: CustomEvent) => this._trocarSubAba('funding', e.detail.id)}></viab-funding>`;
       case 'mercado':
         // #199: projeto × mercado (preço/custo por m², VSO, macros). O lado

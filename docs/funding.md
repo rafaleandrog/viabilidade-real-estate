@@ -201,8 +201,10 @@ Um por estudo, com aba própria e formulário sempre na tela, já preenchido com
 **% do custo financiado** e as linhas de custo elegíveis — o botão **Usar base padrão** seleciona o
 pagamento do terreno (sem as permutas), a construção, a outorga, os projetos e as licenças e
 aprovações — e se o **Caixa disponível amortiza antes das chaves**. Esses campos e o nome são gravados
-pelo botão **Salvar** da aba. É a única operação que liga e desliga: o interruptor no topo da aba, com o
-estado escrito ao lado (**Ligado** ou **Desligado**), grava na hora, com aviso. Desligado, os campos
+pelo **Salvar alterações** do cabeçalho do estudo; até lá, os números da página Funding já mostram o que foi digitado, e as
+outras páginas seguem com o que está salvo. Campo apagado ou fora do limite não é gravado: o aviso diz qual é, e a prévia
+usa o valor salvo. É a única operação que liga e desliga: o interruptor no topo da aba, com o
+estado escrito ao lado (**Ligado** ou **Desligado**), grava na hora, com aviso, sem gravar nem perder o que estiver digitado e por salvar. Desligado, os campos
 continuam na tela com os valores guardados, mas ele sai do fluxo, da tabela de Operações e da Estrutura de
 capital, e um aviso lembra que não entra no Fluxo de Caixa; religar volta a aplicá-lo sem digitar de novo. Se o servidor recusar a mudança, o interruptor volta à
 posição gravada. Quem só lê o estudo vê o interruptor desabilitado. Se a instância não oferecer o

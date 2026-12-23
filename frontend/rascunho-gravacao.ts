@@ -10,12 +10,13 @@
 
 import {
   atualizarCronogramaLote, atualizarEstudo, atualizarFaseAvancado, atualizarParametrosAvancado,
-  atualizarProdutoPreliminar, listarProdutosPreliminar,
+  atualizarFundingOperacao, atualizarProdutoPreliminar, listarProdutosPreliminar,
 } from './viabilidade-api.js';
 import type { ParteEstudo } from './estudo-alterado.js';
 import { parseMesAno } from './fluxo-shared.js';
 import { erroAliquotaImposto } from './imposto-regime.js';
 import { erroJurosTabelaEstudo } from './financeiro-juros.js';
+import { CONFERIR_FINANCIAMENTO } from './funding-validacao.js';
 import type { RascunhoEstudo, RegistroPendente, TipoRegistro } from './premissas-rascunho.js';
 import { validarObrigatorios } from './premissas-validacao.js';
 import { baseProdutosM2, type ProformaInput } from './proforma.js';
@@ -32,6 +33,7 @@ const PARTES: Record<TipoRegistro, readonly ParteEstudo[]> = {
   produto: ['estudo'],
   receita: ['receitas'],
   custo: ['custos'],
+  funding: ['funding'],
 };
 
 export interface FalhaGravacao { rotulo: string; motivo: string }
@@ -156,6 +158,12 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
   produto: (r, ctx) => ({
     dados: r.dados,
     enviar: (corpo) => atualizarProdutoPreliminar(ctx.estudoId, r.id, corpo),
+  }),
+
+  // Só o Financiamento à produção: as outras operações são gravadas pela janela delas.
+  funding: (r, ctx) => ({
+    ...separarErros(r.dados, CONFERIR_FINANCIAMENTO),
+    enviar: (corpo) => atualizarFundingOperacao(ctx.estudoId, r.id, corpo),
   }),
 };
 

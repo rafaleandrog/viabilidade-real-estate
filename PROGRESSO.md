@@ -16,11 +16,16 @@ Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. N
 - Saíram, por ordem da issue, a tabela da sequência e os parágrafos da Estrutura de capital. O "antes e depois" de cada operação
   continua no cartão dela, agora com o rótulo "(sem → com a operação)": o "antes" não é depois do funding.
 - Falha ao ler as operações mostra o aviso com "Tentar de novo", em vez de uma tabela vazia.
+- Os campos do Financiamento à produção gravam pelo "Salvar alterações" do cabeçalho (tipo `funding` do rascunho do estudo). Campo
+  apagado ou fora do limite fica por salvar, com o motivo no aviso; antes, apagar gravava zero. O interruptor segue gravando na hora.
+- Para rodar os casos de render que importam `index.js`, gere o bundle antes (`pnpm build`) se já houver um antigo na pasta: ele é
+  lido no lugar do fonte.
 - O teste `funding-fap-toggle` falhava de vez em quando por uma corrida do harness, não da tela: `scripts/render-check.mjs` gravava a
   variante de tema de fora, logo após abrir a página, e às vezes no meio da medição do caso. A página agora nasce com a variante.
 - O smoke do celular ganhou as três abas, com zero e quatro operações, valores de nove dígitos e o Financiamento desligado.
 
 Capturas em `historico/rodada-19/funding/`.
+
 ## 2026-12-23 — "Salvar alterações": um botão só no cabeçalho do estudo (issue 1166)
 
 Sem mudança em motor, rota, `schema.json`, migração, `versao` ou manifesto.

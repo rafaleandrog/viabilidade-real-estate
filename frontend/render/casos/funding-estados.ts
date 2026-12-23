@@ -9,6 +9,7 @@
 // Aqui o estudo tem `id`, então a carga é a de verdade, pelo stub da API.
 
 import '../../tela-funding.js';
+import { RascunhoEstudo } from '../../premissas-rascunho.js';
 import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, abrirLinha, forcarEstado, linhasDaTabela, listaDoStubRedesenha } from './dados.js';
 
 const divida = (id: number, nome: string) => ({
@@ -30,6 +31,7 @@ let soltar: (() => void) | null = null;
 function instalarApi() {
   porEstudo = { 1: [divida(11, 'Do estudo um'), fap(12)], 2: [divida(21, 'Do estudo dois'), { ...fap(22), valor: 40_000_000 }] };
   escritas = [];
+  rascunhos = {};
   falhar = 'nao';
   presoNo = null;
   (globalThis as any).urbiVerso.api = async (rota: string, opts?: any) => {
@@ -64,6 +66,12 @@ const esperar = async (el: any, voltas = 6) => {
   await el.updateComplete;
 };
 const estudo = (id: number) => ({ id, nivel_analise: 'avancado' });
+/** Como `viab-tela-estudo` entrega: um rascunho por estudo, o mesmo a cada volta. */
+let rascunhos: Record<number, RascunhoEstudo> = {};
+const abrirEstudo = (el: any, id: number) => {
+  rascunhos[id] ??= new RascunhoEstudo(id);
+  Object.assign(el, { estudo: estudo(id), rascunho: rascunhos[id] });
+};
 const nomes = (el: any) => linhasDaTabela(el).map((l) => l.querySelector('[data-coluna="nome"]')?.textContent?.trim());
 const cartao = (el: any) => el.shadowRoot.querySelector('.cartao-operacao')?.getAttribute('titulo') ?? null;
 const taxa = (el: any) => [...el.shadowRoot.querySelectorAll('.financiamento viab-num')]
@@ -79,7 +87,8 @@ const clicar = (e: Element | null | undefined) => e?.dispatchEvent(new MouseEven
 
 async function tela(raiz: HTMLElement, id: number): Promise<any> {
   const el = document.createElement('viab-funding') as any;
-  forcarEstado(el, { estudo: estudo(id), editavel: true });
+  forcarEstado(el, { editavel: true });
+  abrirEstudo(el, id);
   raiz.appendChild(el);
   await esperar(el);
   return el;
@@ -124,15 +133,15 @@ export const caso = {
     const antes = { nomes: nomes(t), cartao: cartao(t), taxa: taxa(t).valor };
     const limites = [limite(t)];
     // O mesmo estudo com objeto novo (o contexto recarregou): nada se perde.
-    t.estudo = estudo(1);
+    abrirEstudo(t, 1);
     await esperar(t);
     const mesmoEstudo = { cartao: cartao(t), taxa: taxa(t).valor };
-    t.estudo = estudo(2);
+    abrirEstudo(t, 2);
     await esperar(t);
     const depois = { nomes: nomes(t), cartao: cartao(t), taxa: taxa(t).valor };
     limites.push(limite(t));
-    // Os ids são únicos entre estudos: o que ficou guardado só aparece ao voltar.
-    t.estudo = estudo(1);
+    // Voltar: a escolha não volta; o digitado está no rascunho do próprio estudo.
+    abrirEstudo(t, 1);
     await esperar(t);
     const deVolta = { cartao: cartao(t), taxa: taxa(t).valor };
     const escritasNaTroca = [...escritas];
@@ -142,7 +151,7 @@ export const caso = {
     instalarApi();
     presoNo = '1';
     const c = await tela(montagem, 1);
-    c.estudo = estudo(2);
+    abrirEstudo(c, 2);
     await esperar(c);
     soltar?.();
     await esperar(c);
