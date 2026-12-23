@@ -605,6 +605,8 @@ export class ViabFunding extends LitElement {
     const efetiva = usandoPadrao ? padrao : selecao;
     const amortizaAntes = this._valor(o, 'amortizar_com_caixa_disponivel');
     const percentualFinanciavel = this._valor(o, 'percentual_financiavel');
+    // Teto de crédito: a tela não o edita, mas o motor aplica o que estiver gravado (0 = sem teto).
+    const teto = Number(o.valor) || 0;
     return html`
       <urbi-prosa papel="secao">Contrato</urbi-prosa>
       <urbi-linha quebrar alinhar="base">
@@ -616,10 +618,10 @@ export class ViabFunding extends LitElement {
         O banco só começa a liberar quando o custo financiável incorrido atinge a exposição
         mínima; nesse mês a liberação cobre retroativamente todo o custo já incorrido. A janela de
         liberação e o mês das chaves vêm do Cronograma do estudo, não daqui.
-        Deixe o Valor em zero para não ter teto de crédito — o principal para sozinho em
+        O principal liberado para em
         ${fmtPct(percentualFinanciavel !== undefined && percentualFinanciavel !== null
           ? Number(percentualFinanciavel) : PADRAO_PERCENTUAL_FINANCIAVEL)}
-        da base financiável.
+        da base financiável${teto > 0 ? html`, ou em ${fmtR$(teto)}, o teto de crédito gravado nesta operação, o que vier primeiro` : nothing}.
       </urbi-prosa>
       <urbi-checkbox
         label="Caixa disponível amortiza antes das chaves"

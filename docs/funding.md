@@ -216,6 +216,9 @@ devedor e as amortizações. O gráfico só aparece quando há alguma liberaçã
 nada pelas regras abaixo, a aba fica sem ele. Quem só lê um estudo em que o financiamento à
 produção nunca foi criado vê só o aviso de que ele não existe.
 
+O principal liberado para no percentual financiado da base. A tela não tem campo de teto de crédito; se a
+operação tiver um gravado, a ajuda do formulário mostra o valor, e vale o que vier primeiro.
+
 Como o banco libera: os custos elegíveis são reconhecidos quando incorridos; quando o percentual
 incorrido atinge a exposição mínima e a obra está ativa, a liberação daquele mês cobre tudo o que
 o percentual financiável autoriza sobre o acumulado até ali — a primeira liberação é, portanto, um

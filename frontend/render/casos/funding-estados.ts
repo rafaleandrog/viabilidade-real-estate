@@ -28,7 +28,7 @@ let presoNo: string | null = null;
 let soltar: (() => void) | null = null;
 
 function instalarApi() {
-  porEstudo = { 1: [divida(11, 'Do estudo um'), fap(12)], 2: [divida(21, 'Do estudo dois'), fap(22)] };
+  porEstudo = { 1: [divida(11, 'Do estudo um'), fap(12)], 2: [divida(21, 'Do estudo dois'), { ...fap(22), valor: 40_000_000 }] };
   escritas = [];
   falhar = 'nao';
   presoNo = null;
@@ -68,6 +68,9 @@ const nomes = (el: any) => linhasDaTabela(el).map((l) => l.querySelector('[data-
 const cartao = (el: any) => el.shadowRoot.querySelector('.cartao-operacao')?.getAttribute('titulo') ?? null;
 const taxa = (el: any) => [...el.shadowRoot.querySelectorAll('.financiamento viab-num')]
   .find((n: any) => /taxa|juros/i.test(n.label ?? n.getAttribute('label') ?? '')) as any;
+/** A frase da ajuda que diz onde o principal para. */
+const limite = (el: any) => /O principal liberado.*?financiável[^.]*(?:\.\d{3})*[^.]*\./.exec(
+  (el.shadowRoot.querySelector('.financiamento')?.textContent ?? '').replace(/\s+/g, ' '))?.[0] ?? null;
 const digitarTaxa = async (el: any, valor: number) => {
   taxa(el).dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor }, bubbles: true, composed: true }));
   await esperar(el, 1);
@@ -119,6 +122,7 @@ export const caso = {
     await abrirLinha(t, 11);
     await digitarTaxa(t, 33);
     const antes = { nomes: nomes(t), cartao: cartao(t), taxa: taxa(t).valor };
+    const limites = [limite(t)];
     // O mesmo estudo com objeto novo (o contexto recarregou): nada se perde.
     t.estudo = estudo(1);
     await esperar(t);
@@ -126,6 +130,7 @@ export const caso = {
     t.estudo = estudo(2);
     await esperar(t);
     const depois = { nomes: nomes(t), cartao: cartao(t), taxa: taxa(t).valor };
+    limites.push(limite(t));
     // Os ids são únicos entre estudos: o que ficou guardado só aparece ao voltar.
     t.estudo = estudo(1);
     await esperar(t);
@@ -185,6 +190,6 @@ export const caso = {
     const religado = { nomes: nomes(d), cartao: cartao(d), taxa: taxa(d).valor };
     d.remove();
     montagem.remove();
-    return { antes, mesmoEstudo, depois, deVolta, escritasNaTroca, atrasada, falhas, desligado, religado };
+    return { limites, antes, mesmoEstudo, depois, deVolta, escritasNaTroca, atrasada, falhas, desligado, religado };
   },
 };

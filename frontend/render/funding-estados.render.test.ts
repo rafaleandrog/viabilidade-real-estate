@@ -18,6 +18,10 @@ test('Funding: o que é de um estudo não passa para outro, e falha de leitura n
   const x = a.extra?.['900'] as any;
   assert.ok(x, '`medir()` não rodou' + relato(a));
 
+  assert.deepEqual(x.limites.map((l: string) => l?.replace(/\u00a0/g, ' ')), [
+    'O principal liberado para em 80,0% da base financiável.',
+    'O principal liberado para em 80,0% da base financiável, ou em R$ 40.000.000,00, o teto de crédito gravado nesta operação, o que vier primeiro.',
+  ], 'a ajuda só cita o teto de crédito quando a operação tem um');
   assert.deepEqual(x.antes, { nomes: ['Do estudo um', 'Financiamento à produção'], cartao: 'Do estudo um', taxa: 33 });
   assert.deepEqual(x.mesmoEstudo, { cartao: 'Do estudo um', taxa: 33 }, 'o mesmo estudo recarregado perdeu a escolha ou o digitado');
   assert.deepEqual(x.depois, { nomes: ['Do estudo dois', 'Financiamento à produção'], cartao: null, taxa: 12.5 },
