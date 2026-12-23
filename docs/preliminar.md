@@ -187,7 +187,8 @@ Outras diferenças vêm da natureza estática do nível, e não são defeito: o 
 juros de tabela (não há tempo) e o resultado não deduz despesas financeiras (não há funding). As
 áreas abertas ficam fora da base do catálogo, como descrito em Produtos.
 
-**Cenários.** A aba responde "o que acontece com o resultado se esta premissa errar?". No topo,
+**Cenários.** A aba responde "o que acontece com o resultado se esta premissa errar?". Os controles ficam num cartão à esquerda e o
+resultado deles noutro, à direita; em tela estreita, o resultado fica abaixo. Nos controles,
 o seletor **Variável estressada** escolhe a premissa, e dois controles deslizantes — **Variação do
 cenário Bear** e **Variação do cenário Bull**, em % — ajustam o tamanho do estresse de cada lado (nascem
 com as variações do benchmark da variável; trocar a variável volta a elas) — **Preço de venda** (**Preço/m² de venda** no
@@ -195,17 +196,17 @@ Loteamento), **Custo de obra** (**Custo de infraestrutura** no Loteamento), **Cu
 **Custo do terreno**, **Permuta física** ou **Permuta financeira** — e o próprio rótulo diz a variação
 aplicada. Na Incorporação, **Custo de obra** estressa construção e decoração, e a gestão da
 construção acompanha por incidir sobre as duas: o custo de obras do estudo (construção, decoração e
-gestão) varia exatamente o percentual aplicado. Abaixo do seletor:
+gestão) varia exatamente o percentual aplicado. No cartão do resultado:
 
 - **Tabela de sensibilidade** — a variável escolhida em **Bear**, **Base** e **Bull**. O cabeçalho
-  diz o estresse aplicado (por exemplo **Bear −10% Preço de venda**); cada linha traz o **Δ%** do Bear
+  traz o nome do cenário e, embaixo, o percentual aplicado (por exemplo **Bear** e **−10%**); cada linha traz o **Δ%** do Bear
   e do Bull contra a Base — variação relativa, também nas duas linhas em % (uma margem de 20 % que
   cai a 15 % mostra −25,0 %) —, colorido por melhora ou piora conforme a linha seja receita ou
   despesa, e a **Amplitude** — (Bull − Bear) ÷ |Base|, com sinal: numa despesa estressada para cima
   no Bear ela sai negativa —, cujo cabeçalho ordena a tabela monetária ao clicar. As linhas que
   não se movem com a variável ficam recolhidas num grupo **N linhas não afetadas por esta variável**,
   expansível. No celular a tabela mostra a linha, o **Bear**, a **Base** e o **Bull** (este na
-  rolagem lateral), com o nome curto de cada cenário no cabeçalho; o **Δ%** e a **Amplitude** ficam no
+  rolagem lateral), com só o nome de cada cenário no cabeçalho; o **Δ%** e a **Amplitude** ficam no
   tablet e no computador. Os dois indicadores em % — **Custo obras / VGV** e **Margem sobre VGV** — saem abaixo
   como uma **faixa** cada: o benchmark ao fundo, nas cores da regra de comparação (verde na região
   baixa quando a regra é *não exceder*), o valor Base como marcador cheio, Bear e Bull como

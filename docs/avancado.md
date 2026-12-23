@@ -382,35 +382,40 @@ mantém as suas:
 
 ### Cenários
 
-Cenários simulados sobre o estudo real. A página tem os controles à esquerda e o efeito à direita; no
-celular, os controles ficam acima e o efeito embaixo.
+Cenários simulados sobre o estudo real. No alto, os controles ficam à esquerda e o gráfico à direita,
+com a mesma altura; no celular e em tela estreita, o gráfico fica abaixo dos controles.
 
 - **Parâmetros do cenário:** três controles deslizantes — preço de venda, custo de obra e velocidade
   de vendas, em % —, cada um com o valor ao lado. Os limites vêm da faixa de sensibilidade dos
   benchmarks (passo de 1%) e os três começam em 0. **Zerar** leva os três de volta a 0. Quem pode
-  escrever dá um nome e usa **Salvar cenário**.
-- **Efeito:** sete números — VGV, Resultado, Margem, TIR, VPL, Exposição máxima e Payback — com a variação
-  contra o cenário real no rótulo (por exemplo "Resultado · +5,0% vs. base"). Verde é melhora e
-  vermelho é piora, pelo sentido do indicador: custo de obra subindo piora o Resultado, e exposição
-  maior piora a Exposição máxima. O Payback é uma data: no lugar da variação, o rótulo mostra a data
-  da base quando ela muda. Com os controles em 0% o cenário é o real e não há variação. Quando o
-  cenário real não tem exposição (exposição máxima 0), a variação da exposição aparece como **n/d**.
+  escrever dá um nome e usa **Salvar cenário**, uma ação própria: grava só o cenário, e não o
+  estudo.
 - **Gráfico:** **Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**, as duas curvas em
   cores diferentes. O eixo vertical é fixo: ele cobre o fluxo acumulado da base e o de todas as
   posições dos três controles, então mover um controle move a curva, não a escala. Abaixo do gráfico
-  ficam os marcos do cronograma, o Payback e a Exposição máxima.
-- **Fluxo de caixa do cenário:** a tabela completa do fluxo do cenário, com os mesmos controles do
-  Fluxo de Caixa, num cartão **recolhido** ao abrir a página. **Mostrar o fluxo do cenário** abre o
-  cartão.
-- **Cenários salvos:** tabela com o nome, os três ajustes, o Resultado e a TIR de cada cenário,
-  começando pela linha travada do cenário real. **Carregar** leva os ajustes do cenário para os
-  controles (não grava nada, e vale também para quem só lê); **Excluir** remove o cenário e só
-  aparece para quem pode escrever.
+  ficam os marcos do cronograma.
+- **Cenários salvos:** tabela com os três ajustes, **Resultado**, **Margem**, **TIR**, **VPL**,
+  **Exposição** e **Payback** de cada linha. A primeira é o **Cenário real**, com os mesmos números da
+  faixa de indicadores do topo; a segunda é a **Simulação atual**, que acompanha os controles; depois
+  vêm os cenários salvos. Quando os controles saem de 0%, a Simulação atual mostra embaixo de cada
+  número a variação relativa ao real (em % do valor, também na Margem e na TIR), em verde quando melhora e em vermelho quando piora, pelo sentido do
+  indicador: exposição maior é piora, e o payback varia em meses. Quando o cenário real não tem
+  exposição (exposição máxima 0), a variação da exposição aparece como **n/d**; o mesmo vale
+  para a TIR e o payback que só um dos dois cenários tem. Um número que não
+  existe aparece como "—", com o motivo ao passar o cursor; um estudo sem data de início mostra o
+  payback como mês relativo (M+20). O botão **Carregar** leva os ajustes do cenário para os controles
+  (não grava nada, e vale também para quem só lê); o de excluir remove o cenário e só aparece para
+  quem pode escrever.
+- **Fluxo de caixa do cenário:** no fim da página, a tabela completa do fluxo do cenário, com os
+  mesmos controles do Fluxo de Caixa, num cartão **recolhido** ao abrir a página. O filtro de fase vale só
+  para essa tabela: os indicadores e o gráfico são sempre do estudo inteiro. **Mostrar o fluxo do
+  cenário** abre o cartão. A tabela é **depois do funding**; quando o cenário termina com saldo
+  devedor em aberto, um aviso no alto do cartão diz o valor.
 
-A página inteira lê o **fluxo de caixa real** do estudo — o Fluxo de Caixa depois das despesas
-financeiras e do funding, a última linha da tabela —, com uma nota que diz isso quando há funding.
-A faixa de indicadores do topo continua mostrando o estudo salvo, e não a simulação. Os cenários
-ficam salvos no estudo.
+A faixa de indicadores do topo continua mostrando o estudo salvo, e não a simulação. O gráfico e a
+tabela **Cenários salvos** são antes do funding, como os números do topo: um cenário que perde
+dinheiro mostra o prejuízo, mesmo quando uma operação de funding cobre o caixa. Os cenários ficam
+salvos no estudo.
 
 A **velocidade de vendas** encolhe ou alonga a curva de vendas de cada receita sem mudar a forma
 dela nem o mês da primeira venda: com velocidade **+v**, vende-se `(1 + v)` vezes mais por mês e o
@@ -420,11 +425,6 @@ mesmos; muda quando o dinheiro entra (e, com ele, juros de carteira, repasse e c
 acompanham as vendas). Alongada, a venda pode passar do fim da janela de vendas do Cronograma: no
 cenário ela continua valendo, e o fluxo se estende até a última venda. A velocidade aceita de −90%
 (prazo dez vezes maior) a +500%.
-
-Na tabela **Cenários salvos**, Resultado é o da Proforma do cenário, antes do funding, como os
-números do topo da página: um cenário que perde dinheiro mostra o prejuízo, mesmo quando uma
-operação de funding cobre o caixa. A tabela de fluxo do fim da página, com os cards dela, é depois do
-funding e diz isso em cada rótulo.
 
 O botão **Gerar otimista, base e pessimista** cria de uma vez os três cenários clássicos. Ele abre
 um diálogo com os três já preenchidos, editáveis antes de salvar:

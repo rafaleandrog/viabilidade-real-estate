@@ -71,7 +71,9 @@ test('Cenários: a tabela fecha em Livre → funding → Fluxo de Caixa (#596)',
   // presença, e reprova ANTES de medir pixel se a tabela não montou. É ele que
   // fica vermelho se alguém apagar a chamada `tabelaFluxo(…)` de
   // `tela-cenarios.ts` (critério 3).
-  const a = await verificarRender({ caso: 'tabela-fluxo-cenarios' });
+  // Janela alta: a tabela rola por dentro (70vh), e o harness conta como oculta a
+  // linha que só a rolagem alcança dentro de um `urbi-grid`.
+  const a = await verificarRender({ caso: 'tabela-fluxo-cenarios', altura: 1200 });
 
   assert.deepEqual(naTabela(a, 'transbordoDeCaixa'), [], 'a tabela estourou a caixa' + relato(a));
   assert.deepEqual(sobreposicaoNaTabela(a), [], 'duas caixas se sobrepuseram na tabela' + relato(a));
