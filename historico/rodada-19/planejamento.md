@@ -33,13 +33,13 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 
 ## Etapas e PRs
 
-**24 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 20 das etapas 1 a 4, que começam quando os quatro dos avisos estiverem na `main`. "+" quer dizer no mesmo PR.
+**24 PRs:** 4 da frente dos avisos do Pinguim e 20 das etapas 1 a 4, que só começaram com os quatro dos avisos na `main`. "+" quer dizer no mesmo PR.
 
 **Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **três sessões vivas** ao mesmo tempo, contando implementação, revisão e investigação. O dono preferiu gastar menos a terminar rápido.
 
 "Modelo" é o de quem implementa. **Toda revisão é feita por outra sessão, em Opus**, com Kimi e `@codex`: é a última leitura antes do merge.
 
-### Frente dos avisos — em execução desde 2026-12-23
+### Frente dos avisos — concluída em 2026-12-23 (PRs 1178, 1179, 1181 e 1182)
 
 Uma sessão Opus, em série. Índice: #1075.
 
@@ -54,7 +54,7 @@ Uma sessão Opus, em série. Índice: #1075.
 
 | PR | Issues | O que entrega | Modelo | Depende de |
 |---|---|---|---|---|
-| 1 | #1145 (PR 1152, já aberto) | Falha de leitura não vira tela vazia. Falta a revisão do head atual | só revisão | — |
+| 1 | #1145 (PR 1152, na `main`) | Falha de leitura não vira tela vazia | só revisão | — |
 | 2 | nenhuma | Este plano na `main` | Sonnet | — |
 | 3 | #1160 | Nome do estudo limpo | Sonnet | — |
 | 4 | #984 | Área aberta fora da tela e do cálculo | Opus | — |
@@ -182,6 +182,7 @@ Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, r
 Resultado da investigação, tirado do comentário final da #1161 e do comentário da #1163. Foi medida nos estudos da instância de teste, só com leitura.
 
 - **Fluxo de Caixa Livre e Proforma batem ao centavo** nos estudos Avançados.
-- **As diferenças vistas entre as telas eram de definição:** com ou sem funding, e qual VGV divide a margem.
+- **As diferenças vistas entre as telas dos estudos da instância eram de definição:** com ou sem funding, e qual VGV divide a margem.
+- **Erro de cálculo visto só em caso local:** o Resumo mostrava ROI 0,0% em estudo sem custo lançado, quando o certo é "—". Nenhum estudo da instância tinha o caso. Foi consertado com a #1163.
 - **A margem muda também em estudos sem funding** que têm juros de clientes ou desconto comercial, no Resumo, no painel ao vivo, nos Cenários e no dossiê. Passa a ser a da Proforma. A #1163 é quem aplica.
 - **Achada no caminho e fora da rodada:** a #1183 (o Painel ignora o parâmetro da alíquota do RET nos Preliminares).
