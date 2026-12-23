@@ -6,7 +6,7 @@
 // `receita`, `custo`, `resultado` e `informativo` já vinham no `<tr>` antes
 // desta issue; o que é NOVO é `pos`/`neg` na célula numérica, e é por isso que
 // os dois `exigir` de `td.pos`/`td.neg` são a prova: apagar
-// `class="num ${sinal}"` em `_renderProforma` faz os dois seletores não
+// `class="num ${sinal}"` em `tabelaProformaAvancada` faz os dois seletores não
 // casarem nada, e o harness REJEITA a montagem em vez de reportar "limpo" para
 // uma tabela que perdeu a marca de sinal. Nenhum teste de lógica pura pega
 // isso — `sinalLinhaProformaAv` continua correta e testada com a chamada
@@ -28,8 +28,8 @@
 // R$ 54.560.000 — deficit por mais de uma ordem de grandeza, não caso de borda
 // por arredondamento.
 
-import '../../tela-fluxo-ver.js';
-import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, forcarEstado } from './dados.js';
+import '../../tela-resumo.js';
+import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, forcarEstado, listaDoStubRedesenha } from './dados.js';
 import { calcularFluxo } from '../../fluxo-caixa-motor.js';
 
 const CUSTOS_DEFICITARIOS = CUSTOS.map((c) => (
@@ -59,7 +59,7 @@ export const caso = {
   // confronta nos dois sentidos (usada e não declarada → falha; declarada e sem
   // uso → falha), então a lista não envelhece em silêncio.
   aceitaNaoReproduzido: [
-    'urbi-card.titulo',
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-grid.gap', 'urbi-grid.min',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const c = calcularFluxo({
@@ -73,25 +73,12 @@ export const caso = {
       areaTerreno: 4_800,
       ret: { ativo: true, pct: 4 },
     });
-    const el = document.createElement('viab-fluxo-ver');
-    // `estudo` fica de fora de propósito: é o que impede `updated()` de disparar
-    // o carregamento por API. O estado já calculado entra aqui.
+    const el = document.createElement('viab-tela-resumo');
+    // Sem `contexto`: o Resumo não carrega nada, e o estado já calculado entra aqui.
+    listaDoStubRedesenha();
     forcarEstado(el, {
-      carregando: false,
-      carregado: true,
-      calc: c,
-      vista: 'proforma',
-      visao: 'mensal',
-      colapso: {},
-      operacoes: [],
-      fundingCalc: null,
-      funding: null,
-      divergencias: [],
-      permutaFisica: [],
-      dados: {
-        receitas: RECEITAS, custos: CUSTOS_DEFICITARIOS, curvas: [], tipologias: [],
-        crono: CRONO, dataInicio: DATA_INICIO, taxa: 12,
-      },
+      carregando: false, calc: c, benchmarks: [], dados: { crono: CRONO, dataInicio: DATA_INICIO },
+      proforma: { receitas: RECEITAS, custos: CUSTOS_DEFICITARIOS, tipologias: [], funding: null },
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;
@@ -99,13 +86,12 @@ export const caso = {
   // #754: sonda de DOM contra REALOCAÇÃO na Proforma do AVANÇADO — o par da
   // sonda de `casos/proforma-deficitaria.ts`. A trava por contagem não vê a
   // chamada de `celulaInteira(` movida para um ponto morto de
-  // `tela-fluxo-ver.ts` com a célula devolvida a `fmtR$`; o texto publicado vê.
-  async medir(raiz: HTMLElement): Promise<{ celulasRs: number; comCentavos: string[]; nota: string }> {
-    const tela = raiz.querySelector('viab-fluxo-ver')! as any;
+  // `proforma-avancada-tabela.ts` com a célula devolvida a `fmtR$`; o texto publicado vê.
+  async medir(raiz: HTMLElement): Promise<{ celulasRs: number; comCentavos: string[] }> {
+    const tela = raiz.querySelector('viab-tela-resumo')! as any;
     const textos = [...tela.shadowRoot!.querySelectorAll('table.proforma tr td:nth-child(2)')]
       .map((td) => ((td as HTMLElement).textContent ?? '').trim())
       .filter((t) => /\d/.test(t));
-    const nota = tela.shadowRoot!.querySelector('table.proforma')?.parentElement?.nextElementSibling?.textContent ?? '';
-    return { nota, celulasRs: textos.length, comCentavos: textos.filter((t) => /\d,\d{2}\)?$/.test(t)) };
+    return { celulasRs: textos.length, comCentavos: textos.filter((t) => /\d,\d{2}\)?$/.test(t)) };
   },
 };

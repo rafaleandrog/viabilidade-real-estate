@@ -1,5 +1,4 @@
-// Render dos MEDIDORES vs. benchmark, aba Resumo (Avançado) — #451 etapa 1
-// (a metade que faltou no PR 533).
+// Render do quadro de BENCHMARK da aba Indicadores do Resumo (Avançado) — #451.
 //
 // Espelha `casos/medidores-graficos.ts` (o Preliminar, já mergeado): a
 // régua lê os 9 benchmarks configurados via `resolverIndicadoresBenchmark`
@@ -12,12 +11,13 @@
 // harness de render em Chromium reprovou. Este caso é quem mede a FIAÇÃO
 // para o Avançado.
 //
-// O `exigir` de `urbi-badge.fora-escala` é a prova: sem a chamada ligada
-// aos 4 indicadores (não só os 2 antigos) e sem o `foraEscala` propagado ao
-// template, o seletor não casa nada e o harness rejeita o caso.
+// O `exigir` de quatro `urbi-barra-progresso` é a prova: sem a chamada ligada
+// aos 4 indicadores (não só os 2 antigos), o seletor não casa o mínimo e o
+// harness rejeita o caso. O texto de cada situação é o de `resumo-blocos`.
 
 import '../../tela-resumo.js';
-import { CRONO, DATA_INICIO, fluxo, forcarEstado } from './dados.js';
+import { CRONO, DATA_INICIO, RECEITAS, fluxo, forcarEstado } from './dados.js';
+import { cartoesDeLeitura } from '../../resumo-leitura.js';
 
 // Valores REAIS do `FluxoCalc` de `fluxo()` (conferidos rodando
 // `calcularFluxo` com os dados deste espelho, no PR): `custoObrasVgvPct` ≈
@@ -53,26 +53,18 @@ export const caso = {
   nome: 'medidores-resumo',
   exigir: [
     { seletor: 'urbi-card', minimo: 1 },
-    // Os 4 indicadores que `resolverIndicadoresBenchmark` reconhece hoje —
-    // não só os 2 que o `MAPA` hardcoded lia antes da #451.
-    { seletor: 'urbi-grafico-medidor', minimo: 4 },
-    // A prova de fiação do estado novo: sem `cfg.foraEscala` chegando ao
-    // template, este seletor não casa nada.
-    { seletor: 'urbi-badge.fora-escala', minimo: 2 },
+    { seletor: '.item-benchmark urbi-barra-progresso', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
-    // O espelho não desenha o ponteiro do velocímetro nem a legenda das 3
-    // faixas por dentro — só o `:host` do primitivo.
-    'urbi-grafico-medidor.faixas',
-    'urbi-grafico-medidor.formato',
-    'urbi-grafico-medidor.min',
-    'urbi-grafico-medidor.max',
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-grafico-pizza.rosca', 'urbi-grid.gap', 'urbi-kpi.formato', 'urbi-prosa.papel', 'urbi-card.clicavel',
+    // O desenho da barra mora no shadow do primitivo, que o espelho não carrega.
+    'urbi-barra-progresso.cor',
+    'urbi-barra-progresso.limiar',
     'urbi-card.titulo',
     // `viab-tela-resumo` monta a aba INTEIRA (faixa de KPIs, gráficos de
     // fluxo, pizza de custos), não só a seção de medidores que este caso
     // mede — as props abaixo são dessas outras seções, sem restringir caixa
     // nenhuma que a asserção deste caso confira.
-    'urbi-badge.cor',
     'urbi-kpi.variante',
     // Rodada 18, fase 6: selos e cartões em `urbi-grid` — não restringe o que
     // se mede aqui.
@@ -89,6 +81,7 @@ export const caso = {
       carregando: false,
       calc: fluxo(),
       benchmarks: BENCHMARKS,
+      leitura: cartoesDeLeitura({ livre: fluxo(), funding: null, fundingIlegivel: false, receitas: RECEITAS, crono: CRONO }),
       dados: { crono: CRONO, dataInicio: DATA_INICIO },
     });
     raiz.appendChild(el);

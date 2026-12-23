@@ -125,14 +125,15 @@ Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar 
 ### Estudo Avançado
 
 Páginas numa barra de etapas no topo, que mostra em cada uma o que falta preencher (✓ concluída, ! com
-a contagem de pendências), nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — imagens,
+a contagem de pendências), nesta ordem: **Resumo** (Proforma, Indicadores e
+Pendências); **Empreendimento** (sub-abas Informações — imagens,
 dados gerais e projetos e links —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
 Indiretos e Financeiro; a distribuição de cada custo no tempo é linear ou por uma curva do
 catálogo, o preço do terreno pode também acompanhar a receita das vendas — a que entra em caixa
 ou o VGV vendido —, e três linhas não escolhem: a corretagem sai no mês da venda, a permuta física na entrega
 das unidades e a permuta financeira conforme a receita entra); **Viabilidade** (Receitas —
 absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívida, equity, financiamento
-à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa, Proforma e Análise Financeira); **Cenários**; e **Análise
+à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa e Análise Financeira); **Cenários**; e **Análise
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
 **Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em todas as páginas do estudo, a
 **faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,

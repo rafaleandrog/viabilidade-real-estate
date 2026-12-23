@@ -43,7 +43,7 @@ const ocorrencias = (texto: string, alvo: string) => semComentarios(texto).split
 
 /** Cada arquivo que exibe card de KPI monetário, com quantos cards e quais. */
 const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
-  { arquivo: 'tela-resumo.ts', chamadas: 7, quais: 'VPL, Exposição máxima, VGV potencial, Resultado e os cartões de leitura Terreno, Obra e Funding (Rodada 18, fase 6)' },
+  { arquivo: 'tela-resumo.ts', chamadas: 6, quais: 'VGV potencial, VPL, Preço médio/m² e os cartões de leitura Terreno, Obra e Funding' },
   {
     arquivo: 'fluxo-tabela.ts', chamadas: 7,
     quais: 'os 7 div.kpi-card monetários de `kpisFluxo` — Resultado, VPL, Exposição máxima, '

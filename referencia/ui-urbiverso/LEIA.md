@@ -63,7 +63,13 @@
 > O método `abrirEm` não é prop: o stub do harness não o tem, e o caso de render põe um no lugar.
 > Com ele, **40 primitivos e 245 props**. Mesma regra: quem rodar o sincronizador remove esta nota.
 >
-> As dez entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
+> **Sétima leva fora do carimbo (Rodada 19, #1170):** o `urbi-barra-progresso` (`valor`, `cor`,
+> `segmentos`, `limiar`, `rotulo`), para o quadro de benchmark do Resumo, e a prop `rosca` do
+> `urbi-grafico-pizza`, escritos à mão a partir do `dist/index.d.ts` e da seção
+> `urbi-barra-progresso` de `docs/ui-componentes-conteudo.md` do SDK fixado (`131.0.0`). Com eles,
+> **41 primitivos e 251 props**. Mesma regra: quem rodar o sincronizador remove esta nota.
+>
+> As doze entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
 > espelho de verdade: uma tag de cada com prop declarada passa, com prop inventada reprova. As props
 > de tamanho delas (`largura*` do `urbi-3-colunas`, `min`/`gap` do `urbi-grid`, `gap` do
 > `urbi-linha`) agem no markup interno e são lacunas declaradas do harness de render (comentário

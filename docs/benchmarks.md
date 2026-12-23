@@ -28,7 +28,8 @@ Os benchmarks aparecem em três lugares dos estudos:
 1. **Validação de indicadores.** Cada indicador de meta compara o valor calculado com a **Meta**
    pela **Regra**: *atingir ou superar* (Resultado final ≥ 25 %, por exemplo) fica verde quando
    atingido e vermelho quando não; *não exceder* (Custo obras / VGV ≤ 35 %) o inverso. É a cor dos
-   cards de KPI e dos medidores da aba Gráficos, cujas faixas vêm de **Mín**, **Faixa 1 até**,
+   cards de KPI e dos medidores da aba Gráficos do Preliminar, e da linha **Indicadores e benchmark** do
+   Resumo do Avançado, que também escreve a situação. As faixas vêm de **Mín**, **Faixa 1 até**,
    **Faixa 2 até** e **Máx** — em branco, as faixas saem automaticamente da meta. Valor
    exatamente igual à meta conta como atingido nas duas regras, e valor exatamente num corte de
    faixa fica na mais favorável das duas faixas que se encontram ali; a comparação usa o valor

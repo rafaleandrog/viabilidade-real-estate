@@ -73,11 +73,12 @@ export const caso = {
     { seletor: 'viab-tela-resumo', minimo: 2 },
     { seletor: 'svg[aria-label="Fluxo de caixa acumulado"]', minimo: 2 },
     { seletor: 'svg[aria-label="Fluxo de caixa mensal"]', minimo: 2 },
-    { seletor: 'urbi-kpi', minimo: 14 },
+    { seletor: 'urbi-kpi', minimo: 12 },
   ],
   // Mesma lista de `casos/kpis-resumo.ts` — mesmo componente (`viab-tela-resumo`),
   // mesmo conjunto de primitivos fora da faixa de rótulos que este caso mede.
   aceitaNaoReproduzido: [
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-grafico-pizza.rosca', 'urbi-grid.gap', 'urbi-kpi.formato', 'urbi-prosa.papel',
     'urbi-card.titulo',
     'urbi-grafico-pizza.categorias',
     'urbi-grafico-pizza.formato',

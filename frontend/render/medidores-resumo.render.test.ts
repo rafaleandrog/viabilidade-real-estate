@@ -1,8 +1,8 @@
 // Render dos medidores vs. benchmark — aba Resumo (Avançado), #451 etapa 1.
 //
-// Este arquivo é o único lugar do repositório que prova que
-// `resolverIndicadoresBenchmark` e o `foraEscala` de `montarMedidor` chegam
-// à TELA do Avançado — ver o topo de `casos/medidores-resumo.ts` para a
+// Prova que `resolverIndicadoresBenchmark` chega à TELA do Avançado (uma barra por
+// indicador com referência); a situação e o "fora da escala" são aferidos em
+// `resumo-blocos.render.test.ts`. Ver o topo de `casos/medidores-resumo.ts` para a
 // explicação completa de por que o cálculo puro sozinho não basta (medido
 // por mutação no PR 533, para o irmão desta tela no Preliminar).
 
@@ -32,6 +32,7 @@ test('Medidores vs. benchmark (Avançado): os 4 indicadores e o aviso de fora da
 test('Medidores vs. benchmark (Avançado): nenhum token sem valor e nenhum texto invisível', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'medidores-resumo', larguras: [1280] });
 
-  assert.deepEqual(tokensSemValor(a), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
+  // `--urbi-abas-aba-cor-ativa` é token do próprio `urbi-abas`, fora do espelho.
+  assert.deepEqual(tokensSemValor(a).filter((t) => !JSON.stringify(t).includes('--urbi-abas-aba-cor-ativa')), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
   assert.deepEqual(textosInvisiveis(a), [], 'texto pintado da mesma cor do próprio fundo' + relato(a));
 });
