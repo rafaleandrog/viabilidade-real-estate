@@ -14,7 +14,7 @@ Proforma), D12 (Funding em página única), o rodapé de passo e a lista de Estu
 
 | # | Pedido | Hoje | Observação |
 |---|---|---|---|
-| A1 | Atualizar o kit (SDK) | fixado em 93.0.0; a última publicada é a 131.0.0 | Já existe a issue #1071. Vem antes das telas: traz a barra de progresso e a pizza em anel |
+| A1 | Atualizar o kit (SDK) | fixado em 93.0.0; a instância de teste roda o equivalente à 120.0.0 | Já existe a issue #1071. Vem antes das telas: traz a barra de progresso e a pizza em anel |
 
 ## B. Em todas as telas do estudo
 
@@ -59,7 +59,7 @@ Proforma), D12 (Funding em página única), o rodapé de passo e a lista de Estu
 | E4 | Data room: em cada categoria, adicionar **arquivo** (com nome, para baixar) ou **link** (com nome), quantos quiser | só leitura; Terreno, Jurídico e Financeiro nem têm tipo | muda `estudo_documentos` (link, categorias, tipos de arquivo) |
 | E5 | Tipologias: coluna Unidades cabe o número e o título | 8 dígitos de largura | #1159 |
 | E6 | Tipologias: campo do nome cabe o nome | 150 px | |
-| E7 | Tipologias: tirar a coluna Área aberta | coluna editável que **entra no VGV** (preço cheio) e no R$/m² | Ver pergunta 2 e a #984 |
+| E7 | Tipologias: tirar a coluna Área aberta | coluna editável que **entra no VGV** (preço cheio) e no R$/m² | Decidido: sai também do cálculo (#984) |
 
 ## F. Custos
 
@@ -92,7 +92,7 @@ Proforma), D12 (Funding em página única), o rodapé de passo e a lista de Estu
 | # | Pedido | Hoje | Observação |
 |---|---|---|---|
 | I1 | Tirar os gráficos embaixo da Proforma | dois gráficos recolhíveis | |
-| I2 | Excluir a aba Análise Financeira | sub-aba própria | três blocos não têm cópia em outra tela: ver pergunta 3 |
+| I2 | Excluir a aba Análise Financeira | sub-aba própria | três blocos não têm cópia em outra tela: ver a resposta 3 |
 | I3 | Fluxo de Caixa sem casa decimal em nenhum valor em reais | duas casas | muda a regra registrada no `CLAUDE.md`; CSV e PDF acompanham a tela, como na Proforma |
 | I4 | Investigar por que o Fluxo de Caixa não bate com a Proforma | ver abaixo | Issue #1161 |
 
@@ -122,11 +122,13 @@ de equity e não foi devolvido no prazo do estudo aparece como se fosse resultad
 
 No estudo 82 da instância (medido em 2026-12-19): 42.429.403 antes e 38.734.155 depois do funding.
 
-## Perguntas ao dono
+## Respostas do dono (2026-12-23)
 
-1. Resultado e margem da faixa fixa: antes do funding (igual à Proforma) ou depois?
-2. Área aberta: sai também do cálculo do VGV?
-3. Retorno por parte, Visão do investidor e gráfico de contratação/carteira: apagar ou levar para Funding?
+"Sigo suas recomendações nas três":
+
+1. Resultado e margem da faixa fixa: **antes** do funding, iguais à Proforma.
+2. Área aberta: sai também do cálculo do VGV.
+3. Retorno por parte e Visão do investidor vão para Funding; o gráfico de contratação e carteira é apagado.
 
 ## Assumido, salvo correção do dono
 
@@ -136,6 +138,6 @@ No estudo 82 da instância (medido em 2026-12-19): 42.429.403 antes e 38.734.155
 - As issues antigas #1071, #1159, #1146 e #984 são aproveitadas, não duplicadas.
 - O PR 1152, aberto, mexe em falha de leitura das telas e precisa ser resolvido antes, para não conflitar.
 
-## Ordem sugerida
+## Ordem e issues
 
-A1 → I4 e B1 → B8, B7, B2 e B3 → B4 a B6 → telas (C, D com I1 e I2, H, G, E, F, J, I3).
+Em `planejamento.md`, nesta pasta.
