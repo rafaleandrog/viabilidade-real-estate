@@ -21,17 +21,24 @@ export interface KpiFileira {
 
 /** A menor largura em que o maior valor em reais cabe num cartão. */
 const LARGURA_CONFORTAVEL = 180;
+/** Com mais de quatro cartões há outra saída além de apertar (três por linha), e nove dígitos cabem com folga. */
+const LARGURA_FOLGADA = 230;
 
 /**
  * `min` do `urbi-grid` da fileira: todos os cartões numa linha quando cabem, dois
  * por linha quando não. O primitivo sozinho passaria por três e deixaria o quarto
  * cartão só na segunda linha. `100%` é a largura da fileira, então a troca segue
- * o espaço que ela tem, e não a janela.
+ * o espaço que ela tem, e não a janela. Com mais de quatro, há um passo no meio: três
+ * por linha.
  */
 export function minDosKpis(quantidade: number): string {
   const n = Math.max(1, Math.trunc(quantidade));
   const umaLinha = `100% / ${n + 1}`;
   if (n <= 2) return `calc(${umaLinha})`;
+  if (n > 4) {
+    const emTres = `clamp(100% / 4, (${3 * LARGURA_FOLGADA}px - 100%) * 999, 100% / 3)`;
+    return `clamp(${umaLinha}, (${n * LARGURA_FOLGADA}px - 100%) * 999, ${emTres})`;
+  }
   return `clamp(${umaLinha}, (${n * LARGURA_CONFORTAVEL}px - 100%) * 999, 100% / 3)`;
 }
 

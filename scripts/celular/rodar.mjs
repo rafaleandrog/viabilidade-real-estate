@@ -333,6 +333,17 @@ async function semear() {
 }
 
 const LEITURA_FUNDING = /\/avancado\/funding$/;
+const LEITURAS_RESUMO = /\/avancado\/(receitas|custos|cronograma|tipologias|funding|parametros)$/;
+
+/** Roda no navegador: os dois gráficos e o quadro de benchmark do Resumo, com os primitivos reais. */
+function medirResumo() {
+  const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-RESUMO') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+  const sr = achar(document)?.shadowRoot;
+  const graficos = [...(sr?.querySelectorAll('.graf > svg') ?? [])].map((g) => g.getBoundingClientRect()).filter((r) => r.width > 0);
+  if (graficos.length === 0) return null;
+  const itens = [...sr.querySelectorAll('.item-benchmark')].map((i) => Math.round(i.getBoundingClientRect().top));
+  return { graficos: graficos.map((r) => [Math.round(r.left), Math.round(r.width), Math.round(r.height)]), linhasBenchmark: new Set(itens).size, itens: itens.length };
+}
 
 /** Roda no navegador: o que não cabe nas tabelas visíveis do Funding, com o primitivo real. */
 function medirTabelasFunding(tela) {
@@ -358,7 +369,9 @@ function medirTabelasFunding(tela) {
 function rotasPadrao({ inc, lot, av }) {
   const pre = (id) => ['premissas/terreno', 'premissas/custos', 'premissas/permutas', 'premissas/produtos',
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
-  const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
+  const ava = ['resumo', 'resumo/indicadores', 'resumo/pendencias', 'resumo/proforma/vazio', 'resumo/indicadores/vazio',
+    'resumo/pendencias/vazio', 'resumo/proforma/prejuizo', 'resumo/indicadores/prejuizo', 'resumo/pendencias/zero',
+    'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'empreendimento/data-room/arquivo', 'empreendimento/data-room/link',
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/operacoes/vazio',
@@ -634,11 +647,44 @@ try {
           return r.fulfill({ response: resposta, json: corpo });
         });
       }
+      // Estados do Resumo que o estudo semeado não tem, do mesmo jeito: `vazio` tira tudo o que foi
+      // preenchido, e `prejuizo` triplica os custos.
+      await pag.unroute(LEITURAS_RESUMO);
+      const estadoResumo = /\/resumo\/[\w-]+\/(vazio|prejuizo|zero)$/.exec(rota)?.[1];
+      if (estadoResumo === 'vazio' || estadoResumo === 'prejuizo') {
+        await pag.route(LEITURAS_RESUMO, async (r) => {
+          if (r.request().method() !== 'GET') return r.continue();
+          const resposta = await r.fetch();
+          const corpo = await resposta.json();
+          if (estadoResumo === 'vazio') { if (Array.isArray(corpo.dados)) corpo.dados = []; else corpo.data_inicio_projeto = null; }
+          else if (/\/custos$/.test(r.request().url())) corpo.dados = corpo.dados.map((c) => ({ ...c, orcamento_valor: Number(c.orcamento_valor || 0) * 3 }));
+          return r.fulfill({ response: resposta, json: corpo });
+        });
+      }
       await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);
       await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
       const erro = await pag.evaluate(() => window.__erro);
       if (erro) throw new Error(erro);
       await esperarConteudo(pag, rota);
+      // `zero`: todas as etapas concluídas, um estado que a semeadura não alcança (o Data room e a
+      // análise de mercado sempre pedem algo). Troca o que a tela já calculou, na barra e no Resumo.
+      if (estadoResumo === 'zero') {
+        await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-AVANCADO') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const av = achar(document);
+          for (const s of Object.values(av._situacoesMemo.valor)) Object.assign(s, { estado: 'concluida', pendencias: [] });
+          av._situacoesMemo.valor = { ...av._situacoesMemo.valor };
+          av.requestUpdate();
+          await av.updateComplete;
+          await new Promise((r) => setTimeout(r, 300));
+        });
+      }
+      const resumo = await pag.evaluate(medirResumo);
+      if (resumo && /\/resumo\/indicadores/.test(rota)) {
+        const [a, b] = resumo.graficos;
+        if (!b || String(a) !== String(b) || a[2] < 360) problemas.push(`gráficos do Resumo fora do pedido: ${JSON.stringify(resumo.graficos)}`);
+        if (resumo.itens !== 4 || (largura >= 1360 && resumo.linhasBenchmark !== 1)) problemas.push(`benchmark do Resumo em ${resumo.linhasBenchmark} linhas`);
+      }
       // A operação escolhida não vem da URL (estado próprio de viab-funding):
       // `funding/linha-operacao` escolhe a primeira pelo TECLADO (Tab a partir de "Nova
       // operação" e Enter) e `funding/linha-financiamento` escolhe a do Financiamento à

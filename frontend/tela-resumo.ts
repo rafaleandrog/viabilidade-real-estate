@@ -60,6 +60,8 @@ const ROTULO_BENCHMARK = {
 type CampoBenchmark = keyof typeof ROTULO_BENCHMARK;
 /** Os dois são a margem, que está na faixa fixa: aqui sai a situação, sem repetir o número. */
 const NA_FAIXA_FIXA: ReadonlySet<CampoBenchmark> = new Set(['resultado_final', 'margem_liquida']);
+/** Ao lado do anel, um cartão por linha, na altura dele; com a página inteira, dois. */
+const MIN_LEITURA = 'clamp(100% / 3, (760px - 100%) * 999, 100%)';
 /** Quatro numa linha quando cabem com 200px cada; senão, um por linha. */
 const MIN_BENCHMARK = 'clamp(100% / 5, (800px - 100%) * 999, 100%)';
 
@@ -390,7 +392,7 @@ export class ViabTelaResumo extends LitElement {
         <urbi-prosa papel="dica">${detalhe}</urbi-prosa>
       </urbi-card>`;
     return html`
-      <urbi-grid class="cartoes-leitura" min=${minDaFileira('200px', 2)} gap=${VAO}>
+      <urbi-grid class="cartoes-leitura" min=${MIN_LEITURA} gap=${VAO}>
         ${cartao('terreno', 'Terreno', fmtR$Kpi(l.terreno.custo),
           l.terreno.pctDoCusto === null ? 'Sem custo lançado' : `${fmtPct(l.terreno.pctDoCusto)} do custo`)}
         ${cartao('obra', 'Obra', fmtR$Kpi(l.obra.custo), obraDetalhe)}
@@ -425,12 +427,12 @@ export class ViabTelaResumo extends LitElement {
               const l = item as LinhaOQueFalta;
               const b = BADGE_ESTADO[l.estado];
               return html`
-                <urbi-linha alinhar="inicio">
-                  <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
+                <urbi-linha alinhar="centro" justificar="entre">
                   <urbi-stack expandir>
                     <urbi-prosa>${l.rotulo}</urbi-prosa>
                     <urbi-prosa papel="dica">${l.texto}</urbi-prosa>
                   </urbi-stack>
+                  <urbi-badge cor=${b.cor}>${b.texto}</urbi-badge>
                 </urbi-linha>`;
             }}
             @urbi:lista-click=${(e: CustomEvent) => {

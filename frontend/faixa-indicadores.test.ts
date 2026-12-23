@@ -85,4 +85,6 @@ test('fileira de KPIs: todos numa linha quando cabem, dois por linha quando não
   assert.deepEqual([700, 360, 328].map((l) => colunas(4, l)), [2, 2, 2]);
   assert.deepEqual([1300, 700, 328].map((l) => colunas(2, l)), [2, 2, 2]);
   assert.deepEqual([1300, 328].map((l) => colunas(3, l)), [3, 2]);
+  // Seis (o Resumo): numa linha só com espaço para nove dígitos; senão três, e dois no celular.
+  assert.deepEqual([1500, 1300, 836, 700, 680, 328].map((l) => colunas(6, l)), [6, 3, 3, 3, 2, 2]);
 });
