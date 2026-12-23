@@ -35,7 +35,7 @@ fica marcada. A barra também mostra o que falta, só onde o app já tem regra p
 
 Entre o nome do estudo e a barra de etapas, em todas as páginas, a **faixa de indicadores** mostra o
 **Resultado** e a **Margem**, os mesmos da Proforma. Ela mostra o que está **salvo**: o que se digita em
-Premissas só entra nela depois de **Salvar**; produto adicionado, editado ou removido entra na hora,
+Premissas só entra nela depois de **Salvar alterações**; produto adicionado ou removido entra na hora,
 porque se grava sozinho. Sem produto que forme VGV, ou se uma leitura do estudo falhar, os dois saem
 como "—", e o motivo aparece ao passar o mouse; nunca como zero. No computador a faixa fica parada
 enquanto o conteúdo rola; em telas de até 900 px ela rola com a página. O Preliminar não calcula TIR nem
@@ -91,16 +91,15 @@ cada campo, sem rolagem lateral:
 | **Permutas** | **Permuta física** (em m² ou em percentual da área de venda; residencial e não residencial na Incorporação — ou, por categoria, declarada em unidades permutadas no catálogo de produtos, que então desabilita os campos por área dela) e **permuta financeira** (percentual do VGV ou valor). A física reduz a área que o incorporador vende; a financeira é dedução sobre a receita. No Loteamento só existe permuta residencial: um valor de permuta financeira não residencial que tenha sobrado de quando o rascunho era Incorporação não conta na Proforma, no CSV/PDF nem na cascata; o tipo do estudo não muda depois de criado, então esse resíduo só existe em estudo antigo. Uma permuta física não residencial que tenha sobrado de quando o rascunho era Incorporação também não conta no Loteamento, nem na área nem no VGV. |
 | **Produtos** | O catálogo de tipologias, cadastrado por participação na base de área do tipo de estudo — veja abaixo. O VGV de cada produto aparece na linha, e o total alimenta a Proforma quando o catálogo existe. |
 
-**Salvar premissas.** As quatro sub-abas são um formulário só, salvo inteiro pelo botão
-**Salvar premissas** de qualquer uma delas; nada é salvo automaticamente. Enquanto houver alteração
-não salva, uma faixa de aviso aparece acima do botão. A edição já se reflete em Resultado e
-Gráficos, e trocar de sub-aba ou de página do estudo não a descarta: de volta às Premissas, os
-valores digitados e a faixa de aviso continuam lá até salvar. O mesmo vale quando o estudo é
-relido do servidor — ao vincular o terreno do Núcleo ou ao mudar o status —, exceto quando ele
-passa a Aprovado ou Reprovado: com as Premissas só de leitura, a alteração não salva é descartada,
-e a confirmação de Aprovar ou Reprovar avisa disso antes. Recarregar ou fechar a página com
-alteração não salva pede confirmação do navegador; recarregando, as Premissas voltam ao que está
-salvo. Sair do estudo pelo botão de voltar descarta a alteração não salva.
+**Salvar alterações.** O que se muda em qualquer campo das quatro sub-abas, os do catálogo de produtos
+incluídos, só é gravado pelo botão **Salvar alterações**, no cabeçalho do estudo. O botão fica desligado
+quando não há nada por salvar, e voltar um campo ao valor original o desliga. A edição já se reflete em
+Resultado e Gráficos, e trocar de sub-aba ou de página não a descarta. O mesmo vale quando o estudo é
+relido do servidor (ao vincular o terreno do Núcleo ou ao mudar o status), exceto quando ele passa a
+Aprovado ou Reprovado: com as Premissas só de leitura, a alteração não salva é descartada, e a
+confirmação de Aprovar ou Reprovar avisa disso antes. Criar e remover um produto grava na hora, com aviso;
+remover descarta o que estava por salvar nele. Falha em parte, perguntas ao sair e o resto do
+comportamento são os do [Estudo Avançado](avancado), em "Salvar alterações".
 
 **Produtos: cadastro por % da base.** Cada linha tem **Nome**, **Tipo**, **%**, **Unidades** e
 **Preço de venda** (R$/m²) — os campos que se preenchem. O **Tipo** é Residencial ou Comercial no
@@ -114,7 +113,8 @@ participação real não fecha em 4 casas (864 m² de uma base de 10.400 m² sã
 como 8,3077%), o VGV pode diferir em centavos de uma planilha que usa a fração exata — nesse
 exemplo, R$ 0,78 num VGV de R$ 139,7 milhões. A soma dos percentuais tem que ser **100% da base**: o indicador abaixo da tabela
 mostra quanto está alocado e quanto resta, o produto novo já nasce com o que falta, e com a soma
-diferente de 100% o app recusa **Salvar premissas** e **Submeter para análise**.
+diferente de 100% o app não grava as premissas e recusa **Submeter para análise**; o que mudou nos
+produtos é gravado, e o aviso diz por que as premissas ficaram de fora.
 Uma linha só compõe o catálogo, e só entra no VGV, com **área, preço e unidades** maiores que zero:
 com **Unidades** vazio ou zero a linha é ignorada no cálculo, e o estudo pode ficar com VGV zerado.
 Por isso **Submeter para análise** recusa o estudo que tenha um produto com zero unidades, sem preço

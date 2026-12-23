@@ -30,8 +30,7 @@ import { kpisFaixaPreliminar, renderFaixa, MOTIVO_CONFIG, MOTIVO_PRODUTOS } from
 // aceito, documentado em PROGRESSO.md) — funciona porque cada instância lê
 // uma fatia DISJUNTA do dado (`.grupo` filtra linhas de custo diferentes).
 // Aqui não: "Terreno & Áreas"/"Produtos & Custos"/"Permutas" são recortes
-// visuais do MESMO formulário (`viab-tela-premissas`, um só `form`/`_dirty`/
-// Salvar) — instanciar 3 cópias faria 3 fetches redundantes e 3 cópias de
+// visuais do MESMO formulário (`viab-tela-premissas`, um só `form`) — instanciar 3 cópias faria 3 fetches redundantes e 3 cópias de
 // `form` fora de sincronia entre si. Por isso aqui existe só UMA instância
 // por página; o `slot` dela é reatribuído dinamicamente conforme a sub-aba
 // ativa (o componente ganha uma prop `secao`/`secao` — ver tela-premissas.ts/
