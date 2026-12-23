@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   abasDasEtapas, carregarExtrasEtapas, entradaDasEtapas, rotuloDaEtapa, situacoesDasEtapas,
-  vizinhasDaPagina, ICONE_ETAPA, PAGINAS_COM_RODAPE, type LeitoresExtras,
+  ICONE_ETAPA, type LeitoresExtras,
 } from './etapas-barra.js';
 import { ETAPAS, type SituacaoEtapa } from './etapas-estado.js';
 import { fluxoAoVivo } from './indicadores-ao-vivo.js';
@@ -136,17 +136,4 @@ test('extras: leitura com erro (ou que lança) fica de fora, e o checklist marca
   assert.ok(x.checklistDataRoom!.projeto.every((i) => i.estado === 'indisponivel'));
   // E a etapa Empreendimento não conclui por isso.
   assert.notEqual(situacoesDasEtapas(respostasEstudoAvancado(true), x)!.empreendimento.estado, 'concluida');
-});
-
-// ── rodapé ─────────────────────────────────────────────────────────────────
-
-test('rodapé: só nas quatro páginas de preenchimento, com as vizinhas pela ordem da barra', () => {
-  assert.deepEqual([...PAGINAS_COM_RODAPE], ['empreendimento', 'obra', 'viabilidade', 'funding']);
-  assert.deepEqual(vizinhasDaPagina(PAGINAS, 'empreendimento'), {
-    anterior: { id: 'resumo', label: 'Resumo' }, seguinte: { id: 'obra', label: 'Custos' },
-  });
-  assert.deepEqual(vizinhasDaPagina(PAGINAS, 'funding'), {
-    anterior: { id: 'viabilidade', label: 'Viabilidade' }, seguinte: { id: 'fluxo', label: 'Resultados' },
-  });
-  assert.deepEqual(vizinhasDaPagina(PAGINAS, 'inexistente'), { anterior: null, seguinte: null });
 });

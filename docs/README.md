@@ -109,9 +109,9 @@ das unidades e a permuta financeira conforme a receita entra); **Viabilidade** (
 absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívida, equity, financiamento
 à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa, Proforma e Análise Financeira); **Cenários**; e **Análise
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
-**Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em Empreendimento, Custos, Viabilidade e Funding, a coluna
-recolhível **Resultado ao vivo** mostra o resultado, a margem, a curva do caixa acumulado e as
-pendências do estudo, e muda a cada gravação. Ver
+**Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em todas as páginas do estudo, a
+**faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,
+TIR e Exposição máxima (no Preliminar, Resultado e Margem), e muda a cada gravação. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).
 
 ### Endereço das telas

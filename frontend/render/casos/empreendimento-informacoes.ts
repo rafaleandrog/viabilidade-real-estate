@@ -6,14 +6,14 @@
 
 import '../../tela-avancado.js';
 import { ESTUDO } from './dados.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export const caso = {
   nome: 'empreendimento-informacoes',
   exigir: [
     { seletor: 'viab-tela-avancado', minimo: 1 },
   ],
-  aceitaNaoReproduzido: comPainelNaCasca([
+  aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-botao.desabilitado',
@@ -22,7 +22,6 @@ export const caso = {
     'urbi-card.titulo',
     'urbi-banner.variante',
     'urbi-botao.icone',
-    'urbi-linha.justificar',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {

@@ -7,6 +7,7 @@
 
 import '../../tela-estudo.js';
 import { forcarEstado } from './dados.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export const ESTUDO_PRELIMINAR = {
   id: 833,
@@ -27,16 +28,7 @@ export const SELETOR_BOTAO = 'urbi-botao[icone="fa-solid fa-diagram-project"]';
  * Props que o stub do espelho não reproduz e a PÁGINA atrás (Premissas, que sobe junto porque não há estado
  * vazio) usa. Lista medida: o harness reprova tanto a que falta quanto a declarada à toa.
  */
-export const ACEITA_NAO_REPRODUZIDO = [
-  // Fase 15: Premissas do Preliminar sobe no `urbi-3-colunas` do painel ao vivo.
-  'urbi-3-colunas.colapsavelDireita',
-  'urbi-3-colunas.labelCentro',
-  'urbi-3-colunas.labelDireita',
-  'urbi-3-colunas.larguraDireita',
-  'urbi-3-colunas.larguraEsquerda',
-  'urbi-linha.justificar',
-  'urbi-prosa.papel',
-  'urbi-banner.variante',
+export const ACEITA_NAO_REPRODUZIDO = comFaixa([
   'urbi-botao.ariaLabel',
   'urbi-abas.abas',
   'urbi-abas.ativa',
@@ -47,7 +39,7 @@ export const ACEITA_NAO_REPRODUZIDO = [
   'urbi-card.titulo',
   'urbi-shell-page.subtitulo',
   'urbi-shell-page.titulo',
-];
+]);
 
 /** Monta `viab-tela-estudo` com o estado dado, depois de o `connectedCallback` ter rodado. */
 export async function montarEstudo(raiz: HTMLElement, estado: Record<string, unknown>): Promise<HTMLElement> {

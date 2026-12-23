@@ -139,6 +139,10 @@ export const estiloFluxoTabela = css`
   }
 
   .fx-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--cor-borda); border-radius: 8px; }
+  /* No computador a faixa de indicadores e a barra ficam paradas acima da página: sem
+     descontar as duas, a tabela passaria da área que rola, e o cabeçalho preso não
+     ficaria na tela junto com a barra horizontal dos meses. */
+  @media (min-width: 901px) { .fx-wrap { max-height: clamp(240px, 100vh - 340px, 72vh); } }
   table.fx { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; width: max-content; min-width: 100%; }
   table.fx th, table.fx td {
     padding: 5px 8px; font-size: 0.75rem; white-space: nowrap;

@@ -25,6 +25,26 @@ sem mudar a `versao`: a linha antiga é resolvida na leitura (sem seção = Proj
 - O smoke (`scripts/celular/rodar.mjs`) simula o framework de arquivos e mede o Data room com itens, vazio, com a janela aberta e
   como leitor. Capturas em `historico/rodada-19/data-room/`.
 - Falta conferir na instância: subir e baixar arquivo de verdade, e a sincronização das colunas novas.
+## 2026-12-23 — Faixa fixa de indicadores no lugar do painel ao vivo (issue 1164)
+
+Sem mudança em motor, `schema.json`, migração, `versao` ou manifesto.
+
+- Entre o nome do estudo e a barra de etapas, em todas as páginas, quatro cartões iguais no Avançado (Resultado final, Margem
+  líquida, TIR, Exposição máxima) e dois no Preliminar (Resultado, Margem). Base: antes do funding, a da Proforma.
+- Saíram o painel "Resultado ao vivo", o rodapé "Seguir para…" e a aba do painel no celular, com o código, o CSS e os testes deles.
+- A faixa mostra o que está salvo. `viab-tela-avancado` é o inscrito do contexto do estudo; no Preliminar ela lê `estudoSalvo` e o
+  catálogo gravado. Leitura que falhou sai "—" com o motivo no `title`, inclusive a releitura do estudo depois de gravar.
+- Ela fica fora do elemento que rola: acima de 900 px quem rola é o corpo do `urbi-abas`; até 900 px a página inteira rola, com ela.
+  Quem liga isso é o `expandir` das duas telas em `tela-estudo.ts`.
+- O respiro da faixa é o do `urbi-hospedeiro` (16 px), igual ao vão entre os cartões. As páginas sem sub-abas (Resumo, Funding,
+  Cenários, Análise de mercado, Gráficos) passaram a usar o mesmo elemento: cartões e conteúdo têm as mesmas bordas em toda largura.
+- A tabela do Fluxo de Caixa desconta da altura o que fica parado acima dela no computador: cabeçalho preso e barra horizontal
+  dos meses continuam juntos na tela.
+- `frontend/fileira-kpis.ts` é o ajudante único de fileira de KPIs. Só a faixa o usa; cada tela o adota no PR dela.
+- `scripts/celular/rodar.mjs` confere a faixa em toda página (cartões iguais, bordas e respiro, parada ou rolando, sem rolagem dupla) e ganhou
+  `--altura` e `--rolado`; `--painel` saiu.
+
+Fica: a lista de pendências segue no Resumo até a aba Pendências existir. Capturas em `historico/rodada-19/faixa/`.
 
 ## 2026-12-23 — Rodada 19: plano na `main`
 

@@ -14,17 +14,14 @@ import './tela-financeiro.js';
 import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
-import './painel-ao-vivo.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
 import { EstudoAvancadoContexto, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import {
-  abasDasEtapas, carregarExtrasEtapas, situacoesDasEtapas, vizinhasDaPagina, PAGINAS_COM_RODAPE,
+  abasDasEtapas, carregarExtrasEtapas, situacoesDasEtapas,
   type ExtrasEtapas,
 } from './etapas-barra.js';
 import type { EtapaId, SituacaoEtapa } from './etapas-estado.js';
-import {
-  PAGINAS_COM_PAINEL, lerPainelRecolhido, gravarPainelRecolhido, pendenciasDoEstudo,
-} from './painel-ao-vivo-dados.js';
+import { kpisFaixaAvancado, renderFaixa } from './faixa-indicadores.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tela do estudo AVANÇADO — reestruturação de navegação (Etapa 3 · #39/#40).
@@ -186,11 +183,11 @@ export class ViabTelaAvancado extends LitElement {
 
   /**
    * Rodada 18, fase 3: o estado compartilhado do estudo (uma carga, um
-   * cálculo por edição) e os indicadores do painel ao vivo. Ele escuta
+   * cálculo por edição) e os indicadores da faixa. Ele escuta
    * `viab:estudo-alterado`, que as telas filhas emitem depois de gravar, e só
-   * busca alguma coisa quando alguém se inscreve. Desde a fase 4 a barra de
-   * etapas se inscreve (`connectedCallback`); as páginas seguem com as
-   * próprias cargas. Ver `estudo-avancado-contexto.ts`.
+   * busca alguma coisa quando alguém se inscreve. Quem se inscreve é esta tela
+   * (`connectedCallback`), para a faixa de indicadores e para a barra de
+   * etapas, em todas as páginas; as páginas seguem com as próprias cargas. Ver `estudo-avancado-contexto.ts`.
    */
   readonly contexto = new EstudoAvancadoContexto(this);
 
@@ -236,7 +233,7 @@ export class ViabTelaAvancado extends LitElement {
   // mesma em toda largura, e o `urbi-abas` já muda de forma no celular.
   static styles = [estiloPrimitivo, estiloConteudo];
 
-  /** O estado do contexto que a barra lê; `null` antes da primeira carga. */
+  /** O estado do contexto que a faixa e a barra leem; `null` antes da primeira carga. */
   @state() private _estadoContexto: EstadoEstudoAvancado | null = null;
   /** As leituras de fora do contexto (data room, mercado, cenários). */
   @state() private _extras: ExtrasEtapas | null = null;
@@ -246,9 +243,9 @@ export class ViabTelaAvancado extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // Inscrever-se dispara a carga do contexto (ela é preguiçosa): a barra é o
-    // primeiro inscrito. A partir daqui, toda gravação que as páginas avisam
-    // (`viab:estudo-alterado`) refaz o estado e a barra se atualiza sozinha.
+    // Inscrever-se dispara a carga do contexto (ela é preguiçosa). A partir
+    // daqui, toda gravação que as páginas avisam (`viab:estudo-alterado`)
+    // refaz o estado, e a faixa e a barra se atualizam sozinhas.
     this._cancelarInscricao = this.contexto.inscrever((e) => { this._estadoContexto = e; });
     if (this._extrasDoEstudo != null) this._recarregarExtras();
   }
@@ -280,16 +277,31 @@ export class ViabTelaAvancado extends LitElement {
 
   private _situacoesMemo: { chave: unknown[]; valor: Record<EtapaId, SituacaoEtapa> | null } | null = null;
 
+  /** O estado do contexto, só quando é deste estudo: ao trocar, o do anterior não serve. */
+  private get _estadoDoEstudo(): EstadoEstudoAvancado | null {
+    const ctx = this._estadoContexto;
+    return ctx && ctx.estudoId === this.estudo?.id ? ctx : null;
+  }
+
   /** A situação de cada etapa, recalculada só quando o contexto ou as extras mudam. */
   private get _situacoes(): Record<EtapaId, SituacaoEtapa> | null {
-    const ctx = this._estadoContexto;
-    const dados = ctx && ctx.estudoId === this.estudo?.id ? ctx.dados : null;
+    const dados = this._estadoDoEstudo?.dados ?? null;
     const chave = [dados, this._extras];
     const m = this._situacoesMemo;
     if (m && m.chave.every((v, i) => v === chave[i])) return m.valor;
     const valor = situacoesDasEtapas(dados, this._extras);
     this._situacoesMemo = { chave, valor };
     return valor;
+  }
+
+  /**
+   * O slot da página ativa. Página sem sub-abas entra num `urbi-hospedeiro`, que lhe
+   * dá o respiro; nas outras ele fica em volta de cada sub-aba, e aqui dobraria.
+   */
+  private _renderSlot(): TemplateResult {
+    return SUBABAS[this._aba]
+      ? html`<urbi-stack slot=${this.aba}>${this._renderPagina()}</urbi-stack>`
+      : html`<urbi-hospedeiro slot=${this.aba}>${this._renderPagina()}</urbi-hospedeiro>`;
   }
 
   /**
@@ -322,7 +334,12 @@ export class ViabTelaAvancado extends LitElement {
     // Rodada 18, fase 4: uma barra só, em toda largura (D13), com o sinal do
     // que falta em cada etapa (D1). A página ativa vai no slot dela; as outras
     // não são montadas, como antes.
+    //
+    // A faixa vem antes da barra, irmã dela: no computador quem rola é o corpo do
+    // `urbi-abas`, e a faixa fica parada. Até 900 px a tela inteira tem altura
+    // natural (`expandir`, em `tela-estudo.ts`) e a faixa rola com a página.
     return html`
+      ${renderFaixa(kpisFaixaAvancado(this._estadoDoEstudo?.indicadores ?? null))}
       <urbi-abas class="etapas"
         .abas=${abasDasEtapas(PAGINAS, this._situacoes)}
         .ativa=${this.aba}
@@ -333,69 +350,8 @@ export class ViabTelaAvancado extends LitElement {
           this._irPara((e.detail?.id || 'resumo') as AbaTopo);
         }}
       >
-        ${this._renderCorpo()}
+        ${this._renderSlot()}
       </urbi-abas>
-    `;
-  }
-
-  /**
-   * Estado recolhido do painel "Resultado ao vivo": o mesmo nas quatro
-   * páginas, lembrado no navegador (`viab:painel-ao-vivo`).
-   */
-  @state() private _painelRecolhido = lerPainelRecolhido();
-
-  /**
-   * O corpo da etapa ativa. Nas páginas de preenchimento (D2), a página vai
-   * na coluna do centro de um `urbi-3-colunas` e o painel "Resultado ao vivo"
-   * na da direita, recolhível; no celular o primitivo troca as colunas por
-   * abas. Nas outras (D3), só a página.
-   */
-  private _renderCorpo(): TemplateResult {
-    const conteudo = html`${this._renderPagina()}${this._renderRodape()}`;
-    if (!PAGINAS_COM_PAINEL.includes(this.aba)) {
-      return html`<urbi-stack slot=${this.aba}>${conteudo}</urbi-stack>`;
-    }
-    const rotulo = PAGINAS.find((p) => p.id === this.aba)?.label ?? 'Página';
-    return html`
-      <urbi-3-colunas slot=${this.aba} colapsavel-direita
-        largura-esquerda="0px" largura-direita="320px"
-        label-centro=${rotulo} label-direita="Resultado ao vivo"
-        .colapsadaDireita=${this._painelRecolhido}
-        @urbi:3-colunas-colapso=${this._aoColapsarPainel}>
-        <urbi-stack slot="centro">${conteudo}</urbi-stack>
-        <urbi-hospedeiro slot="direita">
-          <viab-painel-ao-vivo .contexto=${this.contexto} .pendencias=${pendenciasDoEstudo(this._situacoes)}
-            @viab:painel-ver-resultados=${() => this._irPara('fluxo')}></viab-painel-ao-vivo>
-        </urbi-hospedeiro>
-      </urbi-3-colunas>
-    `;
-  }
-
-  private _aoColapsarPainel = (e: CustomEvent<{ coluna: string; colapsada: boolean }>): void => {
-    // Um `urbi-3-colunas` aninhado numa página emitiria o mesmo evento.
-    if (e.target !== e.currentTarget || e.detail?.coluna !== 'direita') return;
-    this._painelRecolhido = !!e.detail.colapsada;
-    gravarPainelRecolhido(this._painelRecolhido);
-  };
-
-  /**
-   * Rodapé de passo das páginas de preenchimento: a etapa anterior e a
-   * seguinte. Só navega; não grava nada que a página já não grave.
-   */
-  private _renderRodape(): TemplateResult | typeof nothing {
-    if (!PAGINAS_COM_RODAPE.includes(this.aba)) return nothing;
-    const { anterior, seguinte } = vizinhasDaPagina(PAGINAS, this.aba);
-    return html`
-      <urbi-linha class="rodape-passo" justificar="entre">
-        ${anterior
-          ? html`<urbi-botao variante="secundario" icone="fa-solid fa-chevron-left"
-              @click=${() => this._irPara(anterior.id)}>${anterior.label}</urbi-botao>`
-          : nothing}
-        ${seguinte
-          ? html`<urbi-botao variante="primario"
-              @click=${() => this._irPara(seguinte.id)}>Seguir para ${seguinte.label}</urbi-botao>`
-          : nothing}
-      </urbi-linha>
     `;
   }
 

@@ -33,19 +33,22 @@ fica marcada. A barra também mostra o que falta, só onde o app já tem regra p
   rodou e falta a região. Antes da primeira análise não leva sinal.
 - **Resultado** e **Gráficos** só leem o cálculo e não levam sinal.
 
-Em **Premissas** o painel **Resultado ao vivo**, à direita, mostra o **Resultado final**, a margem sobre
-o VGV de tabela, o **VGV do incorporador**, o **ROI** (— quando não há investimento) e um resumo das
-pendências, com o botão **Ver resultados**. Os números são os da faixa de cinco indicadores da aba
-Gráficos. O painel se recolhe num trilho fino (no celular vira uma aba) e o app lembra a escolha, a
-mesma do Avançado. Abaixo da página, o rodapé tem o botão **Seguir para Resultado**. Cada grupo de
-Premissas (**Terreno & Áreas**, **Custos**, **Permutas**, **Produtos**, **Resumo** e a **Imagem
-principal**) é um cartão que se recolhe pela seta; o grupo da sub-aba abre expandido, **Resumo** e
+Entre o nome do estudo e a barra de etapas, em todas as páginas, a **faixa de indicadores** mostra o
+**Resultado** e a **Margem**, os mesmos da Proforma. Ela mostra o que está **salvo**: o que se digita em
+Premissas só entra nela depois de **Salvar**; produto adicionado, editado ou removido entra na hora,
+porque se grava sozinho. Sem produto que forme VGV, ou se uma leitura do estudo falhar, os dois saem
+como "—", e o motivo aparece ao passar o mouse; nunca como zero. No computador a faixa fica parada
+enquanto o conteúdo rola; em telas de até 900 px ela rola com a página. O Preliminar não calcula TIR nem
+exposição, que dependem do fluxo de caixa mensal.
+
+Em **Premissas**, cada grupo (**Terreno & Áreas**, **Custos**, **Permutas**, **Produtos**, **Resumo** e a
+**Imagem principal**) é um cartão que se recolhe pela seta; o grupo da sub-aba abre expandido, **Resumo** e
 **Imagem principal** nascem recolhidos, e o app lembra o que cada pessoa deixou aberto.
 
 O que existe no Avançado e **não se aplica** ao Preliminar: não há **Funding**, **Cronograma** nem
 fluxo de caixa mensal (então não há gráfico mensal ou acumulado sob a Proforma), nem **Custos por
 grupo**, **Absorção** ou **Fluxo de pagamento**, e por isso não há uma página de **Resumo** — o que
-falta aparece na barra e no painel. O botão **Exportar** do cabeçalho gera o Dossiê do projeto, o
+falta aparece na barra. O botão **Exportar** do cabeçalho gera o Dossiê do projeto, o
 mesmo do botão **Dossiê do projeto** da Proforma.
 
 As Premissas são editáveis em Rascunho e Em análise por `editor` e `aprovador`. Num estudo

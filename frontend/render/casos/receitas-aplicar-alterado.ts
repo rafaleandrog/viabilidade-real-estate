@@ -2,19 +2,19 @@
 // de verdade, na página Viabilidade › Receitas (Rodada 18, fase 9).
 //
 // O critério da fase pede que aplicar atualize três coisas: a leitura do grupo,
-// a barra de etapas e o painel ao vivo. A leitura muda porque a tela troca a
-// linha em `this.fases`; a barra e o painel mudam porque a gravação sai
+// a barra de etapas e a faixa de indicadores. A leitura muda porque a tela troca a
+// linha em `this.fases`; a barra e a faixa mudam porque a gravação sai
 // embrulhada em `avisarSeGravou`, o evento `viab:estudo-alterado` chega ao
 // contexto do Avançado e o contexto relê o estudo. Este caso mede as três pela
-// árvore real de componentes: a versão que o painel ao vivo recebeu, a versão
-// que a barra leu e o texto da leitura do grupo, antes e depois.
+// árvore real de componentes: o que a faixa mostra, a versão que a barra leu e o
+// texto da leitura do grupo, antes e depois.
 //
-// Apagar o `avisarSeGravou` de `_gravarAbsorcao` deixa a barra e o painel na
+// Apagar o `avisarSeGravou` de `_gravarAbsorcao` deixa a barra e a faixa na
 // versão 1; apagar a troca em `this.fases` deixa a leitura com o texto antigo.
 
 import '../../tela-avancado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa, lerFaixa } from './faixa-apoio.js';
 
 const texto = (el: Element | null | undefined): string =>
   ((el as HTMLElement | null)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -23,17 +23,17 @@ export const caso = {
   nome: 'receitas-aplicar-alterado',
   exigir: [
     { seletor: 'viab-fluxo-receitas', minimo: 1 },
-    { seletor: 'viab-painel-ao-vivo', minimo: 1 },
+    { seletor: '.faixa-indicadores urbi-kpi', minimo: 4 },
   ],
   // Medida de fiação, não de geometria: a página é montada inteira.
-  aceitaNaoReproduzido: comPainelNaCasca([
+  aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor',
     'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.desabilitado',
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
     'urbi-grafico-colunas.categorias', 'urbi-grafico-colunas.formato',
     'urbi-grafico-colunas.legenda', 'urbi-grafico-colunas.series',
     'urbi-grafico-colunas.titulo', 'urbi-grid.min', 'urbi-input.placeholder',
-    'urbi-linha.alinhar', 'urbi-linha.justificar',
+    'urbi-linha.alinhar', 'urbi-linha.justificar', 'urbi-prosa.inline', 'urbi-prosa.papel',
   ]),
   chamadas: [] as { metodo: string; rota: string }[],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -70,16 +70,16 @@ export const caso = {
     const esperar = async (cond: () => boolean) => {
       for (let i = 0; i < 300 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
     };
-    const painel = el.shadowRoot.querySelector('viab-painel-ao-vivo') as any;
+    const faixa = () => lerFaixa(el).valores;
     const rec = () => el.shadowRoot.querySelector('viab-fluxo-receitas') as any;
-    await esperar(() => Boolean(rec()?.fases?.length) && painel?._estado?.versao === 1 && el._estadoContexto?.versao === 1);
+    await esperar(() => Boolean(rec()?.fases?.length) && el._estadoContexto?.versao === 1 && faixa().resultado !== '—');
     const r = rec();
     await r.updateComplete;
     const card = () => r.shadowRoot.querySelector('urbi-card[data-grupo="1"]') as Element | null;
     const leitura = () => texto(card()?.querySelector('urbi-stack.leitura-absorcao'));
     const faixas = () => [...(card()?.querySelectorAll('urbi-grid.faixas-absorcao urbi-kpi') ?? [])]
       .map((k) => `${k.getAttribute('rotulo')}=${(k as any).valor}`);
-    const antes = { leitura: leitura(), faixas: faixas(), painel: painel._estado?.versao ?? null, barra: el._estadoContexto?.versao ?? null };
+    const antes = { leitura: leitura(), faixas: faixas(), faixa: faixa(), barra: el._estadoContexto?.versao ?? null };
     const marca = caso.chamadas.length;
 
     r._abrirAbsorcao(r.fases[0]);
@@ -89,14 +89,15 @@ export const caso = {
     // confirmação, e "Substituir" grava — o mesmo que o botão faz.
     const pediuConfirmacao = Boolean(r.confirmAbs);
     if (r.confirmAbs) { r.confirmAbs = null; await r._gravarAbsorcao(); }
-    await esperar(() => painel._estado?.versao === 2 && el._estadoContexto?.versao === 2);
+    await esperar(() => el._estadoContexto?.versao === 2);
     await r.updateComplete;
+    await el.updateComplete;
     return {
       pediuConfirmacao,
       gravou: caso.chamadas.slice(marca).filter((c) => c.metodo !== 'GET').map((c) => `${c.metodo} ${c.rota}`),
       janelaFechou: r.modalAbs === null,
       antes,
-      depois: { leitura: leitura(), faixas: faixas(), painel: painel._estado?.versao ?? null, barra: el._estadoContexto?.versao ?? null },
+      depois: { leitura: leitura(), faixas: faixas(), faixa: faixa(), barra: el._estadoContexto?.versao ?? null },
     };
   },
 };

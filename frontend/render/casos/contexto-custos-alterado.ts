@@ -1,19 +1,19 @@
-// Caso de render: Custos grava, e o consolidado e o painel ao vivo mudam, de
+// Caso de render: Custos grava, e o consolidado e a faixa de indicadores mudam, de
 // ponta a ponta (Rodada 18, fase 8). `viab-tela-avancado` de verdade, na
-// página Custos › Terreno (a sub-aba de entrada), com o painel "Resultado ao vivo" à direita; a tela
+// página Custos › Terreno (a sub-aba de entrada), com a faixa no topo; a tela
 // Custos de verdade muda o orçamento de uma linha; a gravação aceita emite
 // `viab:estudo-alterado` com `custos`, o contexto relê o estudo e refaz o
-// cálculo, e o painel redesenha com o resultado novo.
+// cálculo, e a faixa redesenha com o resultado novo.
 //
 // `contexto-estudo-alterado` prova a mesma cadeia saindo do Financeiro do
-// empreendimento; este prova que ela sai de Custos e chega até o PAINEL, que
+// empreendimento; este prova que ela sai de Custos e chega até a FAIXA, que
 // é o critério da fase. Apagar `avisarSeGravou` em `_salvar` de
 // `tela-fluxo-custos.ts` deixa este caso vermelho (nenhum evento, nenhuma
-// recarga, o painel com o resultado antigo).
+// recarga, a faixa com o resultado antigo).
 
 import '../../tela-avancado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa, lerFaixa } from './faixa-apoio.js';
 
 /** A linha editada (Terreno › Preço, 9.000.000) e o orçamento novo. */
 const LINHA = 1;
@@ -23,11 +23,11 @@ export const caso = {
   nome: 'contexto-custos-alterado',
   exigir: [
     { seletor: 'viab-fluxo-custos', minimo: 1 },
-    { seletor: 'viab-painel-ao-vivo', minimo: 1 },
+    { seletor: '.faixa-indicadores urbi-kpi', minimo: 4 },
   ],
   // Medida de fiação, não de geometria: a página é montada inteira.
-  aceitaNaoReproduzido: comPainelNaCasca([
-    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-banner.variante', 'urbi-botao.desabilitado',
+  aceitaNaoReproduzido: comFaixa([
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-botao.desabilitado',
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
     'urbi-grid.min', 'urbi-linha.justificar', 'urbi-prosa.inline', 'urbi-prosa.papel',
     'urbi-select.label', 'urbi-select.opcoes',
@@ -81,14 +81,13 @@ export const caso = {
     const custos = el.shadowRoot.querySelector('viab-fluxo-custos') as any;
     await esperar(() => custos.shadowRoot?.querySelector('urbi-card.consolidado')
       ?.getAttribute('titulo') === 'Consolidado — Terreno');
-    const painel = el.shadowRoot.querySelector('viab-painel-ao-vivo') as any;
-    await esperar(() => !!painel.shadowRoot?.querySelector('urbi-kpi'));
+    const resultado = () => lerFaixa(el).valores.resultado;
+    await esperar(() => resultado() !== '—');
     const totalDoGrupo = () => {
       const c = custos.shadowRoot.querySelector('urbi-card.consolidado');
       const l = [...(c?.querySelectorAll('urbi-linha') ?? [])][0];
       return l ? (([...l.querySelectorAll('urbi-prosa')][1] as HTMLElement)?.textContent ?? '').trim() : null;
     };
-    const resultado = () => (painel.shadowRoot.querySelector('urbi-kpi') as any)?.valor ?? null;
     // A montagem também grava (semeadura e sincronização de linhas) e cada
     // gravação recarrega o contexto: espera as escritas pararem; a medida é
     // relativa à última versão publicada antes da edição.
@@ -107,7 +106,7 @@ export const caso = {
     custos._editarOrcamento(linha, NOVO);
     await esperar(() => versoes[versoes.length - 1] > v0);
     await custos.updateComplete;
-    await painel.updateComplete;
+    await el.updateComplete;
     await new Promise((r) => setTimeout(r, 50));
     const depoisChamadas = caso.chamadas.slice(marca);
     return {

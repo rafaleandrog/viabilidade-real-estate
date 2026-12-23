@@ -44,7 +44,7 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
   {
     // A mesma margem em toda tela do Avançado: a da Proforma, antes do funding.
     rotulo: 'Margem',
-    arquivos: ['frontend/tela-resumo.ts', 'frontend/painel-ao-vivo.ts', 'frontend/cenarios-kpis.ts', 'frontend/dossie-montar.ts'],
+    arquivos: ['frontend/tela-resumo.ts', 'frontend/cenarios-kpis.ts', 'frontend/dossie-montar.ts'],
     fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
   },
   {
@@ -111,9 +111,10 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
     fonte: 'p.vgv — proforma.ts (VGV líquido de permuta física, Preliminar)',
   },
   {
+    // A MESMA linha nos dois níveis: o Resultado da Proforma, antes do funding.
     rotulo: 'Resultado final',
-    arquivos: ['frontend/kpis-preliminar.ts'],
-    fonte: 'p.resultado — proforma.ts (Preliminar)',
+    arquivos: ['frontend/kpis-preliminar.ts', 'frontend/faixa-indicadores.ts'],
+    fonte: 'p.resultado — a linha Resultado da Proforma do nível (proforma.ts e proforma-avancado.ts)',
   },
   {
     rotulo: 'Margem sobre VGV de tabela',
@@ -124,6 +125,18 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
     rotulo: 'Margem sobre receita líquida',
     arquivos: ['frontend/kpis-preliminar.ts'],
     fonte: 'resultado / receitaLiquida — proforma.ts (Preliminar)',
+  },
+
+  // ── Faixa de indicadores do estudo (frontend/faixa-indicadores.ts) ──────
+  {
+    rotulo: 'Margem líquida',
+    arquivos: ['frontend/faixa-indicadores.ts'],
+    fonte: 'p.margemPct — proforma-avancado.ts (resultado / receitaBruta) — linha Avançado',
+  },
+  {
+    rotulo: 'Margem',
+    arquivos: ['frontend/faixa-indicadores.ts'],
+    fonte: 'p.margemLiquidaPct — proforma.ts (resultado / VGV nominal) — linha Preliminar',
   },
 
   // ── Painel de estudos (frontend/tela-dashboard.ts) ──────────────────────

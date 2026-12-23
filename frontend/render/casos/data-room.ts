@@ -8,7 +8,7 @@
 import { render } from 'lit';
 import '../../tela-avancado.js';
 import { ESTUDO } from './dados.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export const DOCS_ANTIGOS = [
   { id: 1, categoria: 'imagem_principal', nome_arquivo: 'capa.png', documento: 11, url: '/u/1?token=t', ordem: 0, principal: true, criado_em: '2026-11-02T12:00:00Z' },
@@ -26,7 +26,7 @@ const DOCS_APELO = [
   { id: 8, tipo_dado: 'anuncios', nome_arquivo: null, documento: null, texto_adicional: 'Anúncios coletados na região' },
 ];
 
-export const ACEITA = comPainelNaCasca([
+export const ACEITA = comFaixa([
   'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel',
   'urbi-botao.compacto', 'urbi-botao.desabilitado', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
   'urbi-grid.min', 'urbi-icone.classe', 'urbi-linha.gap', 'urbi-linha.justificar', 'urbi-linha.quebrar',

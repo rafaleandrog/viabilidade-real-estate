@@ -36,11 +36,10 @@ varredura do caixa disponível.
 A página **Funding** é uma só, sem abas internas. De cima para baixo: o **aviso** permanente (o app
 simula contratos privados e não valida a legalidade da captação — uma oferta ao público pode ter
 obrigações regulatórias próprias, e, quando for o caso, o aviso de tarifa contada duas vezes), os
-**quatro totais**, as **operações de funding**, em linhas, e a **Estrutura de capital**. Abaixo, o
-rodapé do estudo leva de volta a Viabilidade ou adiante a Resultados.
+**quatro totais**, as **operações de funding**, em linhas, e a **Estrutura de capital**.
 
-À direita da página fica a coluna **Resultado ao vivo** do estudo (ver [Estudo Avançado](avancado)).
-Ela muda quando uma operação é **salva**; o que está sendo preenchido na janela da operação, ainda
+No topo fica a **faixa de indicadores** do estudo, antes do funding (ver [Estudo Avançado](avancado)).
+Uma operação **salva** só muda esses números quando alonga o prazo do fluxo; a que está sendo preenchida na janela, ainda
 sem salvar, não entra nela.
 
 ### A lista de operações
@@ -319,7 +318,7 @@ O texto de apoio, abaixo da tabela, lembra como ler o bloco:
   como custo, na mesma tabela, e a linha **Fluxo de Caixa Livre (antes do funding)** preserva a
   leitura desalavancada. Os KPIs do topo desta sub-aba (Resultado, TIR, VPL, Payback e Exposição
   máxima) leem a última linha, o **Fluxo de Caixa** depois do funding, e dizem isso no rótulo.
-- **Resumo, Resultado ao vivo, Painel de estudos, Cenários e dossiê**: Resultado, Margem, ROI, TIR,
+- **Faixa de indicadores, Resumo, Painel de estudos, Cenários e dossiê**: Resultado, Margem, ROI, TIR,
   VPL, Payback e Exposição máxima são **antes do funding**; as operações não mudam esses números, a
   não ser quando alongam o prazo do fluxo.
 - **Resultados → Análise Financeira**: TIR, VPL e payback do projeto continuam desalavancados; o

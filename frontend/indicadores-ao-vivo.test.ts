@@ -1,4 +1,4 @@
-// Indicadores do painel ao vivo (Rodada 18, fase 3), em Node.
+// Indicadores da faixa do topo (Rodada 18, fase 3), em Node.
 //
 // O que se trava aqui é o comportamento próprio do módulo — os números são
 // antes do funding, leitura que falhou vira `null` com motivo, a função não muta a entrada. A
