@@ -5,7 +5,7 @@ da instância de teste. Nome do arquivo: `<largura>-<tema>-<tela>.png`, em 1360,
 
 | Tela | O que olhar | Referência em `historico/rodada-18/proposta/` |
 |---|---|---|
-| `painel` | Resultado, Margem e ROI antes do funding | `G-Estudos.png` |
+| `painel` | Margem e ROI antes do funding | `G-Estudos.png` |
 | `resumo` | os sete indicadores antes do funding, sem a nota de antes | `G-Resumo.png` |
 | `fluxo` | "(depois do funding)" em cada cartão e o saldo devedor em aberto | `G-Resultados.png` |
 | `analise` | a linha "= Fluxo de Caixa (depois do funding)" e o saldo em aberto | `G-Resultados.png` |

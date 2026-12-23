@@ -305,7 +305,7 @@ Resultados não tem o painel "Resultado ao vivo": o painel acompanha só as pág
 
 **Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos KPIs da sub-aba **Fluxo de Caixa**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o card diz **Exposição máxima (depois do funding)**.
 
-**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo são **antes do funding** no Resumo, no painel Resultado ao vivo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece só na sub-aba Fluxo de Caixa, na Análise Financeira e na página Funding, sempre com o aviso no rótulo. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
+**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** no Resumo, no painel Resultado ao vivo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece só na sub-aba Fluxo de Caixa, na Análise Financeira e na página Funding, sempre com o aviso no rótulo. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
@@ -548,7 +548,7 @@ fora, e o relatório diz: documentos, membros, cenários de sensibilidade, a cas
 Loteamento, a data de início (quando o Preliminar não tem) e os juros de tabela (0% até preencher).
 
 O fluxo de caixa não é persistido: o cliente o calcula a partir desses dados, e a listagem do
-Painel refaz o mesmo cálculo para mostrar VGV, resultado e margem de cada estudo Avançado, antes do
+Painel refaz o mesmo cálculo para mostrar VGV, margem e ROI de cada estudo Avançado, antes do
 funding. As operações de funding entram só porque podem alongar o prazo do fluxo.
 
 ## Veja também
