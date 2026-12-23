@@ -234,38 +234,17 @@ export function operacaoComRascunho<T extends Record<string, any>>(
 const n = (v: any): number => Number(v) || 0;
 
 /**
- * Preço efetivo (R$/unidade) de uma tipologia: a área FECHADA e a área ABERTA
- * valem as duas o preço CHEIO — `fechada × preço + aberta × preço`.
+ * Preço efetivo (R$/unidade) de uma tipologia: `area_privativa_m2 × preco_m2`.
  *
- * #584 (decisão do autor): o deflator de preço da área aberta, introduzido
- * pela #462 (`estudos.deflator_area_aberta_pct`), foi RETIRADO. Não ficou
- * parâmetro fantasma nesta cadeia — nenhuma função abaixo recebe mais um
- * deflator. A #642 fechou o ciclo: a coluna saiu do `schema.json` e a migração
- * `038` esvaziou o dado. (Este parágrafo dizia que ela "sobrevive apenas no
- * `schema.json`, sem leitor", que era o caminho A da #584 e deixou de valer.)
- * Área aberta ausente/0 continua reproduzindo exatamente
- * `area_privativa_m2 × preco_m2`.
- *
- * ⚠️ **A ASSOCIAÇÃO É DELIBERADA — não "simplifique" para `(fechada + aberta) × preço`.**
- * A forma antiga era `fechada × preço + aberta × preço × (1 − deflator)`, e com
- * `deflator = 0` (o padrão do schema, e a esmagadora maioria dos estudos) ela é
- * `fechada × preço + aberta × preço` — **bit a bit**, porque `1 − 0 === 1` e
- * `x * 1 === x` são exatos em IEEE-754. Fatorar o preço **reassocia** a soma e
- * muda o último bit: medido em 400.000 insumos plausíveis, 31% divergem em
- * float e **0,6% ainda divergem R$ 0,01 DEPOIS do `round2`** (ex.: fechada
- * 904,09 m², aberta 1.522,10 m², R$ 6.266,90/m², 485 un. → 7.374.274.703,83
- * pela forma preservada, 7.374.274.703,84 pela fatorada). Isso violaria o
- * critério 3 da #584 — "nenhum número muda em estudo com deflator 0". A trava
- * é `#584 critério 3` em `frontend/fluxo-shared.test.ts`, que compara contra a
- * fórmula ANTIGA literal ao longo de uma varredura, não contra uma fixture só.
+ * #984 (decisão do dono): a área privativa é a única área da tipologia. A coluna
+ * `area_privativa_aberta_m2` continua no banco com o valor que tinha, e nenhuma
+ * conta do app a lê; `frontend/area-aberta-fora.test.ts` trava isso.
  */
 function vgvUnitarioTipologia(t: any): number {
-  const preco = n(t?.preco_m2);
-  return n(t?.area_privativa_m2) * preco + n(t?.area_privativa_aberta_m2) * preco;
+  return n(t?.area_privativa_m2) * n(t?.preco_m2);
 }
 
-/** VGV de uma tipologia: quantidade × preço efetivo (fechada + aberta, as
- * duas a preço cheio — #584 retirou o deflator da #462). */
+/** VGV de uma tipologia: quantidade × preço efetivo. */
 export function vgvTipologia(t: any): number {
   return n(t?.quantidade) * vgvUnitarioTipologia(t);
 }
@@ -686,32 +665,21 @@ export interface ContextoCusto {
   totalConstrucao?: number;
 }
 
-/** Área privativa total ((área fechada + área aberta) × quantidade) de todas
- * as tipologias das linhas. #462, Decisão 1: a área aberta ENTRA na área
- * privativa total — é o que a EVI faz (`infoAreaPrivativaTotal` = fechada +
- * aberta) e o que faz o custo em `rs_m2_priv` (`resolverCustoTotal`) e o
- * `precoMedioM2Projeto` (`analise-mercado.ts`) coincidirem com `F6 = F20/F14`.
- * Área aberta ausente/0 reproduz exatamente o total anterior. */
+/** Área privativa total (área privativa × quantidade) de todas as tipologias
+ * das linhas, permuta física incluída. É a base do custo em `rs_m2_priv`
+ * (`resolverCustoTotal`) e do R$/m² do projeto (`analise-mercado.ts`). */
 export function areaPrivativaTotalLinhas(linhas: any[]): number {
   return (linhas ?? []).reduce((s, l) =>
     s + (l.tipologias ?? []).reduce((si: number, t: any) =>
-      si + (n(t.area_privativa_m2) + n(t.area_privativa_aberta_m2)) * n(t.quantidade), 0), 0);
+      si + n(t.area_privativa_m2) * n(t.quantidade), 0), 0);
 }
 
-/** #677: área VENDÁVEL total do Avançado — só a parte FECHADA (`area_privativa_m2`),
- * sem a aberta. É irmã de `areaPrivativaTotalLinhas`, não substituta: aquela
- * inclui a aberta de propósito (Decisão 1 da #462, é a base do custo
- * `rs_m2_priv` e não muda). Esta existe porque a convenção C1
- * (`referencia/padrao-incorporacao.md:3095`, "só a fechada é vendável")
- * é a mesma que `proforma.ts` já aplica no Preliminar (`areaVendavel` da
- * Incorporação = `rFech + nrFech`) — sem este helper, a coluna "Área líquida
- * de venda" do Painel significaria "fechada" num nível e "fechada + aberta"
- * no outro.
- *
- * As unidades da permuta física (`unidades_permutadas`, já reservadas pelas
- * linhas de Custos — passe as linhas por `linhasReceitaComPermutaReservada`)
- * saem da área: são entregues ao permutante, não vendidas pelo incorporador.
- * Decisão do dono: só o VGV potencial conta o projeto inteiro. */
+/** #677: área VENDÁVEL total do Avançado, a da coluna "Área líquida de venda" do
+ * Painel. Difere de `areaPrivativaTotalLinhas` só na permuta: as unidades da
+ * permuta física (`unidades_permutadas`, já reservadas pelas linhas de Custos —
+ * passe as linhas por `linhasReceitaComPermutaReservada`) saem da área, porque
+ * são entregues ao permutante, não vendidas pelo incorporador. Decisão do dono:
+ * só o VGV potencial conta o projeto inteiro. */
 export function areaVendavelTotalLinhas(linhas: any[]): number {
   return (linhas ?? []).reduce((s, l) =>
     s + (l.tipologias ?? []).reduce((si: number, t: any) => {
@@ -1213,7 +1181,7 @@ export function vgvVendidoVendavelMensal(
  * A fonte certa é o total que o MOTOR aplica. `calcLinhas` é `calc.linhasCusto`,
  * já resolvido; permuta física e financeira não entram lá (#268), e para elas o
  * canônico é a fonte — exceto na permuta FÍSICA, em que o backend zera os dois
- * campos de propósito (`backend/rotas/avancado.ts:1394-1397`), e aí não há
+ * campos de propósito (`backend/rotas/avancado.ts:1934-1937`), e aí não há
  * dinheiro nenhum a mostrar. Exceção: linha `pct_vgv` sem canônico, com
  * contexto — o R$ é o percentual nominal × a base vendável do contexto.
  * Sem canônico, a coluna crua só é R$ quando a

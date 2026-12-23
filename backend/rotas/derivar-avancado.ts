@@ -59,7 +59,6 @@ export interface TipologiaPlanejada {
   nome: string;
   tipo_unidade: string;
   area_privativa_m2: number;
-  area_privativa_aberta_m2: number;
   quantidade: number;
   preco_m2: number;
   ordem: number;
@@ -198,15 +197,14 @@ export function planejarDerivacao(
       nome: String(prod.nome ?? '').trim() || `Produto ${i + 1}`,
       tipo_unidade: lot ? 'lote' : (naoResidencial ? 'loja' : 'apartamento'),
       area_privativa_m2: round2(n(prod.area_media_m2)),
-      area_privativa_aberta_m2: 0,
       quantidade: n(prod.unidades),
       preco_m2: n(prod.preco_venda_m2),
       ordem: i,
     };
   });
 
-  // Área aberta: informação de referência. Não entra no valor das tipologias (todas nascem com
-  // aberta 0): continua registrada nas Premissas do estudo e o relatório diz isso.
+  // Área privativa aberta do Preliminar: informação de referência. A tipologia não tem esse campo;
+  // ela continua registrada nas Premissas do estudo e o relatório diz isso.
   if (!lot) {
     const aberta = Math.max(0, n(estudo.area_pvt_r_aberta)) + Math.max(0, n(estudo.area_pvt_nr_aberta));
     if (aberta > 0) {

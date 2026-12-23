@@ -319,12 +319,9 @@ test('#260: recebimentoBrutoMensal/impostoMensal/recebimentoLiquidoMensal têm 2
   assert.ok(liquido.every(casas2), 'recebimento líquido com resíduo além de 2 casas');
 });
 
-// #584 (era #462): a área aberta muda a CADEIA DE RECEBÍVEIS inteira, não só
-// o VGV, porque `vgvVendavelLinha` é a base de `vendaBrutaContratadaMensal` e,
-// por ela, de `recebimentoBrutoMensal`/`impostoMensal`/`recebimentoLiquidoMensal`
-// (`frontend/fluxo-shared.ts`, `vgvUnitarioTipologia`). O que a #584 mudou é o
-// TAMANHO do efeito: sem o deflator, a área aberta entra a preço CHEIO.
-test('#584: área aberta muda recebimentoBruto/imposto/líquido — não só o VGV', () => {
+// #984: a área aberta não muda a CADEIA DE RECEBÍVEIS, mês a mês. `vgvVendavelLinha`
+// é a base de `vendaBrutaContratadaMensal` e, por ela, das três séries.
+test('#984: área aberta não muda recebimentoBruto/imposto/líquido em nenhum mês', () => {
   const base = {
     tipologias: [{ quantidade: 10, area_privativa_m2: 100, preco_m2: 10_000 }], // VGV 10M
     absorcao: { modo: 'linear' },
@@ -334,46 +331,14 @@ test('#584: área aberta muda recebimentoBruto/imposto/líquido — não só o V
       ret: { ativo: true, pct: 4 },
     },
   };
-  // Mesma tipologia, com 20 m² de área aberta por unidade, a preço CHEIO
-  // (#584 retirou o deflator) — preço efetivo por unidade:
-  // (100 + 20) × 10.000 = 1.200.000 (era 1.000.000) → VGV da linha sobe de
-  // 10M para 12M (+20%). Com o deflator de 50% da #462 seriam 11M (+10%): o
-  // degrau DOBRA, e é essa a mudança de número que a #584 pede.
-  const comAberta = {
-    ...base,
-    tipologias: [{ ...base.tipologias[0], area_privativa_aberta_m2: 20 }],
-  };
-  const brutoBase = recebimentoBrutoMensal(base, CRONO, 60, 0);
-  const brutoAberta = recebimentoBrutoMensal(comAberta, CRONO, 60, 0);
-  const impostoBase = impostoMensal(base, CRONO, 60, 0, base.fluxo_pagamento.ret);
-  const impostoAberta = impostoMensal(comAberta, CRONO, 60, 0, comAberta.fluxo_pagamento.ret);
-  const liquidoBase = recebimentoLiquidoMensal(base, CRONO, 60, 0, base.fluxo_pagamento.ret);
-  const liquidoAberta = recebimentoLiquidoMensal(comAberta, CRONO, 60, 0, comAberta.fluxo_pagamento.ret);
-
-  const somaBruto = brutoBase.reduce((s, v) => s + v, 0);
-  const somaBrutoAberta = brutoAberta.reduce((s, v) => s + v, 0);
-  const somaImposto = impostoBase.reduce((s, v) => s + v, 0);
-  const somaImpostoAberta = impostoAberta.reduce((s, v) => s + v, 0);
-  const somaLiquido = liquidoBase.reduce((s, v) => s + v, 0);
-  const somaLiquidoAberta = liquidoAberta.reduce((s, v) => s + v, 0);
-
-  // Não é só o VGV nominal que muda — as TRÊS séries mensais de recebível
-  // sobem na mesma proporção (+20%): imposto e líquido são derivados do
-  // bruto, então o efeito se propaga pela cadeia inteira, não fica preso na
-  // contratação.
-  assert.ok(perto(somaBrutoAberta, somaBruto * 1.2, 1), 'recebimento bruto não subiu 20%');
-  assert.ok(perto(somaImpostoAberta, somaImposto * 1.2, 1), 'imposto não subiu 20%');
-  assert.ok(perto(somaLiquidoAberta, somaLiquido * 1.2, 1), 'recebimento líquido não subiu 20%');
-  // Mutação da #584: com o deflator de 50% da #462 este mesmo insumo dava
-  // +10%. A asserção abaixo REPROVA se alguém reintroduzir o deflator por
-  // qualquer caminho — é o oráculo do degrau, não um arredondamento.
-  assert.ok(!perto(somaBrutoAberta, somaBruto * 1.1, 1), 'o deflator voltou: o bruto subiu só 10%');
-  // Mês a mês — não só o total: prova que a mudança está na SÉRIE, não numa
-  // agregação que por acaso bate.
-  for (let i = 0; i < 60; i++) {
-    if (brutoBase[i] === 0 && brutoAberta[i] === 0) continue;
-    assert.ok(perto(brutoAberta[i], brutoBase[i] * 1.2, 0.5), `mês ${i}: bruto não escalou 20%`);
-  }
+  // Pela regra anterior (#584) estes 20 m² subiam as três séries em 20%.
+  const comAberta = { ...base, tipologias: [{ ...base.tipologias[0], area_privativa_aberta_m2: 20 }] };
+  const ret = base.fluxo_pagamento.ret;
+  const bruto = recebimentoBrutoMensal(base, CRONO, 60, 0);
+  assert.ok(soma(bruto) > 0, 'a fixture não recebe nada');
+  assert.deepEqual(recebimentoBrutoMensal(comAberta, CRONO, 60, 0), bruto);
+  assert.deepEqual(impostoMensal(comAberta, CRONO, 60, 0, ret), impostoMensal(base, CRONO, 60, 0, ret));
+  assert.deepEqual(recebimentoLiquidoMensal(comAberta, CRONO, 60, 0, ret), recebimentoLiquidoMensal(base, CRONO, 60, 0, ret));
 });
 
 // #227 reconciliado contra o Anexo G.1 (Calliandra prazo fixo): à vista do mês 1

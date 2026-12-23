@@ -131,7 +131,7 @@ números novos, sem recarregar.
 |---|---|
 | **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação) e **Anexos** (renders e plantas). Ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
 | **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**, gravadas pelo botão **Salvar** ao lado delas; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; **Salvar cronograma** grava de uma vez os inícios, as durações e as fases alteradas e **Cancelar** descarta o rascunho. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
-| **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, área aberta, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
+| **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Data room
 
@@ -519,9 +519,8 @@ O que a rota leva:
   de mercado, o resultado do apelo comercial (guardado, sem página no Avançado) e os imóveis
   vinculados, como na duplicação;
 - **uma tipologia por produto** do catálogo efetivo (`apartamento` ou `loja` na Incorporação, `lote` no
-  Loteamento), com a área por unidade em 2 casas. A área privativa aberta é só informação de referência: não
-  entra no valor das tipologias (todas nascem com área aberta zero) e continua registrada nas
-  Premissas do estudo;
+  Loteamento), com a área por unidade em 2 casas. A área privativa aberta do Preliminar é só informação de
+  referência: não vira área de tipologia e continua registrada nas Premissas do estudo;
 - **um grupo de receita** com 100% das unidades e o plano de absorção e de pagamento com que um grupo
   novo nasce, mais o cronograma padrão do Avançado;
 - as **linhas de Custos** equivalentes aos custos do Preliminar, com a unidade de cada uma: R$ para o
@@ -538,7 +537,7 @@ O que a rota leva:
 O `relatorio` é a lista de `{ origem, destino, regra, nota?, alerta? }` que diz, em português, o que foi
 levado e como — e **o que não foi ou mudou de valor**: cada diferença entre o VGV bruto do Preliminar e
 o do Avançado (por arredondamento das áreas), cada custo percentual cuja base própria
-do Avançado dá outro valor, cada permuta que não coube em unidades inteiras, a área aberta mantida como referência, sem
+do Avançado dá outro valor, cada permuta que não coube em unidades inteiras, a área privativa aberta do Preliminar mantida como referência, sem
 alerta, e a permuta financeira sem VGV vendável. Os itens com `alerta: true` são os que pedem
 conferência. O mesmo relatório é gravado no campo `notas` do estudo novo, depois das notas da origem; a tela não exibe esse campo, então ele só é lido pela API. Ficam de
 fora, e o relatório diz: documentos, membros, cenários de sensibilidade, a cascata de áreas do

@@ -1,5 +1,5 @@
-// A conta de VGV do `scripts/conferir-estudo.ts` acusava FALHA falsa: somava só
-// a área fechada e usava o preço do catálogo em vez do da alocação.
+// A conta de VGV do `scripts/conferir-estudo.ts` tem de bater com a do motor: só a
+// área privativa (#984) e o preço da ALOCAÇÃO, não o do catálogo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,13 +12,13 @@ const antigaLinhas = (receitas: any[]) => receitas.reduce((s, l) =>
 const antigaCatalogo = (tipologias: any[]) =>
   tipologias.reduce((s, t) => s + t.quantidade * t.area_privativa_m2 * t.preco_m2, 0);
 
-test('estudo 21: área aberta entra na conta e bate com o motor', () => {
+test('estudo 21: a área aberta guardada fica fora da conta, como no motor (#984)', () => {
   const tipologias = [{ id: 7, quantidade: 120, area_privativa_m2: 62.35, area_privativa_aberta_m2: 11.8, preco_m2: 7450.9 }];
   const receitas = [{ tipologias: [{ tipologia_id: 7, quantidade: 120, area_privativa_m2: 62.35, area_privativa_aberta_m2: 11.8, preco_m2: 7450.9 }] }];
   assert.equal(vgvAlocacoes(receitas), motor(receitas));
   assert.equal(vgvCatalogo(tipologias, receitas), motor(receitas));
-  assert.notEqual(vgvAlocacoes(receitas), antigaLinhas(receitas));
-  assert.notEqual(vgvCatalogo(tipologias, receitas), antigaCatalogo(tipologias));
+  assert.equal(vgvAlocacoes(receitas), antigaLinhas(receitas));
+  assert.equal(vgvCatalogo(tipologias, receitas), antigaCatalogo(tipologias));
 });
 
 test('estudo 22: etapas com preços diferentes usam o preço da alocação', () => {
@@ -27,11 +27,10 @@ test('estudo 22: etapas com preços diferentes usam o preço da alocação', () 
   const receitas = [{ tipologias: [aloc(60, 800)] }, { tipologias: [aloc(40, 860)] }];
   assert.equal(vgvCatalogo(tipologias, receitas), motor(receitas));
   assert.equal(vgvAlocacoes(receitas), motor(receitas));
-  assert.notEqual(vgvCatalogo(tipologias, receitas), 100 * (48.5 * 800 + 6.25 * 800));
   assert.notEqual(vgvCatalogo(tipologias, receitas), antigaCatalogo(tipologias));
 });
 
-test('regressão: sem área aberta e preço do catálogo, igual à fórmula antiga', () => {
+test('regressão: com o preço do catálogo, igual a quantidade × área × preço', () => {
   const tipologias = [{ id: 1, quantidade: 37, area_privativa_m2: 54.73, preco_m2: 6120.45 }];
   const receitas = [{ tipologias: [{ tipologia_id: 1, quantidade: 37, area_privativa_m2: 54.73, preco_m2: 6120.45 }] }];
   assert.equal(vgvAlocacoes(receitas), antigaLinhas(receitas));
@@ -41,7 +40,7 @@ test('regressão: sem área aberta e preço do catálogo, igual à fórmula anti
 test('estoque não alocado: catálogo vale a diferença a preço de catálogo', () => {
   const tipologias = [{ id: 5, quantidade: 10, area_privativa_m2: 70.2, area_privativa_aberta_m2: 5.5, preco_m2: 9000.5 }];
   const receitas = [{ tipologias: [{ tipologia_id: 5, quantidade: 8, area_privativa_m2: 70.2, area_privativa_aberta_m2: 5.5, preco_m2: 9000.5 }] }];
-  const dois = 2 * (70.2 * 9000.5 + 5.5 * 9000.5);
+  const dois = 2 * 70.2 * 9000.5;
   assert.ok(vgvCatalogo(tipologias, receitas) > vgvAlocacoes(receitas));
   assert.ok(Math.abs(vgvCatalogo(tipologias, receitas) - vgvAlocacoes(receitas) - dois) < 0.01);
 });

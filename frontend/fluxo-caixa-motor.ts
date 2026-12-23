@@ -82,8 +82,8 @@ const TOLERANCIA_QUANTIDADE_PERMUTA = 0.01;
  * tipologia. A quantidade é consumida uma única vez, mesmo quando a tipologia
  * aparece em vários Grupos; o preço/m² da alocação correspondente é usado só
  * para medir o VGV informativo. Nenhuma parcela desta reserva entra no caixa.
- * O VGV informativo usa o mesmo preço efetivo (fechada + aberta, as duas a
- * preço cheio) que `vgvTipologia` — é o que a EVI faz para a permuta física
+ * O VGV informativo usa o mesmo preço efetivo de `vgvTipologia` (área
+ * privativa × preço/m²), na mesma estrutura da EVI para a permuta física
  * (`F26 = F18 × PrecoMedioResidencial`).
  */
 export function reservarPermutasFisicas(linhasReceita: any[], linhasCusto: any[]): ReservaPermutaFisica {
