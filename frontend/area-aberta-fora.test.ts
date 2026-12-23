@@ -42,6 +42,8 @@ const CUSTOS = [
     cronograma_evento: 'obra', inicio_mes: 0, duracao_meses: 1 },
   { id: 3, grupo: 'diretos', categoria: 'Corretagem de vendas', orcamento_unidade: 'pct_vgv', orcamento_valor: 4,
     cronograma_evento: 'customizado', inicio_mes: 0, duracao_meses: 1 },
+  { id: 4, grupo: 'terreno', categoria: 'Preço', subcategoria: 'Permuta financeira', orcamento_unidade: 'pct_vgv', orcamento_valor: 7,
+    distribuicao_modo: 'sales_revenue', cronograma_evento: 'customizado', inicio_mes: 0, duracao_meses: 1 },
 ];
 
 const config = (abertas: (number | string | undefined)[]) => ({
@@ -60,9 +62,10 @@ const PREENCHIDAS: (number | string)[][] = [[11.8, 6.25], ['11.80', '6.25'], [2_
 
 test('#984: fluxo completo (VGV, custos, permuta, séries) idêntico com a área aberta preenchida, zerada ou ausente', () => {
   const zerada = calcularFluxo(config([0, 0]));
-  // Controle contra teste vazio: há VGV, permuta física e custo em R$/m² privativo.
+  // Controle contra teste vazio: há VGV, permuta física e financeira e custo em R$/m² privativo.
   assert.equal(zerada.vgvTotal, Math.round((30 * 72.35 * 9_850.5 + 8 * 41.2 * 14_300) * 100) / 100);
   assert.ok(zerada.vgvPermutaFisica > 0, 'a fixture perdeu a permuta física');
+  assert.ok(zerada.permutaFinanceiraTotal > 0, 'a fixture perdeu a permuta financeira');
   assert.equal(zerada.linhasCusto.find((c) => c.id === 2)?.total,
     Math.round(4_700 * (30 * 72.35 + 8 * 41.2) * 100) / 100, 'o custo em R$/m² privativo usa só a área privativa');
 

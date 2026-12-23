@@ -1181,7 +1181,7 @@ export function vgvVendidoVendavelMensal(
  * A fonte certa é o total que o MOTOR aplica. `calcLinhas` é `calc.linhasCusto`,
  * já resolvido; permuta física e financeira não entram lá (#268), e para elas o
  * canônico é a fonte — exceto na permuta FÍSICA, em que o backend zera os dois
- * campos de propósito (`backend/rotas/avancado.ts:1400-1403`), e aí não há
+ * campos de propósito (`backend/rotas/avancado.ts:1934-1937`), e aí não há
  * dinheiro nenhum a mostrar. Exceção: linha `pct_vgv` sem canônico, com
  * contexto — o R$ é o percentual nominal × a base vendável do contexto.
  * Sem canônico, a coluna crua só é R$ quando a
