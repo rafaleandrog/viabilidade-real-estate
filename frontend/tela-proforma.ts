@@ -5,6 +5,10 @@ import { estiloConteudo } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, negativoContabil, inteiroExibido, semZeroNegativo } from './viab-format.js';
 import { exportarDossiePDF } from './dossie.js';
+import { podeExportar } from './exportacao-pergunta.js';
+import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { dossiePreliminar } from './dossie-montar.js';
 import { carregarApelo } from './dossie-carga.js';
 import { urbiVerso, listarBenchmarks, buscarConfig, listarProdutosPreliminar } from './viabilidade-api.js';
@@ -253,6 +257,9 @@ export function linhasProformaVisiveis(p: Proforma, vgvBruto: number, ctx: Conte
 @customElement('viab-tela-proforma')
 export class ViabTelaProforma extends LitElement {
   @property({ attribute: false }) estudo: any = null;
+  @property({ attribute: false }) estudoSalvo: any = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => { this.produtos = catalogoAposEvento(this.produtos, e); });
   // Sub-aba (2026-08-03, reestruturação do Preliminar → "Resultado"): qual
   // seção mostrar. Mesmo padrão de tela-premissas.ts — uma instância só,
   // `slot` reatribuído dinamicamente pelo pai.
@@ -281,7 +288,9 @@ export class ViabTelaProforma extends LitElement {
   // linha do header à primeira vista.
   @state() private colapso: Record<Grupo, boolean> = { receita: true, deducoes: false, direto: false, indireto: false };
   // BUG7-10: catálogo de Produtos, para as sub-linhas de Receita bruta (VGV).
+  /** O catálogo SALVO; o que a tela mostra é ele com o rascunho por cima (`_produtosNaTela`). */
   @state() private produtos: any[] = [];
+  private get _produtosNaTela(): any[] { return produtosComRascunho(this.produtos, this.rascunho, this.estudo); }
   @state() private produtosIlegiveis = false;
 
   static styles = [estiloConteudo, css`
@@ -506,6 +515,8 @@ export class ViabTelaProforma extends LitElement {
   private async _init() {
     if (!this.estudo) return;
     const id = this.estudo.id;
+    const rascunho = this.rascunho;
+    const desde = rascunho?.versao ?? 0;
     this._idCarregado = id ?? null;
     this.produtos = [];
     this.produtosIlegiveis = false;
@@ -524,7 +535,7 @@ export class ViabTelaProforma extends LitElement {
       if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
       this.benchmarks = bm?.dados || [];
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
-      this.produtos = prod?.dados || [];
+      this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
       this.produtosIlegiveis = algumaFalhou(bm, cfg, prod);
     } catch (e) {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
@@ -534,7 +545,12 @@ export class ViabTelaProforma extends LitElement {
   }
 
   private _entrada(over: Partial<ProformaInput> = {}): ProformaInput {
-    return { ...this.estudo, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos, ...over } as ProformaInput;
+    return { ...this.estudo, aliquota_ret_pct: this.aliquotaRet, produtos: this._produtosNaTela, ...over } as ProformaInput;
+  }
+  /** O arquivo exportado sai do que está salvo, nunca do que falta salvar. */
+  private get _estudoDoArquivo(): any { return this.estudoSalvo ?? this.estudo; }
+  private _entradaDoArquivo(): ProformaInput {
+    return { ...this._estudoDoArquivo, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput;
   }
   private _bm(campo: string) { return this.benchmarks.find((b) => b.campo === campo); }
 
@@ -698,7 +714,7 @@ export class ViabTelaProforma extends LitElement {
   }
 
   private _renderTabela(p: Proforma, lot: boolean, vgvBruto: number): TemplateResult {
-    const ctx: ContextoLinhasProforma = { estudo: this.estudo, produtos: this.produtos, aliquotaRet: this.aliquotaRet };
+    const ctx: ContextoLinhasProforma = { estudo: this.estudo, produtos: this._produtosNaTela, aliquotaRet: this.aliquotaRet };
     const linhas = linhasProformaVisiveis(p, vgvBruto, ctx, lot).filter((r) =>
       !(r.grupo && this.colapso[r.grupo]));   // #9: esconde sub-linhas do grupo colapsado
     return html`
@@ -1019,11 +1035,13 @@ export class ViabTelaProforma extends LitElement {
       </urbi-card>`;
   }
 
-  private _exportar(formato: string) {
-    const lot = this.estudo.tipo_empreendimento === 'loteamento';
-    const p = calcularProforma(this._entrada());
-    if (formato === 'excel') exportarExcel(this.estudo, p, lot);
-    else if (!exportarPDF(this.estudo, p, lot)) urbiVerso.notificar('Permita pop-ups para exportar em PDF.', 'alerta');
+  private async _exportar(formato: string) {
+    if (!(await podeExportar(this))) return;
+    const estudo = this._estudoDoArquivo;
+    const lot = estudo.tipo_empreendimento === 'loteamento';
+    const p = calcularProforma(this._entradaDoArquivo());
+    if (formato === 'excel') exportarExcel(estudo, p, lot);
+    else if (!exportarPDF(estudo, p, lot)) urbiVerso.notificar('Permita pop-ups para exportar em PDF.', 'alerta');
   }
 
   // Dossiê do projeto (PDF para investidor): a MESMA entrada que a tela dá a `calcularProforma`,
@@ -1040,12 +1058,13 @@ export class ViabTelaProforma extends LitElement {
   }
 
   private _dossie = async () => {
+    if (!(await podeExportar(this))) return;
     try {
       const ok = await exportarDossiePDF(async () => dossiePreliminar({
         // `apelo` primeiro: é o `await` que espera o `_init` do cabeçalho, e `entrada` e
         // `benchmarks` só podem ser lidos depois dele (o botão da página não espera nada).
         apelo: await this._apeloDepoisDoInit(),
-        estudo: this.estudo, entrada: this._entrada(), benchmarks: this.benchmarks,
+        estudo: this._estudoDoArquivo, entrada: this._entradaDoArquivo(), benchmarks: this.benchmarks,
       }), `${this.estudo.id}:preliminar`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
     } catch (e: any) {

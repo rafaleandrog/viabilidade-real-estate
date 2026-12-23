@@ -3,23 +3,38 @@ import { keyed } from 'lit/directives/keyed.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, acoesDoEstudo, nomeDoEstudo } from './estudo-status.js';
+import { nomeEstudoLimpo, LIMITE_NOME_ESTUDO, podeEditarEstudo, premissasSoLeitura, acoesDoEstudo, nomeDoEstudo } from './estudo-status.js';
 import { ViabFluxoVer } from './tela-fluxo-ver.js';
 import { ViabTelaProforma } from './tela-proforma.js';
 import './tela-preliminar.js';
 import './tela-avancado.js';
+import type { ViabTelaAvancado } from './tela-avancado.js';
 import {
   urbiVerso, buscarEstudo, transicaoStatus, atualizarEstudo,
   listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado, duplicarEstudo,
 } from './viabilidade-api.js';
 import {
-  guardarRelatorio, consumirRelatorio, ordenarAlertasPrimeiro, resumirRelatorio, podeCriarAvancado, podeConfirmarCriacao,
+  guardarRelatorio, consumirRelatorio, ordenarAlertasPrimeiro, resumirRelatorio, podeCriarAvancado,
   type ItemRelatorioDerivacao,
 } from './relatorio-derivacao.js';
 
-import { premissasNaoSalvas, reaplicarRascunho, estudoDepoisDaRecarga, avisarSaidaSeNaoSalvo, transicaoDescartaRascunho } from './premissas-rascunho.js';
+import { algumRascunhoPendente, avisarSaidaSeNaoSalvo, rascunhoDoEstudo, type EventoRascunho, type RascunhoEstudo } from './premissas-rascunho.js';
+import { avisoDaGravacao, gravacaoEmCurso, gravarRascunho } from './rascunho-gravacao.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
+import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
 import { SequenciaDeCargas } from './estudo-carga.js';
 import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from './membros-regras.js';
+
+/** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
+type RespostaPergunta = 'salvar' | 'seguir' | 'cancelar';
+
+interface Pergunta {
+  /** O que acontece com o que não foi salvo se a pessoa seguir sem salvar. */
+  texto: string;
+  rotuloSeguir: string;
+  responder: (r: RespostaPergunta) => void;
+}
 
 @customElement('viab-tela-estudo')
 export class ViabTelaEstudo extends LitElement {
@@ -41,14 +56,22 @@ export class ViabTelaEstudo extends LitElement {
   // ramo do render normaliza (viab-tela-avancado / viab-tela-preliminar).
   @property({ type: String }) subAba = '';
 
+  // `_estudoSalvo` é a linha do servidor: só muda quando ele confirma (carga,
+  // "Salvar alterações", renomear). `estudo` é ela com o rascunho por cima, para
+  // o Resultado e os Gráficos do Preliminar refletirem a edição ao vivo.
   @state() private estudo: any = null;
-  // Retrato do SERVIDOR do estudo. `estudo` recebe o rascunho das Premissas a
-  // cada tecla (`viab:premissas-change`), para a Proforma e os Gráficos
-  // refletirem a edição ao vivo; este aqui só muda quando o servidor confirma
-  // (carga, save das Premissas, renomear). A diferença entre os dois É o
-  // rascunho — o que a tela de Premissas acusa ao ser remontada depois de uma
-  // troca de página, e o que o aviso de saída (`beforeunload`) protege.
   @state() private _estudoSalvo: any = null;
+  @state() private _pergunta: Pergunta | null = null;
+  @state() private _salvandoPergunta = false;
+  /** A saída já foi decidida por uma ação daqui: a troca de rota não pergunta de novo. */
+  private _saidaLiberada = false;
+
+  /** O rascunho deste estudo. Sai do id da linha carregada, nunca do da URL, que muda antes dela. */
+  private get _rascunho(): RascunhoEstudo | null {
+    const id = this._estudoSalvo?.id;
+    return id == null ? null : rascunhoDoEstudo(Number(id), urbiVerso.usuario?.()?.id);
+  }
+  private readonly _ligacao = new LigacaoRascunho(this, () => this._rascunho, (e) => this._aoEventoDoRascunho(e));
   @state() private carregando = true;
   @state() private membros: any[] = [];
   @state() private usuarios: any[] = [];
@@ -97,21 +120,158 @@ export class ViabTelaEstudo extends LitElement {
 
   disconnectedCallback() {
     window.removeEventListener('beforeunload', this._antesDeSair);
+    this.cancelarPergunta();
     super.disconnectedCallback();
   }
 
   /**
-   * Recarregar ou fechar a página com edição de Premissas não salva pede a
+   * Recarregar ou fechar a página com alteração não salva pede a
    * confirmação nativa do navegador. Arrow de instância: a MESMA referência é
    * registrada e removida, então desmontar o estudo não deixa listener vivo.
    */
   private _antesDeSair = (e: BeforeUnloadEvent) => {
-    avisarSaidaSeNaoSalvo(e, premissasNaoSalvas(this.estudo, this._estudoSalvo));
+    avisarSaidaSeNaoSalvo(e, algumRascunhoPendente());
   };
+
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    this._estudoSalvo = this._comGravado(this._estudoSalvo, e);
+    this._recompor();
+  }
+
+  /** A linha do estudo depois de uma gravação confirmada. */
+  private _comGravado(estudo: any, e: EventoRascunho): any {
+    if (e.tipo !== 'gravado' || (e.registro.tipo !== 'estudo' && e.registro.tipo !== 'parametros')) return estudo;
+    // A linha devolvida pelo servidor vence o que foi enviado (arredondamento da
+    // coluna, por exemplo); os membros e a permissão, que ela não traz, ficam.
+    const linha = Number(e.resposta?.id) === Number(estudo.id) ? e.resposta : {};
+    return { ...estudo, ...e.dados, ...linha };
+  }
+
+  private _recompor() {
+    this.estudo = this._rascunho?.aplicar('estudo', this._estudoSalvo) ?? this._estudoSalvo;
+  }
+
+  /** Quem pode gravar algum campo deste estudo agora: é para quem o botão aparece. */
+  private get _podeSalvar(): boolean {
+    const p = this.estudo?._permissao || {};
+    const st = this.estudo?.status;
+    return podeEditarEstudo(st, this._funcaoEfetiva(p)) && !premissasSoLeitura(st);
+  }
+
+  // MESMA elevação que o backend aplica em `funcaoEfetiva`
+  // (`backend/rotas/estudos.ts`, PATCH /estudos/:id): admin de app age como
+  // aprovador mesmo sem ser membro do estudo, e `_permissao.funcao` (que o
+  // GET devolve cru, de `estudo_membros`) não carrega essa elevação;
+  // `p.podeAprovar` sim (`perm.ehAprovador || perm.ehAdminApp`). Usar
+  // `p.funcao` puro aqui esconderia o botão de um admin não-membro num
+  // estudo travado, mesmo o PATCH permitindo.
+  private _funcaoEfetiva(p: any): string {
+    return p.podeAprovar ? 'aprovador' : (p.funcao === 'editor' ? 'editor' : 'leitor');
+  }
+
+  /**
+   * Grava tudo o que está pendente, de todas as páginas, e avisa na tela. Devolve
+   * se não sobrou nada por salvar. Um segundo clique espera a gravação em curso.
+   */
+  private _salvarAlteracoes = async (): Promise<boolean> => {
+    const r = this._rascunho;
+    if (!r) return true;
+    const emCurso = gravacaoEmCurso(r);
+    if (emCurso) { await emCurso; return !r.pendente; }
+    if (!r.pendente) return true;
+    const gravacao = gravarRascunho(r, this._estudoSalvo);
+    this.requestUpdate();
+    const res = await gravacao;
+    this.requestUpdate();
+    const aviso = avisoDaGravacao(res);
+    urbiVerso.notificar(aviso.mensagem, aviso.tipo);
+    // Um aviso só para o contexto do Avançado, depois de tudo: a faixa relê uma vez.
+    // Sai da casca, que é quem escuta; daqui ele não chegaria a ela.
+    const casca = this.renderRoot.querySelector('viab-tela-avancado') as ViabTelaAvancado | null;
+    if (casca && res.partes.length > 0 && this._rascunho === r) {
+      avisarSeGravou(casca, res.partes as [ParteEstudo, ...ParteEstudo[]], null);
+      // As páginas recebem a linha nova do estudo antes de relerem.
+      await this.updateComplete;
+      await casca.recarregarPaginas().catch((e) => console.error('Erro ao reler a página aberta:', e));
+    }
+    return res.falhas.length === 0 && !r.pendente;
+  };
+
+  /** Sem mudança pendente segue direto; com mudança, abre a pergunta e espera a resposta. */
+  private async _perguntar(texto: string, rotuloSeguir: string): Promise<'limpo' | RespostaPergunta> {
+    if (!this._rascunho?.pendente) return 'limpo';
+    this.cancelarPergunta();
+    const resposta = await new Promise<RespostaPergunta>((responder) => { this._pergunta = { texto, rotuloSeguir, responder }; });
+    this._pergunta = null;
+    return resposta;
+  }
+
+  /** Fecha a pergunta aberta como se a pessoa tivesse cancelado. */
+  cancelarPergunta(): void { this._pergunta?.responder('cancelar'); }
+
+  private _responderSalvar = async () => {
+    const pergunta = this._pergunta;
+    if (!pergunta || this._salvandoPergunta) return;
+    this._salvandoPergunta = true;
+    const tudoSalvo = await this._salvarAlteracoes();
+    this._salvandoPergunta = false;
+    // Falhou algum item: o aviso já disse qual, e a ação não segue.
+    pergunta.responder(tudoSalvo ? 'salvar' : 'cancelar');
+  };
+
+  /**
+   * Pode sair deste estudo? `index.ts` pergunta antes de aplicar uma rota que troca
+   * de estudo ou de tela. "Sair sem salvar" descarta o rascunho.
+   */
+  async podeSair(): Promise<boolean> {
+    if (this._saidaLiberada) return true;
+    const r = this._rascunho;
+    const resposta = await this._perguntar('Se você sair sem salvar, elas serão descartadas.', 'Sair sem salvar');
+    if (resposta === 'cancelar') return false;
+    if (resposta === 'seguir') r?.descartarTudo();
+    return true;
+  }
+
+  /** Todo arquivo exportado, daqui ou de um botão das páginas, sai com o que está salvo. */
+  private async _podeExportar(): Promise<boolean> {
+    const resposta = await this._perguntar('O arquivo sai com o que está salvo, sem elas.', 'Exportar sem salvar');
+    // Salvou agora: a página aberta recebe a linha nova antes de montar o arquivo.
+    if (resposta === 'salvar') {
+      await this.updateComplete;
+      await (this.renderRoot.querySelector('viab-tela-preliminar') as LitElement | null)?.updateComplete;
+    }
+    return resposta !== 'cancelar';
+  }
+
+  private _navegarSemPerguntar(sub: string) {
+    this._saidaLiberada = true;
+    urbiVerso.navegarSub(sub);
+  }
+
+  private _voltar = async () => { if (await this.podeSair()) this._navegarSemPerguntar('/'); };
+
+  private _renderPergunta(): TemplateResult {
+    const p = this._pergunta!;
+    return html`
+      <urbi-modal title="Há alterações não salvas" maxWidth="520px" @urbi-modal:close=${() => this.cancelarPergunta()}>
+        <p>${p.texto}</p>
+        <div class="form-acoes">
+          <urbi-botao variante="fantasma" ?desabilitado=${this._salvandoPergunta}
+            @click=${() => this.cancelarPergunta()}>Cancelar</urbi-botao>
+          <urbi-botao variante="secundario" ?desabilitado=${this._salvandoPergunta}
+            @click=${() => p.responder('seguir')}>${p.rotuloSeguir}</urbi-botao>
+          <urbi-botao variante="primario" ?carregando=${this._salvandoPergunta}
+            @click=${this._responderSalvar}>Salvar e continuar</urbi-botao>
+        </div>
+      </urbi-modal>
+    `;
+  }
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('estudoId')) {
       this.relatorioDerivacao = null;
+      this._saidaLiberada = false;
+      this.cancelarPergunta();
       this._carregar();
     }
   }
@@ -124,20 +284,32 @@ export class ViabTelaEstudo extends LitElement {
     this.carregando = true;
     // Só o ÚLTIMO pedido é aplicado (resposta, erro e `carregando`): resposta
     // velha — de outro estudo ou do mesmo, recarregado depois — é descartada.
+    const r = rascunhoDoEstudo(id, urbiVerso.usuario?.()?.id);
+    const desde = r.versao;
     const carga = await this._cargas.carregar(() => buscarEstudo(id));
     if (!carga.ultimo) return;
     if ('erro' in carga) {
       console.error('Erro ao carregar estudo:', carga.erro);
     } else {
-      const estudo = carga.resposta;
+      let estudo = carga.resposta;
       try {
         if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.estudo = null; this._estudoSalvo = null; }
         else {
-          // Recarga do mesmo estudo (terreno do Núcleo alterado, troca de
-          // status) preserva o rascunho das Premissas ainda não salvo — regra e
-          // exceção em `estudoDepoisDaRecarga`.
-          this.estudo = estudoDepoisDaRecarga(estudo, this.estudo, this._estudoSalvo);
+          // O rascunho é do estudo, não da carga: recarregar (terreno do módulo
+          // alterado, troca de status, volta ao estudo) o reencontra.
+          // O que foi gravado enquanto a leitura viajava pode não estar nela.
+          estudo = r.gravadosDesde(desde).reduce((linha, e) => this._comGravado(linha, e), estudo);
           this._estudoSalvo = estudo;
+          this.estudo = estudo;
+          r.conciliar('estudo', estudo);
+          r.conciliar('parametros', estudo);
+          // Não há mais como salvar nem desfazer: mostrar o digitado seria mostrar
+          // como do estudo um número que nunca foi gravado.
+          if (r.pendente && !this._podeSalvar) {
+            r.descartarTudo();
+            urbiVerso.notificar('O estudo está só para leitura: as alterações não salvas foram descartadas.', 'alerta');
+          }
+          this._recompor();
           this.membros = estudo.membros || [];
           // Estudo recém-criado por "Criar estudo Avançado a partir deste": o relatório vem de
           // `guardarRelatorio` e só a primeira abertura o mostra.
@@ -167,14 +339,7 @@ export class ViabTelaEstudo extends LitElement {
 
     const p = this.estudo._permissao || {};
     const st = this.estudo.status;
-    // MESMA elevação que o backend aplica em `funcaoEfetiva`
-    // (`backend/rotas/estudos.ts`, PATCH /estudos/:id): admin de app age como
-    // aprovador mesmo sem ser membro do estudo, e `_permissao.funcao` (que o
-    // GET devolve cru, de `estudo_membros`) não carrega essa elevação —
-    // `p.podeAprovar` sim (`perm.ehAprovador || perm.ehAdminApp`). Usar
-    // `p.funcao` puro aqui esconderia o botão de um admin não-membro num
-    // estudo travado, mesmo o PATCH permitindo.
-    const funcaoEfetiva = p.podeAprovar ? 'aprovador' : (p.funcao === 'editor' ? 'editor' : 'leitor');
+    const funcaoEfetiva = this._funcaoEfetiva(p);
     // Rodada 18, fase 4: o status vai ao lado do título (slot `header-extra`),
     // com o lápis de renomear; nível, tipo, UF e a função de quem abriu viram o
     // subtítulo. Antes os quatro ficavam numa linha própria, sob o título.
@@ -188,10 +353,9 @@ export class ViabTelaEstudo extends LitElement {
       <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this.estudo)}
         .subtitulo=${subtitulo}
         @viab:terreno-alterado=${() => this._carregar()}
-        @viab:premissas-change=${(e: CustomEvent) => { this.estudo = { ...this.estudo, ...e.detail.dados }; }}
-        @viab:premissas-salvas=${(e: CustomEvent) => { this._estudoSalvo = { ...this._estudoSalvo, ...e.detail.dados }; }}>
+        @viab:antes-de-exportar=${(e: CustomEvent<DetalheAntesDeExportar>) => { e.detail.resposta = this._podeExportar(); }}>
         <urbi-botao-voltar slot="voltar" rotulo="Voltar aos estudos"
-          @urbi:voltar=${() => urbiVerso.navegarSub('/')}></urbi-botao-voltar>
+          @urbi:voltar=${this._voltar}></urbi-botao-voltar>
         <urbi-badge slot="header-extra" cor=${COR_STATUS[st] ?? 'padrao'}>${STATUS_LABEL[st] || st}</urbi-badge>
         ${podeEditarEstudo(st, funcaoEfetiva) ? html`
           <urbi-botao slot="header-extra" variante="fantasma" pequeno icone="fa-solid fa-pen" .ariaLabel=${'Renomear estudo'}
@@ -204,7 +368,8 @@ export class ViabTelaEstudo extends LitElement {
         ${this.estudo.nivel_analise === 'avancado'
           ? html`
             <viab-tela-avancado expandir
-              .estudo=${this.estudo}
+              .estudo=${this._estudoSalvo}
+              .rascunho=${this._rascunho}
               .podeEditar=${!!p.podeEditar}
               .podeAprovar=${!!p.podeAprovar}
               .status=${st}
@@ -217,6 +382,7 @@ export class ViabTelaEstudo extends LitElement {
             <viab-tela-preliminar expandir
               .estudo=${this.estudo}
               .estudoSalvo=${this._estudoSalvo}
+              .rascunho=${this._rascunho}
               .podeEditar=${!!p.podeEditar}
               .podeAprovar=${!!p.podeAprovar}
               .status=${st}
@@ -231,6 +397,7 @@ export class ViabTelaEstudo extends LitElement {
       ${this.confirmarStatus ? this._renderConfirmStatus() : nothing}
       ${this.editarAlvo ? this._renderEditarNome() : nothing}
       ${this.derivarAberto ? this._renderDerivarAvancado() : nothing}
+      ${this._pergunta ? this._renderPergunta() : nothing}
     `;
   }
 
@@ -240,18 +407,24 @@ export class ViabTelaEstudo extends LitElement {
   // só e o topo do primitivo cortava o excesso — no celular, "Membros" e "Criar
   // estudo Avançado" ficavam fora da tela, inalcançáveis.
   private _renderAcoesStatus(p: any, st: string, funcaoEfetiva: string): TemplateResult {
+    const gravando = !!this._rascunho && !!gravacaoEmCurso(this._rascunho);
     return html`
+      ${this._podeSalvar
+        ? html`<urbi-botao slot="actions" pequeno variante="primario" icone="fa-solid fa-floppy-disk" class="salvar-alteracoes"
+            ?carregando=${gravando} ?desabilitado=${!gravando && !this._rascunho?.pendente}
+            @click=${this._salvarAlteracoes}>Salvar alterações</urbi-botao>`
+        : nothing}
       ${p.podeEditar && st === 'rascunho'
-        ? html`<urbi-botao slot="actions" pequeno variante="primario" @click=${() => this._status('em_analise')}>Submeter para análise</urbi-botao>`
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" @click=${() => this._pedirStatus('em_analise')}>Submeter para análise</urbi-botao>`
         : nothing}
       ${p.podeAprovar && st === 'em_analise'
         ? html`
             <urbi-botao slot="actions" pequeno variante="sucesso" @click=${() => this._pedirConfirmacao('aprovado', 'aprovar')}>Aprovar</urbi-botao>
             <urbi-botao slot="actions" pequeno variante="perigo" @click=${() => this._pedirConfirmacao('reprovado', 'reprovar')}>Reprovar</urbi-botao>
-            <urbi-botao slot="actions" pequeno variante="fantasma" @click=${() => this._status('rascunho')}>Devolver ao rascunho</urbi-botao>`
+            <urbi-botao slot="actions" pequeno variante="fantasma" @click=${() => this._pedirStatus('rascunho')}>Devolver ao rascunho</urbi-botao>`
         : nothing}
       ${p.podeAprovar && st === 'arquivado'
-        ? html`<urbi-botao slot="actions" pequeno variante="secundario" @click=${() => this._status('rascunho')}>Reabrir</urbi-botao>`
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" @click=${() => this._pedirStatus('rascunho')}>Reabrir</urbi-botao>`
         : nothing}
       ${podeCriarAvancado(this.estudo, p)
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-diagram-project"
@@ -274,20 +447,22 @@ export class ViabTelaEstudo extends LitElement {
    * Fase 15 (D16): o Preliminar ganha o mesmo botão, e ele abre o Dossiê
    * do Preliminar (o da Proforma dele, `ViabTelaProforma.exportarDossie`).
    */
-  private _exportar = () => {
-    if (this.estudo.nivel_analise === 'avancado') void ViabFluxoVer.exportarDossie(this.estudo);
-    else void ViabTelaProforma.exportarDossie(this.estudo);
+  private _exportar = async () => {
+    if (!(await this._podeExportar())) return;
+    if (this._estudoSalvo.nivel_analise === 'avancado') void ViabFluxoVer.exportarDossie(this._estudoSalvo);
+    else void ViabTelaProforma.exportarDossie(this._estudoSalvo);
   };
 
   /** "Duplicar": a mesma ação do Painel — duplica no servidor e abre a cópia. */
   private _duplicar = async () => {
     if (this.duplicando) return;
+    if (await this._perguntar('A cópia sai com o que está salvo, sem elas.', 'Duplicar sem salvar') === 'cancelar') return;
     this.duplicando = true;
     try {
       const res = await duplicarEstudo(this.estudo.id);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao duplicar', 'erro'); return; }
       urbiVerso.notificar('Estudo duplicado.', 'sucesso');
-      if (res?.id) urbiVerso.navegarSub(`/detalhe/${res.id}`);
+      if (res?.id) this._navegarSemPerguntar(`/detalhe/${res.id}`);
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao duplicar', 'erro');
     } finally {
@@ -297,7 +472,6 @@ export class ViabTelaEstudo extends LitElement {
 
   /** Modal de confirmação de "Criar estudo Avançado a partir deste" (só Preliminar, só editor). */
   private _renderDerivarAvancado(): TemplateResult {
-    const naoSalvas = premissasNaoSalvas(this.estudo, this._estudoSalvo);
     return html`
       <urbi-modal title="Criar estudo Avançado a partir deste" maxWidth="560px"
         @urbi-modal:close=${this._fecharDerivar}>
@@ -322,9 +496,8 @@ export class ViabTelaEstudo extends LitElement {
             registrada nas Premissas e não entra no valor das tipologias do Avançado.
           </div>
 
-          ${naoSalvas ? html`<urbi-banner variante="alerta" class="derivar-nao-salvo">
-            Há alterações não salvas nas Premissas. O estudo Avançado é criado a partir do que está SALVO,
-            e essas alterações ficariam de fora. Salve as Premissas antes de criar.
+          ${this._rascunho?.pendente ? html`<urbi-banner variante="alerta" class="derivar-nao-salvo">
+            Há alterações não salvas. O estudo Avançado é criado a partir do que está salvo, e elas ficam de fora.
           </urbi-banner>` : nothing}
           ${this.derivarErro ? html`<urbi-banner variante="erro">${this.derivarErro}</urbi-banner>` : nothing}
 
@@ -333,7 +506,7 @@ export class ViabTelaEstudo extends LitElement {
               @click=${this._fecharDerivar}>Cancelar</urbi-botao>
             <urbi-botao variante="primario"
               ?carregando=${this.derivando}
-              ?desabilitado=${!podeConfirmarCriacao(naoSalvas, this.derivando)}
+              ?desabilitado=${this.derivando}
               @click=${this._criarAvancado}>Criar</urbi-botao>
           </div>
         </div>
@@ -371,7 +544,8 @@ export class ViabTelaEstudo extends LitElement {
     `;
   }
 
-  private _abrirDerivar = () => {
+  private _abrirDerivar = async () => {
+    if (await this._perguntar('O estudo Avançado é criado do que está salvo, sem elas.', 'Continuar sem salvar') === 'cancelar') return;
     this.derivarErro = '';
     this.derivarAberto = true;
   };
@@ -382,7 +556,7 @@ export class ViabTelaEstudo extends LitElement {
   };
 
   private _criarAvancado = async () => {
-    if (!podeConfirmarCriacao(premissasNaoSalvas(this.estudo, this._estudoSalvo), this.derivando)) return;
+    if (this.derivando) return;
     this.derivando = true;
     this.derivarErro = '';
     try {
@@ -396,7 +570,7 @@ export class ViabTelaEstudo extends LitElement {
       guardarRelatorio(novoId, res.relatorio);
       this.derivarAberto = false;
       urbiVerso.notificar('Estudo Avançado criado (rascunho).', 'sucesso');
-      urbiVerso.navegarSub(`/detalhe/${novoId}`);
+      this._navegarSemPerguntar(`/detalhe/${novoId}`);
     } catch (e: any) {
       this.derivarErro = e?.message || 'Erro ao criar o estudo Avançado';
     } finally {
@@ -471,10 +645,10 @@ export class ViabTelaEstudo extends LitElement {
     return html`
       <urbi-modal title="Confirmar" maxWidth="420px" @urbi-modal:close=${() => this.confirmarStatus = null}>
         <p>Confirma <strong>${c.label}</strong> este estudo?</p>
-        ${transicaoDescartaRascunho(c.novo, this.estudo, this._estudoSalvo) ? html`
+        ${this._rascunho?.pendente && premissasSoLeitura(c.novo) ? html`
           <urbi-banner variante="alerta">
-            Há alterações não salvas nas Premissas. Com este status elas ficam só de leitura, e as
-            alterações serão descartadas — cancele e clique em “Salvar premissas” para mantê-las.
+            Há alterações não salvas. Com este status o estudo fica só para leitura, e elas serão
+            descartadas. Para mantê-las, cancele e clique em “Salvar alterações”.
           </urbi-banner>` : nothing}
         <div class="form-acoes">
           <urbi-botao variante="fantasma" @click=${() => this.confirmarStatus = null}>Cancelar</urbi-botao>
@@ -545,14 +719,11 @@ export class ViabTelaEstudo extends LitElement {
     try {
       const res = await atualizarEstudo(this.estudoId, { nome: limpo });
       if (res?.erro) { this.editarErro = res.mensagem || 'Erro ao renomear'; return; }
-      // A resposta do PATCH é a linha gravada. Espalhar
-      // sobre `this.estudo` preserva o que já foi carregado e o PATCH não
-      // devolve (ex.: `membros`, `_permissao`).
-      // O retrato do servidor recebe a linha inteira; o `estudo` corrente
-      // recebe a mesma linha com o rascunho das Premissas por cima — renomear
-      // não pode apagar uma edição ainda não salva.
-      this.estudo = reaplicarRascunho({ ...this.estudo, ...res }, this.estudo, this._estudoSalvo);
+      // A resposta do PATCH é a linha gravada. Espalhar sobre o que já foi
+      // carregado preserva o que ela não devolve (ex.: `membros`, `_permissao`),
+      // e recompor mantém por cima o que ainda não foi salvo.
       this._estudoSalvo = { ...this._estudoSalvo, ...res };
+      this._recompor();
       this.editarAlvo = false;
       urbiVerso.notificar('Nome do estudo atualizado.', 'sucesso');
     } catch (e: any) {
@@ -562,8 +733,15 @@ export class ViabTelaEstudo extends LitElement {
     }
   };
 
-  private _pedirConfirmacao(novo: string, label: string) {
+  private async _pedirConfirmacao(novo: string, label: string) {
+    if (await this._perguntar('Com este status o estudo fica só para leitura, e elas serão descartadas.', 'Continuar sem salvar') === 'cancelar') return;
     this.confirmarStatus = { novo, label };
+  }
+
+  /** Submeter, devolver e reabrir: o estudo segue editável, e o que não foi salvo continua pendente. */
+  private async _pedirStatus(novo: string) {
+    if (await this._perguntar('O status muda com o que está salvo, sem elas; elas continuam pendentes aqui.', 'Continuar sem salvar') === 'cancelar') return;
+    await this._status(novo);
   }
 
   private async _carregarUsuarios() {

@@ -6,15 +6,16 @@ import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
 import { textoPrecoSugerido } from './sem-produtos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2 } from './viab-format.js';
 import {
-  urbiVerso, atualizarEstudo, listarBenchmarks, buscarConfig,
-  listarProdutosPreliminar, criarProdutoPreliminar, atualizarProdutoPreliminar, removerProdutoPreliminar,
+  urbiVerso, listarBenchmarks, buscarConfig,
+  listarProdutosPreliminar, criarProdutoPreliminar, removerProdutoPreliminar,
 } from './viabilidade-api.js';
 import { calcularProforma, eficienciaParaFaixa, precoSugeridoM2, vgvProduto, totalProdutos, tipoProdutoEfetivo, baseProdutosM2, produtosDoEstudo, permutaFisicaPorProdutosDoEstudo, type ProformaInput, type Proforma } from './proforma.js';
 import { rotuloPermutaFinanceira } from './rotulos-permuta.js';
-import { alocacaoAlv, areaMediaDaLinha, areaTotalDaLinha, pctAlvEfetivo, rotuloBaseProdutos, somaPctAlv, validarSomaPctAlv } from './produtos-alv.js';
+import { alocacaoAlv, areaMediaDaLinha, areaTotalDaLinha, pctAlvEfetivo, rotuloBaseProdutos, somaPctAlv } from './produtos-alv.js';
 import { validarProdutosParaSubmissao } from './produtos-submissao.js';
 import { unidadesPermutadasDoProduto } from './permuta-produtos.js';
-import { camposObrigatorios, validarObrigatorios } from './premissas-validacao.js';
+export { dadosEdicaoUnidades } from './permuta-produtos.js';
+import { camposObrigatorios } from './premissas-validacao.js';
 import { converterUnidade, ctxConversaoPreliminar, trocaBadgePremissas, type ConvUnidade, type CtxConversao } from './premissas-conversao.js';
 import { varianteFaixa } from './medidor-faixas.js';
 import { calcularCascata, deficitsDaCascata, linhaCortada, CASCATA_LOTEAMENTO, CASCATA_INCORPORACAO, type EstadoLinha, type UnidadeMestre, type LinhaResolvida } from './areas-cascata.js';
@@ -25,7 +26,9 @@ import { respostaAindaVale } from './viab-imagem-principal.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
-import { CHAVES_NAO_ENVIADAS, campoMudou, dadosPropagaveis, premissasNaoSalvas, rebasearRascunho, retratoAposSalvar, retratoSalvo } from './premissas-rascunho.js';
+import { RascunhoEstudo, REGISTRO_UNICO, mesmoValor, type EventoRascunho } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 
 type T = 'num' | 'txt';
 type Largura = 'p1' | 'p2' | 'p3';
@@ -207,18 +210,6 @@ export function dadosEdicaoUnidadesPermutadas(
 }
 
 /**
- * O que gravar ao editar `unidades` de um produto: se a nova quantidade fica
- * abaixo do que já está permutado, as `unidades_permutadas` descem junto — a API
- * recusa o par inconsistente (permutadas > unidades), e a edição de `unidades`
- * não pode morrer por um valor que o usuário nem está olhando.
- */
-export function dadosEdicaoUnidades(p: { unidades_permutadas?: unknown }, unidades: number | null): Record<string, any> {
-  const permutadas = Number(p.unidades_permutadas) || 0;
-  const novas = unidades ?? 0;
-  return permutadas > novas ? { unidades, unidades_permutadas: Math.max(0, novas) } : { unidades };
-}
-
-/**
  * §Resolve as linhas da cascata de áreas da Incorporação — extraída de
  * `_renderTabelaAreasIncorporacao` (issue #698) para ser testável fora do
  * componente: `frontend/tela-premissas.test.ts` chama esta MESMA função
@@ -349,20 +340,6 @@ const CAMPO_POR_LINHA_INC: Record<string, string> = {
 // Todas as definições de campo-com-unidade (para coletar seus campos numéricos).
 const CAMPOS_UNIDADE: CustoUnidade[] = [...CUSTOS_UNIDADE, PERMUTA_UNIDADE, PERMUTA_FIS_NR, PERMUTA_FIN_R, PERMUTA_FIN_NR];
 
-// `CHAVES_NAO_ENVIADAS` e `campoMudou` moram em `premissas-rascunho.ts`, junto
-// do retrato do servidor que a tela do estudo guarda — o predicado de "o que
-// mudou" é um só para a faixa, o Salvar e o aviso de saída da página.
-export { campoMudou };
-
-const TODOS_NUM = new Set<string>([
-  ...CUSTOS, ...IMPOSTOS, ...DEDUCOES, ...AREAS_LOT, ...AREAS_INC,
-  ...PRODUTOS_LOT, ...PRODUTOS_INC, ...TERRENO_COEF,
-].map((c) => c.k).concat(
-  ['terreno_manual_area'],
-  CAMPOS_UNIDADE.flatMap((cu) => cu.opcoes.map((o) => o.campo).filter(Boolean)),
-  Object.values(CAMPO_POR_LINHA_LOT).map((campo) => `${campo}_valor`),
-));
-
 @customElement('viab-tela-premissas')
 export class ViabTelaPremissas extends LitElement {
   @property({ attribute: false }) estudo: any = null;
@@ -371,27 +348,19 @@ export class ViabTelaPremissas extends LitElement {
   // mostrar. Uma única instância deste componente atende as 3 sub-abas — o
   // pai (tela-preliminar.ts) reatribui o `slot` dinamicamente em vez de
   // instanciar 3 componentes (evitaria 3 fetches redundantes e 3 cópias
-  // independentes de `form`/`_dirty` fora de sincronia entre si). O
-  // formulário, o "dirty" e o Salvar continuam ÚNICOS e globais — salvar em
-  // qualquer sub-aba salva as premissas inteiras, como já era antes da
-  // divisão visual.
+  // independentes do catálogo fora de sincronia entre si).
   @property({ type: String }) secao: 'terreno' | 'custos' | 'produtos' | 'permutas' = 'terreno';
-  // Retrato do SERVIDOR do estudo, guardado pela tela do estudo. `estudo` é o
-  // registro com o rascunho já aplicado (cada tecla volta por
-  // `viab:premissas-change`), e trocar de página desmonta esta tela: sem o
-  // retrato à parte, ela remontaria comparando o rascunho consigo mesmo e a
-  // edição não salva voltaria com cara de salva (`premissas-rascunho.ts`).
+  /** A linha do estudo como está SALVA. `estudo` já vem com o digitado por cima. */
   @property({ attribute: false }) estudoSalvo: Record<string, any> | null = null;
+  // Editar um campo não grava: a mudança vai para o rascunho do estudo, e quem
+  // grava é o "Salvar alterações" do cabeçalho.
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
 
-  @state() private form: Record<string, any> = {};
-  @state() private salvando = false;
-  @state() private _dirty = false;
-  private _snapshot: Record<string, any> = {};
   @state() private benchmarks: any[] = [];
   @state() private aliquotaRet = 4;
-  // #315: catálogo de Produtos — CRUD à parte do form (uma linha = uma
-  // persistência otimista, como `tela-empreendimento-tipologias.ts`), não faz
-  // parte do "Salvar premissas" único.
+  // #315: catálogo de Produtos como está SALVO; o que a tela mostra é ele com o
+  // rascunho por cima (`_produtosNaTela`). Adicionar e remover gravam na hora.
   @state() private produtos: any[] = [];
   // ⚠️ #711, rodada 5 (achado P1 do Codex): `produtos` começa `[]` ANTES do
   // fetch em `_init` terminar — janela síncrona em que `_ctxConversao()` já
@@ -405,11 +374,10 @@ export class ViabTelaPremissas extends LitElement {
   @state() private _catalogoCarregado = false;
   // #781: o catálogo de Produtos foi LIDO com sucesso — independente dos benchmarks
   // e da config, que compartilham o `Promise.all` de `_init` e derrubam
-  // `_catalogoCarregado` quando falham. O portão do salvar só precisa disto: com
-  // `produtos = []` por falta de leitura, o catálogo "vazio" passaria a soma.
+  // `_catalogoCarregado` quando falham.
   @state() private _produtosLidos = false;
   @state() private confirmRemoverProduto: any | null = null;
-  // Validação de obrigatórios (ao salvar): `erros` por campo + resumo em banner.
+  // O que o último "Salvar alterações" recusou aqui: por campo e em banner.
   @state() private erros: Record<string, string> = {};
   @state() private erroGeral = '';
   // Set de campos obrigatórios do render atual (recalculado no topo de render()).
@@ -466,7 +434,6 @@ export class ViabTelaPremissas extends LitElement {
     }
     .ut-val { font-size: 0.95rem; color: var(--cor-texto-forte); font-variant-numeric: tabular-nums; }
     .checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .form-acoes { display: flex; justify-content: flex-end; margin-top: 8px; }
     urbi-card + urbi-card { margin-top: 16px; }
     urbi-banner { margin-top: 12px; }
     /* Campo único com unidade: rótulo em cima; [tag de unidade][valor] embutidos. */
@@ -634,22 +601,31 @@ export class ViabTelaPremissas extends LitElement {
       }));
     }
     // Só recarrega (e refaz o fetch de benchmarks/config) quando muda o ESTUDO
-    // de fato — não a cada tecla propagada de volta via viab:premissas-change (#6).
+    // de fato, não a cada tecla (#6).
     if (ch.has('estudo') && this.estudo?.id !== this._idCarregado) this._init();
   }
-  willUpdate(ch: Map<string, unknown>) {
-    // O retrato do servidor mudou com o MESMO estudo e esta tela montada
-    // (Núcleo gravou a área do terreno, troca de status): rebase do formulário
-    // — ver `rebasearRascunho`. Na primeira atualização o valor anterior é
-    // `undefined`, e o `_init` já usou o retrato.
-    const anterior = ch.get('estudoSalvo') as Record<string, any> | null | undefined;
-    if (ch.has('estudoSalvo') && anterior && this.estudoSalvo && this.estudoSalvo !== anterior
-      && this.estudoSalvo.id === this._idCarregado) {
-      const r = rebasearRascunho(this.form, this._snapshot, this.estudoSalvo);
-      this.form = r.form;
-      this._snapshot = r.snapshot;
-      this._dirty = this._formDifereSnapshot();
-    }
+
+  /** A linha salva; montada sem a tela do estudo, vale a que recebeu. */
+  private get _salvo(): Record<string, any> { return this.estudoSalvo ?? this.estudo ?? {}; }
+
+  private _formMemo: { salvo: any; rascunho: RascunhoEstudo; versao: number; form: Record<string, any> } | null = null;
+  /** O formulário como está na tela: o salvo com o digitado por cima. */
+  private get form(): Record<string, any> {
+    const m = this._formMemo;
+    if (m && m.salvo === this._salvo && m.rascunho === this.rascunho && m.versao === this.rascunho.versao) return m.form;
+    const form = this.rascunho.aplicar('estudo', this._salvo);
+    this._formMemo = { salvo: this._salvo, rascunho: this.rascunho, versao: this.rascunho.versao, form };
+    return form;
+  }
+
+  /** O catálogo como está na tela. */
+  private get _produtosNaTela(): any[] { return produtosComRascunho(this.produtos, this.rascunho, this.form); }
+
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    this.produtos = catalogoAposEvento(this.produtos, e);
+    if (e.tipo === 'mudou' || e.registro.tipo !== 'estudo') return;
+    this.erros = e.tipo === 'falhou' ? e.campos : {};
+    this.erroGeral = e.tipo === 'falhou' ? `Não foi salvo: ${e.motivo}` : '';
   }
 
   /**
@@ -659,10 +635,9 @@ export class ViabTelaPremissas extends LitElement {
    * podia chegar por último e sobrescrever `produtos`/`benchmarks`/
    * `aliquotaRet` com o catálogo errado — silenciosamente, porque
    * `_idCarregado` já tinha sido marcado para B e nada disparava recarga.
-   * Aqui o dano é maior que em `tela-graficos.ts`: a tela é editável, e um
-   * Salvar em cima do estado misturado grava o catálogo errado.
+   * Aqui o dano é maior que em `tela-graficos.ts`: a tela é editável.
    *
-   * `form`/`_snapshot`/`_dirty`/`erros`/`erroGeral` são atribuídos ANTES do
+   * `erros`/`erroGeral` são atribuídos ANTES do
    * `await` — síncronos, sempre do `estudo` corrente na hora da chamada, sem
    * corrida possível. `produtos` é LIMPO na troca de estudo (mesmo padrão de
    * `tela-graficos.ts`) para o catálogo de A não continuar na tela durante o
@@ -674,30 +649,33 @@ export class ViabTelaPremissas extends LitElement {
     if (!this.estudo) return;
     const id = this.estudo.id;
     this._idCarregado = id ?? null;
-    this.form = { ...this.estudo };
-    // O retrato é o do servidor, não o `estudo` corrente: remontada depois de
-    // uma troca de página, a tela reencontra o rascunho como rascunho.
-    this._snapshot = retratoSalvo(this.estudo, this.estudoSalvo);
-    this._dirty = this._formDifereSnapshot();
     this.erros = {};
     this.erroGeral = '';
     this.produtos = [];
     this._catalogoCarregado = false;
     this._produtosLidos = false;
+    const rascunho = this.rascunho;
+    const desde = rascunho.versao;
     try {
       // A ordem das chamadas (benchmarks, config, produtos) é a que os testes de
       // corrida (#597) enumeram — não a reordene.
-      const [bm, cfg, prod] = await Promise.all([
+      const [bm, cfg] = await Promise.all([
         listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
         listarProdutosPreliminar(this.estudo.id).then((r) => {
-          if (respostaAindaVale(id, this.estudo?.id)) { this.produtos = r?.dados || []; this._produtosLidos = !!r && !r.erro; }
-          return r;
+          if (!respostaAindaVale(id, this.estudo?.id)) return;
+          // O que foi gravado enquanto a leitura viajava pode não estar nela.
+          this.produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r?.dados || []);
+          this._produtosLidos = !!r && !r.erro;
+          if (!this._produtosLidos) return;
+          const perdidos = rascunho.conciliarLista('produto', this.produtos);
+          if (perdidos.length > 0) {
+            urbiVerso.notificar(`${perdidos.join(', ')}: o produto foi removido, e a mudança nele foi descartada.`, 'alerta');
+          }
         }),
       ]);
       if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
       this.benchmarks = bm?.dados || [];
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
-      this.produtos = prod?.dados || [];
       this._catalogoCarregado = true;
     } catch (e) {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
@@ -708,33 +686,31 @@ export class ViabTelaPremissas extends LitElement {
   }
 
   private _entradaProforma(): ProformaInput {
-    return { ...this.form, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput;
+    return { ...this.form, aliquota_ret_pct: this.aliquotaRet, produtos: this._produtosNaTela } as ProformaInput;
   }
 
   private _set(k: string, v: any) {
-    this.form = { ...this.form, [k]: v };
-    this._dirty = this._formDifereSnapshot();
-    // Ao editar, limpa o erro daquele campo (o resumo em banner persiste até o
-    // próximo Salvar).
+    this.rascunho.mudar({ tipo: 'estudo', id: REGISTRO_UNICO, rotulo: 'Premissas' }, k, v, this._salvo[k]);
+    // Ao editar, limpa o erro daquele campo (o resumo em banner persiste até a
+    // próxima gravação).
     if (this.erros[k]) { const { [k]: _omit, ...resto } = this.erros; this.erros = resto; }
-    // Propaga em tempo real para a tela do estudo, que reflete em Proforma e
-    // Gráficos instantaneamente (#6). Não persiste — persistência é no Salvar.
-    this.dispatchEvent(new CustomEvent('viab:premissas-change', {
-      detail: { dados: dadosPropagaveis(this.form) }, bubbles: true, composed: true,
-    }));
   }
 
-
-  private _campoMudou(k: string): boolean {
-    return campoMudou(this.form, this._snapshot, k);
+  /**
+   * Marca uma opção cuja coluna pode nunca ter sido gravada. `lido` é como a tela a
+   * lê; voltar ao que ela mostrava devolve o valor salvo, e não uma mudança.
+   */
+  private _marcar(k: string, marcado: boolean, lido: (v: any) => boolean) {
+    this._set(k, marcado === lido(this._salvo[k]) ? this._salvo[k] : marcado);
   }
 
-  private _formDifereSnapshot(): boolean {
-    return premissasNaoSalvas(this.form, this._snapshot);
+  /** Área apagada vale 0, menos quando o campo nunca teve valor: aí ela volta a não ter. */
+  private _setArea(k: string, valor: number | null) {
+    this._set(k, valor ?? (mesmoValor(this._salvo[k], null) ? null : 0));
   }
 
-  private _num(k: string): number | null {
-    const v = this.form[k];
+  private _num(k: string, linha: Record<string, any> = this.form): number | null {
+    const v = linha[k];
     if (v === '' || v == null) return null;
     const n = Number(v);
     return Number.isNaN(n) ? null : n;
@@ -804,8 +780,18 @@ export class ViabTelaPremissas extends LitElement {
       ctx: this._ctxConversao(),
     });
     if (!decisao.trocar) return;
-    // ⚠️ **O canônico vem ANTES do modo, e a ordem é observável.** `_set`
-    // emite `viab:premissas-change`, então gravar o modo primeiro publica um
+    const salvo = this._salvo;
+    // De volta à unidade salva de um estudo sem canônico: nada mudou, e o canônico
+    // que a ida criou sai junto.
+    if (nova.valor === modoEfetivo(cu, salvo[cu.modoKey])) {
+      if (this._num(cu.campoCanonico, salvo) === null && mesmoValor(this.form[nova.campo], salvo[nova.campo])) {
+        this._set(cu.campoCanonico, salvo[cu.campoCanonico]);
+      }
+      this._set(cu.modoKey, salvo[cu.modoKey]);
+      return;
+    }
+    // ⚠️ **O canônico vem ANTES do modo, e a ordem é observável.** Cada `_set`
+    // avisa quem lê o rascunho, então mudar o modo primeiro publica um
     // estado intermediário — modo novo com canônico ainda nulo — que é
     // precisamente o estado corrompido que a #515 conserta, e a Proforma-pai
     // recalcula em cima dele. Inverter estas duas linhas deixava a suíte verde
@@ -838,6 +824,17 @@ export class ViabTelaPremissas extends LitElement {
   }
 
   private _editarCustoUnidade(cu: CustoUnidade, op: CustoUnidade['opcoes'][number], valor: number | null) {
+    // Digitado de volta o que o valor salvo mostra nesta unidade: é ele que volta,
+    // e não uma conversão dele arredondada na tela.
+    const canonicoSalvo = this._num(cu.campoCanonico, this._salvo);
+    if (valor !== null && canonicoSalvo !== null) {
+      const mostrado = converterUnidade({ tipo: 'identidade' }, op.conv, canonicoSalvo, this._ctxConversao());
+      if (mostrado !== null && mostrado.toFixed(2) === valor.toFixed(2)) {
+        this._set(op.campo, this._salvo[op.campo]);
+        this._set(cu.campoCanonico, this._salvo[cu.campoCanonico]);
+        return;
+      }
+    }
     this._set(op.campo, valor);
     if (valor === null) { this._set(cu.campoCanonico, null); return; }
     const canonico = converterUnidade(op.conv, { tipo: 'identidade' }, valor, this._ctxConversao());
@@ -928,7 +925,7 @@ export class ViabTelaPremissas extends LitElement {
                   label=${chk.label}
                   ?desabilitado=${dis}
                   ?marcado=${this.form[chk.k] !== false}
-                  @urbi:checkbox-change=${(e: CustomEvent) => this._set(chk.k, e.detail.marcado)}
+                  @urbi:checkbox-change=${(e: CustomEvent) => this._marcar(chk.k, e.detail.marcado, (v) => v !== false)}
                 ></urbi-checkbox>`)}
             </div>
             <div class="grid grid-3col">
@@ -946,7 +943,7 @@ export class ViabTelaPremissas extends LitElement {
                 label="Sujeito a RET (alíquota fixa ${this.aliquotaRet}%)"
                 ?desabilitado=${dis}
                 ?marcado=${!!this.form.sujeito_ret}
-                @urbi:checkbox-change=${(e: CustomEvent) => this._set('sujeito_ret', e.detail.marcado)}
+                @urbi:checkbox-change=${(e: CustomEvent) => this._marcar('sujeito_ret', e.detail.marcado, (v) => !!v)}
               ></urbi-checkbox>
             </div>
             <div class="grid">${IMPOSTOS.map((c) => {
@@ -1032,22 +1029,11 @@ export class ViabTelaPremissas extends LitElement {
       </urbi-banner>`)}`;
   }
 
-  // Rodapé de formulário (erro geral + banner de "não salvo" + botão Salvar)
-  // — repetido em cada sub-aba porque o formulário/dirty/save são ÚNICOS e
-  // globais (ver comentário na prop `secao`); salvar de qualquer sub-aba
-  // salva as premissas inteiras.
+  // Rodapé do cartão: o que o último "Salvar alterações" recusou, em todas as sub-abas.
   private _renderRodapeForm(): TemplateResult {
     return html`
       ${this.erroGeral ? html`<urbi-banner variante="erro">${this.erroGeral}</urbi-banner>` : nothing}
-      ${this.editavel
-        ? html`
-            ${this._dirty ? html`<urbi-banner variante="alerta">
-              As alterações não são salvas automaticamente — clique em “Salvar premissas” antes de sair desta página.
-            </urbi-banner>` : nothing}
-            <div class="form-acoes">
-              <urbi-botao variante="primario" ?carregando=${this.salvando} @click=${this._salvar}>Salvar premissas</urbi-botao>
-            </div>`
-        : html`<p class="sec">Somente leitura neste status/função.</p>`}
+      ${this.editavel ? nothing : html`<p class="sec">Somente leitura neste status/função.</p>`}
     `;
   }
 
@@ -1112,7 +1098,8 @@ export class ViabTelaPremissas extends LitElement {
   // #781, #784), e um default silencioso mostraria a base errada num dos tipos
   // sem nada ficar vermelho. Apagar o argumento na chamada vira `TS2554`.
   private _renderTabelaProdutos(dis: boolean, lot: boolean): TemplateResult {
-    if (this.produtos.length === 0) {
+    const produtos = this._produtosNaTela;
+    if (produtos.length === 0) {
       return html`
         <div class="prod-vazio">
           <urbi-estado-vazio icone="fa-solid fa-boxes-stacked"
@@ -1134,14 +1121,14 @@ export class ViabTelaPremissas extends LitElement {
     const { vgv, unidades } = totalProdutos(efetivos);
     // Uma lista só governa colgroup, cabeçalho, corpo e total — ver `colunasProduto`.
     const colunas = colunasProduto(lot);
-    const somaPct = somaPctAlv(this.produtos, alv);
-    const areaTotal = this.produtos.reduce((t, x) => t + areaTotalDaLinha(x, alv), 0);
+    const somaPct = somaPctAlv(produtos, alv);
+    const areaTotal = produtos.reduce((t, x) => t + areaTotalDaLinha(x, alv), 0);
     const totalPorColuna = (chave: string, rotulo: string): TemplateResult => {
       switch (chave) {
         case 'nome': return html`<td role="cell" data-rotulo=${rotulo}>Total</td>`;
         case 'pct': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtPctAlv(somaPct)}</td>`;
         case 'unidades': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtNum(unidades, 0)}</td>`;
-        case 'unidadesPermutadas': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtNum(this.produtos.reduce((t, x) => t + unidadesPermutadasDoProduto(x), 0), 0)}</td>`;
+        case 'unidadesPermutadas': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtNum(produtos.reduce((t, x) => t + unidadesPermutadasDoProduto(x), 0), 0)}</td>`;
         case 'areaTotal': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtM2(areaTotal)}</td>`;
         case 'area': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${unidades > 0 ? fmtM2(areaTotal / unidades) : '—'}</td>`;
         case 'vgv': return html`<td role="cell" class="num" data-rotulo=${rotulo}>${fmtR$(vgv)}</td>`;
@@ -1162,7 +1149,7 @@ export class ViabTelaPremissas extends LitElement {
           </tr>
         </thead>
         <tbody role="rowgroup">
-          ${this.produtos.map((p) => this._linhaProduto(p, dis, colunas, alv, lot))}
+          ${produtos.map((p) => this._linhaProduto(p, dis, colunas, alv, lot))}
           <tr role="row" class="total">
             ${colunas.map((c) => totalPorColuna(c.chave, c.rotulo))}
             ${dis ? nothing : html`<td role="cell"></td>`}
@@ -1202,7 +1189,7 @@ export class ViabTelaPremissas extends LitElement {
           <td role="cell" class="nome" data-rotulo=${rotulo}>
             <div role="group" aria-label=${nomeAcessivel}>
               <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
-                @urbi:input-change=${(e: CustomEvent) => this._salvarProduto(p, { nome: e.detail.valor })}
+                @urbi:input-change=${(e: CustomEvent) => this._mudarProduto(p, 'nome', e.detail.valor)}
               ></urbi-input>
             </div>
           </td>`;
@@ -1215,7 +1202,7 @@ export class ViabTelaPremissas extends LitElement {
                 { valor: 'residencial', rotulo: 'Residencial' },
                 { valor: 'nao_residencial', rotulo: lot ? 'Comercial' : 'Não Residencial' },
               ]}
-              @urbi:select-change=${(e: CustomEvent) => this._salvarProduto(p, { tipo: e.detail.valor })}
+              @urbi:select-change=${(e: CustomEvent) => this._mudarProduto(p, 'tipo', e.detail.valor)}
             ></urbi-select>
             </div>
           </td>`;
@@ -1223,7 +1210,7 @@ export class ViabTelaPremissas extends LitElement {
           <td role="cell" class="num" data-rotulo=${rotulo}>
             <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="%" ?desabilitado=${dis}
               .valor=${pctAlvEfetivo(p, alv)}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { pct_alv: e.detail.valor ?? 0 })}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarPctAlv(p, e.detail.valor, alv)}
             ></viab-num>
           </td>`;
         case 'areaTotal': return html`<td role="cell" class="num calc" data-rotulo=${rotulo}>${fmtM2(areaTotalDaLinha(p, alv))}</td>`;
@@ -1232,14 +1219,14 @@ export class ViabTelaPremissas extends LitElement {
           <td role="cell" class="num" data-rotulo=${rotulo}>
             <viab-num rotulo-acessivel=${nomeAcessivel} sufixo="R$/m²" ?desabilitado=${dis}
               .valor=${numOuNulo(p.preco_venda_m2)}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, { preco_venda_m2: e.detail.valor })}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarProduto(p, 'preco_venda_m2', e.detail.valor)}
             ></viab-num>
           </td>`;
         case 'unidades': return html`
           <td role="cell" class="num" data-rotulo=${rotulo}>
             <viab-num rotulo-acessivel=${nomeAcessivel} casas-decimais="0" ?desabilitado=${dis}
               .valor=${numOuNulo(p.unidades)}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._salvarProduto(p, dadosEdicaoUnidades(p, e.detail.valor))}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarProduto(p, 'unidades', e.detail.valor)}
             ></viab-num>
           </td>`;
         case 'unidadesPermutadas': return html`
@@ -1269,9 +1256,9 @@ export class ViabTelaPremissas extends LitElement {
     return this.estudo?.tipo_empreendimento === 'loteamento';
   }
 
-  /** A base do % (ALV ou áreas privativas fechadas) como está SALVA (`_snapshot`), não a do formulário em edição. */
+  /** A base do % (ALV ou áreas privativas fechadas) como está SALVA, não a do formulário em edição. */
   private _basePersistida(): number {
-    return baseProdutosM2({ ...this._snapshot, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput);
+    return baseProdutosM2({ ...this._salvo, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput);
   }
 
   private _adicionarProduto = async () => {
@@ -1285,7 +1272,8 @@ export class ViabTelaPremissas extends LitElement {
       // #781/#784: o produto novo já nasce com o que falta para fechar 100% da base.
       // Sobre a base PERSISTIDA: o produto é gravado na hora, e uma premissa de área
       // ainda não salva não pode decidir quanto do catálogo já está alocado.
-      const restante = alocacaoAlv(this.produtos, this._basePersistida()).restante;
+      // O catálogo é o da tela, com os percentuais que o próximo salvar vai gravar.
+      const restante = alocacaoAlv(this._produtosNaTela, this._basePersistida()).restante;
       const dados: Record<string, any> = {
         ordem: this.produtos.length,
         pct_alv: Math.max(0, Math.round(restante * 10000) / 10000),
@@ -1293,6 +1281,7 @@ export class ViabTelaPremissas extends LitElement {
       const res = await criarProdutoPreliminar(this.estudo.id, dados);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar produto', 'erro'); return; }
       this.produtos = [...this.produtos, res];
+      urbiVerso.notificar('Produto adicionado.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar produto', 'erro');
     }
@@ -1303,38 +1292,25 @@ export class ViabTelaPremissas extends LitElement {
   private _editarUnidadesPermutadas(p: any, valor: number | null): void {
     const { dados, teto, limitado } = dadosEdicaoUnidadesPermutadas(p, valor);
     if (limitado) urbiVerso.notificar(`Unidades permutadas limitadas às ${teto} unidades do produto.`, 'alerta');
-    void this._salvarProduto(p, dados);
+    this._mudarProduto(p, 'unidades_permutadas', dados.unidades_permutadas);
   }
 
-  private async _salvarProduto(p: any, dados: Record<string, any>) {
-    try {
-      // #781/#784: produto LEGADO (sem `pct_alv`) tem o percentual
-      // derivado da área antiga. Editar QUALQUER outro campo sem gravá-lo
-      // deixaria o % derivado se mover junto (ex.: mais unidades → % maior, e a
-      // área média fixa). Grava o efetivo agora, na primeira edição da linha.
-      let enviar = dados;
-      //
-      // Só com base positiva: sem ela o percentual "não é expressível" e o
-      // `pctAlvEfetivo` devolve 0 — gravar esse 0 destruiria a área legada da
-      // linha para sempre (a linha deixa de ser legada e passa a valer 0% da
-      // ALV, mesmo depois de a cascata ser preenchida).
-      if (dados.pct_alv === undefined
-        && (p.pct_alv === null || p.pct_alv === undefined || p.pct_alv === '')) {
-        // A base PERSISTIDA (`_snapshot`), não a do formulário: o percentual é gravado
-        // na hora, e uma premissa de área ainda não salva (ou barrada) deixaria o
-        // produto com um % calculado sobre uma base que o estudo não tem.
-        const alv = this._basePersistida();
-        // Também só entre 0 e 100%: uma linha antiga fora disso (maior que a ALV, ou
-        // com área/unidades negativas) não é expressível (a API recusa fora da faixa) e a edição de outro campo não pode morrer por isso.
-        const efetivo = pctAlvEfetivo(p, alv);
-        if (alv > 0 && efetivo >= 0 && efetivo <= 100) enviar = { ...dados, pct_alv: Math.round(efetivo * 10000) / 10000 };
-      }
-      const res = await atualizarProdutoPreliminar(this.estudo.id, p.id, enviar);
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar produto', 'erro'); return; }
-      this.produtos = this.produtos.map((y) => (y.id === p.id ? { ...y, ...enviar } : y));
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar produto', 'erro');
-    }
+  /** `p` é a linha da tela; a referência da edição é a linha salva. */
+  private _mudarProduto(p: any, campo: string, valor: any): void {
+    const salvo = this.produtos.find((y) => y.id === p.id) ?? p;
+    this.rascunho.mudar(
+      { tipo: 'produto', id: Number(p.id), rotulo: `Produto ${salvo.nome || 'sem nome'}` }, campo, valor, salvo[campo]);
+  }
+
+  /**
+   * Produto legado não tem percentual gravado, e o campo mostra o que a área antiga
+   * dele vale: digitar esse mesmo número de volta não é uma mudança.
+   */
+  private _mudarPctAlv(p: any, valor: number | null, alv: number): void {
+    const salvo = this.produtos.find((y) => y.id === p.id) ?? p;
+    const legado = mesmoValor(salvo.pct_alv, null);
+    const igual = legado && (valor ?? 0).toFixed(2) === pctAlvEfetivo(salvo, alv).toFixed(2);
+    this._mudarProduto(p, 'pct_alv', igual ? null : valor ?? 0);
   }
 
   private _renderConfirmRemoverProduto(): TemplateResult {
@@ -1357,6 +1333,8 @@ export class ViabTelaPremissas extends LitElement {
       const res = await removerProdutoPreliminar(this.estudo.id, c.id);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover produto', 'erro'); return; }
       this.produtos = this.produtos.filter((y) => y.id !== c.id);
+      this.rascunho.esquecer('produto', Number(c.id));
+      urbiVerso.notificar('Produto removido.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao remover produto', 'erro');
     }
@@ -1372,20 +1350,21 @@ export class ViabTelaPremissas extends LitElement {
    * divergir é a soma dos percentuais — e ela precisa ser 100%.
    *
    * ⚠️ A divergência BLOQUEIA (não é mais só informativa, como era na Incorporação
-   * pela #693): `_salvar` recusa e `POST /estudos/:id/status` recusa a submissão.
+   * pela #693): o "Salvar alterações" recusa as Premissas e `POST /estudos/:id/status` recusa a submissão.
    * Por isso a variante é `erro`, e o texto diz o que trava. Catálogo vazio não
    * bloqueia (estado de quem ainda não chegou aqui), então o aviso só aparece com
    * pelo menos um produto.
    */
   private _renderAlocacaoAlv(): TemplateResult {
     const alv = baseProdutosM2(this._entradaProforma());
-    if (alv <= 0 && this.produtos.length === 0) return html``;
-    const a = alocacaoAlv(this.produtos, alv);
+    const produtos = this._produtosNaTela;
+    if (alv <= 0 && produtos.length === 0) return html``;
+    const a = alocacaoAlv(produtos, alv);
     const rotulo = rotuloBaseProdutos(this.estudo?.tipo_empreendimento);
     // O estado de erro e os avisos de bloqueio espelham `validarSomaPctAlv`: só
     // valem com produto cadastrado E base positiva. Sem base a regra não se aplica,
     // e anunciar um bloqueio que não existe é o inverso do defeito de falhar aberto.
-    const aplica = this.produtos.length > 0 && alv > 0;
+    const aplica = produtos.length > 0 && alv > 0;
     const variante = aplica && a.estado !== 'completa' ? 'erro' : '';
     const m2 = (pct: number) => fmtM2(alv * pct / 100);
     return html`
@@ -1420,7 +1399,7 @@ export class ViabTelaPremissas extends LitElement {
    * salvamento, avisa o que trava a submissão.
    */
   private _renderAvisoSubmissaoProdutos(base: number, rotulo: string): TemplateResult {
-    const r = validarProdutosParaSubmissao(this.produtos, base, rotulo);
+    const r = validarProdutosParaSubmissao(this._produtosNaTela, base, rotulo);
     if (r.ok || r.codigo === 'SOMA_ALV_INVALIDA') return html``;
     return html`
       <urbi-banner class="aviso-submissao-produtos" variante="alerta">
@@ -1460,8 +1439,12 @@ export class ViabTelaPremissas extends LitElement {
     // motivo aparece abaixo da tabela (`_renderTabelaAreasLoteamento`).
     if (motivoBloqueioTrocaModoArea(modoAtual, novoModoSchema, ancora1, ancora2)) return;
     const novoValor = valorNoModoArea(novoModoSchema, linha.m2, ancora1, ancora2);
-    this._set(`${campo}_valor`, novoValor);
-    this._set(`${campo}_modo`, novoModoSchema);
+    // De volta à unidade salva com o mesmo número: volta o salvo, sem o resto da conversão.
+    const salvo = this._salvo;
+    const voltou = novoModoSchema === (salvo[`${campo}_modo`] ?? 'm2');
+    const valorSalvo = this._num(`${campo}_valor`, salvo);
+    this._set(`${campo}_valor`, voltou && (valorSalvo ?? 0).toFixed(2) === novoValor.toFixed(2) ? salvo[`${campo}_valor`] : novoValor);
+    this._set(`${campo}_modo`, voltou ? salvo[`${campo}_modo`] : novoModoSchema);
   }
 
   /**
@@ -1571,7 +1554,7 @@ export class ViabTelaPremissas extends LitElement {
         })}
         <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo=${sufixo} casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(`${campo}_valor`)}
-          @urbi:input-numero-change=${(e: CustomEvent) => this._set(`${campo}_valor`, e.detail.valor ?? 0)}
+          @urbi:input-numero-change=${(e: CustomEvent) => this._setArea(`${campo}_valor`, e.detail.valor)}
         ></viab-num>
       </div>
     `;
@@ -1652,7 +1635,7 @@ export class ViabTelaPremissas extends LitElement {
       <div role="group" aria-label=${l.label}>
         <viab-num class="area-valor" rotulo-acessivel=${l.label} sufixo="m²" casas-decimais="2" ?desabilitado=${dis}
           .valor=${this._num(campo)}
-          @urbi:input-numero-change=${(e: CustomEvent) => this._set(campo, e.detail.valor ?? 0)}
+          @urbi:input-numero-change=${(e: CustomEvent) => this._setArea(campo, e.detail.valor)}
         ></viab-num>
       </div>
     `;
@@ -1770,108 +1753,4 @@ export class ViabTelaPremissas extends LitElement {
         </urbi-card>
     `;
   }
-
-  private _salvar = async () => {
-    // Bloqueia o salvamento se houver obrigatórios não preenchidos (≠ vazio e ≠ 0).
-    const { erros, faltando } = validarObrigatorios(this.form, this.estudo.tipo_empreendimento);
-    this.erros = erros;
-    if (faltando.length > 0) {
-      this.erroGeral = `Preencha os campos obrigatórios: ${faltando.join(', ')}.`;
-      urbiVerso.notificar('Há campos obrigatórios não preenchidos.', 'erro');
-      return;
-    }
-    // #781/#784: o Preliminar só salva com os produtos somando 100% da base (ALV no
-    // Loteamento, áreas privativas fechadas na Incorporação). O portão fica DEPOIS
-    // dos obrigatórios (o erro de campo tem prioridade) e vale em qualquer
-    // sub-aba — o botão é o mesmo em todas.
-    //
-    // Catálogo ainda a caminho (ou a carga falhou): `produtos` é `[]`, e o
-    // catálogo vazio é VÁLIDO para a soma — salvar agora deixaria passar uma
-    // premissa que muda a base sem conferir os percentuais que já existem.
-    if (!this._produtosLidos) {
-      this.erroGeral = 'Aguarde o carregamento dos produtos para salvar as premissas.';
-      urbiVerso.notificar(this.erroGeral, 'erro');
-      return;
-    }
-    const rotuloBase = rotuloBaseProdutos(this.estudo.tipo_empreendimento);
-    const soma = validarSomaPctAlv(this.produtos, baseProdutosM2(this._entradaProforma()), rotuloBase);
-    if (!soma.ok) {
-      this.erroGeral = `${soma.mensagem} Ajuste na sub-aba Produtos.`;
-      urbiVerso.notificar(soma.mensagem ?? `Os produtos devem somar 100% da ${rotuloBase}.`, 'erro');
-      return;
-    }
-    this.erroGeral = '';
-    this.salvando = true;
-    try {
-      // ── Manda só o que MUDOU nesta tela. ────────────────────────────────
-      //
-      // Esta tela monta o formulário como cópia integral do registro
-      // (`this.form = { ...this.estudo }`) e, até 2026-09-15, mandava o
-      // registro quase inteiro a cada save — tudo menos uma denylist de 16
-      // chaves de identidade. Enquanto o PATCH falhava (a coluna `decimal`
-      // volta do Postgres como STRING e o shell recusava por `typeof`), o
-      // estrago ficava escondido atrás do erro. Com o PATCH funcionando, esse
-      // eco vira **sobrescrita silenciosa**: Premissas regravaria, a partir de
-      // um retrato feito quando a aba carregou, campos cujo dono é outra tela —
-      // `ret_pct`/`considerar_ret` (Custos → Financeiro, por
-      // `PATCH /estudos/:id/avancado/parametros`), `area_terreno_nucleo`
-      // (Terreno & Áreas), `nome` (cabeçalho do estudo), e num estudo Avançado
-      // a aba Financeiro inteira, que o filtro de nível do backend não protege
-      // (ele só vale em Preliminar).
-      //
-      // O retrato só é refeito quando a tela do estudo recebe do servidor um
-      // registro novo (`willUpdate` → `rebasearRascunho`); o que outra tela
-      // grava por outro endpoint não passa por ali, então ele envelhece durante
-      // a sessão — é por isso que o conserto não é "recarregar antes de salvar".
-      //
-      // Mandar o diff resolve a classe inteira sem lista nomeada nenhuma: campo
-      // que a tela não edita nunca muda em relação ao retrato, logo nunca viaja.
-      // E `_campoMudou` é o mesmo predicado da faixa de "alterações não salvas",
-      // de propósito.
-      const dados: Record<string, any> = {};
-      // Os mesmos campos, com o valor do FORMULÁRIO (não o convertido): é o
-      // que a tela do estudo funde no retrato do servidor depois do save, e o
-      // retrato tem de bater com `form` campo a campo — ver o ⚠️ logo abaixo.
-      const salvos: Record<string, any> = {};
-      for (const [k, v] of Object.entries(this.form)) {
-        if (CHAVES_NAO_ENVIADAS.has(k)) continue;
-        if (!this._campoMudou(k)) continue;
-        salvos[k] = v;
-        if (TODOS_NUM.has(k)) dados[k] = v === '' || v == null ? null : Number(v);
-        else dados[k] = v;
-      }
-      // Nada mudou: o backend responderia 400 NENHUM_CAMPO, que a tela
-      // mostraria como erro num save legítimo.
-      if (Object.keys(dados).length === 0) {
-        this._snapshot = { ...this.form };
-        this._dirty = false;
-        urbiVerso.notificar('Nenhuma alteração para salvar.', 'sucesso');
-        return;
-      }
-      const res = await atualizarEstudo(this.estudo.id, dados);
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      // ⚠️ O retrato novo sai do `form` (os `salvos`), **não** da resposta do servidor, e a
-      // distinção é armadilha: `atualizado` traz as colunas `decimal` como
-      // STRING (`"4.00"`), enquanto `form` guarda o número que o usuário
-      // digitou. Ressincronizar pela resposta faria todo campo numérico
-      // aparecer como "mudou" no save seguinte — e o eco do registro inteiro,
-      // que este PR acabou de matar, voltaria por essa porta.
-      //
-      // E é o formulário DO ENVIO, não o de agora: tecla digitada durante o
-      // `await` entraria no retrato como salva, e o rebase do retrato novo do
-      // servidor (`willUpdate`) a reverteria na tela. `retratoAposSalvar` parte
-      // do retrato corrente — `_set` não o toca, então é o de antes do envio,
-      // ou o do rebase se o servidor mudou no meio — e aplica só o que viajou.
-      this._snapshot = retratoAposSalvar(this._snapshot, salvos);
-      this._dirty = this._formDifereSnapshot();
-      this.dispatchEvent(new CustomEvent('viab:premissas-salvas', {
-        detail: { dados: salvos }, bubbles: true, composed: true,
-      }));
-      urbiVerso.notificar('Premissas salvas.', 'sucesso');
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-    } finally {
-      this.salvando = false;
-    }
-  };
 }

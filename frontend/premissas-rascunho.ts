@@ -1,35 +1,51 @@
-// Rascunho das Premissas do Preliminar — o estado "não salvo", sem DOM.
+// O rascunho do estudo: o que foi digitado e ainda não foi gravado, sem DOM.
 //
-// O formulário de Premissas (`viab-tela-premissas`) propaga cada tecla para a
-// tela do estudo (`viab-tela-estudo`), que a espelha em `estudo` para a
-// Proforma e os Gráficos refletirem a edição ao vivo. Trocar de página do
-// estudo DESMONTA a tela de Premissas; ao voltar, ela é montada de novo a
-// partir desse `estudo` já editado. Se o retrato de comparação ("o que está
-// salvo") também saísse dele, o rascunho voltaria com cara de salvo: faixa de
-// "não salvo" apagada, e a edição perdida no recarregar.
+// Nasceu como o "não salvo" das Premissas do Preliminar; hoje é a base única do
+// botão "Salvar alterações". `viab-tela-estudo` guarda um `RascunhoEstudo` por
+// estudo aberto e o entrega às telas. Trocar de página DESMONTA a tela de edição,
+// então nada do que foi digitado pode morar nela: mora aqui.
 //
-// Por isso o retrato do servidor mora na tela do estudo (`estudoSalvo`) e é
-// passado à tela de Premissas junto com o `estudo` corrente. As funções
-// abaixo são o único predicado de "o que mudou" — da faixa, do Salvar e do
-// aviso de saída da página.
+// CONTRATO, para a tela que adota:
+//
+//  1. a tela guarda só o que está SALVO (a resposta do servidor) e desenha
+//     `rascunho.aplicar(tipo, linhaSalva)`, o salvo com o digitado por cima;
+//  2. cada edição chama `mudar(ref, campo, valor, valorSalvo)`. Só o campo mudado
+//     entra. Voltar ao valor salvo tira o campo, e o botão desliga;
+//  3. quem grava é a tela do estudo (`rascunho-gravacao.ts`). A tela que edita
+//     nunca chama a API para gravar campo. Ela é avisada por `assinar`, com o
+//     evento `gravado`, e atualiza a sua cópia do salvo;
+//  4. criar e remover linha seguem gravando na hora; remover chama `esquecer`.
+//
+// O valor é guardado como a tela o entregou (número do `viab-num`, texto do
+// `urbi-input`); a conversão para o corpo do pedido é do gravador.
 
-import { premissasSoLeitura } from './estudo-status.js';
+/** Os registros que o rascunho conhece, NA ORDEM em que são gravados. */
+export const ORDEM_GRAVACAO = [
+  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'custo',
+] as const;
+export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 
-/**
- * Chaves que o Salvar NUNCA manda: identidade e estado gerados pelo servidor,
- * colunas de soft-delete geridas pelo framework, e as estruturas de junção que
- * o GET anexa ao registro (`membros`, `imoveis`, `_permissao`, …).
- *
- * ⚠️ **A faixa de "alterações não salvas" usa a MESMA lista.** Se ela varresse
- * chaves que o Salvar descarta, o estado "não salvo" poderia ficar ligado com
- * payload vazio — a faixa acusando alteração que o PATCH nunca mandaria. A
- * defesa é a lista ser uma só, não duas iguais.
- */
-export const CHAVES_NAO_ENVIADAS: ReadonlySet<string> = new Set([
-  'id', 'id_legivel', 'nome_exibicao', 'sequencia', 'status', 'autor_id', 'criado_em', 'atualizado_em',
-  'removido_em', 'removido_por_id',
-  'membros', 'imoveis', '_permissao', '_funcao', 'autor_nome', 'autor_avatar_url',
-]);
+/** Registro único do estudo (o próprio estudo, os parâmetros, o cronograma inteiro): id fixo. */
+export const REGISTRO_UNICO = 0;
+
+/** Quem mudou. `rotulo` é como o aviso de falha chama o item: "Fase Obra 2", "Juros de tabela". */
+export interface RefRegistro { tipo: TipoRegistro; id: number; rotulo: string }
+
+/** Um registro com mudança pendente, como estava no momento do pedido. */
+export interface RegistroPendente {
+  tipo: TipoRegistro;
+  id: number;
+  dados: Record<string, any>;
+  /** O rótulo de cada campo de `dados`. */
+  rotulos: Record<string, string>;
+}
+
+export type EventoRascunho =
+  | { tipo: 'mudou' }
+  /** O pedido (ou a conferência antes dele) recusou o registro; `campos` traz o motivo por campo, se houver. */
+  | { tipo: 'falhou'; registro: { tipo: TipoRegistro; id: number }; motivo: string; campos: Record<string, string> }
+  /** O servidor confirmou `dados` de um registro; `resposta` é o que ele devolveu. */
+  | { tipo: 'gravado'; registro: { tipo: TipoRegistro; id: number }; dados: Record<string, any>; resposta: any };
 
 /**
  * Número decimal escrito na forma canônica (`4`, `4.00`, `-0.5`). Zero à
@@ -38,7 +54,7 @@ export const CHAVES_NAO_ENVIADAS: ReadonlySet<string> = new Set([
  */
 const DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 
-const vazio = (v: unknown): boolean => v === '' || v == null;
+const vazio = (v: unknown): boolean => v === '' || v === null || v === undefined;
 
 /** O lado vale como número: número finito, ou decimal canônico em string. */
 function comoNumero(v: unknown): number | null {
@@ -48,174 +64,265 @@ function comoNumero(v: unknown): number | null {
 }
 
 /**
- * Um campo mudou em relação ao retrato salvo? Normaliza `''`/`null` para o
- * mesmo valor antes de comparar, porque um input limpo devolve `''` onde o
- * registro trazia `null`, e isso não é edição.
+ * Os dois valores são o mesmo dado? É o que decide se uma edição é mudança.
  *
- * **Campo numérico compara como número; texto, como texto.** O que diz que o
- * campo é numérico é o VALOR do lado da tela ser `number`: o input numérico
- * entrega `number`, o Financeiro grava `Number(v)`, e o Postgres devolve a
- * mesma coluna `decimal` como string (`"4.00"`) — então `4` × `"4.00"` é o
- * mesmo valor. Campo de texto tem string dos dois lados e compara como texto:
- * `"10"` → `"10.0"` num nome é edição, e conta. Não é uma lista de colunas de
- * propósito: o aviso de saída compara o estudo inteiro, de qualquer tela, e
- * uma lista teria de conhecer os campos numéricos de todas elas.
+ * `''`, `null` e ausente são o mesmo vazio (um input limpo devolve `''` onde o
+ * registro trazia `null`). Zero e `false` NÃO são vazio.
  *
- * ⚠️ **É o predicado que decide a faixa de "alterações não salvas", o que o
- * Salvar manda e o aviso de saída da página.** Os três varrem o MESMO conjunto
- * de chaves — `Object.keys(form)` menos `CHAVES_NAO_ENVIADAS`.
+ * Campo numérico compara como número; texto, como texto. O que diz que o campo é
+ * numérico é um dos lados SER `number`: o `viab-num` entrega `number` e o Postgres
+ * devolve a mesma coluna `decimal` como `"4.00"`. Com texto dos dois lados, `"10"`
+ * e `"10.0"` são nomes diferentes. Objeto e lista comparam pelo conteúdo.
  */
-export function campoMudou(
-  form: Record<string, any>,
-  snapshot: Record<string, any>,
-  k: string,
-): boolean {
-  const a = form[k];
-  const b = snapshot[k];
-  if (vazio(a) || vazio(b)) return vazio(a) !== vazio(b);
+export function mesmoValor(a: unknown, b: unknown): boolean {
+  if (vazio(a) || vazio(b)) return vazio(a) === vazio(b);
   if (typeof a === 'number' || typeof b === 'number') {
     const an = comoNumero(a);
     const bn = comoNumero(b);
-    if (an !== null && bn !== null) return an !== bn;
+    if (an !== null && bn !== null) return an === bn;
   }
-  return String(a) !== String(b);
+  if (typeof a === 'object' || typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);
+  return String(a) === String(b);
+}
+
+interface Mudanca { valor: any; salvo: any; rotulo: string }
+interface Registro {
+  tipo: TipoRegistro;
+  id: number;
+  campos: Map<string, Mudanca>;
+  /** O que está viajando num pedido agora, por campo. */
+  emVoo: Map<string, any>;
+}
+
+const chaveDe = (tipo: TipoRegistro, id: number): string => `${tipo}:${id}`;
+
+export class RascunhoEstudo {
+  private _registros = new Map<string, Registro>();
+  private _ouvintes = new Set<(e: EventoRascunho) => void>();
+
+  /** As gravações confirmadas, para quem leu do servidor enquanto elas viajavam. */
+  private _gravados: { versao: number; evento: EventoRascunho }[] = [];
+
+  /** Sobe a cada mudança: serve de chave para quem guarda um cálculo feito sobre o rascunho. */
+  versao = 0;
+
+  constructor(readonly estudoId: number) {}
+
+  /** Há mudança não gravada, em qualquer página? */
+  get pendente(): boolean {
+    for (const r of this._registros.values()) if (r.campos.size > 0) return true;
+    return false;
+  }
+
+  /** O registro (ou algum do tipo) tem mudança pendente? */
+  tem(tipo: TipoRegistro, id?: number): boolean {
+    for (const r of this._registros.values()) {
+      if (r.tipo === tipo && (id === undefined || r.id === id) && r.campos.size > 0) return true;
+    }
+    return false;
+  }
+
+  /** Só os campos mudados de um registro (objeto novo). */
+  dados(tipo: TipoRegistro, id: number = REGISTRO_UNICO): Record<string, any> {
+    const r = this._registros.get(chaveDe(tipo, id));
+    return r ? Object.fromEntries([...r.campos].map(([k, m]) => [k, m.valor])) : {};
+  }
+
+  /** A linha salva com o digitado por cima. Sem mudança, devolve a própria linha. */
+  aplicar<T extends Record<string, any>>(tipo: TipoRegistro, linha: T, id: number = REGISTRO_UNICO): T {
+    return this.tem(tipo, id) ? { ...linha, ...this.dados(tipo, id) } : linha;
+  }
+
+  /** `aplicar` em cada linha de uma lista, pelo `id` dela. */
+  aplicarLista<T extends Record<string, any>>(tipo: TipoRegistro, linhas: T[]): T[] {
+    return this.tem(tipo) ? linhas.map((l) => this.aplicar(tipo, l, Number(l.id))) : linhas;
+  }
+
+  /**
+   * Registra uma edição. `salvo` é o valor gravado que a tela conhece: digitar de
+   * volta esse valor apaga a mudança. Exceção: enquanto o campo viaja num pedido,
+   * o salvo está para mudar, então a volta ao valor antigo é uma edição nova e
+   * fica guardada até a resposta decidir.
+   */
+  mudar(ref: RefRegistro, campo: string, valor: any, salvo: any): void {
+    const chave = chaveDe(ref.tipo, ref.id);
+    let r = this._registros.get(chave);
+    const antes = r?.campos.get(campo);
+    if (mesmoValor(valor, salvo) && !r?.emVoo.has(campo)) {
+      if (!antes) return;
+      r!.campos.delete(campo);
+      this._limpar(chave);
+      this._avisar({ tipo: 'mudou' });
+      return;
+    }
+    if (!r) {
+      r = { tipo: ref.tipo, id: ref.id, campos: new Map(), emVoo: new Map() };
+      this._registros.set(chave, r);
+    }
+    r.campos.set(campo, { valor, salvo, rotulo: ref.rotulo });
+    this._avisar({ tipo: 'mudou' });
+  }
+
+  /** Tira do rascunho os campos dados, ou o registro inteiro. */
+  descartar(tipo: TipoRegistro, id: number, campos?: readonly string[]): void {
+    const chave = chaveDe(tipo, id);
+    const r = this._registros.get(chave);
+    if (!r) return;
+    const antes = r.campos.size;
+    if (campos) for (const c of campos) r.campos.delete(c);
+    else r.campos.clear();
+    this._limpar(chave);
+    if (antes !== (this._registros.get(chave)?.campos.size ?? 0)) this._avisar({ tipo: 'mudou' });
+  }
+
+  /** O registro deixou de existir (removido aqui ou por outra pessoa): a mudança dele sai junto. */
+  esquecer(tipo: TipoRegistro, id: number): void {
+    this._registros.get(chaveDe(tipo, id))?.emVoo.clear();
+    this.descartar(tipo, id);
+  }
+
+  /** A pessoa escolheu sair sem salvar, ou o estudo ficou só de leitura. */
+  descartarTudo(): void {
+    if (this._registros.size === 0) return;
+    for (const r of this._registros.values()) { r.campos.clear(); r.emVoo.clear(); }
+    this._registros.clear();
+    this._avisar({ tipo: 'mudou' });
+  }
+
+  /**
+   * Chegou do servidor uma leitura nova de um registro. O digitado fica; o campo
+   * cujo valor gravado passou a ser o digitado deixa de ser mudança.
+   */
+  conciliar(tipo: TipoRegistro, linha: Record<string, any>, id: number = REGISTRO_UNICO): void {
+    const chave = chaveDe(tipo, id);
+    const r = this._registros.get(chave);
+    if (!r) return;
+    let mudou = false;
+    for (const [campo, m] of r.campos) {
+      if (!(campo in linha) || r.emVoo.has(campo)) continue;
+      m.salvo = linha[campo];
+      if (mesmoValor(m.valor, m.salvo)) { r.campos.delete(campo); mudou = true; }
+    }
+    this._limpar(chave);
+    if (mudou) this._avisar({ tipo: 'mudou' });
+  }
+
+  /**
+   * Concilia a lista INTEIRA de um tipo, lida do servidor sem erro. Linha que não
+   * veio não existe mais: a mudança dela sai, e o rótulo volta para a tela avisar.
+   */
+  conciliarLista(tipo: TipoRegistro, linhas: readonly Record<string, any>[]): string[] {
+    const vivos = new Set(linhas.map((l) => Number(l.id)));
+    const perdidos: string[] = [];
+    for (const r of [...this._registros.values()]) {
+      if (r.tipo !== tipo || vivos.has(r.id)) continue;
+      const rotulo = [...r.campos.values()][0]?.rotulo;
+      if (rotulo) perdidos.push(rotulo);
+      this.esquecer(tipo, r.id);
+    }
+    for (const l of linhas) this.conciliar(tipo, l, Number(l.id));
+    return perdidos;
+  }
+
+  /** O que há para gravar, na ordem de dependência. Cópia: o digitado depois não entra nela. */
+  pendentes(): RegistroPendente[] {
+    return [...this._registros.values()]
+      .filter((r) => r.campos.size > 0)
+      .sort((a, b) => ORDEM_GRAVACAO.indexOf(a.tipo) - ORDEM_GRAVACAO.indexOf(b.tipo) || a.id - b.id)
+      .map((r) => ({
+        tipo: r.tipo,
+        id: r.id,
+        dados: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.valor])),
+        rotulos: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.rotulo])),
+      }));
+  }
+
+  /** Um pedido com estes valores está saindo. */
+  marcarEnvio(tipo: TipoRegistro, id: number, dados: Record<string, any>): void {
+    const chave = chaveDe(tipo, id);
+    const r = this._registros.get(chave);
+    if (!r) return;
+    r.emVoo = new Map(Object.entries(dados));
+    this._limpar(chave);
+  }
+
+  /**
+   * O servidor gravou `dados`. Sai do rascunho só o campo que continua com o valor
+   * enviado: o que foi digitado durante o pedido segue pendente, agora sobre o novo
+   * valor salvo. `extras` são colunas que o gravador mandou além do digitado.
+   */
+  confirmar(tipo: TipoRegistro, id: number, dados: Record<string, any>, resposta: any = null, extras: Record<string, any> = {}): void {
+    const chave = chaveDe(tipo, id);
+    const r = this._registros.get(chave);
+    if (r) {
+      for (const [campo, enviado] of Object.entries(dados)) {
+        const m = r.campos.get(campo);
+        if (!m) continue;
+        if (mesmoValor(m.valor, enviado)) r.campos.delete(campo);
+        else m.salvo = enviado;
+      }
+      r.emVoo.clear();
+      this._limpar(chave);
+    }
+    this._avisar({ tipo: 'gravado', registro: { tipo, id }, dados: { ...dados, ...extras }, resposta });
+  }
+
+  /** O pedido falhou: tudo segue pendente, menos o que voltou ao valor salvo durante ele. */
+  falhar(tipo: TipoRegistro, id: number, motivo: string, campos: Record<string, string> = {}): void {
+    const chave = chaveDe(tipo, id);
+    const r = this._registros.get(chave);
+    if (r) {
+      r.emVoo.clear();
+      for (const [campo, m] of r.campos) if (mesmoValor(m.valor, m.salvo)) r.campos.delete(campo);
+      this._limpar(chave);
+    }
+    this._avisar({ tipo: 'falhou', registro: { tipo, id }, motivo, campos });
+  }
+
+  /**
+   * O que foi gravado depois de `versao`. Uma leitura do servidor que começou antes
+   * de a gravação terminar pode voltar com o valor antigo: a tela guarda a `versao`
+   * ao pedir e aplica estes eventos sobre a resposta.
+   */
+  gravadosDesde(versao: number): EventoRascunho[] {
+    return this._gravados.filter((g) => g.versao > versao).map((g) => g.evento);
+  }
+
+  /** Avisa a cada mudança e a cada gravação. Devolve a função que cancela. */
+  assinar(fn: (e: EventoRascunho) => void): () => void {
+    this._ouvintes.add(fn);
+    return () => { this._ouvintes.delete(fn); };
+  }
+
+  private _limpar(chave: string): void {
+    const r = this._registros.get(chave);
+    if (r && r.campos.size === 0 && r.emVoo.size === 0) this._registros.delete(chave);
+  }
+
+  private _avisar(e: EventoRascunho): void {
+    this.versao += 1;
+    if (e.tipo === 'gravado') this._gravados.push({ versao: this.versao, evento: e });
+    for (const fn of [...this._ouvintes]) fn(e);
+  }
 }
 
 /**
- * Chaves que pertencem a OUTRA tela e que a de Premissas carrega só porque
- * copia o registro inteiro: `nome` é do cabeçalho do estudo (renomear).
+ * Um rascunho por pessoa e estudo, na memória da página. O de um estudo nunca é
+ * entregue a outro. Sair do app pelo menu da instância não passa por pergunta
+ * nenhuma (a plataforma não oferece o bloqueio): quem volta ao estudo na mesma
+ * página do navegador reencontra aqui o que digitou.
  */
-const CHAVES_DE_OUTRA_TELA: ReadonlySet<string> = new Set(['nome']);
-
-/**
- * O que a tela de Premissas propaga, a cada tecla, para a tela do estudo: o
- * formulário SEM as chaves que ela não edita. Espalhar o formulário inteiro
- * levaria de volta a cópia velha de `nome`/`nome_exibicao`/`status` que ela
- * fez ao montar — desfazendo, no `estudo`, um renomear feito depois.
- */
-export function dadosPropagaveis(form: Record<string, any>): Record<string, any> {
-  const r: Record<string, any> = {};
-  for (const [k, v] of Object.entries(form)) {
-    if (CHAVES_NAO_ENVIADAS.has(k) || CHAVES_DE_OUTRA_TELA.has(k)) continue;
-    r[k] = v;
-  }
+const _abertos = new Map<string, RascunhoEstudo>();
+export function rascunhoDoEstudo(estudoId: number, usuarioId: unknown = ''): RascunhoEstudo {
+  const chave = `${String(usuarioId)}:${estudoId}`;
+  let r = _abertos.get(chave);
+  if (!r) { r = new RascunhoEstudo(estudoId); _abertos.set(chave, r); }
   return r;
 }
 
-/** Chaves editáveis do formulário que diferem do retrato salvo. */
-export function camposAlterados(form: Record<string, any>, snapshot: Record<string, any>): string[] {
-  return Object.keys(form)
-    .filter((k) => !CHAVES_NAO_ENVIADAS.has(k))
-    .filter((k) => campoMudou(form, snapshot, k));
-}
-
-/** O formulário tem edição não salva? */
-export function premissasNaoSalvas(
-  form: Record<string, any> | null | undefined,
-  snapshot: Record<string, any> | null | undefined,
-): boolean {
-  if (!form || !snapshot) return false;
-  return camposAlterados(form, snapshot).length > 0;
-}
-
-/**
- * O retrato contra o qual a tela de Premissas compara, ao ser montada. É o
- * retrato do servidor quando ele é do MESMO estudo; sem ele (ou de outro
- * estudo, numa troca em voo), cai no próprio `estudo` — e aí não há rascunho
- * a acusar, que é o comportamento de quem abre o estudo agora.
- */
-export function retratoSalvo(
-  estudo: Record<string, any>,
-  estudoSalvo: Record<string, any> | null | undefined,
-): Record<string, any> {
-  if (estudoSalvo && estudoSalvo.id === estudo.id) return { ...estudoSalvo };
-  return { ...estudo };
-}
-
-/**
- * Remonta o `estudo` corrente sobre um retrato do servidor NOVO sem perder o
- * rascunho: todo campo que o `atual` tinha alterado em relação ao retrato
- * antigo volta por cima do novo. Usado quando a tela do estudo recebe do
- * servidor uma linha inteira por outro motivo (ex.: renomear), que não pode
- * apagar uma edição de Premissas ainda não salva.
- */
-export function reaplicarRascunho(
-  novoSalvo: Record<string, any>,
-  atual: Record<string, any>,
-  salvoAntigo: Record<string, any> | null | undefined,
-): Record<string, any> {
-  const r = { ...novoSalvo };
-  if (!salvoAntigo) return r;
-  for (const k of camposAlterados(atual, salvoAntigo)) r[k] = atual[k];
-  return r;
-}
-
-/**
- * O `estudo` corrente depois de a tela do estudo RECARREGAR o registro do
- * servidor (terreno do Núcleo alterado, troca de status). Recarga do mesmo
- * estudo preserva o rascunho das Premissas — ele só some no save —, exceto
- * quando o status novo deixa as Premissas só de leitura: ali não há como salvar
- * nem descartar, e a tela mostraria como do estudo números que nunca foram
- * gravados. Estudo novo (ou primeira carga) não tem rascunho a preservar.
- */
-export function estudoDepoisDaRecarga(
-  novo: Record<string, any>,
-  atual: Record<string, any> | null | undefined,
-  salvoAntigo: Record<string, any> | null | undefined,
-): Record<string, any> {
-  if (!atual || !salvoAntigo || salvoAntigo.id !== novo.id) return novo;
-  if (premissasSoLeitura(String(novo.status))) return novo;
-  return reaplicarRascunho(novo, atual, salvoAntigo);
-}
-
-/**
- * O retrato da tela depois de um Salvar bem-sucedido: o retrato de ANTES do
- * envio com os campos que viajaram por cima (`salvos`, no valor do
- * formulário). Nunca o formulário depois do `await` — o que se digitou com o
- * PATCH em voo não foi salvo e continua rascunho.
- */
-export function retratoAposSalvar(
-  snapshotEnviado: Record<string, any>,
-  salvos: Record<string, any>,
-): Record<string, any> {
-  return { ...snapshotEnviado, ...salvos };
-}
-
-/**
- * Rebase do formulário MONTADO quando o retrato do servidor muda sem trocar de
- * estudo (o Núcleo gravou a área do terreno, o status mudou). Campo que o
- * usuário NÃO editou — igual ao retrato anterior — adota o valor novo do
- * servidor; campo editado mantém a edição; e o retrato da tela passa a ser o
- * novo. Com o status novo só de leitura, as edições são descartadas (é o que o
- * modal da transição avisou).
- *
- * Sem isto, a tela montada seguia com a cópia velha de um campo que outra tela
- * gravou, devolvia-a ao estudo na primeira tecla e, depois de uma troca de
- * página, o Salvar a mandava de volta, desfazendo a gravação.
- */
-export function rebasearRascunho(
-  form: Record<string, any>,
-  snapshotAntigo: Record<string, any>,
-  salvoNovo: Record<string, any>,
-): { form: Record<string, any>; snapshot: Record<string, any> } {
-  const novoForm: Record<string, any> = { ...form, ...salvoNovo };
-  if (!premissasSoLeitura(String(salvoNovo.status))) {
-    for (const k of camposAlterados(form, snapshotAntigo)) novoForm[k] = form[k];
-  }
-  return { form: novoForm, snapshot: { ...salvoNovo } };
-}
-
-/**
- * A transição para `novo` vai DESCARTAR o rascunho das Premissas? É o caso em
- * que o modal de confirmação da transição avisa: há edição não salva e o
- * status novo deixa as Premissas só de leitura (`estudoDepoisDaRecarga`).
- */
-export function transicaoDescartaRascunho(
-  novo: string,
-  estudo: Record<string, any> | null | undefined,
-  estudoSalvo: Record<string, any> | null | undefined,
-): boolean {
-  return premissasSoLeitura(novo) && premissasNaoSalvas(estudo, estudoSalvo);
+/** Algum estudo aberto nesta página tem mudança não gravada? */
+export function algumRascunhoPendente(): boolean {
+  return [..._abertos.values()].some((r) => r.pendente);
 }
 
 /**

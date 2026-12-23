@@ -1,3 +1,6 @@
+import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -71,6 +74,11 @@ export class ViabTelaPreliminar extends LitElement {
   // Retrato do servidor (ver `estudoSalvo` em tela-premissas.ts): a
   // faixa de indicadores calcula sobre ele, e não sobre o rascunho.
   @property({ attribute: false }) estudoSalvo: Record<string, any> | null = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  /** O catálogo guardado aqui é o SALVO: cada produto gravado entra nele. */
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => {
+    if (this._produtos) this._produtos = catalogoAposEvento(this._produtos, e);
+  });
   @property({ type: Boolean }) podeEditar = false;
   @property({ type: Boolean }) podeAprovar = false;
   @property({ type: String }) status = '';
@@ -148,13 +156,15 @@ export class ViabTelaPreliminar extends LitElement {
   private async _lerProdutos() {
     const id = this.estudo?.id;
     if (id == null) return;
+    const rascunho = this.rascunho;
+    const desde = rascunho?.versao ?? 0;
     try {
       const r = await listarProdutosPreliminar(id);
       if (!respostaAindaVale(id, this.estudo?.id)) return;
       // Leitura que falhou não vira "catálogo vazio": o sinal de Premissas fica
       // "a fazer" e a faixa diz o motivo.
       this._falhouProdutos = !r || !!r.erro;
-      if (!this._falhouProdutos) this._produtos = r.dados || [];
+      if (!this._falhouProdutos) this._produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, r.dados || []);
     } catch (e) {
       console.error(e);
       if (respostaAindaVale(id, this.estudo?.id)) this._falhouProdutos = true;
@@ -188,11 +198,13 @@ export class ViabTelaPreliminar extends LitElement {
   private _memoProforma = new Map<'edicao' | 'salvo', { chave: unknown[]; valor: Proforma }>();
   private _calcular(qual: 'edicao' | 'salvo', estudo: any): Proforma | null {
     if (!estudo || this._produtos === undefined) return null;
-    const chave = [estudo, this._produtos, this._aliquotaRet];
+    const versao = qual === 'edicao' ? this.rascunho?.versao : 0;
+    const chave = [estudo, this._produtos, this._aliquotaRet, versao];
     const m = this._memoProforma.get(qual);
     if (m && m.chave.every((v, i) => v === chave[i])) return m.valor;
     const valor = calcularProforma({
-      ...estudo, aliquota_ret_pct: this._aliquotaRet, produtos: this._produtos,
+      ...estudo, aliquota_ret_pct: this._aliquotaRet,
+      produtos: qual === 'edicao' ? produtosComRascunho(this._produtos, this.rascunho, estudo) : this._produtos,
     } as ProformaInput);
     this._memoProforma.set(qual, { chave, valor });
     return valor;
@@ -217,7 +229,8 @@ export class ViabTelaPreliminar extends LitElement {
     const m = this._situacoesMemo;
     if (m && m.chave.every((v, i) => v === chave[i])) return m.valor;
     const valor = situacoesDasEtapasPreliminar(this.estudo ? {
-      estudo: this.estudo, proforma: this._proforma, produtos: this._produtos, analiseMercado: this._mercado,
+      estudo: this.estudo, proforma: this._proforma, analiseMercado: this._mercado,
+      produtos: this._produtos && produtosComRascunho(this._produtos, this.rascunho, this.estudo),
     } : null);
     this._situacoesMemo = { chave, valor };
     return valor;
@@ -289,13 +302,13 @@ export class ViabTelaPreliminar extends LitElement {
       case 'proforma':
         return this._renderComAbas(this.aba);
       case 'graficos':
-        return html`<viab-tela-graficos .estudo=${this.estudo}></viab-tela-graficos>`;
+        return html`<viab-tela-graficos .estudo=${this.estudo} .rascunho=${this.rascunho}></viab-tela-graficos>`;
       case 'apelo':
         // Rodada 18, fase 15 (D10): a aba segue chamada "Análise de Mercado" e o
         // slug segue `apelo` (link antigo abre a aba), mas a página é a mesma do
         // Avançado, com o Apelo dentro. No Preliminar o lado "projeto" vem do
         // cálculo estático; nenhuma rota do Avançado é chamada.
-        return html`<viab-tela-analise-mercado .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-analise-mercado>`;
+        return html`<viab-tela-analise-mercado .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._podeEscrever}></viab-tela-analise-mercado>`;
       default:
         return html`${nothing}`;
     }
@@ -327,10 +340,10 @@ export class ViabTelaPreliminar extends LitElement {
 
   private _renderSubConteudo(topo: AbaTopo, sub: string): TemplateResult {
     if (topo === 'premissas') {
-      return html`<viab-tela-premissas .estudo=${this.estudo} .estudoSalvo=${this.estudoSalvo} .editavel=${this._editavelPremissas} .secao=${sub}></viab-tela-premissas>`;
+      return html`<viab-tela-premissas .estudo=${this.estudo} .estudoSalvo=${this.estudoSalvo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .secao=${sub}></viab-tela-premissas>`;
     }
     if (topo === 'proforma') {
-      return html`<viab-tela-proforma .estudo=${this.estudo} .secao=${sub}></viab-tela-proforma>`;
+      return html`<viab-tela-proforma .estudo=${this.estudo} .estudoSalvo=${this.estudoSalvo} .rascunho=${this.rascunho} .secao=${sub}></viab-tela-proforma>`;
     }
     return html`${nothing}`;
   }
