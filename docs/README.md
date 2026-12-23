@@ -121,8 +121,9 @@ absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívid
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
 **Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em todas as páginas do estudo, a
 **faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,
-TIR e Exposição máxima (no Preliminar, Resultado e Margem), e muda a cada gravação. O que se edita nos campos é gravado por
-**Salvar alterações**, no cabeçalho do estudo. Ver
+TIR e Exposição máxima (no Preliminar, Resultado e Margem), e muda a cada gravação. O botão **Salvar
+alterações**, no cabeçalho, grava o que se edita nas Premissas do Preliminar e, no Avançado, em Informações,
+Cronograma, Financeiro e no imposto de Custos. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).
 
 ### Endereço das telas
