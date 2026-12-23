@@ -164,7 +164,7 @@ export const caso = {
     await esperarAte(() => !!dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]'));
     const exportar: Record<string, string[]> = {};
     for (const b of dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]').parentElement.querySelectorAll('urbi-botao')) {
-      if (b.textContent.trim() === 'Expandir tudo') continue;
+      if (b.textContent.includes('tudo')) continue;
       b.click();
       await assentar(el);
       exportar[b.textContent.trim()] = pergunta(el);
