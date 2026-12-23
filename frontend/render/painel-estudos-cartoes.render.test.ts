@@ -49,9 +49,9 @@ test('tela de Estudos: cartões alinhados, menu, clique e total', { skip: pular 
   const m = a.extra?.['1360'] as any;
   await t.test('valores e motivos: "—" nunca é zero', () => {
     assert.deepEqual(m.valores, [
-      ['R$ 1.234,6 mi', '-132,6%', '-1.129,2%'], ['R$ 0,0 mi', '0,2%', '—'], ['—', '—', '—'], ['—', '—', '—'], ['…', '…', '…'],
+      ['R$ 12.345,7 mi', '-132,6%', '-1.129,2%'], ['R$ 0,0 mi', '0,2%', '—'], ['—', '—', '—'], ['—', '—', '—'], ['…', '…', '…'],
     ]);
-    assert.match(m.dicas[0][0], /^R\$ 1\.234\.567\.890,00\. /);
+    assert.match(m.dicas[0][0], /^R\$ 12\.345\.678\.900,00\. /);
     assert.match(m.dicas[1][2], /não tem custo/);
     assert.match(m.dicas[2][0], /não tem receita/);
     assert.match(m.dicas[3][0], /Não foi possível calcular/);
@@ -75,7 +75,7 @@ test('tela de Estudos: cartões alinhados, menu, clique e total', { skip: pular 
   });
   await t.test('o total acompanha o filtro e diz quem ficou fora da soma', () => {
     assert.equal(m.totalCalculando, '5 estudos · calculando o VGV…');
-    assert.equal(m.totalTodos, '5 estudos · R$ 1.234,6 mi de VGV (3 fora da soma, sem VGV)');
-    assert.deepEqual(m.filtrado, { total: '3 estudos · R$ 1.234,6 mi de VGV (2 fora da soma, sem VGV)', cartoes: 3, rotulo: 'Status: Aprovado' });
+    assert.equal(m.totalTodos, '5 estudos · R$ 12.345,7 mi de VGV (3 fora da soma, sem VGV)');
+    assert.deepEqual(m.filtrado, { total: '3 estudos · R$ 12.345,7 mi de VGV (2 fora da soma, sem VGV)', cartoes: 3, rotulo: 'Status: Aprovado' });
   });
 });

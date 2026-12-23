@@ -21,7 +21,7 @@ const ESTUDOS = [
   estudo(5, 'Calculando', 'avancado', { status: 'aprovado' }),
 ];
 const CALCULOS = {
-  1: { vgv: 1_234_567_890, resultado: -1, margemPct: -132.6, roiPct: -1129.2, areaLiquidaVenda: 1_184_000 },
+  1: { vgv: 12_345_678_900, resultado: -1, margemPct: -132.6, roiPct: -1129.2, areaLiquidaVenda: 1_184_000 },
   2: { vgv: 48_000, resultado: 1, margemPct: 0.2, roiPct: null, areaLiquidaVenda: 90 },
   4: 'indisponivel',
 };
