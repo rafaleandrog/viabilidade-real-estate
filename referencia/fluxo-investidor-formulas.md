@@ -447,7 +447,7 @@ próxima tela lê o aviso no arquivo que está copiando. O teste de inventário,
 sétima montagem de entrar em silêncio.
 
 **O sexto consumidor não é a fonte única.** `frontend/indicadores-ao-vivo.ts` (Rodada 18, fase 3)
-alimenta o painel "Resultado ao vivo" com os números que o Resumo mostra, antes do funding. Ele é
+alimenta a faixa de indicadores do topo com os números que o Resumo mostra, antes do funding. Ele é
 mais uma montagem, cópia da do Resumo, e não substitui nenhuma: cada consumidor anterior continua
 com a sua. A paridade com o Resumo é medida, não declarada — `frontend/render/indicadores-ao-vivo.render.test.ts`
 monta o Resumo de verdade e o módulo sobre a mesma fixture e exige os mesmos números. Onde ele
@@ -462,7 +462,7 @@ puro), nunca `proformaAvancado` nem `fundingDoEstudo`.
 > operações e passando `operacoesFunding` a `calcularFluxo`, porque uma operação pode alongar o prazo
 > do fluxo; quem guarda essa leitura é `frontend/base-unica.test.ts`.
 
-**Quem usa o quê (decisão do dono, Rodada 19).** Resumo, painel ao vivo, Painel, Cenários e dossiê
+**Quem usa o quê (decisão do dono, Rodada 19).** Resumo, faixa do topo, Painel, Cenários e dossiê
 publicam Resultado, Margem, ROI, TIR, VPL, payback e exposição **antes do funding**, com Resultado e
 Margem da Proforma. O resultado do funding que as montagens acima calculam só chega à tela em Fluxo de
 Caixa, Análise Financeira e Funding, no cartão de fluxo dos Cenários e na seção de funding do dossiê.

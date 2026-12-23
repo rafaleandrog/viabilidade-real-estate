@@ -1,4 +1,4 @@
-// Fixture de NÚMERO do painel ao vivo (Rodada 18, fase 3): as respostas que a
+// Fixture de NÚMERO dos indicadores do estudo (Rodada 18, fase 3): as respostas que a
 // API daria às leituras de um estudo Avançado, com funding efetivo.
 //
 // A mesma fixture alimenta dois lados: `indicadoresAoVivo` e o Resumo de

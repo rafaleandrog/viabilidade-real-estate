@@ -203,7 +203,7 @@ export class ViabTelaEstudo extends LitElement {
 
         ${this.estudo.nivel_analise === 'avancado'
           ? html`
-            <viab-tela-avancado
+            <viab-tela-avancado expandir
               .estudo=${this.estudo}
               .podeEditar=${!!p.podeEditar}
               .podeAprovar=${!!p.podeAprovar}
@@ -214,7 +214,7 @@ export class ViabTelaEstudo extends LitElement {
               @viab:subaba-topo=${(e: CustomEvent) => urbiVerso.navegarSub(`/detalhe/${this.estudoId}/${e.detail.aba}/${e.detail.sub}`)}
             ></viab-tela-avancado>`
           : html`
-            <viab-tela-preliminar
+            <viab-tela-preliminar expandir
               .estudo=${this.estudo}
               .estudoSalvo=${this._estudoSalvo}
               .podeEditar=${!!p.podeEditar}

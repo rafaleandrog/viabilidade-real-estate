@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Indicadores do painel "Resultado ao vivo" do estudo Avançado.
+// Indicadores do estudo Avançado, os que a faixa do topo mostra.
 //
 // Função pura sobre as leituras que o contexto do estudo guarda
 // (`estudo-avancado-contexto.ts`): devolve os números que o RESUMO mostra,
@@ -17,7 +17,7 @@
 // O que difere do Resumo, de propósito, é só a LEITURA QUE FALHOU. O Resumo
 // trata receita, custo, curva ou cronograma ilegível como lista vazia, e avisa
 // quando é o funding. Aqui o indicador que dependeria da leitura perdida sai
-// `null`, e o motivo vai em `motivos`: o painel fica à vista o tempo todo, e um
+// `null`, e o motivo vai em `motivos`: a faixa fica à vista o tempo todo, e um
 // número montado sobre dado faltante pareceria o resultado do estudo. O funding
 // ilegível também barra: as operações definem o prazo do fluxo. O VGV não
 // depende dele e continua.
@@ -34,6 +34,8 @@ import { proformaAvancado } from './proforma-avancado.js';
  */
 export interface DadosEstudoAvancado {
   estudo: Record<string, any>;
+  /** A releitura da linha do estudo falhou depois de uma gravação: `estudo` é a linha velha. */
+  estudoIlegivel?: boolean;
   receitas: any;
   custos: any;
   curvas: any;
@@ -84,7 +86,7 @@ export function motivoLeituraFalhou(nome: string): string {
 }
 
 /**
- * O fluxo livre (antes do funding), que o painel mostra, o funding sobre ele e
+ * O fluxo livre (antes do funding), que a faixa mostra, o funding sobre ele e
  * a receita líquida que o funding usou: o que a lista da Reconciliação lê
  * (`divergencias-estudo.ts`). A barra de etapas usa os três, sem montar o
  * funding de novo.
@@ -140,12 +142,11 @@ const VAZIO: Omit<IndicadoresAoVivo, 'motivos'> = {
   paybackMes: null, exposicaoMaxima: null, acumulado: [],
 };
 
-/** Os indicadores do painel, pela montagem do Resumo. Função pura. */
+/** Os indicadores do estudo, pela montagem do Resumo. Função pura. */
 export function indicadoresAoVivo(dados: DadosEstudoAvancado): IndicadoresAoVivo {
   const faltam = ESSENCIAIS.filter((e) => falhou(dados[e.chave]));
-  if (faltam.length > 0) {
-    return { ...VAZIO, motivos: faltam.map((e) => motivoLeituraFalhou(e.nome)) };
-  }
+  const nomes = [...(dados.estudoIlegivel ? ['os dados'] : []), ...faltam.map((e) => e.nome)];
+  if (nomes.length > 0) return { ...VAZIO, motivos: nomes.map(motivoLeituraFalhou) };
   const fundingIlegivel = falhou(dados.operacoesFunding);
   const { livre: c } = fluxoAoVivo(dados, fundingIlegivel ? [] : (dados.operacoesFunding.dados || []));
   if (fundingIlegivel) {

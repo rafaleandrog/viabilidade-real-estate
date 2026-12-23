@@ -1,8 +1,6 @@
 // Os números-chave do estudo Preliminar, em UM lugar (Rodada 18, fase 15).
 //
-// A faixa de 5 KPIs da aba Gráficos (Rodada 12) e o painel "Resultado ao vivo"
-// de Premissas leem daqui: o painel mostra, por construção, o mesmo texto que a
-// faixa, e não há segunda conta. Função pura sobre o `Proforma` que
+// A faixa de 5 KPIs da aba Gráficos (Rodada 12) lê daqui. Função pura sobre o `Proforma` que
 // `calcularProforma` devolve — não roda o motor, não lê estudo, não formata
 // nada além do que a faixa já formatava.
 //
@@ -39,9 +37,4 @@ export function kpisPreliminar(p: Proforma): KpiPreliminar[] {
       rodape: `sobre VGV de tabela: ${fmtPctOuIndef(obraSobreVgvTabela)}`,
     },
   ];
-}
-
-/** O ROI do estudo: `—` quando o investimento é zero (nunca "0,0%"). */
-export function roiPreliminar(p: Proforma): string {
-  return fmtPctOuIndef(p.roiPct);
 }

@@ -23,7 +23,7 @@ export const caso = {
     { seletor: 'ul.relatorio-itens li', minimo: 3 },
   ],
   // O stub não reproduz a variante do banner (cor); o conteúdo é o que se mede.
-  aceitaNaoReproduzido: ACEITA_NAO_REPRODUZIDO,
+  aceitaNaoReproduzido: [...ACEITA_NAO_REPRODUZIDO, 'urbi-banner.variante'],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = await montarEstudo(raiz, { relatorioDerivacao: RELATORIO });
     const itens = [...(el.shadowRoot?.querySelectorAll('ul.relatorio-itens li') ?? [])];

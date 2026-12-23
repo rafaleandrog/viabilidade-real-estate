@@ -1,7 +1,6 @@
 // Render da navegação de páginas do estudo.
 //  · Preliminar (Rodada 18, fase 15, D13/D14): a mesma barra de etapas do
-//    Avançado em toda largura, o painel Resultado ao vivo e o rodapé de passo
-//    em Premissas. Ver o topo de `casos/paginas-celular.ts`.
+//    Avançado em toda largura. Ver o topo de `casos/paginas-celular.ts`.
 //  · Avançado (Rodada 18, fase 4, D13): UMA barra de etapas em toda largura,
 //    em todas as páginas, e a lista lateral nunca.
 
@@ -38,17 +37,14 @@ test('Preliminar: a barra de etapas aparece nas 4 páginas, em toda largura, sem
   }
 });
 
-test('Preliminar: Premissas tem o painel Resultado ao vivo e o rodapé de passo, com os números da faixa de KPIs', { skip: pular ?? false }, async () => {
+test('Preliminar: a faixa do topo mostra o Resultado de Gráficos, e Premissas tem os blocos recolhíveis', { skip: pular ?? false }, async () => {
   const a = await preliminar();
   for (const l of LARGURAS_PRELIMINAR) {
     const m = a.extra?.[String(l)] as any;
     assert.ok(m, `o caso não devolveu a medida em ${l}px` + relato(a));
-    assert.equal(m.painel.colunas, true, `${l}px: Premissas não está num urbi-3-colunas`);
-    assert.equal(m.painel.painel, true, `${l}px: o painel Resultado ao vivo sumiu de Premissas`);
-    assert.equal(m.painel.modo, 'preliminar', `${l}px: o painel não está no modo do Preliminar`);
-    assert.ok(m.painel.resultado && m.painel.resultado !== '—', `${l}px: o painel não mostra o Resultado (${m.painel.resultado})`);
-    assert.equal(m.painel.resultado, m.resultadoGraficos,
-      `${l}px: o Resultado do painel (${m.painel.resultado}) difere do da faixa de KPIs (${m.resultadoGraficos})`);
+    assert.match(m.resultadoFaixa ?? '', /\d/, `${l}px: a faixa não mostra o Resultado (${m.resultadoFaixa})`);
+    assert.equal(m.resultadoFaixa, m.resultadoGraficos,
+      `${l}px: o Resultado da faixa (${m.resultadoFaixa}) difere do de Gráficos (${m.resultadoGraficos})`);
     // Blocos recolhíveis: o grupo da sub-aba (Terreno & Áreas) abre expandido; Imagem principal nasce recolhida.
     const terreno = m.cartoes.find((c: any) => c.titulo === 'Terreno & Áreas');
     assert.ok(terreno, `${l}px: o grupo Terreno & Áreas não é um cartão recolhível (${JSON.stringify(m.cartoes)})`);
@@ -57,13 +53,6 @@ test('Preliminar: Premissas tem o painel Resultado ao vivo e o rodapé de passo,
     // Cada cartão tem a sua chave: estado lembrado de um não vaza para os outros.
     assert.equal(new Set(m.cartoes.map((c: any) => c.id)).size, m.cartoes.length, `${l}px: cartões com o mesmo id: ${JSON.stringify(m.cartoes)}`);
     assert.ok(m.cartoes.every((c: any) => /^premissas-[a-z]+$/.test(c.id)), `${l}px: id de cartão inválido: ${JSON.stringify(m.cartoes)}`);
-    // O evento do catálogo chega à casca: sem produtos o painel deixa de mostrar o Resultado.
-    assert.equal(m.painelAposCatalogoVazio.resultado, false, `${l}px: o painel não reagiu a viab:produtos-alterados`);
-    assert.match(m.painelAposCatalogoVazio.texto, /Cadastre produtos/, `${l}px: ${m.painelAposCatalogoVazio.texto}`);
-    assert.equal(m.painel.rodape, true, `${l}px: o rodapé de passo sumiu de Premissas`);
-    assert.equal(m.painel.botaoSeguir, 'Seguir para Resultado', `${l}px: o botão do rodapé diz ${m.painel.botaoSeguir}`);
-    assert.equal(m.emitidoPeloRodape, 'proforma', `${l}px: o rodapé emitiu ${m.emitidoPeloRodape}`);
-    assert.equal(m.emitidoPeloPainel, 'proforma', `${l}px: "Ver resultados" emitiu ${m.emitidoPeloPainel}`);
   }
 });
 

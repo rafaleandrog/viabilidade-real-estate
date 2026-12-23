@@ -23,7 +23,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 // arquivo, telas ou scripts — muda a contagem e este teste quebra.
 //
 // Rodada 18, fase 3: `frontend/indicadores-ao-vivo.ts` entrou como o SÉTIMO
-// consumidor declarado — o painel "Resultado ao vivo" monta o resultado
+// consumidor declarado — a faixa de indicadores monta o resultado
 // depois do funding com a mesma montagem do Resumo. Não é a fonte única que
 // D-Q03 recusou: é mais um consumidor, com a paridade travada em
 // `frontend/render/indicadores-ao-vivo.render.test.ts`.

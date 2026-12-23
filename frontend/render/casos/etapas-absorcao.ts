@@ -17,7 +17,7 @@ import '../../tela-avancado.js';
 import { avisarSeGravou } from '../../estudo-alterado.js';
 import { atualizarFaseAvancado } from '../../viabilidade-api.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export const caso = {
   nome: 'etapas-absorcao',
@@ -27,9 +27,9 @@ export const caso = {
   ],
   // Medida de fiação: a página é montada inteira, e o que o stub não reproduz
   // nela não pesa no que este caso afere.
-  aceitaNaoReproduzido: comPainelNaCasca([
+  aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-banner.variante',
-    'urbi-botao.icone', 'urbi-botao.variante', 'urbi-card.titulo', 'urbi-linha.justificar',
+    'urbi-botao.icone', 'urbi-botao.variante', 'urbi-card.titulo',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     const dados = respostasEstudoAvancado(false);
