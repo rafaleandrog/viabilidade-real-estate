@@ -164,8 +164,8 @@ export class ViabCelula extends LitElement {
     /* Mês e cadeado numa linha só: a tela não estiliza o shadow root do urbi-tabela. */
     ::slotted(.mes-calc) { display: flex; align-items: center; gap: 6px; }
     /* Texto calculado alinha com o título, e não com a borda dos campos. */
-    ::slotted(:is(.mes-crono, .mes-calc, .res-calc, .sec)) { padding-inline: 8px; }
-    ::slotted(:is(.res-calc, .sec)) { display: block; }
+    ::slotted(.mes-crono), ::slotted(.mes-calc), ::slotted(.res-calc), ::slotted(.sec) { padding-inline: 8px; }
+    ::slotted(.res-calc), ::slotted(.sec) { display: block; }
     /* Régua invisível no tipo de letra do seletor; o padding é a borda, o respiro e a seta dele. */
     .regua {
       height: 0; overflow: hidden; visibility: hidden; white-space: nowrap;
