@@ -3,13 +3,14 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { fmtNum } from './viab-format.js';
 import './viab-num.js';
 import {
-  formDoRegistro, corpoDoForm, validarForm, carimboDoLote, ROTULO_STATUS, UOS_CATALOGO, uosDoCatalogo,
+  formDoRegistro, corpoDoCadastro, localizacaoVazia, validarForm, ROTULO_STATUS, UFS, UOS_CATALOGO, uosDoCatalogo,
   type FormParametros, type LoteNucleo, type StatusVinculo,
 } from './lote-parametros.js';
 
-// Modal "Parâmetros do lote" da aba Terrenos do Painel: coeficiente mínimo e máximo, gabarito máximo
-// (e UOS/uso, informativos — a UOS é escolhida no catálogo e o uso sai dela). Um registro por lote do módulo, no schema do app (`lote_parametros`),
-// ligado pelo id do lote. O módulo é só leitura aqui — nada disto volta para ele.
+// Modal do cadastro do terreno, na aba Terrenos do Painel: cidade, UF e localização (lote e gleba) e, só no
+// lote, coeficiente mínimo e máximo e gabarito máximo (e UOS/uso, informativos — a UOS é escolhida no catálogo
+// e o uso sai dela). Um registro por imóvel do módulo, no schema do app (`lote_parametros`), ligado pelo id
+// dele. O módulo é só leitura aqui — nada disto volta para ele.
 //
 // O PUT NÃO mora aqui: o modal pode sair da tela (cancelar, troca de aba) com a requisição em voo, e o
 // resultado se perderia. Ele emite `viab-parametros-salvar` (detail: { imovelId, corpo }) e
@@ -18,9 +19,10 @@ import {
 
 @customElement('viab-lote-parametros')
 export class ViabLoteParametros extends LitElement {
-  /** Lote do módulo (linha da aba Terrenos): `{ id, id_legivel, area, rua, numero_lote, parcelamento_id, … }`. */
+  /** Lote ou gleba do módulo (linha da aba Terrenos): `{ id, id_legivel, area, rua, numero_lote, parcelamento_id, … }`. */
   @property({ attribute: false }) lote: LoteNucleo | null = null;
-  /** Registro de `lote_parametros` desse lote, ou `null` se ainda não há. */
+  @property() tipo: 'lote' | 'gleba' = 'lote';
+  /** Registro de `lote_parametros` desse terreno, ou `null` se ainda não há. */
   @property({ attribute: false }) registro: any = null;
   /** Conferência do carimbo do registro contra o lote de hoje. */
   @property() status: StatusVinculo = 'sem-dados';
@@ -40,7 +42,9 @@ export class ViabLoteParametros extends LitElement {
   `;
 
   willUpdate(changed: Map<string, unknown>) {
-    if (changed.has('registro') || changed.has('lote')) {
+    // O Painel relê os registros depois de uma falha: o mesmo conteúdo num objeto novo não apaga o que foi digitado.
+    const mesmo = (c: string) => !changed.has(c) || JSON.stringify(changed.get(c) ?? null) === JSON.stringify((this as any)[c] ?? null);
+    if (!this.hasUpdated || !mesmo('registro') || !mesmo('lote')) {
       this.form = formDoRegistro(this.registro);
       this.erroLocal = '';
     }
@@ -48,7 +52,12 @@ export class ViabLoteParametros extends LitElement {
 
   /** Sem permissão, vínculo a conferir ou PUT em voo: uma edição feita depois de Salvar seria descartada ao fechar. */
   private get _bloqueado(): boolean {
-    return !this.editavel || this.salvando || this.status === 'identificacao' || this.status === 'removido';
+    return !this.editavel || this.salvando || this.status === 'removido';
+  }
+
+  /** Os parâmetros são da identidade do lote: com o vínculo a conferir eles travam, e a localização segue editável. */
+  private get _parametrosBloqueados(): boolean {
+    return this._bloqueado || this.status === 'identificacao';
   }
 
   private _set(campo: string, valor: string | number | null) { this.form = { ...this.form, [campo]: valor }; }
@@ -70,7 +79,11 @@ export class ViabLoteParametros extends LitElement {
     const msg = validarForm(this.form);
     if (msg) { this.erroLocal = msg; return; }
     this.erroLocal = '';
-    this._pedir(corpoDoForm(this.form, this.lote, this.registro != null, this.registro));
+    const soLocalizacao = this.tipo === 'gleba' || this.status === 'identificacao';
+    if (soLocalizacao && this.registro == null && localizacaoVazia(this.form)) {
+      this.erroLocal = 'Preencha a cidade, a UF ou a localização.'; return;
+    }
+    this._pedir(corpoDoCadastro(this.form, this.lote, this.registro, { soLocalizacao }));
   };
 
   /** Regrava o carimbo com o lote de hoje: o usuário confirma que é o mesmo lote (ex.: retificação de área). */
@@ -81,7 +94,7 @@ export class ViabLoteParametros extends LitElement {
     const msg = validarForm(this.form);
     if (msg) { this.erroLocal = msg; return; }
     this.erroLocal = '';
-    this._pedir({ ...corpoDoForm(this.form, this.lote, true, this.registro), ...carimboDoLote(this.lote) });
+    this._pedir(corpoDoCadastro(this.form, this.lote, this.registro, { reconfirmar: true }));
   };
 
   /** Trocar a UOS reescreve o uso; "Não definida" limpa os dois. */
@@ -98,7 +111,7 @@ export class ViabLoteParametros extends LitElement {
     return html`
       <urbi-select
         label="UOS (zoneamento)"
-        ?desabilitado=${this._bloqueado}
+        ?desabilitado=${this._parametrosBloqueados}
         .valor=${doCatalogo?.uos ?? atual}
         .opcoes=${[{ valor: '', rotulo: 'Não definida' }, ...legado,
           ...UOS_CATALOGO.map((c) => ({ valor: c.uos, rotulo: c.uos }))]}
@@ -122,16 +135,42 @@ export class ViabLoteParametros extends LitElement {
       <viab-num
         label=${rotulo}
         casas-decimais=${casas}
-        ?desabilitado=${this._bloqueado}
+        ?desabilitado=${this._parametrosBloqueados}
         .valor=${this.form[campo] as number | null}
         @urbi:input-numero-change=${(e: CustomEvent) => this._set(campo, e.detail.valor)}
       ></viab-num>`;
   }
 
+  private _texto(campo: string, rotulo: string, exemplo: string): TemplateResult {
+    return html`
+      <urbi-input
+        label=${rotulo}
+        placeholder=${exemplo}
+        ?desabilitado=${this._bloqueado}
+        .valor=${String(this.form[campo] ?? '')}
+        @urbi:input-change=${(e: CustomEvent) => this._set(campo, String(e.detail.valor ?? ''))}
+      ></urbi-input>`;
+  }
+
+  private _localizacao(): TemplateResult {
+    return html`
+      <div class="grade">
+        ${this._texto('cidade', 'Cidade', 'Brasília')}
+        <urbi-select
+          label="UF"
+          ?desabilitado=${this._bloqueado}
+          .valor=${String(this.form.uf ?? '')}
+          .opcoes=${[{ valor: '', rotulo: 'Não informada' }, ...UFS.map((u) => ({ valor: u, rotulo: u }))]}
+          @urbi:select-change=${(e: CustomEvent) => this._set('uf', String(e.detail.valor ?? ''))}
+        ></urbi-select>
+        ${this._texto('localizacao', 'Localização', 'Bairro, setor ou endereço')}
+      </div>`;
+  }
+
   private _avisoStatus(): TemplateResult | typeof nothing {
     if (this.status === 'identificacao') {
       return html`<urbi-banner variante="alerta">O lote mudou no módulo desde o cadastro (parcelamento, rua, número,
-        quadra ou conjunto diferentes). Confira que é o mesmo lote antes de usar estes valores.</urbi-banner>`;
+        quadra ou conjunto diferentes). Confira que é o mesmo lote antes de usar os parâmetros.</urbi-banner>`;
     }
     if (this.status === 'area') {
       return html`<urbi-banner variante="info">A área do lote no módulo mudou desde o cadastro
@@ -144,22 +183,29 @@ export class ViabLoteParametros extends LitElement {
   render(): TemplateResult {
     if (!this.lote) return html`${nothing}`;
     const nome = this.lote.id_legivel || `#${this.lote.id}`;
+    const gleba = this.tipo === 'gleba';
     const reconfirmavel = this.editavel && (this.status === 'identificacao' || this.status === 'area');
     return html`
-      <urbi-modal title="Lote ${nome}" maxWidth="720px" @urbi-modal:close=${this._fechar}>
+      <urbi-modal title="${gleba ? 'Gleba' : 'Lote'} ${nome}" maxWidth="720px" @urbi-modal:close=${this._fechar}>
         <p class="resumo">
-          Área no módulo: ${fmtNum(Number(this.lote.area) || 0)} m² · Vínculo: ${ROTULO_STATUS[this.status]}.
-          Estes parâmetros são da app de viabilidade e não alteram o cadastro do módulo.
+          Área no módulo: ${fmtNum(Number(this.lote.area) || 0)} m²${gleba ? '' : ` · Vínculo: ${ROTULO_STATUS[this.status]}`}.
+          Estes dados são da app de viabilidade e não alteram o cadastro do módulo.
         </p>
+        <urbi-grid sem-expandir min="100%" gap="16px">
         ${this._avisoStatus()}
+        ${gleba ? nothing : html`<urbi-prosa papel="secao">Localização</urbi-prosa>`}
+        ${this._localizacao()}
+        ${gleba ? nothing : html`
+        <urbi-prosa papel="secao">Parâmetros do lote</urbi-prosa>
         <div class="grade">
           ${this._num('coef_minimo', 'Coeficiente de aproveitamento mínimo')}
           ${this._num('coef_maximo', 'Coeficiente de aproveitamento máximo')}
           ${this._num('gabarito_maximo', 'Gabarito máximo (pavimentos)')}
           ${this._uos()}
           ${this._uso()}
-        </div>
+        </div>`}
         ${(this.erroLocal || this.erro) ? html`<urbi-banner variante="erro">${this.erroLocal || this.erro}</urbi-banner>` : nothing}
+        </urbi-grid>
         <div class="acoes">
           <urbi-botao variante="fantasma" ?desabilitado=${this.salvando} @click=${this._fechar}>${this.editavel ? 'Cancelar' : 'Fechar'}</urbi-botao>
           ${reconfirmavel

@@ -213,13 +213,13 @@ export class ViabTelaDashboard extends LitElement {
   /** Vazio = regularização resolvida. Preenchido = lotes escondidos (fail-closed) e este é o motivo. */
   @state() private terrenosAvisoLotes = '';
   private terrenosCarregados = false;
-  /** Parâmetros urbanísticos por id do LOTE no módulo (tabela `lote_parametros`). */
+  /** Cadastro do terreno no app, por id do imóvel (lote ou gleba) no módulo: tabela `lote_parametros`. */
   @state() private parametros = new Map<number, any>();
   /** Preenchido quando a leitura dos parâmetros falhou — a lista de terrenos segue valendo. */
   @state() private parametrosAviso = '';
   /** Lotes ATIVOS do módulo, sem o filtro de regularização: a importação casa contra todos. */
   @state() private lotesTodos: LoteNucleo[] = [];
-  /** Lote cujo modal "Parâmetros do lote" está aberto. */
+  /** Lote ou gleba cuja janela de cadastro está aberta. */
   @state() private loteAberto: any = null;
   /** Um PUT (ou a importação) está em voo. Vive aqui, e não no modal, para sobreviver a ele sair da tela. */
   @state() private parametrosSalvando = false;
@@ -305,7 +305,7 @@ export class ViabTelaDashboard extends LitElement {
           return indexarParametros(r.dados);
         })
         .catch((e: any) => {
-          this.parametrosAviso = `não foi possível carregar os parâmetros dos lotes (${e?.message || 'indisponível'}).`;
+          this.parametrosAviso = `não foi possível carregar a localização e os parâmetros (${e?.message || 'indisponível'}).`;
           return new Map<number, any>();
         });
       const [glebas, lotes] = await Promise.all([
@@ -374,12 +374,16 @@ export class ViabTelaDashboard extends LitElement {
     this.parametrosErro = '';
     let ambiguo = false;
     try {
-      const res = await salvarLoteParametros(d.imovelId, d.corpo);
+      // `urbiVerso.api` LANÇA a recusa do servidor, com o `codigo` dela; sem código, a resposta se perdeu no caminho.
+      const res = await salvarLoteParametros(d.imovelId, d.corpo).catch((e: any) => {
+        if (!e?.codigo) throw e;
+        return { erro: true, codigo: e.codigo, mensagem: e.message };
+      });
       if (res?.erro || res?.imovel_nucleo_id == null) {
         // INVARIANTE: o servidor viu o registro diferente do que o modal viu. O cache está velho: relê, fecha o
         // modal (reabrir mostra o valor atual) e avisa, em vez de deixar a pessoa salvar contra a mesma base velha.
         if (res?.codigo === 'INVARIANTE') {
-          urbiVerso.notificar(res?.mensagem || 'O lote foi alterado por outra pessoa.', 'alerta');
+          urbiVerso.notificar(res?.mensagem || 'O terreno foi alterado por outra pessoa.', 'alerta');
           if (mesmoLote()) this.loteAberto = null;
           ambiguo = true;
           return;
@@ -390,7 +394,7 @@ export class ViabTelaDashboard extends LitElement {
         return;
       }
       this.parametros = new Map(this.parametros).set(Number(res.imovel_nucleo_id), res);
-      urbiVerso.notificar('Parâmetros do lote salvos.', 'sucesso');
+      urbiVerso.notificar('Cadastro do terreno salvo.', 'sucesso');
       if (mesmoLote()) this.loteAberto = null;
     } catch (e: any) {
       if (mesmoLote()) this.parametrosErro = e?.message || 'Erro ao salvar';
@@ -815,10 +819,10 @@ export class ViabTelaDashboard extends LitElement {
       { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: 'direita', valor: (l: any) => this._parametro(l, 'coef_maximo') },
       { id: 'vinculo', label: 'Vínculo', alinhamento: 'centro', render: (l: any) => this._vinculoLote(l) },
     ];
-    const linhas = filtrarTerrenos(this.terrenos, this.filtroTerreno, this.buscaTerreno);
+    const linhas = filtrarTerrenos(this.terrenos, this.filtroTerreno, this.buscaTerreno, this.parametros);
     const selecionado = this.terrenos.find((t) => this._ehSelecionado(t));
     const podeEditar = ['escrita', 'admin'].includes(urbiVerso.contexto()?.nivel ?? '');
-    const orfaos = registrosOrfaos([...this.parametros.values()], this.lotesTodos);
+    const orfaos = registrosOrfaos([...this.parametros.values()], [...this.lotesTodos, ...this.terrenos.filter((t) => t._tipo === 'gleba')]);
     return html`
       ${this.terrenosAvisoLotes ? html`
         <urbi-banner variante="alerta">
@@ -848,9 +852,9 @@ export class ViabTelaDashboard extends LitElement {
           </urbi-botao>` : nothing}
       </urbi-linha>
       ${this.parametrosAviso ? html`
-        <urbi-banner variante="alerta">Parâmetros dos lotes indisponíveis: ${this.parametrosAviso}</urbi-banner>` : nothing}
+        <urbi-banner variante="alerta">Cadastro dos terrenos indisponível: ${this.parametrosAviso}</urbi-banner>` : nothing}
       ${orfaos.length ? html`
-        <urbi-banner variante="alerta">${orfaos.length} registro(s) de parâmetros apontam para lote que não existe mais (ou foi
+        <urbi-banner variante="alerta">${orfaos.length} cadastro(s) apontam para lote ou gleba que não existe mais (ou foi
           removido) no módulo. Os valores ficam guardados, mas não aparecem na tabela.</urbi-banner>` : nothing}
       <urbi-2x1>
         <urbi-tabela
@@ -877,6 +881,7 @@ export class ViabTelaDashboard extends LitElement {
       ${this.loteAberto ? html`
         <viab-lote-parametros
           .lote=${this.loteAberto}
+          .tipo=${this.loteAberto._tipo}
           .registro=${this.parametros.get(Number(this.loteAberto.id)) ?? null}
           .status=${statusVinculo(this.parametros.get(Number(this.loteAberto.id)), this.loteAberto)}
           .editavel=${!this.parametrosAviso && podeEditar}
@@ -924,10 +929,10 @@ export class ViabTelaDashboard extends LitElement {
     return html`<urbi-badge cor=${cor}>${ROTULO_STATUS[st]}</urbi-badge>`;
   }
 
-  /** Painel de detalhe do terreno: dados do módulo, parâmetros do app (editar segue na janela) e os estudos que o usam. */
+  /** Painel de detalhe do terreno: dados do módulo, localização e parâmetros do app (editar segue na janela) e os estudos que o usam. */
   private _renderDetalheTerreno(t: any, podeEditar: boolean): TemplateResult {
     const lote = t._tipo === 'lote';
-    const registro = lote ? this.parametros.get(Number(t.id)) : null;
+    const registro = this.parametros.get(Number(t.id));
     const linha = (rotulo: string, valor: unknown) => html`
       <urbi-linha justificar="entre">
         <urbi-prosa papel="secundario" inline>${rotulo}</urbi-prosa>
@@ -935,6 +940,13 @@ export class ViabTelaDashboard extends LitElement {
       </urbi-linha>`;
     const [min, max] = [this._parametro(t, 'coef_minimo'), this._parametro(t, 'coef_maximo')];
     const seHouver = (rotulo: string, valor: unknown) => (valor == null || valor === '' ? nothing : linha(rotulo, valor));
+    // Uma janela só para os dois cartões; o botão fica no último e diz o que ela edita.
+    const verbo = podeEditar && !this.parametrosAviso ? 'Editar' : 'Ver';
+    const botaoCadastro = html`
+      <urbi-botao variante="secundario" bloco @click=${() => { this.parametrosErro = ''; this.loteAberto = t; }}>
+        ${verbo} ${lote ? 'localização e parâmetros' : 'localização'}
+      </urbi-botao>`;
+    const semLocalizacao = !registro?.cidade && !registro?.uf && !registro?.localizacao;
     return html`
       <urbi-card titulo=${nomeTerreno(t)}><urbi-stack>
         ${linha('Tipo', ROTULO_TIPO_TERRENO[t._tipo])}
@@ -944,6 +956,14 @@ export class ViabTelaDashboard extends LitElement {
         ${seHouver('Quadra', t.quadra)}
         ${seHouver('Conjunto', t.conjunto)}
       </urbi-stack></urbi-card>
+      <urbi-card titulo="Localização"><urbi-stack>
+        ${this.parametrosAviso ? html`<urbi-prosa papel="secundario">Indisponível no momento.</urbi-prosa>`
+          : semLocalizacao ? html`<urbi-prosa papel="secundario">Nenhuma cidade ou localização cadastrada.</urbi-prosa>` : html`
+          ${linha('Cidade', registro.cidade || '—')}
+          ${linha('UF', registro.uf || '—')}
+          ${linha('Localização', registro.localizacao || '—')}`}
+        ${lote ? nothing : botaoCadastro}
+      </urbi-stack></urbi-card>
       ${lote ? html`
         <urbi-card titulo="Parâmetros do lote"><urbi-stack>
           ${linha('Coeficiente (mín. – máx.)', min === max ? min : `${min} – ${max}`)}
@@ -952,9 +972,7 @@ export class ViabTelaDashboard extends LitElement {
           ${seHouver('UOS', registro?.uos)}
           ${seHouver('Uso', registro?.uso)}
           ${linha('Vínculo', this._vinculoLote(t))}
-          <urbi-botao variante="secundario" bloco @click=${() => { this.loteAberto = t; }}>
-            ${podeEditar && !this.parametrosAviso ? 'Editar parâmetros' : 'Ver parâmetros'}
-          </urbi-botao>
+          ${botaoCadastro}
         </urbi-stack></urbi-card>` : nothing}
       <urbi-card titulo="Estudos neste terreno"><urbi-stack>
         ${this._renderEstudosDoTerreno(t)}

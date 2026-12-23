@@ -1,22 +1,33 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { coagirNumericosDeclarados, numeroEstrito } from './coercao-numerica.js';
+import { lerImovelNoModulo, type HelperImobiliario } from './terrenos-imobiliario.js';
 
 export const rotasLoteParametros: ReturnType<typeof Router> = Router();
 
-// Parâmetros urbanísticos de um LOTE (coeficiente mínimo e máximo, gabarito máximo), guardados no
-// schema do app e ligados ao lote do módulo imobiliário SEM escrever nada no módulo.
+// Cadastro do TERRENO no app, guardado no schema do app e ligado ao imóvel do módulo imobiliário SEM
+// escrever nada no módulo. Vale para lote e gleba:
+//   - localização (cidade, UF e bairro, setor ou endereço): lote e gleba;
+//   - parâmetros urbanísticos (coeficiente mínimo e máximo, gabarito máximo, UOS, uso): só lote.
 //
-// O vínculo é o `imovel_nucleo_id` — o `id` do lote no módulo (o mesmo de `GET /imoveis/:id`) —,
-// ÚNICO na tabela (`unicos` do schema). Junto vai um CARIMBO do lote no momento do cadastro
+// O vínculo é o `imovel_nucleo_id` — o `id` do imóvel no módulo (o mesmo de `GET /imoveis/:id`) —,
+// ÚNICO na tabela (`unicos` do schema). Lote e gleba são subtipos de `imoveis` e dividem a numeração,
+// então o id sozinho identifica o terreno. Com os parâmetros vai um CARIMBO do lote no momento do cadastro
 // (parcelamento, rua, número, quadra, conjunto, área): a tela o compara com o lote de hoje e acusa
 // quando o vínculo deixou de ser confiável (lote removido, outra identificação, outro parcelamento).
+// O carimbo é dos PARÂMETROS: gravar só a localização não o cria nem o altera.
 //
 // Leitura: qualquer usuário com acesso à app. Escrita: nível de app escrita+ (editor, aprovador).
 
 const TEXTOS: Record<string, number> = {
   rua: 150, numero_lote: 30, quadra: 60, conjunto: 60, uos: 40, uso: 40, origem: 200,
+  cidade: 100, uf: 2, localizacao: 200,
 };
+/** Localização do terreno: os únicos campos que valem também para gleba. */
+export const CAMPOS_LOCALIZACAO = ['cidade', 'uf', 'localizacao'] as const;
+const ehLocalizacao = (c: string): boolean => (CAMPOS_LOCALIZACAO as readonly string[]).includes(c);
+export const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
+  'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 const NUMEROS = ['parcelamento_id', 'area_m2', 'coef_minimo', 'coef_maximo', 'gabarito_maximo'] as const;
 // Tetos das colunas do schema (DECIMAL(6,2), DECIMAL(8,2), DECIMAL(12,2), inteiro de 32 bits).
 const TETOS: Record<string, number> = {
@@ -34,6 +45,7 @@ export const CARIMBO_OBRIGATORIO = ['numero_lote', 'area_m2'] as const;
 /** Campos que o cliente pode gravar — o resto do corpo é ignorado. */
 export const CAMPOS_EDITAVEIS = [
   ...CAMPOS_CARIMBO, 'coef_minimo', 'coef_maximo', 'gabarito_maximo', 'uos', 'uso', 'origem',
+  ...CAMPOS_LOCALIZACAO,
 ];
 
 export interface Falha { http: number; codigo: string; mensagem: string; }
@@ -56,6 +68,10 @@ export function validarParametros(corpo: any): { dados: Record<string, any> } | 
     if (v !== null && campo in TEXTOS) {
       if (typeof v !== 'string') return falha('CAMPO_INVALIDO', `Campo "${campo}" deve ser texto`);
       if (v.length > TEXTOS[campo]) return falha('CAMPO_INVALIDO', `Campo "${campo}" aceita até ${TEXTOS[campo]} caracteres`);
+      if (campo === 'uf') {
+        v = v.toUpperCase();
+        if (!UFS.includes(v)) return falha('CAMPO_INVALIDO', 'Campo "uf" deve ser a sigla de um estado');
+      }
     }
     dados[campo] = v;
   }
@@ -133,17 +149,22 @@ export function chaveCarimbo(linha: any): string {
 }
 
 /**
- * Resumo do CONTEÚDO editável do registro (coeficientes, gabarito, UOS, uso e origem), de tamanho fixo. Os
+ * Resumo do CONTEÚDO editável do registro (coeficientes, gabarito, UOS, uso, origem e localização), de tamanho fixo. Os
  * textos livres podem ter vírgula e não entram no DSL do `atualizarSe` como colunas; o resumo os cobre.
  */
 export function chaveConteudo(linha: any): string {
-  const canonico = ['coef_minimo', 'coef_maximo', 'gabarito_maximo', 'uos', 'uso', 'origem'].map((c) => {
+  const canonico = ['coef_minimo', 'coef_maximo', 'gabarito_maximo', 'uos', 'uso', 'origem', ...CAMPOS_LOCALIZACAO].map((c) => {
     const v = linha?.[c];
     if (v === null || v === undefined || v === '') return '';
     if (c.startsWith('coef') || c === 'gabarito_maximo') { const n = paraNumeroLinha(v); return n == null ? '' : n.toFixed(2); }
     return JSON.stringify(String(v).trim());
   }).join('|');
   return createHash('sha256').update(canonico).digest('hex');
+}
+
+/** O registro tem carimbo? Registro que nasceu só com a localização não tem: não há vínculo de parâmetros a conferir. */
+export function temCarimbo(linha: any): boolean {
+  return CAMPOS_CARIMBO.some((c) => linha?.[c] !== null && linha?.[c] !== undefined && linha?.[c] !== '');
 }
 
 /**
@@ -180,6 +201,15 @@ export async function gravarParametros(
   const buscar = async () => (await dados.listar('lote_parametros', {
     filtros: { imovel_nucleo_id: imovelId }, por_pagina: 1,
   })).dados[0];
+  // Só localização: não depende da identidade do lote, então não exige, não confere e não regrava o carimbo.
+  const soLocalizacao = Object.keys(campos).length > 0 && Object.keys(campos).every(ehLocalizacao);
+  const carimboFaltando = (linha: any): ResultadoGravacao | null => {
+    const faltando = CARIMBO_OBRIGATORIO.filter((c) => linha[c] == null);
+    return faltando.length === 0 ? null : {
+      http: 400, codigo: 'CARIMBO_OBRIGATORIO',
+      mensagem: `Para cadastrar o lote informe também: ${faltando.join(', ')} (o carimbo que permite conferir o vínculo)`,
+    };
+  };
   const sobre = async (atual: any, camposOriginais: Record<string, any>): Promise<ResultadoGravacao | typeof PERDEU> => {
     // Importação: o carimbo de um registro que JÁ existe não é regravado, e quem decide que ele existe é o
     // servidor (o Painel pode ter carregado antes de outro editor criar ou reconfirmar o registro).
@@ -188,10 +218,12 @@ export async function gravarParametros(
       // inteiro (que é o que o PUT manda) sobrescreveria a edição dela ou valeria para outro vínculo.
       const mudou = Object.keys(opcoes.base).filter((c) => !valorIgual(c, opcoes.base![c], atual[c]));
       if (mudou.length > 0) {
-        return { http: 400, codigo: 'INVARIANTE', mensagem: `Este lote foi alterado por outra pessoa desde que você abriu a edição (${mudou.join(', ')}): recarregue a aba e confira antes de salvar` };
+        return { http: 400, codigo: 'INVARIANTE', mensagem: `Este terreno foi alterado por outra pessoa desde que você abriu a edição (${mudou.join(', ')}): recarregue a aba e confira antes de salvar` };
       }
     }
-    if (opcoes.preservarCarimbo) {
+    // Registro só com localização ainda não tem carimbo a preservar: a importação grava o do lote, como num cadastro.
+    const preservar = opcoes.preservarCarimbo === true && temCarimbo(atual);
+    if (preservar) {
       // Precondição: o carimbo que o cliente VIU (o do registro em cache, ou o do lote para um cadastro novo)
       // tem de ser o que está gravado. Se outra pessoa reconfirmou o vínculo no intervalo, os valores da
       // planilha foram casados com a identidade antiga e não podem ser aplicados à nova.
@@ -202,7 +234,7 @@ export async function gravarParametros(
         return { http: 400, codigo: 'INVARIANTE', mensagem: `O vínculo do lote mudou desde que a planilha foi conferida (${mudou.join(', ')}): recarregue a aba e reimporte` };
       }
     }
-    const campos = opcoes.preservarCarimbo
+    const campos = preservar
       ? Object.fromEntries(Object.entries(camposOriginais).filter(([c]) => !(CAMPOS_CARIMBO as readonly string[]).includes(c)))
       : camposOriginais;
     if (Object.keys(campos).length === 0) return { http: 200, registro: atual };
@@ -213,6 +245,9 @@ export async function gravarParametros(
     if (a != null && b != null && a > b) {
       return { http: 400, codigo: 'INVARIANTE', mensagem: 'O coeficiente mínimo não pode ser maior que o máximo (conferido contra o valor já gravado)' };
     }
+    // Primeiros parâmetros de um registro que só tinha localização: o carimbo mínimo é exigido como no cadastro.
+    const semCarimbo = !soLocalizacao && !temCarimbo(atual) ? carimboFaltando(mesclada) : null;
+    if (semCarimbo) return semCarimbo;
     const zerados = CARIMBO_OBRIGATORIO.filter((c) => c in campos && campos[c] == null);
     if (zerados.length > 0) {
       return { http: 400, codigo: 'INVARIANTE', mensagem: `O carimbo do lote não pode ser apagado: ${zerados.join(', ')}` };
@@ -221,8 +256,10 @@ export async function gravarParametros(
     // importação, no carimbo) depois da leitura, a escrita não acontece e a linha é relida.
     const cond = condicoesDaLinha(atual, ['coef_minimo', 'coef_maximo', 'gabarito_maximo', 'conteudo_chave', 'carimbo_chave']);
     // As chaves novas vão junto da escrita, para o próximo lock enxergar a troca de identidade ou de conteúdo.
-    const mesclado = { ...atual, ...campos };
-    const gravar = { ...campos, carimbo_chave: chaveCarimbo(mesclado), conteudo_chave: chaveConteudo(mesclado) };
+    const gravar = {
+      ...campos, conteudo_chave: chaveConteudo(mesclada),
+      ...(soLocalizacao ? {} : { carimbo_chave: chaveCarimbo(mesclada) }),
+    };
     const gravado = await dados.atualizarSe('lote_parametros', atual.id, gravar, cond);
     return gravado ? { http: 200, registro: gravado } : PERDEU;
   };
@@ -238,26 +275,24 @@ export async function gravarParametros(
       // (alguém reconfirmou o vínculo), reaplicá-los sobre a identidade nova pularia o bloqueio "Lote mudou";
       // só uma escrita que traz o próprio carimbo (reconfirmar) escolhe a identidade e pode seguir.
       const trouxeCarimbo = CAMPOS_CARIMBO.some((c) => c in campos);
-      if (!trouxeCarimbo && chaveCarimbo(atual) !== anterior) {
+      if (!soLocalizacao && !trouxeCarimbo && chaveCarimbo(atual) !== anterior) {
         return { http: 400, codigo: 'INVARIANTE', mensagem: 'O vínculo do lote mudou enquanto você salvava: recarregue a aba e confira o lote antes de salvar de novo' };
       }
     }
-    return { http: 400, codigo: 'INVARIANTE', mensagem: 'O registro do lote foi alterado por outra pessoa durante a gravação: recarregue e tente de novo' };
+    return { http: 400, codigo: 'INVARIANTE', mensagem: 'O registro do terreno foi alterado por outra pessoa durante a gravação: recarregue e tente de novo' };
   };
 
   // O modal abriu sem registro: se agora existe (outra pessoa cadastrou), o formulário inteiro o sobrescreveria.
   const jaExiste: ResultadoGravacao = { http: 400, codigo: 'INVARIANTE', mensagem: 'Este lote já recebeu parâmetros de outra pessoa desde que você abriu a edição: recarregue a aba e confira antes de salvar' };
   const existente = await buscar();
   if (existente) return opcoes.esperaAusente ? jaExiste : comRelitura(existente, campos);
-  const faltando = CARIMBO_OBRIGATORIO.filter((c) => campos[c] == null);
-  if (faltando.length > 0) {
-    return {
-      http: 400, codigo: 'CARIMBO_OBRIGATORIO',
-      mensagem: `Para cadastrar o lote informe também: ${faltando.join(', ')} (o carimbo que permite conferir o vínculo)`,
-    };
-  }
+  const incompleto = soLocalizacao ? null : carimboFaltando(campos);
+  if (incompleto) return incompleto;
   try {
-    return { http: 201, registro: await dados.criar('lote_parametros', { imovel_nucleo_id: imovelId, ...campos, carimbo_chave: chaveCarimbo(campos), conteudo_chave: chaveConteudo(campos) }) };
+    return { http: 201, registro: await dados.criar('lote_parametros', {
+      imovel_nucleo_id: imovelId, ...campos, conteudo_chave: chaveConteudo(campos),
+      ...(soLocalizacao ? {} : { carimbo_chave: chaveCarimbo(campos) }),
+    }) };
   } catch (e) {
     const vencedor = await buscar();
     if (!vencedor) throw e;
@@ -281,10 +316,44 @@ function idImovel(v: unknown): number | null {
   return n !== null && Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
 
-// GET /lote-parametros — todos os registros (a aba Terrenos cruza com a lista de lotes do módulo).
+/** Máximo de imóveis por leitura em `?imoveis=`. */
+export const MAX_IMOVEIS_LEITURA = 200;
+
+/** Os cadastros destes imóveis, por id do imóvel. Imóvel sem cadastro não entra no mapa. */
+export async function cadastrosDosImoveis(dados: DadosParametros, ids: readonly number[]): Promise<Map<number, any>> {
+  const unicos = [...new Set(ids)];
+  const mapa = new Map<number, any>();
+  // Lista vazia é filtro que não vira condição: o `listar` devolveria a tabela inteira.
+  for (let i = 0; i < unicos.length; i += MAX_IMOVEIS_LEITURA) {
+    const r = await dados.listar('lote_parametros', {
+      filtros: { imovel_nucleo_id: unicos.slice(i, i + MAX_IMOVEIS_LEITURA) }, por_pagina: MAX_IMOVEIS_LEITURA,
+    });
+    for (const linha of r.dados) mapa.set(Number(linha.imovel_nucleo_id), linha);
+  }
+  return mapa;
+}
+
+/** `?imoveis=3,7` → ids. `null` = lista inválida (vazia, id que não é inteiro positivo, ou acima do máximo). */
+export function idsDaConsulta(v: unknown): number[] | null {
+  if (typeof v !== 'string') return null;
+  const ids = v.split(',').map((p) => idImovel(p.trim()));
+  if (ids.length > MAX_IMOVEIS_LEITURA || ids.some((id) => id === null)) return null;
+  return ids as number[];
+}
+
+// GET /lote-parametros — todos os cadastros (a aba Terrenos cruza com a lista do módulo);
+// `?imoveis=3,7` devolve só os desses imóveis.
 rotasLoteParametros.get('/lote-parametros', async (req: Request, res: Response) => {
   try {
-    const dados = await listarTodosParametros(req.dados! as unknown as DadosParametros);
+    const banco = req.dados! as unknown as DadosParametros;
+    if (req.query.imoveis !== undefined) {
+      const ids = idsDaConsulta(req.query.imoveis);
+      if (ids === null) { erro(res, 400, 'IMOVEIS_INVALIDOS', `imoveis deve ser uma lista de até ${MAX_IMOVEIS_LEITURA} números, separados por vírgula`); return; }
+      const achados = [...(await cadastrosDosImoveis(banco, ids)).values()];
+      res.json({ dados: achados, total: achados.length });
+      return;
+    }
+    const dados = await listarTodosParametros(banco);
     res.json({ dados, total: dados.length });
   } catch (e: any) {
     console.error('Erro em GET /lote-parametros:', e);
@@ -292,10 +361,11 @@ rotasLoteParametros.get('/lote-parametros', async (req: Request, res: Response) 
   }
 });
 
-// PUT /lote-parametros/:imovelId — grava (cria ou atualiza) os parâmetros do lote.
+// PUT /lote-parametros/:imovelId — grava (cria ou atualiza) o cadastro do terreno, lote ou gleba. Só toca os
+// campos que vieram. O imóvel é conferido no módulo antes de gravar: sem resposta dele, nada é gravado.
 rotasLoteParametros.put('/lote-parametros/:imovelId', async (req: Request, res: Response) => {
   try {
-    if (!podeEscrever(req)) { erro(res, 403, 'SEM_PERMISSAO', 'Sem permissão para editar parâmetros de lote'); return; }
+    if (!podeEscrever(req)) { erro(res, 403, 'SEM_PERMISSAO', 'Sem permissão para editar o cadastro do terreno'); return; }
     const imovelId = idImovel(req.params.imovelId);
     if (imovelId === null) { erro(res, 400, 'ID_INVALIDO', 'imovelId deve ser um inteiro positivo'); return; }
     const v = validarParametros(req.body);
@@ -303,6 +373,14 @@ rotasLoteParametros.put('/lote-parametros/:imovelId', async (req: Request, res: 
     const base = req.body?.base;
     if (base !== undefined && (base === null || typeof base !== 'object' || Array.isArray(base))) {
       erro(res, 400, 'CORPO_INVALIDO', 'base deve ser um objeto'); return;
+    }
+    const imovel = await lerImovelNoModulo(req.modulos?.imobiliario as HelperImobiliario | undefined, imovelId);
+    if (!imovel.ok) { erro(res, imovel.http, imovel.codigo, imovel.mensagem); return; }
+    if (imovel.tipo !== 'lote' && imovel.tipo !== 'gleba') {
+      erro(res, 422, 'TIPO_IMOVEL_INVALIDO', 'Só lote e gleba têm cadastro de terreno'); return;
+    }
+    if (imovel.tipo === 'gleba' && Object.keys(v.dados).some((c) => !ehLocalizacao(c))) {
+      erro(res, 422, 'CAMPO_SO_DE_LOTE', 'Gleba aceita só cidade, UF e localização'); return;
     }
     const r = await gravarParametros(req.dados! as unknown as DadosParametros, imovelId, v.dados, {
       esperaAusente: req.body?.ausente === true,
@@ -333,7 +411,9 @@ export async function importarParametros(
     if (id === null) { resultados.push({ imovel_nucleo_id: item?.imovel_nucleo_id, ok: false, erro: 'imovel_nucleo_id inválido' }); continue; }
     if (vistos.has(id)) { resultados.push({ imovel_nucleo_id: id, ok: false, erro: 'lote repetido na importação' }); continue; }
     vistos.add(id);
-    const v = validarParametros(item);
+    // A importação é de parâmetros: localização no item é ignorada.
+    const v = validarParametros(item && typeof item === 'object'
+      ? Object.fromEntries(Object.entries(item).filter(([c]) => !ehLocalizacao(c))) : item);
     if ('falha' in v) { resultados.push({ imovel_nucleo_id: id, ok: false, erro: v.falha.mensagem }); continue; }
     const esperado = item?.carimbo_esperado;
     if (esperado !== undefined && (esperado === null || typeof esperado !== 'object' || Array.isArray(esperado))) {

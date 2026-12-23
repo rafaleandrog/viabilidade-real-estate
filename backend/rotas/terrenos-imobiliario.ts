@@ -8,7 +8,7 @@ export const rotasTerrenosImobiliario: ReturnType<typeof Router> = Router();
 // `req.modulos.imobiliario.chamar`, com os gates do shell (nível na app, permissão declarada
 // no manifesto e liberação do administrador). O corpo devolvido é o do módulo, sem mudança.
 
-type HelperImobiliario = {
+export type HelperImobiliario = {
   chamar(metodo: 'GET', caminho: string, opcoes?: { query?: Record<string, string> }): Promise<any>;
 };
 
@@ -44,6 +44,34 @@ async function repassar(req: Request, res: Response, caminho: string, comQuery: 
     }
     console.error(`Erro ao ler o módulo imobiliário (${caminho}):`, e);
     erro(res, 502, 'MODULO_FALHOU', 'O módulo imobiliário não respondeu');
+  }
+}
+
+export type LeituraImovel =
+  | { ok: true; tipo: string }
+  | { ok: false; http: number; codigo: string; mensagem: string };
+
+/**
+ * Confere no módulo que o imóvel existe e não foi removido, e de que tipo é. Falha fechada: sem helper, com
+ * recusa ou com falha do módulo, quem chama não grava.
+ */
+export async function lerImovelNoModulo(helper: HelperImobiliario | undefined, id: number): Promise<LeituraImovel> {
+  if (!helper) return { ok: false, http: 502, codigo: 'MODULO_INDISPONIVEL', mensagem: 'Módulo imobiliário indisponível; nada foi gravado' };
+  const ausente: LeituraImovel = { ok: false, http: 404, codigo: 'IMOVEL_NAO_ENCONTRADO', mensagem: 'Este imóvel não existe mais no módulo imobiliário; nada foi gravado' };
+  try {
+    const imovel = await helper.chamar('GET', `/imoveis/${id}`);
+    if (!imovel || Number(imovel.id) !== id) {
+      return { ok: false, http: 502, codigo: 'MODULO_FALHOU', mensagem: 'O módulo imobiliário não respondeu; nada foi gravado' };
+    }
+    return imovel.removido_em ? ausente : { ok: true, tipo: String(imovel.tipo ?? '') };
+  } catch (e: any) {
+    const status = Number(e?.status);
+    if (status === 404) return ausente;
+    if (Number.isInteger(status) && status >= 400 && status < 500) {
+      return { ok: false, http: status, codigo: String(e?.codigo ?? 'MODULO_RECUSOU'), mensagem: `${e?.message || 'O módulo imobiliário recusou a leitura'}; nada foi gravado` };
+    }
+    console.error(`Erro ao conferir o imóvel ${id} no módulo imobiliário:`, e);
+    return { ok: false, http: 502, codigo: 'MODULO_FALHOU', mensagem: 'O módulo imobiliário não respondeu; nada foi gravado' };
   }
 }
 

@@ -1,5 +1,5 @@
-// Parâmetros urbanísticos de um LOTE (coeficiente mínimo e máximo, gabarito máximo), guardados no
-// schema do app (`lote_parametros`) e ligados ao lote do módulo imobiliário pelo id dele. Lógica pura
+// Cadastro do terreno no app (`lote_parametros`), ligado ao imóvel do módulo imobiliário pelo id dele:
+// localização (lote e gleba) e parâmetros urbanísticos (só lote: coeficientes, gabarito, UOS). Lógica pura
 // da tela: carimbo de conferência, status do vínculo e conciliação de uma planilha com os lotes do
 // módulo. O backend (`backend/rotas/lote-parametros.ts`) valida de novo: a fronteira real é lá.
 
@@ -52,6 +52,13 @@ export function carimboDoLote(l: LoteNucleo): Record<string, any> {
   };
 }
 
+const CAMPOS_CARIMBO = ['parcelamento_id', 'rua', 'numero_lote', 'quadra', 'conjunto', 'area_m2'] as const;
+
+/** Registro que nasceu só com a localização não tem carimbo: ainda não há parâmetros vinculados ao lote. */
+export function temCarimbo(registro: any | null | undefined): boolean {
+  return CAMPOS_CARIMBO.some((c) => registro?.[c] != null && registro[c] !== '');
+}
+
 export type StatusVinculo = 'sem-dados' | 'ok' | 'area' | 'identificacao' | 'removido';
 
 export const ROTULO_STATUS: Record<StatusVinculo, string> = {
@@ -66,6 +73,7 @@ export const ROTULO_STATUS: Record<StatusVinculo, string> = {
 export function statusVinculo(registro: any | null | undefined, lote: LoteNucleo | null | undefined): StatusVinculo {
   if (!registro) return 'sem-dados';
   if (!lote || lote.removido_em) return 'removido';
+  if (!temCarimbo(registro)) return 'sem-dados';
   const c = carimboDoLote(lote);
   const igual = (a: unknown, b: unknown) => normalizarTexto(a) === normalizarTexto(b);
   // `null` é um valor: lote que ganha ou perde o parcelamento mudou de identidade.
@@ -78,13 +86,13 @@ export function statusVinculo(registro: any | null | undefined, lote: LoteNucleo
   return 'ok';
 }
 
-/** Registros cujo lote não está mais na lista COMPLETA do módulo (lote apagado ou removido). */
-export function registrosOrfaos(registros: any[], lotes: LoteNucleo[]): any[] {
-  const ids = new Set(lotes.filter((l) => !l.removido_em).map((l) => Number(l.id)));
+/** Registros cujo imóvel não está mais nas listas COMPLETAS de lotes e glebas do módulo (apagado ou removido). */
+export function registrosOrfaos(registros: any[], imoveis: Array<{ id: number; removido_em?: string | null }>): any[] {
+  const ids = new Set(imoveis.filter((l) => !l.removido_em).map((l) => Number(l.id)));
   return registros.filter((r) => !ids.has(Number(r.imovel_nucleo_id)));
 }
 
-/** Índice dos registros por id do lote no módulo. */
+/** Índice dos registros por id do imóvel no módulo (lote e gleba dividem a numeração). */
 export function indexarParametros(registros: any[]): Map<number, any> {
   const m = new Map<number, any>();
   for (const r of registros) if (r?.imovel_nucleo_id != null) m.set(Number(r.imovel_nucleo_id), r);
@@ -243,7 +251,7 @@ export function itensDaImportacao(
     const id = Number(r.lote!.id);
     const item: Record<string, any> = { imovel_nucleo_id: id };
     const registro = registros.get(id);
-    if (!registro) Object.assign(item, carimboDoLote(r.lote!));
+    if (!temCarimbo(registro)) Object.assign(item, carimboDoLote(r.lote!));
     // Registro existente: o servidor só aplica os valores se o carimbo gravado ainda for o que esta tela viu.
     else item.carimbo_esperado = Object.fromEntries(Object.keys(carimboDoLote(r.lote!)).map((c) => [c, registro[c] ?? null]));
     if (r.linha.coef_maximo != null) item.coef_maximo = r.linha.coef_maximo;
@@ -304,6 +312,13 @@ export function usoDaUos(v: unknown): UsoLote | null {
 export type FormParametros = Record<string, string | number | null>;
 const NUMERICOS = ['coef_minimo', 'coef_maximo', 'gabarito_maximo'] as const;
 const TEXTOS = ['uos', 'uso'] as const;
+const PARAMETROS = [...NUMERICOS, ...TEXTOS] as const;
+/** Localização do terreno, com o limite de cada texto (o mesmo do schema): vale para lote e gleba. */
+export const LIMITES_LOCALIZACAO = { cidade: 100, uf: 2, localizacao: 200 } as const;
+const LOCALIZACAO = ['cidade', 'uf', 'localizacao'] as const;
+const ROTULO_LOCALIZACAO = { cidade: 'A cidade', uf: 'A UF', localizacao: 'A localização' } as const;
+export const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
+  'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 
 /**
  * Registro → formulário do modal. UOS do catálogo vem na grafia do catálogo e com o uso dela, mesmo que o
@@ -312,14 +327,14 @@ const TEXTOS = ['uos', 'uso'] as const;
  */
 export function formDoRegistro(r: any | null): FormParametros {
   const f: FormParametros = {};
-  for (const c of TEXTOS) f[c] = r?.[c] ?? '';
+  for (const c of [...TEXTOS, ...LOCALIZACAO]) f[c] = r?.[c] ?? '';
   for (const c of NUMERICOS) f[c] = paraNumero(r?.[c]);
   const uos = uosDoCatalogo(f.uos);
   if (uos) { f.uos = uos.uos; f.uso = uos.uso; }
   return f;
 }
 
-/** Formulário → corpo do PUT. Manda TODOS os campos editáveis: limpar na tela limpa no banco. O carimbo vai junto no cadastro. */
+/** Parâmetros do lote no formulário → corpo do PUT. Manda TODOS os parâmetros: limpar na tela limpa no banco. O carimbo vai junto no cadastro. */
 export function corpoDoForm(form: FormParametros, lote: LoteNucleo, existente: boolean, registro: any | null = null): Record<string, any> {
   const p: Record<string, any> = {};
   for (const c of TEXTOS) p[c] = String(form[c] ?? '').trim() || null;
@@ -334,7 +349,50 @@ export function corpoDoForm(form: FormParametros, lote: LoteNucleo, existente: b
   return { ...p, base };
 }
 
+const texto = (v: unknown): string | null => String(v ?? '').trim() || null;
+const mudou = (form: FormParametros, registro: any | null, campos: readonly string[]): boolean => {
+  const inicial = formDoRegistro(registro);
+  return campos.some((c) => (texto(form[c]) ?? '') !== (texto(inicial[c]) ?? ''));
+};
+
+/** Localização do formulário → corpo do PUT, com a localização que a janela viu (`base`): outra gravada no intervalo faz o servidor recusar. */
+function corpoDaLocalizacao(form: FormParametros, registro: any | null): Record<string, any> {
+  const p: Record<string, any> = { base: {} };
+  for (const c of LOCALIZACAO) { p[c] = texto(form[c]); p.base[c] = registro?.[c] ?? null; }
+  return p;
+}
+
+/**
+ * Corpo do PUT com o que a pessoa mexeu na janela. Os dois grupos são independentes: mudar só a localização
+ * não leva os parâmetros nem o carimbo, e mudar só os parâmetros não leva a localização. Salvar um lote sem
+ * mudar a localização manda os parâmetros. `soLocalizacao`: gleba, ou lote com o vínculo a conferir.
+ * `reconfirmar`: regrava o carimbo com o lote de hoje, junto dos parâmetros.
+ */
+export function corpoDoCadastro(
+  form: FormParametros, terreno: LoteNucleo, registro: any | null,
+  opcoes: { soLocalizacao?: boolean; reconfirmar?: boolean } = {},
+): Record<string, any> {
+  const comLocalizacao = !!opcoes.soLocalizacao || mudou(form, registro, LOCALIZACAO);
+  if (opcoes.soLocalizacao || (comLocalizacao && !opcoes.reconfirmar && !mudou(form, registro, PARAMETROS))) {
+    return corpoDaLocalizacao(form, registro);
+  }
+  const corpo = corpoDoForm(form, terreno, registro != null, registro);
+  // Registro só com localização: é a primeira vez que o lote recebe parâmetros, e o carimbo vai junto.
+  if (opcoes.reconfirmar || !temCarimbo(registro)) Object.assign(corpo, carimboDoLote(terreno));
+  if (!comLocalizacao) return corpo;
+  const local = corpoDaLocalizacao(form, registro);
+  return { ...corpo, ...local, base: { ...corpo.base, ...local.base } };
+}
+
+/** Terreno sem cadastro e sem nada digitado na localização: não há o que gravar. */
+export function localizacaoVazia(form: FormParametros): boolean {
+  return LOCALIZACAO.every((c) => texto(form[c]) == null);
+}
+
 export function validarForm(form: FormParametros): string {
+  for (const c of LOCALIZACAO) {
+    if ((texto(form[c]) ?? '').length > LIMITES_LOCALIZACAO[c]) return `${ROTULO_LOCALIZACAO[c]} aceita até ${LIMITES_LOCALIZACAO[c]} caracteres.`;
+  }
   for (const c of NUMERICOS) {
     const v = form[c];
     if (typeof v === 'number' && v < 0) return 'Os valores não podem ser negativos.';
