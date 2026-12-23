@@ -451,3 +451,26 @@ test('Receitas: unidade quebrada, negativa ou vazia e preço vazio não saem; o 
     assert.deepEqual(r.dados('alocacao', 1), { preco_m2: ruim });
   }
 });
+
+test('Financiamento à produção: um pedido com o que mudou; campo inválido ou apagado fica com o motivo', async () => {
+  const r = new RascunhoEstudo(7);
+  const fap = (rotulo: string) => ({ tipo: 'funding', id: 90, rotulo }) as const;
+  r.mudar(fap('Taxa'), 'taxa_anual', 14, '12.50');
+  r.mudar(fap('Caixa'), 'amortizar_com_caixa_disponivel', false, true);
+  r.mudar(fap('Base'), 'custo_linha_ids', [3, 5], null);
+  r.mudar(fap('Nome'), 'nome', '  ', 'Plano');
+  r.mudar(fap('Exposição'), 'exposicao_minima', null, '20.00');
+  r.mudar(fap('Financiado'), 'percentual_financiavel', 101, '80.00');
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas(), [{
+    metodo: 'PATCH', rota: '/estudos/7/avancado/funding/90',
+    corpo: { taxa_anual: 14, amortizar_com_caixa_disponivel: false, custo_linha_ids: [3, 5] },
+  }]);
+  assert.deepEqual(r.dados('funding', 90), { nome: '  ', exposicao_minima: null, percentual_financiavel: 101 });
+  assert.deepEqual(res.falhas, [
+    { rotulo: 'Nome', motivo: 'informe um nome de até 100 caracteres' },
+    { rotulo: 'Exposição', motivo: 'informe um percentual entre 0 e 100' },
+    { rotulo: 'Financiado', motivo: 'informe um percentual entre 0 e 100' },
+  ]);
+  assert.deepEqual(res.partes, ['funding']);
+});

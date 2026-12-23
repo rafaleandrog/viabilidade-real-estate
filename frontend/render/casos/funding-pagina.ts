@@ -1,125 +1,171 @@
-// Caso de render: a PÁGINA ÚNICA do Funding — avisos, totais, operações em
-// linhas e a estrutura de capital, nesta ordem, sem abas.
+// Caso de render: a página Funding nas três abas, com 0, 1 e 4 operações.
 //
 // ⚠️ O que este caso existe para pegar, e nenhuma outra camada pega. Os testes
 // de `frontend/funding-pagina.test.ts` e `funding-cartao-dados.test.ts` provam
 // a PARTIÇÃO dos tipos e o CONTEÚDO de cada linha (funções puras). Nenhum dos
-// dois enxerga se a tela MONTA a lista, os totais e a estrutura — é a classe de
-// defeito nº 1 do `CLAUDE.md`, "o defeito mora na FIAÇÃO, não no cálculo".
+// dois enxerga se a tela MONTA cada bloco na aba dele — é a classe de defeito
+// nº 1 do `CLAUDE.md`, "o defeito mora na FIAÇÃO, não no cálculo".
 //
-// O `exigir` abaixo é a prova de montagem: os quatro totais, a torre e a tabela
-// da sequência (apagar `_renderEstrutura` ou `_renderTotais` em `render()` o
-// deixa vermelho) e as linhas desenhadas (`desenharLinhas` chama o
-// `render_item` que a tela entrega à lista; o stub da lista não o chama).
-// `medir()` lê a ORDEM dos blocos da página, a lista (ids e ordem de
-// senioridade, com o Financiamento à produção por último), que nenhuma `urbi-abas`
-// sobrou e a geometria nos dois temas.
+// O `exigir` é a prova de montagem da aba Operações com quatro operações.
+// `medir()` monta à parte os outros estudos e troca de aba pelo evento da barra,
+// e lê: a ordem dos blocos, os quatro KPIs, o texto das linhas, o que cada aba
+// mostra e a geometria nos dois temas.
 
 import '../../tela-funding.js';
-import type { OperacaoFunding } from '../../funding-motor.js';
-import { desenharLinhas, estadoFundingCarregado, forcarEstado, linhasDe, listaDoStubRedesenha } from './dados.js';
+import { estadoFundingCarregado, forcarEstado, linhasDaTabela, listaDoStubRedesenha, textoDaTabela } from './dados.js';
 
-const OPERACOES: (OperacaoFunding & { id: number; ordem: number })[] = [
-  {
-    id: 1, ordem: 0, tipo: 'divida', nome: 'Capital de giro',
-    valor: 5_000_000, inicio_mes: 0, distribuir_aporte: true, aporte_meses: 3,
-    taxa_anual: 20, periodo_amortizacao_meses: 36, periodo_carencia_meses: 12,
-  },
-  {
-    id: 2, ordem: 1, tipo: 'financiamento_producao', nome: 'Financiamento à produção',
-    taxa_anual: 12.5, exposicao_minima: 20, percentual_financiavel: 80,
-    // Desligado: o gráfico da aba dele (montada junto, porque o stub de
-    // urbi-abas não esconde a aba inativa) não é o que este caso mede.
-    amortizar_com_caixa_disponivel: true, ativo: false,
-  } as any,
-  {
-    id: 3, ordem: 2, tipo: 'equity', nome: 'Investidor com um nome bem comprido para testar a quebra',
-    valor: 3_000_000, inicio_mes: 0, modo_retorno: 'permuta_financeira', pct_retorno: 15,
-  } as any,
-];
+const DIVIDA = {
+  id: 1, ordem: 0, tipo: 'divida', nome: 'Capital de giro', cronograma_evento: 'customizado',
+  valor: 123_456_789.5, inicio_mes: 0, distribuir_aporte: true, aporte_meses: 3,
+  taxa_anual: 20, periodo_amortizacao_meses: 36, periodo_carencia_meses: 12,
+};
+const FAP = {
+  id: 2, ordem: 1, tipo: 'financiamento_producao', nome: 'Plano empresário', ativo: true,
+  taxa_anual: 12.5, exposicao_minima: 20, percentual_financiavel: 80, amortizar_com_caixa_disponivel: true,
+};
+const EQUITY = {
+  id: 3, ordem: 2, tipo: 'equity', nome: 'Investidor com um nome bem comprido para testar a quebra', cronograma_evento: 'obra',
+  valor: 3_000_000, inicio_mes: 13, modo_retorno: 'permuta_financeira', pct_retorno: 15,
+};
+const ANTECIPACAO = {
+  id: 4, ordem: 3, tipo: 'antecipacao_recebiveis', nome: 'Cessão', cronograma_evento: 'customizado',
+  inicio_mes: 40, pct_carteira_cedida: 50, taxa_anual: 18,
+};
+export const QUATRO = [DIVIDA, FAP, EQUITY, ANTECIPACAO];
+
+async function tela(raiz: HTMLElement, ops: any[], aba?: string): Promise<any> {
+  const el = document.createElement('viab-funding') as any;
+  forcarEstado(el, {
+    estudo: { nivel_analise: 'avancado' }, // sem `id` — impede o fetch real
+    carregando: false,
+    ...estadoFundingCarregado(ops),
+    editavel: true,
+    ...(aba === undefined ? {} : { aba }),
+  });
+  raiz.appendChild(el);
+  await el.updateComplete;
+  el._recalcular();
+  await assentar(el);
+  return el;
+}
+
+async function assentar(el: any): Promise<void> {
+  await el.updateComplete;
+  for (const c of el.shadowRoot.querySelectorAll('viab-grafico-stack-capital')) await (c as any).updateComplete;
+}
+
+const visivel = (e: Element) => (e as HTMLElement).getClientRects().length > 0;
+const painel = (el: any) => [...el.shadowRoot.querySelectorAll('urbi-hospedeiro')].filter(visivel) as HTMLElement[];
+const kpis = (raiz: ParentNode, sel: string) => [...raiz.querySelectorAll(`${sel} urbi-kpi`)]
+  .map((k: any) => [k.getAttribute('rotulo'), String(k.valor).replace(/\s+/g, ' ')]);
 
 export const caso = {
   nome: 'funding-pagina',
   exigir: [
-    { seletor: 'viab-funding', minimo: 1 },
-    { seletor: 'div.linhas-render urbi-stack.linha-funding', minimo: 3 },
-    { seletor: 'viab-grafico-stack-capital', minimo: 1 },
+    { seletor: 'urbi-grid.kpis-funding urbi-kpi', minimo: 4 },
+    // As linhas das duas tabelas (o stub as desenha no shadow dele): três operações e o Financiamento à produção.
+    { seletor: 'div.linha-render', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
-    // Banner regulatório (§17/#277) — fica no topo, acima dos totais.
-    'urbi-banner.variante',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-badge.cor',
+    'urbi-banner.icone',
+    'urbi-banner.variante',
+    'urbi-botao.ariaLabel',
+    'urbi-botao.icone',
+    'urbi-botao.pequeno',
+    'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
     'urbi-grid.min',
-    'urbi-icone.classe',
-    'urbi-kpi.variante',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
-    'urbi-linha.alinhar',
+    'urbi-kpi.variante',
     'urbi-linha.justificar',
-    'urbi-linha.quebrar',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.clicavel',
-    'urbi-lista.separador',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
     'urbi-prosa.papel',
-    'urbi-prosa.inline',
+    'urbi-tabela.clicavel',
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.responsivo',
-    // O interruptor do Financiamento à produção: o stub emite o evento e
-    // desenha um botão do tamanho de um interruptor, mas não reproduz o markup
-    // real, que o SDK não traz (ver COMPORTAMENTOS em scripts/render-check.mjs).
-    'urbi-toggle.ariaLabel',
-    'urbi-toggle.disabled',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     listaDoStubRedesenha();
-    const el = document.createElement('viab-funding') as any;
-    forcarEstado(el, {
-      estudo: { nivel_analise: 'avancado' }, // sem `id` — impede o fetch real em updated()
-      carregando: false,
-      ...estadoFundingCarregado(OPERACOES),
-      editavel: false,
-    });
-    raiz.appendChild(el);
-    await el.updateComplete;
-    el._recalcular();
-    await el.updateComplete;
-    await desenharLinhas(el);
-    for (const c of el.shadowRoot.querySelectorAll('viab-grafico-stack-capital')) await (c as any).updateComplete;
+    await tela(raiz, QUATRO);
   },
   async medir(raiz: HTMLElement) {
-    const tela = raiz.querySelector('viab-funding') as any;
-    const sr: ShadowRoot = tela.shadowRoot;
-    const pagina = sr.querySelector('urbi-stack.pagina-funding') as HTMLElement;
-    const lista = sr.querySelector('urbi-lista.linhas-funding') as any;
-    const linhas = [...(linhasDe(tela)?.querySelectorAll('urbi-stack.linha-funding') ?? [])] as HTMLElement[];
+    const el = raiz.querySelector('viab-funding') as any;
+    const sr: ShadowRoot = el.shadowRoot;
+    const pilha = painel(el)[0].querySelector('urbi-grid.blocos')!;
     const temas: Record<string, unknown> = {};
     for (const v of ['0', '1']) {
       document.documentElement.dataset.variante = v;
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      temas[v] = {
-        linhas: linhas.map((l) => ({ scroll: l.scrollWidth, client: l.clientWidth, id: l.dataset.id })),
-        totais: ((): { scroll: number; client: number } | null => {
-          const g = sr.querySelector('urbi-grid.totais') as HTMLElement | null;
-          return g ? { scroll: g.scrollWidth, client: g.clientWidth } : null;
-        })(),
-      };
+      temas[v] = [...linhasDaTabela(el), sr.querySelector('urbi-grid.kpis-funding') as HTMLElement]
+        .map((l) => ({ scroll: l.scrollWidth, client: l.clientWidth }));
     }
     document.documentElement.dataset.variante = '0';
-    return {
-      // A ordem dos blocos da página: avisos, totais, operações, estrutura.
-      blocos: [...pagina.children].map((c) => `${c.tagName.toLowerCase()}${c.classList.length ? `.${c.classList[0]}` : ''}`),
-      abas: sr.querySelectorAll('urbi-abas').length,
-      ids: (lista.itens as { id: string; financiamento: boolean }[]).map((x) => `${x.id}${x.financiamento ? ':fap' : ''}`),
-      indicadoresPorLinha: linhas.map((l) => l.querySelectorAll('urbi-grid.indicadores-linha urbi-kpi').length),
-      detalhesAbertos: linhas.filter((l) => l.querySelector('.detalhe-linha')).length,
-      totaisKpis: sr.querySelectorAll('urbi-grid.totais urbi-kpi').length,
-      camadas: ((sr.querySelector('viab-grafico-stack-capital') as any)?.camadas ?? []).length,
-      linhasDaTabela: ((sr.querySelector('urbi-tabela.sequencia') as any)?.linhas ?? []).length,
-      temas,
+
+    const operacoes = {
+      blocos: [...pilha.children].map((c) => `${c.tagName.toLowerCase()}.${c.classList[0]}`),
+      kpis: kpis(sr, 'urbi-grid.kpis-funding'),
+      linhas: textoDaTabela(sr.querySelector('urbi-tabela.tabela-operacoes')),
+      fap: textoDaTabela(sr.querySelector('urbi-tabela.tabela-fap')),
+      colunasIguais: JSON.stringify((sr.querySelector('urbi-tabela.tabela-operacoes') as any).colunas.map((c: any) => [c.id, c.largura]))
+        === JSON.stringify((sr.querySelector('urbi-tabela.tabela-fap') as any).colunas.map((c: any) => [c.id, c.largura])),
+      escolhida: !!sr.querySelector('.cartao-operacao'),
     };
+
+    // O vão de 16px dos blocos, declarado em toda grade da aba (o espaço em pixels só o primitivo real desenha).
+    const vaos = (p: Element) => [...new Set([...p.querySelectorAll('urbi-grid')].map((g) => g.getAttribute('gap')))];
+    const gaps: Record<string, unknown> = {};
+
+    // A troca de aba pelo evento da barra: a tela muda e avisa quem navega.
+    const barra = sr.querySelector('urbi-abas') as any;
+    const avisos: string[] = [];
+    el.addEventListener('viab:funding-aba', (e: CustomEvent) => avisos.push(e.detail.id));
+    const abas: Record<string, unknown> = {};
+    for (const id of ['financiamento-producao', 'estrutura', 'operacoes']) {
+      barra.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
+      await assentar(el);
+      const p = painel(el);
+      gaps[id] = vaos(p[0]);
+      if (id === 'financiamento-producao') {
+        gaps.contrato = [...p[0].querySelector('urbi-grid.contrato')!.children].map((c) => c.getAttribute('label'));
+      }
+      abas[id] = { paineis: p.map((x) => x.getAttribute('slot')), cards: [...p[0].querySelectorAll('urbi-card')].map((c) => c.classList[0] ?? c.getAttribute('titulo')) };
+    }
+
+    const montagem = document.createElement('div');
+    raiz.appendChild(montagem);
+    const estudos: Record<string, unknown> = {};
+    for (const [nome, ops] of [['zero', [{ ...FAP, ativo: false }]], ['uma', [DIVIDA, { ...FAP, ativo: false }]]] as [string, any[]][]) {
+      const t = await tela(montagem, ops);
+      const s: ShadowRoot = t.shadowRoot;
+      const estudo: Record<string, unknown> = {
+        linhas: linhasDaTabela(t).map((l) => l.dataset.id),
+        fap: !!s.querySelector('urbi-tabela.tabela-fap'),
+        vazia: s.querySelector('.sem-operacao')?.textContent?.trim() ?? null,
+        kpis: kpis(s, 'urbi-grid.kpis-funding').map((k) => k[1]),
+      };
+      t.aba = 'estrutura';
+      await assentar(t);
+      estudo.camadas = (s.querySelector('viab-grafico-stack-capital') as any).camadas.length;
+      estudo.partes = textoDaTabela(s.querySelector('urbi-tabela.retorno-por-parte')).map((l) => l.parte);
+      t.aba = 'financiamento-producao';
+      await assentar(t);
+      estudo.campos = [...s.querySelectorAll('.financiamento viab-num')].filter(visivel).length;
+      estudos[nome] = estudo;
+      t.remove();
+    }
+    // Endereço sem aba, ou com uma aba que não existe: Operações.
+    const antigos: (string | null)[] = [];
+    for (const aba of ['', 'divida']) {
+      const t = await tela(montagem, QUATRO, aba);
+      antigos.push(...painel(t).map((p) => p.getAttribute('slot')));
+      t.remove();
+    }
+    montagem.remove();
+    return { operacoes, temas, avisos, abas, gaps, estudos, antigos };
   },
 };

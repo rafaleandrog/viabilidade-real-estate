@@ -9,13 +9,14 @@
 // partes que ele muda em `PARTES`. Ver o contrato em `premissas-rascunho.ts`.
 
 import {
-  atualizarAlocacao, atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado,
+  atualizarAlocacao, atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado, atualizarFundingOperacao,
   atualizarParametrosAvancado, atualizarProdutoPreliminar, atualizarTipologia, listarProdutosPreliminar,
 } from './viabilidade-api.js';
 import type { ParteEstudo } from './estudo-alterado.js';
 import { parseMesAno } from './fluxo-shared.js';
 import { erroAliquotaImposto } from './imposto-regime.js';
 import { erroJurosTabelaEstudo } from './financeiro-juros.js';
+import { CONFERIR_FINANCIAMENTO } from './funding-validacao.js';
 import type { RascunhoEstudo, RegistroPendente, TipoRegistro } from './premissas-rascunho.js';
 import { validarObrigatorios } from './premissas-validacao.js';
 import { baseProdutosM2, type ProformaInput } from './proforma.js';
@@ -33,6 +34,7 @@ const PARTES: Record<TipoRegistro, readonly ParteEstudo[]> = {
   receita: ['receitas'],
   alocacao: ['receitas'],
   custo: ['custos'],
+  funding: ['funding'],
 };
 
 export interface FalhaGravacao { rotulo: string; motivo: string }
@@ -182,6 +184,12 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
       preco_m2: (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? null : 'informe um valor a partir de 0'),
     }),
     enviar: (corpo) => atualizarAlocacao(ctx.estudoId, r.pai!, r.id, corpo),
+  }),
+
+  // Só o Financiamento à produção: as outras operações são gravadas pela janela delas.
+  funding: (r, ctx) => ({
+    ...separarErros(r.dados, CONFERIR_FINANCIAMENTO),
+    enviar: (corpo) => atualizarFundingOperacao(ctx.estudoId, r.id, corpo),
   }),
 };
 

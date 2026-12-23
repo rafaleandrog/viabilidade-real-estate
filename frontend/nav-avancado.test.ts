@@ -113,6 +113,18 @@ test('#718: Funding (nível 1) renderiza viab-funding direto, sem urbi-abas de 2
     'a página Funding não usa urbi-abas de nível 2 — a navegação interna é do próprio componente');
 });
 
+test('Funding: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba abre Operações', () => {
+  const el = telaAvancado();
+  el.aba = 'funding';
+  const pagina = () => slotDaPagina(el).pagina;
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'operacoes');
+  const avisos: unknown[] = [];
+  el.dispatchEvent = (e: CustomEvent) => { avisos.push([e.type, e.detail]); return true; };
+  (bindingPorSufixo(pagina(), '@viab:funding-aba=') as (e: unknown) => void)({ detail: { id: 'estrutura' } });
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'estrutura', 'a troca de aba não chegou a viab-funding');
+  assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'funding', sub: 'estrutura' }]], 'a troca de aba não foi para a URL');
+});
+
 test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {
   const el = telaAvancado();
   el.aba = 'viabilidade';

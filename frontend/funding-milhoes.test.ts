@@ -10,10 +10,10 @@ import { fmtR$Mi } from './viab-format.js';
 // A QUARTA exceção ao contrato C7 é localizada, e este arquivo é a trava dela
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Decisão do dono para o Funding: as linhas de operação e os totais e a torre da
-// Estrutura de capital mostram valores em R$ milhões, com uma casa ("R$ 20,1 mi"). O detalhe
-// aberto da linha (fora o resumo da operação, que repete o formato da linha), as tabelas, o Fluxo de Caixa e a exportação seguem em reais
-// cheios, e os painéis do detalhe, em R$ sem casas (`fmtR$Kpi`) (`CLAUDE.md` § Contratos inegociáveis).
+// Decisão do dono para o Funding: o resumo da operação no cartão da linha escolhida e, na aba Estrutura
+// de capital, os totais, o Retorno por parte e a torre mostram valores em R$ milhões, com uma casa
+// ("R$ 20,1 mi"). A tabela de operações, os termos do contrato no cartão, o Fluxo de Caixa e a exportação
+// seguem em reais cheios, e os painéis do cartão, em R$ sem casas (`fmtR$Kpi`) (`CLAUDE.md` § Contratos inegociáveis).
 //
 // Em 2026-12-23 (#1174) ela passou a valer também na tela de Estudos: o VGV do cartão e o
 // total do filtro, com o valor exato no título.
@@ -44,7 +44,7 @@ const mencoes = (texto: string) => (semComentarios(texto).match(/fmtR\$Mi(?![A-Z
 /**
  * Os consumidores da exceção, e quantas vezes cada um a chama. As linhas de
  * operação montam todo valor em reais por um único ponto (`valorEmReais()`,
- * que põe o exato em 2 casas no título); os totais e a tabela da sequência da
+ * que põe o exato em 2 casas no título); os totais e o retorno por parte da
  * Estrutura de capital usam o MESMO ponto (por `funding-estrutura-dados.ts`,
  * que não chama o formatador direto), e a torre escreve o valor de
  * cada camada com uma chamada própria, com o exato no título e no nome
@@ -89,7 +89,7 @@ test('a exceção "R$ mi" NÃO vazou para nenhum outro arquivo do frontend', () 
   assert.deepEqual(
     vazamentos, [],
     'o valor em milhões com sufixo "mi" vale só nos consumidores declarados em CONSUMIDORES — '
-    + 'detalhe da linha, tabelas, Fluxo de Caixa e exportação seguem em 2 casas (C7)',
+    + 'tabela de operações, termos do contrato, Fluxo de Caixa e exportação seguem em 2 casas (C7)',
   );
 });
 

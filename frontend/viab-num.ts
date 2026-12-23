@@ -49,6 +49,8 @@ export class ViabNum extends LitElement {
   // "12,00"). Campos de % passam `casas-minimas="2"`; campos de mês
   // (casas-decimais="0") não usam esta prop.
   @property({ type: Number, attribute: 'casas-minimas' }) casasMinimas = 0;
+  /** Numa fileira em que todos os rótulos cabem numa linha, tira a segunda linha reservada acima deles. */
+  @property({ type: Boolean, reflect: true, attribute: 'rotulo-em-uma-linha' }) rotuloEmUmaLinha = false;
 
   @state() private _foco = false;
   @state() private _rascunho = '';
@@ -67,6 +69,7 @@ export class ViabNum extends LitElement {
       display: flex; align-items: flex-end;
       min-height: 2.4em; line-height: 1.2;
     }
+    :host([rotulo-em-uma-linha]) label { min-height: 0; }
     .input-wrap {
       display: flex; align-items: center; gap: 6px;
       background: var(--cor-superficie-hover);

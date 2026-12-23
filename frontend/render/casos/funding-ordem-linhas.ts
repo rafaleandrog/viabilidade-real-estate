@@ -1,7 +1,7 @@
 // Caso de render: DUAS operações do mesmo tipo viram DUAS linhas, na ordem de
 // `ordem`.
 //
-// Cada operação é uma linha da lista de operações, e dentro do mesmo tipo vale a
+// Cada operação é uma linha da tabela de operações, e dentro do mesmo tipo vale a
 // posição da operação (`ordem`) — a mesma que Subir e Descer mudam.
 //
 // A fixture tem `ordem` INVERTIDA em relação ao `id` de propósito: a operação
@@ -10,7 +10,7 @@
 
 import '../../tela-funding.js';
 import type { OperacaoFunding } from '../../funding-motor.js';
-import { desenharLinhas, estadoFundingCarregado, linhasDe, forcarEstado, listaDoStubRedesenha } from './dados.js';
+import { estadoFundingCarregado, forcarEstado, linhasDaTabela, listaDoStubRedesenha } from './dados.js';
 
 const OPERACOES: (OperacaoFunding & { id: number; ordem: number })[] = [
   {
@@ -28,28 +28,24 @@ const OPERACOES: (OperacaoFunding & { id: number; ordem: number })[] = [
 export const caso = {
   nome: 'funding-ordem-linhas',
   exigir: [
-    // As linhas desenhadas (o stub da lista não chama `render_item`): uma por operação.
-    { seletor: 'div.linhas-render urbi-stack.linha-funding', minimo: 2 },
+    { seletor: 'div.linha-render', minimo: 2 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-banner.variante',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-badge.cor',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.clicavel',
-    'urbi-lista.separador',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
-    'urbi-grid.min',
-    'urbi-linha.alinhar',
-    'urbi-linha.justificar',
-    'urbi-linha.quebrar',
-    'urbi-prosa.papel',
-    'urbi-kpi.variante',
-    'urbi-kpi.formato',
-    'urbi-icone.classe',
+    'urbi-botao.ariaLabel',
+    'urbi-botao.icone',
+    'urbi-botao.pequeno',
+    'urbi-botao.variante',
     'urbi-card.titulo',
-    'urbi-prosa.inline',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-grid.sem-expandir',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.responsivo',
@@ -67,15 +63,13 @@ export const caso = {
     await el.updateComplete;
     el._recalcular();
     await el.updateComplete;
-    await desenharLinhas(el);
   },
   async medir(raiz: HTMLElement): Promise<{ ids: string[]; nomes: (string | null)[] }> {
     const tela = raiz.querySelector('viab-funding') as any;
-    const lista = tela.shadowRoot.querySelector('urbi-lista.linhas-funding') as any;
-    const linhas = [...(linhasDe(tela)?.querySelectorAll('urbi-stack.linha-funding') ?? [])] as HTMLElement[];
+    const linhas = linhasDaTabela(tela);
     return {
-      ids: (lista.itens as { id: string }[]).map((x) => x.id),
-      nomes: linhas.map((l) => l.querySelector('urbi-prosa')?.textContent?.trim() ?? null),
+      ids: linhas.map((l) => l.dataset.id ?? ''),
+      nomes: linhas.map((l) => l.querySelector('[data-coluna="nome"]')?.textContent?.trim() ?? null),
     };
   },
 };

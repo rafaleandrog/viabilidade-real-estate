@@ -14,24 +14,29 @@ const pular = await motivoParaPular();
 /** Por tela: quantas colunas cada grade usa em tela larga, na ordem em que aparece. */
 const TELAS: Record<string, number[]> = {
   resumo: [4, 4, 3, 4, 2, 2], // a primeira é a faixa de indicadores do estudo
-  funding: [4, 3, 2, 2, 2, 3, 3],
+  // KPIs de Operações; o cartão da escolhida (duas metades, resumo, indicadores); o contrato do
+  // Financiamento à produção; totais e visão do investidor.
+  funding: [4, 2, 2, 2, 4, 4, 2],
   custos: [1, 2, 1, 1, 1],
   receitas: [1, 6, 4], // a primeira empilha as seções do Resumo das vendas
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
   empreendimento: [4, 2], // idem
   medidores: [4, 3, 2, 2, 2],
-  antecipacao: [3, 2, 2, 2],
+  antecipacao: [2, 2, 2],
 };
 
 // Um medidor sozinho numa grade não é fileira: ali o `min` só limita a largura do arco.
 const medidorSozinho = (g: GradeMedida) => g.itens === 1 && g.tags === 'urbi-grafico-medidor';
 
+// Pilha de cartões numa coluna só (`min="100%"`): é espaçamento, não fileira.
+const pilha = (g: GradeMedida) => g.min === '100%';
+
 for (const [tela, esperado] of Object.entries(TELAS)) {
   test(`Grades sem coluna vazia: ${tela}`, { skip: pular ?? false }, async () => {
     const a = await verificarRender({ caso: `grades-${tela}`, larguras: [1360] });
     assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
-    const grades = ((a.extra?.['1360'] ?? []) as GradeMedida[]).filter((g) => !medidorSozinho(g));
+    const grades = ((a.extra?.['1360'] ?? []) as GradeMedida[]).filter((g) => !medidorSozinho(g) && !pilha(g));
     assert.deepEqual(grades.filter((g) => g.colunas > g.itens), [], 'grade que reserva coluna sem item');
     assert.deepEqual(grades.map((g) => g.colunas), esperado, JSON.stringify(grades, null, 1));
   });

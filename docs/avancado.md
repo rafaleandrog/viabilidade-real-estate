@@ -35,8 +35,8 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 
 ### Salvar alterações
 
-Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Receitas (o nome do grupo e as alocações), Custos (as linhas e o
-imposto) e Financeiro, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Receitas (o nome do grupo e as
+alocações), Custos (as linhas e o imposto), Financeiro e nos campos do Financiamento à produção, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
@@ -52,7 +52,7 @@ mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de p
 - **Totais da tela e faixa:** em Tipologias, em Custos e em Receitas, as somas, os totais e o R$/m² seguem o que
   está digitado; a **faixa de indicadores** mostra o que está salvo.
 - **Linha removida por outra pessoa:** a mudança que estava nela é descartada, e um aviso diz qual linha era.
-- As operações do Funding têm o botão delas.
+- As outras operações do Funding se gravam na janela delas.
 - Quem só lê o estudo não vê o botão.
 
 ### Barra de etapas
@@ -120,7 +120,7 @@ baixo:
      Custos › Obras);
    - **Vendas** — as unidades alocadas nos grupos de Receitas e o preço médio por m² privativo (abre
      Viabilidade › Receitas);
-   - **Funding** — o total captado de terceiros (as camadas da torre da Estrutura de capital, sem a
+   - **Funding** — o total captado de terceiros (as camadas da aba Estrutura de capital, sem a
      do incorporador) e o número de fontes, as operações de funding em vigor (abre Funding).
 3. **Fluxo de Caixa Acumulado** ao lado de **O que falta em cada etapa**: as oito etapas da barra,
    cada uma com o estado (Concluída, Pendente ou A fazer) e a primeira pendência por extenso. O título
@@ -331,11 +331,11 @@ percentual do resultado final ou como permuta financeira sobre a receita líquid
 produção não tem valor nem início digitados: a janela vem do Cronograma e o principal, da base
 financiável; é a única operação que liga e desliga, por um interruptor. A Antecipação de recebíveis cede, num
 mês escolhido, um percentual do que as vendas já feitas ainda vão pagar, e recebe à vista o valor
-presente dessas parcelas à taxa de desconto. A página é uma só: os quatro totais no topo, as
-operações em linhas — cada dívida, equity e antecipação é uma linha, e o Financiamento à produção é a
-última, com o liga/desliga — e a **Estrutura de capital** embaixo, com as camadas do capital por
-senioridade. Clicar na linha abre o detalhe dela ali mesmo, e **Editar** (ou **Nova operação**) abre
-a janela com etapas onde a operação é criada ou editada. As regras de cada tipo estão em
+presente dessas parcelas à taxa de desconto. A página tem três abas:
+**Operações** (quatro indicadores, a tabela das operações e, ao clicar numa linha, o cartão dela),
+**Financiamento à produção** (o formulário dele, com o liga/desliga, os indicadores e o gráfico) e
+**Estrutura de capital** (os totais, a visão do investidor, o retorno por parte e as camadas por
+senioridade). **Nova operação** e **Editar** abrem a janela com etapas onde a operação é criada ou editada. As regras de cada tipo estão em
 [Funding](funding).
 
 ### Resultados

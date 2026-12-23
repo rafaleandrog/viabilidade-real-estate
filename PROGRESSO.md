@@ -24,6 +24,30 @@ forma cada real é recebido (`recebidoPorForma`, em `frontend/fluxo-caixa-motor.
 - Total e Saldo com separador de milhar; o campo do nome do Grupo usa a largura do cartão.
 - Limite: para adicionar uma tipologia cujo saldo só existe no que está digitado, é preciso salvar antes.
 - Roteiro `scripts/celular/roteiros/receitas.mjs`; capturas em `historico/rodada-19/receitas/`.
+## 2026-12-23 — Funding em três abas (issue 1169)
+
+Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
+
+- A página Funding virou três abas, na URL: **Operações** (quatro indicadores, tabela e o cartão da linha escolhida), **Financiamento à
+  produção** (formulário sempre na tela, liga e desliga, indicadores e alavancagem) e **Estrutura de capital** (totais, visão do
+  investidor, retorno por parte e camadas). O endereço antigo, sem aba, abre Operações.
+- A linha do Financiamento à produção só existe na tabela quando ele está ligado; desligado, os campos seguem visíveis na aba dele.
+- `frontend/retorno-por-parte-dados.ts` é a conta única do Retorno por parte: a Análise Financeira e a aba nova leem dela.
+- Saíram, por ordem da issue, a tabela da sequência e os parágrafos da Estrutura de capital. O "antes e depois" de cada operação
+  continua no cartão dela, com o rótulo "(só as mais seniores → com esta)", que é o que cada lado conta.
+- O resumo da operação, no cartão, não repete o que os termos do contrato já dizem logo acima. Taxa ou retorno zero sai "0,00%", e "—"
+  fica só para o campo vazio. Blocos e cartões das três abas têm 16 px entre si, com o `urbi-grid`.
+- O `urbi-botao` não repassa o foco ao botão de dentro: a tela foca o de dentro ao fechar a janela, excluir, subir e descer.
+- Falha ao ler as operações mostra o aviso com "Tentar de novo", em vez de uma tabela vazia.
+- Os campos do Financiamento à produção gravam pelo "Salvar alterações" do cabeçalho (tipo `funding` do rascunho do estudo). Campo
+  apagado ou fora do limite fica por salvar, com o motivo no aviso; antes, apagar gravava zero. O interruptor segue gravando na hora.
+- Para rodar os casos de render que importam `index.js`, gere o bundle antes (`pnpm build`) se já houver um antigo na pasta: ele é
+  lido no lugar do fonte.
+- O teste `funding-fap-toggle` falhava de vez em quando por uma corrida do harness, não da tela: `scripts/render-check.mjs` gravava a
+  variante de tema de fora, logo após abrir a página, e às vezes no meio da medição do caso. A página agora nasce com a variante.
+- O smoke do celular ganhou as três abas, com zero e quatro operações, valores de nove dígitos e o Financiamento desligado.
+
+Capturas em `historico/rodada-19/funding/`.
 ## 2026-12-23 — "Salvar alterações" em Tipologias e Custos, e Custos que não grava ao abrir (issues 1167 e 1157)
 
 Sem mudança em motor, rota, `schema.json`, migração, `versao` ou manifesto.
