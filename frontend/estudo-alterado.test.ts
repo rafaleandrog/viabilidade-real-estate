@@ -74,10 +74,10 @@ const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; ex
       criarCustoAvancado: "['custos']",
       atualizarCustoAvancado: "['custos']", removerCustoAvancado: "['custos']",
     } },
-  { arquivo: 'tela-fluxo-receitas.ts', tela: 'Receitas', exatas: 9,
+  { arquivo: 'tela-fluxo-receitas.ts', tela: 'Receitas', exatas: 7,
     partes: {
       criarFaseAvancado: "['receitas']", atualizarFaseAvancado: "['receitas']", removerFaseAvancado: "['receitas']",
-      criarAlocacao: "['receitas']", atualizarAlocacao: "['receitas']", removerAlocacao: "['receitas']",
+      criarAlocacao: "['receitas']", removerAlocacao: "['receitas']",
     } },
   { arquivo: 'tela-funding.ts', tela: 'Funding', exatas: 7,
     partes: {

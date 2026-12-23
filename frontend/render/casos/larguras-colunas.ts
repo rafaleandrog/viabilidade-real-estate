@@ -198,6 +198,13 @@ export const caso = {
     'urbi-grafico-colunas.formato',
     'urbi-grafico-colunas.legenda',
     'urbi-grafico-colunas.series',
+    'urbi-grafico-colunas.titulo',
+    'urbi-grafico-linha.categorias',
+    'urbi-grafico-linha.formato',
+    'urbi-grafico-linha.legenda',
+    'urbi-grafico-linha.minY',
+    'urbi-grafico-linha.series',
+    'urbi-grafico-linha.titulo',
     'urbi-grid.min',
     'urbi-icone.classe',
     'urbi-input-data.desabilitado',
@@ -206,8 +213,8 @@ export const caso = {
     'urbi-input.desabilitado',
     'urbi-input.label',
     'urbi-input.placeholder',
+    'urbi-kpi.formato',
     'urbi-kpi.variante',
-    'urbi-linha.alinhar',
     'urbi-linha.justificar',
     'urbi-modal.title',
     'urbi-prosa.inline',
@@ -266,13 +273,13 @@ export const caso = {
     }
 
     const receitas = await montarEl(raiz, 'viab-fluxo-receitas', 'receitas', {
-      carregando: false, carregado: true, editavel: true, fases: [FASE_RECEITA],
+      carregando: false, _idCarregado: 1, editavel: true, fases: [FASE_RECEITA],
       tipologias: TIPOLOGIAS, crono: CRONO, dataInicio: DATA_INICIO, custos: [CUSTO_PERMUTA],
       estudo: { id: 1, tipo_empreendimento: 'incorporacao' },
     });
     for (const [id, fase] of [['receitas-leitura', FASE_RECEITA], ['receitas-bilhao', FASE_BILHAO]] as const) {
       await montarEl(raiz, 'viab-fluxo-receitas', id, {
-        carregando: false, carregado: true, editavel: id !== 'receitas-leitura', fases: [fase],
+        carregando: false, _idCarregado: 1, editavel: id !== 'receitas-leitura', fases: [fase],
         tipologias: TIPOLOGIAS, crono: CRONO, dataInicio: DATA_INICIO,
         estudo: { id: 1, tipo_empreendimento: 'loteamento' },
       });

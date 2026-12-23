@@ -72,6 +72,7 @@ export const caso = {
     // `urbi-modal.maxWidth` NÃO está aqui de propósito: ela É reproduzida, pelo
     // PROPS_QUE_DIMENSIONAM — é o conserto que faz este caso medir contra os
     // 860px reais em vez da largura livre da janela.
+    'urbi-banner.variante',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
@@ -98,7 +99,6 @@ export const caso = {
     const el = document.createElement('viab-fluxo-receitas');
     forcarEstado(el, {
       carregando: false,
-      carregado: true,
       editavel: true,
       // A lista de Grupos fica VAZIA de propósito: o caso é o MODAL, e o card do
       // Grupo por trás dele tem grade própria e larga, que abafaria o achado.

@@ -71,6 +71,11 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'Avançado passa a função adiante, sem parêntese; TIR e margens não são monetárias)',
   },
   {
+    arquivo: 'tela-fluxo-receitas.ts', chamadas: 1,
+    quais: 'os cartões do fluxo de pagamento do Resumo das vendas (sinal, parcelas, reforços e repasse), num laço só; '
+      + '`precoUnit`/`precoTotal` da alocação seguem em `fmtR$`, 2 casas',
+  },
+  {
     arquivo: 'cenarios-kpis.ts', chamadas: 1,
     quais: 'o VPL da tabela de cenários, no mesmo formato da faixa (Resultado e Exposição saem de `kpisFaixaAvancado`)',
   },
@@ -85,7 +90,6 @@ const SEM_EXCECAO: { arquivo: string; motivo: string }[] = [
   { arquivo: 'exportar.ts', motivo: 'CSV e PDF do Fluxo de Caixa em 2 casas (#449); a Proforma exportada usa `celulaInteira` (#754), a SUA exceção, nunca a do card' },
   { arquivo: 'tela-proforma.ts', motivo: 'coluna R$ da Proforma e tabela de sensibilidade passam por `celulaProforma`/`celulaInteira` (#754), nunca pelo formatador de card' },
   { arquivo: 'tela-fluxo-custos.ts', motivo: 'Orçamento de Custos, em `rs` com casas-decimais=2' },
-  { arquivo: 'tela-fluxo-receitas.ts', motivo: '`precoUnit`/`precoTotal` da alocação de receitas' },
   { arquivo: 'tela-fluxo-ver.ts', motivo: 'células da tabela do Fluxo de Caixa em 2 casas; a Proforma do Avançado usa `celulaInteira` (#754), não o formatador de card' },
   { arquivo: 'estudo-cartao.ts', motivo: 'valor exato no título do VGV do cartão e do total do filtro' },
 ];

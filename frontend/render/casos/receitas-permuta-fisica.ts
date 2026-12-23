@@ -74,7 +74,7 @@ export async function montarReceitas(raiz: HTMLElement): Promise<void> {
   el.estudo = { id: 1, nivel_analise: 'avancado', tipo_empreendimento: 'loteamento' };
   el.editavel = true;
   raiz.appendChild(el);
-  for (let i = 0; i < 6 && (el.carregando || !el.carregado); i++) {
+  for (let i = 0; i < 6 && (el.carregando || el._idCarregado === null); i++) {
     await el.updateComplete;
     await new Promise((r) => setTimeout(r, 0));
   }
@@ -82,13 +82,15 @@ export async function montarReceitas(raiz: HTMLElement): Promise<void> {
 }
 
 export const ACEITA_RECEITAS = [
-  'urbi-badge.cor',
   'urbi-card.titulo',
   'urbi-grid.min',
   'urbi-kpi.formato',
-  'urbi-linha.alinhar',
-  'urbi-linha.justificar',
-  'urbi-prosa.inline',
+  'urbi-grafico-linha.categorias',
+  'urbi-grafico-linha.formato',
+  'urbi-grafico-linha.legenda',
+  'urbi-grafico-linha.minY',
+  'urbi-grafico-linha.series',
+  'urbi-grafico-linha.titulo',
   'urbi-prosa.papel',
   'urbi-botao.ariaLabel',
   'urbi-botao.desabilitado',

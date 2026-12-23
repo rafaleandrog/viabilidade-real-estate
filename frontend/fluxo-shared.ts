@@ -796,19 +796,6 @@ export function tipologiasDestinoAlocacao(fases: any[], tipologias: any[], aloc:
   });
 }
 
-/**
- * O que a tela aplica da RESPOSTA de um PATCH de alocação. Só a troca de
- * tipologia traz um campo que o servidor decide — o `preco_m2` do destino —,
- * e ele é descartado quando o preço foi editado depois de o pedido sair:
- * a resposta atrasada da troca não desfaz o preço digitado em seguida.
- */
-export function camposDoServidorNaAlocacao(
-  dados: Record<string, any>, res: any, precoEditadoDepois: boolean,
-): Record<string, any> {
-  if (dados?.tipologia_id === undefined || res?.preco_m2 === undefined || precoEditadoDepois) return {};
-  return { preco_m2: res.preco_m2 };
-}
-
 // ─────────────────────────────────────────────────────────────────
 // Corretagem de vendas (#121) — custo direto pago no mês da venda
 // ─────────────────────────────────────────────────────────────────

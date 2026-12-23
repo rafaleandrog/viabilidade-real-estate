@@ -721,9 +721,9 @@ export class ViabFluxoReceitas extends LitElement {
     const estudoId = this.estudo.id;
     this.confirmRemover = null;
     try {
-      const res = avisarSeGravou(this, ['receitas'], c.tipo === 'fase'
-        ? await removerFaseAvancado(estudoId, c.fase.id)
-        : await removerAlocacao(estudoId, c.fase.id, c.aloc.id));
+      const res = c.tipo === 'fase'
+        ? avisarSeGravou(this, ['receitas'], await removerFaseAvancado(estudoId, c.fase.id))
+        : avisarSeGravou(this, ['receitas'], await removerAlocacao(estudoId, c.fase.id, c.aloc.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       const alocacoes = c.tipo === 'fase' ? (c.fase.alocacoes || []) : [c.aloc];
       if (c.tipo === 'fase') rascunho.esquecer('receita', Number(c.fase.id));

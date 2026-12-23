@@ -1,23 +1,20 @@
 // Caso de render: "Aplicar" na janela de Absorção, dentro de `viab-tela-avancado`
 // de verdade, na página Viabilidade › Receitas (Rodada 18, fase 9).
 //
-// O critério da fase pede que aplicar atualize três coisas: a leitura do grupo,
-// a barra de etapas e a faixa de indicadores. A leitura muda porque a tela troca a
+// O critério da fase pede que aplicar atualize três coisas: a bolinha do grupo,
+// a barra de etapas e a faixa de indicadores. A bolinha e o Resumo mudam porque a tela troca a
 // linha em `this.fases`; a barra e a faixa mudam porque a gravação sai
 // embrulhada em `avisarSeGravou`, o evento `viab:estudo-alterado` chega ao
 // contexto do Avançado e o contexto relê o estudo. Este caso mede as três pela
-// árvore real de componentes: o que a faixa mostra, a versão que a barra leu e o
-// texto da leitura do grupo, antes e depois.
+// árvore real de componentes: o que a faixa mostra, a versão que a barra leu e a
+// bolinha com o Resumo das vendas, antes e depois.
 //
 // Apagar o `avisarSeGravou` de `_gravarAbsorcao` deixa a barra e a faixa na
-// versão 1; apagar a troca em `this.fases` deixa a leitura com o texto antigo.
+// versão 1; apagar a troca em `this.fases` deixa a bolinha vermelha.
 
 import '../../tela-avancado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
 import { comFaixa, lerFaixa } from './faixa-apoio.js';
-
-const texto = (el: Element | null | undefined): string =>
-  ((el as HTMLElement | null)?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 export const caso = {
   nome: 'receitas-aplicar-alterado',
@@ -30,18 +27,20 @@ export const caso = {
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor',
     'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.desabilitado',
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
-    'urbi-grafico-colunas.categorias', 'urbi-grafico-colunas.formato',
-    'urbi-grafico-colunas.legenda', 'urbi-grafico-colunas.series',
-    'urbi-grafico-colunas.titulo', 'urbi-grid.min', 'urbi-input.placeholder',
-    'urbi-linha.alinhar', 'urbi-linha.justificar', 'urbi-prosa.inline', 'urbi-prosa.papel',
+    'urbi-grafico-linha.categorias', 'urbi-grafico-linha.formato', 'urbi-grafico-linha.legenda',
+    'urbi-grafico-linha.minY', 'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo',
+    'urbi-grid.min', 'urbi-input.placeholder', 'urbi-prosa.papel', 'urbi-select.opcoes',
   ]),
-  chamadas: [] as { metodo: string; rota: string }[],
+  chamadas: [] as { metodo: string; rota: string; corpo?: any }[],
   async montar(raiz: HTMLElement): Promise<void> {
     const dados = respostasEstudoAvancado(true);
+    // O Resumo das vendas soma alocações do catálogo; a fixture só traz as linhas prontas do motor.
+    (dados as any).tipologias.dados = [{ id: 1, nome: 'Tipo 62', quantidade: 80, area_privativa_m2: 62 }];
+    (dados as any).receitas.dados[0].alocacoes = [{ id: 11, tipologia_id: 1, unidades: 80, preco_m2: 11_000 }];
     const chamadas = caso.chamadas;
     (globalThis as any).urbiVerso.api = async (rota: string, opcoes: { method?: string; body?: string } = {}) => {
       const metodo = opcoes.method ?? 'GET';
-      chamadas.push({ metodo, rota });
+      chamadas.push({ metodo, rota, corpo: opcoes.body && JSON.parse(opcoes.body) });
       if (metodo === 'PATCH') {
         const corpo = JSON.parse(opcoes.body ?? '{}');
         const linhas = (dados as any).receitas.dados as any[];
@@ -76,9 +75,9 @@ export const caso = {
     const r = rec();
     await r.updateComplete;
     const card = () => r.shadowRoot.querySelector('urbi-card[data-grupo="1"]') as Element | null;
-    const leitura = () => texto(card()?.querySelector('urbi-stack.leitura-absorcao'));
-    const faixas = () => [...(card()?.querySelectorAll('urbi-grid.faixas-absorcao urbi-kpi') ?? [])]
-      .map((k) => `${k.getAttribute('rotulo')}=${(k as any).valor}`);
+    const leitura = () => (card()?.querySelector('.abrir-absorcao') as any)?.ariaLabel;
+    const faixas = () => [...r.shadowRoot.querySelectorAll('.resumo-periodos urbi-kpi')]
+      .map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}`);
     const antes = { leitura: leitura(), faixas: faixas(), faixa: faixa(), barra: el._estadoContexto?.versao ?? null };
     const marca = caso.chamadas.length;
 
@@ -95,6 +94,7 @@ export const caso = {
     return {
       pediuConfirmacao,
       gravou: caso.chamadas.slice(marca).filter((c) => c.metodo !== 'GET').map((c) => `${c.metodo} ${c.rota}`),
+      corpo: caso.chamadas.slice(marca).find((c) => c.metodo !== 'GET')?.corpo,
       janelaFechou: r.modalAbs === null,
       antes,
       depois: { leitura: leitura(), faixas: faixas(), faixa: faixa(), barra: el._estadoContexto?.versao ?? null },
