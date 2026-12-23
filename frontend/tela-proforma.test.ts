@@ -24,10 +24,10 @@ import {
 //
 // A correção extrai a decisão para funções puras exportadas
 // (`ehLinhaReceitaOuResultado`, `celulaProforma`, `celulaProformaM2`) que
-// delegam a notação contábil (parênteses) para `celula`/`negativoContabil`
-// de `frontend/viab-format.ts` — a MESMA fonte que o Fluxo de Caixa usa —
-// em vez de duplicar a regra "custo sempre entre parênteses; receita/
-// resultado só quando negativo" numa terceira cópia.
+// delegam a notação contábil (parênteses) para `frontend/viab-format.ts`
+// (`celulaInteira`/`negativoNaProforma`, sobre o mesmo `negativoContabil` do
+// Fluxo de Caixa) em vez de duplicar a regra "custo entre parênteses, menos
+// quando publica zero; receita/resultado só quando negativo" numa terceira cópia.
 // ─────────────────────────────────────────────────────────────────────────
 
 // #754: a coluna R$ da Proforma sai em INTEIROS (terceira exceção ao C7) — o
@@ -61,7 +61,7 @@ test('#567 celulaProforma: receita/resultado mostram o SINAL REAL — negativo e
   assert.equal(celulaProforma(resultadoNeg), '(900)');
 });
 
-test('#567 celulaProforma: custo/dedução SEMPRE entre parênteses — mesmo positivo (a app grava custo como valor positivo)', () => {
+test('#567 celulaProforma: custo/dedução que não publica zero sai entre parênteses, mesmo positivo (a app grava custo como valor positivo)', () => {
   const custoPositivo: Pick<Linha, 'v' | 'tipo' | 'natureza'> = { v: 10_000 };
   const custoConsolidado: Pick<Linha, 'v' | 'tipo' | 'natureza'> = { v: 34_750_000, tipo: 'consolidado' }; // "= Custo direto total"
   assert.equal(celulaProforma(custoPositivo), '(10.000)');
@@ -196,7 +196,7 @@ test('#567: Receita operacional e Resultado negativos aparecem com parênteses e
     'regressão: receita operacional negativa voltou a aparecer em módulo, sem parênteses');
 });
 
-test('#567: Custo direto/indireto total (linhas de custo) continuam SEMPRE entre parênteses no mesmo estudo deficitário — distinguível da receita negativa', () => {
+test('#567: Custo direto/indireto total (linhas de custo) continuam entre parênteses no mesmo estudo deficitário — distinguível da receita negativa', () => {
   const p = calcularProforma(DEFICIT);
   const custoDireto: Pick<Linha, 'v' | 'tipo' | 'natureza'> = { v: p.custoDiretoTotal, tipo: 'consolidado' };
   const custoIndireto: Pick<Linha, 'v' | 'tipo' | 'natureza'> = { v: p.custoIndiretoTotal, tipo: 'consolidado' };

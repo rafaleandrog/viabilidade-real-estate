@@ -162,7 +162,7 @@ const DEFICITARIO: ProformaInput = {
   considerar_custo_terreno: true, custo_terreno_m2: 5_000, terreno_manual_area: 3_000, // 15M de terreno
 };
 
-test('notação: custo/dedução SEMPRE entre parênteses no CSV — nunca "-R$" nem número pelado', () => {
+test('notação: custo/dedução com valor sai entre parênteses no CSV, nunca "-R$" nem número pelado', () => {
   const p = calcularProforma(DEFICITARIO);
   const csv = csvProforma(ESTUDO, p, false);
   assert.ok(csv.includes('(-) Terreno;(15.000.000);'), `linha do Terreno sem parênteses:\n${csv}`);

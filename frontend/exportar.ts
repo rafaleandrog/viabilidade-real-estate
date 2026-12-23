@@ -49,8 +49,8 @@ export interface NotacaoLinha {
 // `natureza: 'receita'`) e resultado mostram o SINAL REAL — negativo entre
 // parênteses, positivo sem marca nenhuma. Toda outra linha (custo/dedução,
 // inclusive os headers `tipo: 'consolidado'` sem `natureza`, como "Custo
-// direto total") é notação contábil pura: SEMPRE entre parênteses,
-// independente do sinal — a app grava custo como valor positivo.
+// direto total") é notação contábil pura: entre parênteses em qualquer
+// sinal, porque a app grava custo como valor positivo, menos quando publica zero.
 //
 // ⚠️ ESTAS DUAS FUNÇÕES MORAM AQUI, e não em `tela-proforma.ts`, pela mesma
 // razão de `avisoPermutaCapada` logo abaixo: **a direção que o grafo de

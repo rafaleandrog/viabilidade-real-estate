@@ -87,7 +87,7 @@ import type { NaturezaSensibilidade } from './sensibilidade-tabela.js';
  * #568 — célula monetária da tabela de CENÁRIOS.
  *
  * Delega para `celulaProforma`, a mesma função da tabela principal: despesa
- * SEMPRE entre parênteses (a app grava custo como valor positivo), receita e
+ * entre parênteses (a app grava custo como valor positivo), zero sem, receita e
  * resultado com o SINAL REAL. Antes desta issue a sensibilidade formatava com
  * `fmtR$` cru — negativo saía com sinal de menos enquanto a tabela principal o
  * mostrava entre parênteses, e as duas discordavam por construção sobre a mesma
