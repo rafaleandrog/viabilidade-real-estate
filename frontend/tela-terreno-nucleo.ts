@@ -521,15 +521,17 @@ export class ViabTerrenoNucleo extends LitElement {
           <div class="imovel"><div class="item">
             <div class="nome">${v.rotulo} ${v.aConferir ? html`<urbi-badge cor="alerta">A conferir</urbi-badge>` : nothing}</div>
             <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area).replaceAll(' ', '\u00a0')}</span>
+          </div>
+            ${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}
+            <urbi-linha quebrar>
+            <urbi-botao class="ver-terreno" variante="texto" pequeno icone="fa-solid fa-map-location-dot"
+              .ariaLabel=${`Ver ${v.rotulo} em Terrenos`}
+              @click=${() => urbiVerso.navegarSub(`/terrenos/${v.imovelId}`)}>Ver em Terrenos</urbi-botao>
             ${editavel
               ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"
                   ?carregando=${this.salvando} @click=${() => this._remover(v)}>Remover</urbi-botao>`
               : nothing}
-          </div>
-            ${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}
-            <urbi-botao class="ver-terreno" variante="texto" pequeno icone="fa-solid fa-map-location-dot"
-              .ariaLabel=${`Ver ${v.rotulo} em Terrenos`}
-              @click=${() => urbiVerso.navegarSub(`/terrenos/${v.imovelId}`)}>Ver em Terrenos</urbi-botao>
+            </urbi-linha>
           </div>`)}
       </div>`;
   }

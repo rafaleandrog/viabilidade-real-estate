@@ -10,7 +10,7 @@ export const caso = {
   exigir: [{ seletor: 'viab-terreno-nucleo', minimo: 1 }],
   aceitaNaoReproduzido: [
     'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
-    'urbi-prosa.papel',
+    'urbi-linha.quebrar', 'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const mundo = {
@@ -132,7 +132,7 @@ export const caso = {
 
     // Desvincular o imóvel 1 com o 2 falhando: idem.
     zerar();
-    const remover = [...sr().querySelectorAll('.item urbi-botao[variante="perigo"]')][0] as HTMLElement;
+    const remover = [...sr().querySelectorAll('.imovel urbi-botao[variante="perigo"]')][0] as HTMLElement;
     remover.click();
     await assentar();
     const desvincular = { patches: [...mundo.patches], avisos: [...mundo.avisos], recargas: mundo.recargas };

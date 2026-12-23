@@ -17,7 +17,7 @@ export const caso = {
   exigir: [{ seletor: 'viab-terreno-nucleo', minimo: 1 }],
   aceitaNaoReproduzido: [
     'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
-    'urbi-prosa.papel', 'urbi-input.label', 'urbi-input.placeholder', 'urbi-lista.clicavel', 'urbi-lista.itens',
+    'urbi-linha.quebrar', 'urbi-prosa.papel', 'urbi-input.label', 'urbi-input.placeholder', 'urbi-lista.clicavel', 'urbi-lista.itens',
     'urbi-lista.mensagemVazio', 'urbi-lista.render_item',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -112,7 +112,7 @@ export const caso = {
           sr().querySelector('urbi-lista')!.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { valor: String(id) } } }));
           await assentar();
         },
-        remover: async (i = 0) => { ([...sr().querySelectorAll('.item urbi-botao[variante="perigo"]')][i] as HTMLElement).click(); await assentar(); },
+        remover: async (i = 0) => { ([...sr().querySelectorAll('.imovel urbi-botao[variante="perigo"]')][i] as HTMLElement).click(); await assentar(); },
       };
     }
 

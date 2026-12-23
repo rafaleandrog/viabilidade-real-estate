@@ -1,7 +1,8 @@
 // Caso de render: o atalho "Ver em Terrenos" de um estudo leva a `/terrenos/{id}`. O app inteiro
 // (`app-viabilidade`) lê a rota; o Painel espera a lista e abre o terreno.
 
-import '../../index.js';
+// Sem extensão de propósito: depois de um build, `frontend/index.js` existe e é o pacote gerado, não esta fonte.
+import '../../index';
 import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
 import { assentar } from './painel-terrenos-parametros.js';
 
