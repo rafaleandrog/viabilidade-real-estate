@@ -1,5 +1,5 @@
 import { motivoBloqueioTrocaModoArea, valorNoModoArea } from './cascata-modo-area.js';
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, css, unsafeCSS, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
@@ -29,6 +29,10 @@ import './viab-imagem-principal.js';
 import { RascunhoEstudo, REGISTRO_UNICO, mesmoValor, type EventoRascunho } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
+import { COL, type TipoColuna, LARGURA, colgroup, estiloColunas, larguraMinima, tipoMoeda } from './larguras-coluna.js';
+
+const COLUNAS_AREAS_LOT: TipoColuna[] = ['descricao', 'areaSeletor', 'areaCascata', 'calculado', 'calculado', 'calculado'];
+const COLUNAS_AREAS_INC: TipoColuna[] = ['descricao', 'areaCascata', 'areaCascata', 'calculado', 'calculado', 'calculado'];
 
 type T = 'num' | 'txt';
 type Largura = 'p1' | 'p2' | 'p3';
@@ -179,18 +183,18 @@ const fmtPctAlv = (v: number): string => `${fmtNum(v, 2)}%`;
  * O `<colgroup>`, o `<thead>` e a linha de Total saem TODOS desta lista, então
  * a contagem de células nunca desalinha por esquecimento de um dos três.
  */
-export interface ColunaProduto { chave: string; rotulo: string; classe: string; num?: boolean }
+export interface ColunaProduto { chave: string; rotulo: string; classe: string; tipo: TipoColuna; num?: boolean }
 export function colunasProduto(lot: boolean): ColunaProduto[] {
   return [
-    { chave: 'nome', rotulo: 'Nome', classe: 'p-nome' },
-    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo' },
-    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', num: true },
-    { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', num: true },
-    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', num: true },
-    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', num: true },
-    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', num: true },
-    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', num: true },
-    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', num: true },
+    { chave: 'nome', rotulo: 'Nome', classe: 'p-nome', tipo: 'nome' },
+    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: lot ? 'tipoProdutoLote' : 'tipoProduto' },
+    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', tipo: 'percentual', num: true },
+    { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', tipo: 'inteiro', num: true },
+    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', tipo: 'inteiroPermuta', num: true },
+    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', tipo: 'm2Total', num: true },
+    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', tipo: 'm2UnidadeCalculada', num: true },
+    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', tipo: 'precoM2', num: true },
+    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', tipo: 'moedaTotal', num: true },
   ];
 }
 
@@ -383,7 +387,7 @@ export class ViabTelaPremissas extends LitElement {
   // Set de campos obrigatórios do render atual (recalculado no topo de render()).
   private _obrigCache = new Set<string>();
 
-  static styles = [estiloConteudo, css`
+  static styles = [estiloConteudo, estiloColunas, css`
     .secao { margin-bottom: 20px; }
     .secao h4 {
       margin: 0 0 12px; font-size: var(--texto-rotulo, 0.75rem);
@@ -460,19 +464,11 @@ export class ViabTelaPremissas extends LitElement {
        negrito/fundo claro para as linhas COMPUTADAS (âncoras/subtotais),
        espelhando a imagem de referência padrao_areas.png. */
     .areas-wrap { overflow-x: auto; }
-    /* #621 — width: 100% sozinho deixava o auto-layout da tabela espremer a
-       coluna do .area-seletor (3 badges + viab-num de 130px, nowrap) abaixo
-       do conteúdo mínimo dela, e o excedente pintava por fora da célula em vez
-       de crescer a tabela — MEDIDO: 251px de conteúdo contra 219px (600px de
-       viewport) e 245px (900px), 6 transbordos de caixa + 6 sobreposições nas
-       duas larguras. min-width no elemento força o auto-layout a respeitar o
-       conteúdo mínimo das colunas antes de espremer, e o .areas-wrap acima já
-       tinha overflow-x: auto para rolar o excedente — mesma solução das
-       outras tabelas largas do app (.tabela-wrap table.crono, Cronograma).
-       Piso varrido por busca binária em scripts/render-check.mjs: limpo a
-       partir de 874px (600px de viewport); 900px é esse piso com folga, mesma
-       margem que cronograma-sufixo-mes.render.test.ts usa para 18ch→21ch. */
-    table.areas { width: 100%; min-width: 900px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+    /* Larguras por tipo de coluna em larguras-coluna.ts: a Descrição ocupa a
+       sobra e, abaixo da largura mínima, a tabela rola no .areas-wrap (#621, #1165). */
+    table.areas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.85rem; table-layout: fixed; }
+    ${larguraMinima('table.areas', COLUNAS_AREAS_INC)}
+    ${larguraMinima('table.areas.lote', COLUNAS_AREAS_LOT)}
     table.areas th, table.areas td { padding: 6px 10px; border-bottom: 1px solid var(--cor-borda-sutil); text-align: left; }
     table.areas th { color: var(--cor-texto-sec); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
     table.areas td.num, table.areas th.num { text-align: right; }
@@ -487,7 +483,7 @@ export class ViabTelaPremissas extends LitElement {
     urbi-banner.aviso-area-negativa { display: block; margin-top: 12px; }
     .area-seletor { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
     .area-seletor urbi-badge { cursor: pointer; flex: 0 0 auto; }
-    .area-valor { width: 130px; }
+    .area-valor { width: ${unsafeCSS(LARGURA.areaCascata - 20)}px; }
     .area-aviso-ancora { margin: 8px 0 0; color: var(--cor-texto-sec); font-size: 0.85rem; }
     /* Indicador de aproveitamento do coeficiente máximo (#569) — mesma faixa
        de KPIs do Resumo (.kpis), logo abaixo da cascata da Incorporação. */
@@ -502,26 +498,22 @@ export class ViabTelaPremissas extends LitElement {
     /* Catálogo de Produtos (#315) — mesmo padrão de tabela dinâmica de
        tela-empreendimento-tipologias.ts: colgroup de larguras fixas, edição
        inline por célula, linha de total, VGV calculado (não editável). */
+    ${larguraMinima('table.prod', [...colunasProduto(false).map((c) => c.tipo), 'acoes'])}
     table.prod { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
     table.prod th {
-      text-align: left; font-weight: 600; padding: 8px; font-size: var(--texto-rotulo, 0.75rem);
+      text-align: left; font-weight: 600; padding: 8px 4px; font-size: var(--texto-rotulo, 0.75rem);
       color: var(--cor-texto-sec);
       border-bottom: 1px solid var(--cor-borda);
     }
     table.prod th.num, table.prod td.num { text-align: right; }
-    table.prod td { padding: 6px 8px; border-bottom: 1px solid var(--cor-borda-sutil); font-size: var(--texto-corpo, 0.8125rem); }
-    /* Nove colunas (#781, #784, permuta por produto), duas delas calculadas. */
-    table.prod col.p-nome { width: 12%; } table.prod col.p-tipo { width: 11%; }
-    table.prod col.p-pct { width: 10%; } table.prod col.p-un { width: 8%; }
-    table.prod col.p-uperm { width: 10%; }
-    table.prod col.p-atotal { width: 11%; } table.prod col.p-amedia { width: 11%; }
-    table.prod col.p-preco { width: 13%; } table.prod col.p-vgv { width: 14%; }
-    col.p-acao { width: 60px; }
-    /* Nove colunas não cabem em 600px sem espremer os inputs: a tabela
-       tem largura mínima e a rolagem horizontal fica no contêiner,
-       nunca no documento. */
+    table.prod td { padding: 6px 4px; border-bottom: 1px solid var(--cor-borda-sutil); font-size: var(--texto-corpo, 0.8125rem); }
+    /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
+       fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
-    table.prod { min-width: 1060px; }
+    /* Dez colunas: a tabela avança sobre o respiro da própria faixa. */
+    @media (min-width: 600px) { .prod-rolagem { margin-inline: -14px; } }
+    /* O respiro já é o do cartão aberto; um urbi-hospedeiro aqui somaria outro e estreitaria o Nome. */
+    .detalhe-produtos { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }
@@ -541,7 +533,7 @@ export class ViabTelaPremissas extends LitElement {
        (tablet em pé) a tabela continua, e os casos de render dessas tabelas
        medem justamente nessa largura. */
     @media (max-width: 599px) {
-      table.areas, table.prod { min-width: 0; table-layout: auto; }
+      table.areas, table.areas.lote, table.prod { min-width: 0; table-layout: auto; }
       /* O cabeçalho sai só VISUALMENTE: continua na árvore de acessibilidade, e
          com os papéis ARIA explícitos do template (table/rowgroup/row/
          columnheader/cell) cada célula segue associada à sua coluna mesmo com o
@@ -551,7 +543,7 @@ export class ViabTelaPremissas extends LitElement {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip-path: inset(50%); white-space: nowrap;
       }
-      table.prod colgroup { display: none; }
+      table.areas colgroup, table.prod colgroup { display: none; }
       table.areas, table.areas tbody, table.prod, table.prod tbody { display: block; }
       table.areas tr, table.prod tr {
         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px;
@@ -559,7 +551,9 @@ export class ViabTelaPremissas extends LitElement {
       }
       table.areas td, table.prod td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
       table.areas td.num, table.prod td.num { text-align: left; }
-      table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome { grid-column: 1 / -1; }
+      table.areas td.area-rotulo, table.areas td.area-campo, table.prod td.nome, table.prod td.tipo { grid-column: 1 / -1; }
+      /* Na meia linha, o preço com centavos e o VGV de nove dígitos seriam cortados (#1165). */
+      table.prod td[data-rotulo="Preço de venda"], table.prod td[data-rotulo="VGV"] { grid-column: 1 / -1; }
 
       table.areas td[data-rotulo]::before, table.prod td[data-rotulo]::before {
         content: attr(data-rotulo); display: block; margin-bottom: 2px;
@@ -965,7 +959,7 @@ export class ViabTelaPremissas extends LitElement {
       ${this.secao === 'produtos' ? html`
         <urbi-card titulo="Produtos" data-recolhivel="premissas-produtos"
           @click=${(e: Event) => aoClicarCartao(e, 'premissas-produtos')}>
-          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
+          <div slot="detalhe" class="detalhe-produtos" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Produtos</h4>
             ${this._renderTabelaProdutos(dis, lot)}
@@ -973,7 +967,7 @@ export class ViabTelaPremissas extends LitElement {
           ${this._renderAlocacaoAlv()}
 
           ${this._renderRodapeForm()}
-        </urbi-hospedeiro>
+        </div>
         </urbi-card>
         ${this.confirmRemoverProduto ? this._renderConfirmRemoverProduto() : nothing}
 
@@ -1120,7 +1114,8 @@ export class ViabTelaPremissas extends LitElement {
     const efetivos = produtosDoEstudo(this._entradaProforma());
     const { vgv, unidades } = totalProdutos(efetivos);
     // Uma lista só governa colgroup, cabeçalho, corpo e total — ver `colunasProduto`.
-    const colunas = colunasProduto(lot);
+    // De um bilhão em diante o VGV pede mais espaço, que sai do Nome.
+    const colunas = colunasProduto(lot).map((c) => (c.tipo === 'moedaTotal' ? { ...c, tipo: tipoMoeda('moedaTotal', [vgv]) } : c));
     const somaPct = somaPctAlv(produtos, alv);
     const areaTotal = produtos.reduce((t, x) => t + areaTotalDaLinha(x, alv), 0);
     const totalPorColuna = (chave: string, rotulo: string): TemplateResult => {
@@ -1139,8 +1134,8 @@ export class ViabTelaPremissas extends LitElement {
       <div class="prod-rolagem">
       <table class="prod" role="table">
         <colgroup>
-          ${colunas.map((c) => html`<col class=${c.classe}>`)}
-          ${dis ? nothing : html`<col class="p-acao">`}
+          ${colunas.map((c) => html`<col class="${c.classe} ${COL[c.tipo]}">`)}
+          ${dis ? nothing : html`<col class="p-acao ${COL.acoes}">`}
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -1186,7 +1181,7 @@ export class ViabTelaPremissas extends LitElement {
       const nomeAcessivel = p.nome ? `${rotulo} — ${p.nome}` : rotulo;
       switch (chave) {
         case 'nome': return html`
-          <td role="cell" class="nome" data-rotulo=${rotulo}>
+          <td role="cell" class="nome" data-rotulo=${rotulo} title=${p.nome || nothing}>
             <div role="group" aria-label=${nomeAcessivel}>
               <urbi-input ?desabilitado=${dis} .valor=${p.nome || ''} placeholder="Ex.: Lote"
                 @urbi:input-change=${(e: CustomEvent) => this._mudarProduto(p, 'nome', e.detail.valor)}
@@ -1459,7 +1454,8 @@ export class ViabTelaPremissas extends LitElement {
     const ancora2 = linhas.find((l) => l.papel.tipo === 'computada' && l.papel.ehAncora2)?.m2 ?? null;
     return html`
       <div class="areas-wrap">
-        <table class="areas" role="table">
+        <table class="areas lote" role="table">
+          ${colgroup(COLUNAS_AREAS_LOT, false)}
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>
@@ -1601,6 +1597,7 @@ export class ViabTelaPremissas extends LitElement {
     return html`
       <div class="areas-wrap">
         <table class="areas" role="table">
+          ${colgroup(COLUNAS_AREAS_INC, false)}
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader">Descrição</th><th role="columnheader"></th>

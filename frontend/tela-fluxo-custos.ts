@@ -28,6 +28,8 @@ import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
 import { minDaFileira } from './grade-fileira.js';
+import { larguraNaTabela, type TipoColuna } from './larguras-coluna.js';
+import './larguras-coluna.js';
 
 // Sub-tela "Custos" do nível Avançado (Viabilidade › Custos): cinco seções
 // fixas (Terreno / Obra / Diretos / Indiretos / Financeiro) com linhas de custo
@@ -840,10 +842,10 @@ export class ViabFluxoCustos extends LitElement {
                     @urbi:select-change=${(e: CustomEvent) =>
                       this._salvar(c, { permuta_tipologia_id: e.detail.valor ? Number(e.detail.valor) : null })}
                   ></urbi-select>
-                  <viab-num ?desabilitado=${dis} casas-decimais="0" sufixo="un."
+                  <viab-celula tipo="quantidade"><viab-num ?desabilitado=${dis} casas-decimais="0" sufixo="un."
                     .valor=${c.permuta_quantidade !== null && c.permuta_quantidade !== undefined ? Number(c.permuta_quantidade) : null}
                     @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { permuta_quantidade: e.detail.valor })}
-                  ></viab-num>
+                  ></viab-num></viab-celula>
                 </span>
               ` : html`
                 ${c.categoria ? html`
@@ -1005,26 +1007,24 @@ export class ViabFluxoCustos extends LitElement {
             // Início derivado do cronograma (evento Obra), bloqueado — #120.
             const obra = this._eventoObra;
             const ini = obra ? Number(obra.inicio_mes) : Number(c.inicio_mes) || 0;
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-calendar"></urbi-icone>${rotuloMesRelativo(this.dataInicio, ini)}
+            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, ini)}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
           if (regime === 'fase_ancora') {
             // Início derivado da fase-âncora do Cronograma, bloqueado — #167.
             const fase = this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id));
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-calendar"></urbi-icone>${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes))}
+            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes))}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title=${`Ancorado na fase "${fase?.nome || c.fase_ancora_id}"`}></urbi-icone></span>`;
           }
           if (regime === 'evento_fixo') {
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-calendar"></urbi-icone>${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes))}
+            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes))}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title=${`Ancorado em ${EVENTO_LABEL[c.cronograma_evento] || c.cronograma_evento}`}></urbi-icone></span>`;
           }
           return html`
-            <span class="campo-mes"><urbi-icone classe="fa-regular fa-calendar"></urbi-icone>
-              <viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
-                .valor=${Number(c.inicio_mes) || 1}
-                @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { inicio_mes: e.detail.valor })}
-              ></viab-num>
-            </span>`;
+            <viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
+              .valor=${Number(c.inicio_mes) || 1}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { inicio_mes: e.detail.valor })}
+            ></viab-num>`;
         },
       },
       {
@@ -1036,7 +1036,7 @@ export class ViabFluxoCustos extends LitElement {
             // Duração derivada do cronograma (evento Obra), bloqueada — #120.
             const obra = this._eventoObra;
             const dur = obra ? Number(obra.duracao_meses) : Number(c.duracao_meses) || 1;
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-clock"></urbi-icone>${dur} ${dur === 1 ? 'mês' : 'meses'}
+            return html`<span class="mes-calc mes-crono">${dur} ${dur === 1 ? 'mês' : 'meses'}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
           // #249: simétrico ao Início — duração também trava quando ancorada a
@@ -1047,21 +1047,19 @@ export class ViabFluxoCustos extends LitElement {
           if (regime === 'fase_ancora') {
             const fase = this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id));
             const dur = Number(c.duracao_meses) || 1;
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-clock"></urbi-icone>${dur} ${dur === 1 ? 'mês' : 'meses'}
+            return html`<span class="mes-calc mes-crono">${dur} ${dur === 1 ? 'mês' : 'meses'}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title=${`Ancorado na fase "${fase?.nome || c.fase_ancora_id}"`}></urbi-icone></span>`;
           }
           if (regime === 'evento_fixo') {
             const dur = Number(c.duracao_meses) || 1;
-            return html`<span class="mes-calc mes-crono"><urbi-icone classe="fa-regular fa-clock"></urbi-icone>${dur} ${dur === 1 ? 'mês' : 'meses'}
+            return html`<span class="mes-calc mes-crono">${dur} ${dur === 1 ? 'mês' : 'meses'}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title=${`Ancorado em ${EVENTO_LABEL[c.cronograma_evento] || c.cronograma_evento}`}></urbi-icone></span>`;
           }
           return html`
-            <span class="campo-mes"><urbi-icone classe="fa-regular fa-clock"></urbi-icone>
-              <viab-num casas-decimais="0" sufixo="meses" ?desabilitado=${dis}
-                .valor=${Number(c.duracao_meses) || 1}
-                @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { duracao_meses: e.detail.valor })}
-              ></viab-num>
-            </span>`;
+            <viab-num casas-decimais="0" sufixo="meses" ?desabilitado=${dis}
+              .valor=${Number(c.duracao_meses) || 1}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { duracao_meses: e.detail.valor })}
+            ></viab-num>`;
         },
       },
     ];
@@ -1073,10 +1071,60 @@ export class ViabFluxoCustos extends LitElement {
             @click=${() => { this.removerAlvo = c; }}></urbi-botao>`,
       });
     }
+    // #1165: cada coluna com a largura do seu tipo (larguras-coluna.ts). Resultado,
+    // Início e Duração têm largura fixa, igual em toda linha, digitada ou derivada
+    // do cronograma; a sobra vai para os seletores e o Orçamento.
+    const TIPO_DA_COLUNA: Record<string, TipoColuna> = {
+      categoria: 'seletor', subcategoria: 'seletor', orcamento: 'orcamento', resultado: 'resultado',
+      distribuicao: 'distribuicao', cronograma: 'seletor', inicio: 'mes', duracao: 'mes', acoes: 'acoes',
+    };
+    for (const col of colunas) {
+      const tipo = TIPO_DA_COLUNA[col.id];
+      if (!tipo) continue;
+      if (tipo === 'mes' || tipo === 'resultado' || tipo === 'acoes') col.largura = larguraNaTabela(tipo);
+      const render = col.render;
+      // Tipologia da permuta física, fase do Cronograma e subcategoria livre são
+      // nomes digitados: o campo pode mostrá-los em parte, inteiros no `title`.
+      const doTipo = (c: any): TipoColuna => (
+        (col.id === 'subcategoria' && c.categoria === 'Outro') || (col.id === 'orcamento' && ePermutaFisica(c))
+          || (col.id === 'cronograma' && this._faseDaLinha(c)) ? 'seletorNome'
+          : tipo === 'orcamento' && Math.abs(Number(this._valorExibido(c))) >= 1e9 ? 'orcamentoBilhao'
+            : tipo === 'resultado' && Math.abs(resolverCustoTotal(c, this._ctx())) >= 1e9 ? 'resultadoBilhao' : tipo);
+      col.render = (c: any) => html`<viab-celula tipo=${doTipo(c)} title=${this._nomeInteiro(col.id, c) || nothing}
+        .texto=${doTipo(c).startsWith('seletor') ? this._opcaoEscolhida(col.id, c) : ''}>${render(c)}</viab-celula>`;
+    }
     // #173: Subcategoria só existe de fato em Terreno (Preço tem uma lista real
     // de subs); nos demais grupos a coluna ficava com "—" ou um campo de texto
     // livre sem função clara. Some para todo grupo que não seja Terreno.
     return g.id === 'terreno' ? colunas : colunas.filter((col) => col.id !== 'subcategoria');
+  }
+
+  /** Texto da opção escolhida no seletor da coluna: dá a largura dela (`viab-celula`, #1165). */
+  private _opcaoEscolhida(coluna: string, c: any): string {
+    if (coluna === 'categoria') return c.categoria || 'Selecione…';
+    // Texto livre: sem régua, para a coluna não mudar de largura a cada tecla.
+    if (coluna === 'subcategoria') return c.categoria === 'Outro' ? '' : c.subcategoria || '';
+    if (coluna === 'orcamento') {
+      const t = this.tipologiasCatalogo.find((x) => Number(x.id) === Number(c.permuta_tipologia_id));
+      return t ? t.nome || `Tipologia ${t.id}` : 'Tipologia…';
+    }
+    if (regimeCronogramaLinha(c) === 'sem_cronograma' || regimeCronogramaLinha(c) === 'fixo_obra') return '';
+    if (c.fase_ancora_id) return this._faseDaLinha(c)?.nome || 'Fase';
+    return EVENTOS_ANCORA.find((ev) => ev.valor === (c.cronograma_evento || 'customizado'))?.rotulo ?? '';
+  }
+
+  private _faseDaLinha(c: any): any {
+    if (!c.fase_ancora_id || ['sem_cronograma', 'fixo_obra'].includes(regimeCronogramaLinha(c))) return undefined;
+    return this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id));
+  }
+
+  /** Nome digitado que o campo pode mostrar em parte: vai inteiro no `title` (#1165). */
+  private _nomeInteiro(coluna: string, c: any): string {
+    if (coluna === 'subcategoria') return c.categoria === 'Outro' ? c.subcategoria || '' : '';
+    if (coluna === 'orcamento') return ePermutaFisica(c) && c.permuta_tipologia_id ? this._opcaoEscolhida(coluna, c) : '';
+    if (coluna === 'cronograma') return this._faseDaLinha(c)?.nome || '';
+    if (coluna !== 'distribuicao' || !c.curva_id) return '';
+    return this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '';
   }
 
   // Alinha a linha Construção ao cronograma do empreendimento: fixa o evento em
