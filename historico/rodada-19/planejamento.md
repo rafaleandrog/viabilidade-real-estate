@@ -33,7 +33,7 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 
 ## Etapas e PRs
 
-**23 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 19 da interface, que começam quando os quatro dos avisos estiverem na `main`. "+" quer dizer no mesmo PR.
+**24 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 20 das etapas 1 a 4, que começam quando os quatro dos avisos estiverem na `main`. "+" quer dizer no mesmo PR.
 
 **Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **três sessões vivas** ao mesmo tempo, contando implementação, revisão e investigação. O dono preferiu gastar menos a terminar rápido.
 
@@ -60,8 +60,9 @@ Uma sessão Opus, em série. Índice: #1075.
 | 4 | #984 | Área aberta fora da tela e do cálculo | Opus | — |
 | — | #1161 | Investigação Fluxo × Proforma nos estudos reais. Sem PR | Opus | — |
 | 5 | #1163 + #1146 | Base única antes do funding | Opus | 1, #1161 |
+| 20 | #1180 | Área do terreno não é gravada incompleta quando a leitura de um imóvel falha. Incluído pelo dono em 2026-12-23; o número só evita renumerar os outros | Sonnet | A2 |
 
-Os cinco primeiros não dependem entre si. Ordem de entrada nas três vagas: 1, #1161 e 4; depois 3 e 2. O 5 vem depois do 1 e da #1161.
+1, 2, 3, 4, 20 e a #1161 não dependem entre si. Ordem de entrada nas três vagas: 1, #1161 e 4; depois 20, 3 e 2. O 5 vem depois do 1 e da #1161.
 
 ### Etapa 2 — Estrutura comum
 
@@ -71,7 +72,7 @@ Os cinco primeiros não dependem entre si. Ordem de entrada nas três vagas: 1, 
 | 7 | #1164 | Faixa fixa; saem o painel ao vivo e o rodapé | Opus | 5, A1 |
 | 8 | #1174 | Tela de Estudos | Opus | 3, 5, A1 |
 | 9 | #1172 | Data room com arquivos e links | Opus | A3 |
-| 10 | #1166 | "Salvar alterações": base e telas com botão próprio | Opus | 6, 7 |
+| 10 | #1166 | "Salvar alterações": base e telas com botão próprio | Opus | 6, 7, 20 |
 
 6 corre junto com o 5 da Etapa 1. 7, 8 e 9 podem correr juntos, com o 7 na frente por estar no caminho mais longo. O 10 vem depois.
 
@@ -155,6 +156,7 @@ Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, r
 
 - **Merge de todos os PRs desta rodada e da frente dos avisos:** autorizado. "Você vai tomar todas as decisões sozinhos e no final vai fazer tudo, vai mergear tudo, inclusive enquanto eu não estiver aqui." E: "Todas elas vão usar a skill de revisar para fazer tudo. Usando kimi e @codex para tudo. E vão fazer tudo até mergear."
 - **Seguir sem parar entre etapas:** autorizado, a partir do sinal. "Quando você der start nessa etapa da fundação até o resto, você faz tudo sozinho e vai continuar fazendo até o fim."
+- **#1180 na Etapa 1:** "inclui a #1180 na Etapa 1". Segue as mesmas autorizações e regras dos outros PRs.
 - **Frente dos avisos:** autorizada a começar já.
 - **Início das etapas 1 a 4:** autorizado, com uma condição: os PRs A1 a A4 mergeados e na `main`. "Garante que tudo que está nessa sessão do Aviso do Pinguim seja mergeada, esteja no código, e a partir disso você pode seguir com o plano."
 - **Ritmo:** "no máximo 3 sessões de uma vez [...] não precisa ser tão rápido, isso pode ser demorado."
