@@ -4,6 +4,20 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Avisos da instância, parte 1: SDK 131 (issue 1071)
+
+Só `package.json` e lockfile. Sem mudança em `schema.json`, migração, `versao`, `shell_min` ou `sdk_min`.
+
+- `@urbiverso/sdk` passou de `93.0.0` para `131.0.0`, que declara o shell 0.58.1, o mesmo da instância de teste. No
+  lockfile mudou só a entrada do SDK.
+- O pacote passa a sair com `rotas.carimbo.json`, e o `backend_sha256` dele confere com o `backend/rotas.js` empacotado.
+- O catálogo novo acusa dois avisos, os dois com issue própria: `urbiverso-modulo-em-app` (1072) e `rota-nao-declarada`,
+  com 90 rotas (1070). As obsolescências de prazo próximo que a issue citava não aparecem no app.
+- O contador de `scripts/lib/literais-cor.mjs` continua igual ao do empacotador novo.
+- O aviso só some da tela de Upgrades depois de uma release nova instalada; a conferência está no índice 1075.
+
+---
+
 ## 2026-12-22 — Rodada 18, QA: fileiras de `urbi-grid` sem coluna vazia em tela larga
 
 Achado da QA (issue #1143). Só interface; nenhum número, `schema.json`, migração ou `versao`.
