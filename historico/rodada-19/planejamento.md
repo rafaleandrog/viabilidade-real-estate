@@ -184,5 +184,5 @@ Resultado da investigação, tirado do comentário final da #1161 e do comentár
 - **Fluxo de Caixa Livre e Proforma batem ao centavo** nos estudos Avançados.
 - **As diferenças vistas entre as telas dos estudos da instância eram de definição:** com ou sem funding, e qual VGV divide a margem.
 - **Erro de cálculo visto só em caso local:** o Resumo mostrava ROI 0,0% em estudo sem custo lançado, quando o certo é "—". Nenhum estudo da instância tinha o caso. Foi consertado com a #1163.
-- **A margem muda também em estudos sem funding** que têm juros de clientes ou desconto comercial, no Resumo, no painel ao vivo, nos Cenários e no dossiê. Passa a ser a da Proforma. A #1163 é quem aplica.
+- **A margem muda também em estudos sem funding** que têm juros de clientes ou desconto comercial, no Resumo, no painel ao vivo, nos Cenários e no dossiê. Passou a ser a da Proforma, com a #1163.
 - **Achada no caminho e fora da rodada:** a #1183 (o Painel ignora o parâmetro da alíquota do RET nos Preliminares).
