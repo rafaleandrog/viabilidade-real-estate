@@ -42,7 +42,6 @@ export const caso = {
     'urbi-badge.ativo',
     'urbi-badge.cor',
     'urbi-badge.interativo',
-    'urbi-botao.variante',
     'urbi-card.titulo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {

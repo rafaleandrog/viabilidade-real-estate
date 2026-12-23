@@ -1,0 +1,169 @@
+// O "Salvar alterações" de ponta a ponta: digitar nos campos de verdade, trocar de
+// página e de estudo, gravar com falha no meio, e as perguntas ao sair. O que cada
+// caso monta está no topo de `casos/salvar-alteracoes-*.ts`.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { verificarRender } from '../../scripts/render-check.mjs';
+import { declaracoesOciosas, motivoParaPular, naoDeclaradas, relato } from './apoio.js';
+
+const pular = await motivoParaPular();
+const opcoes = { skip: pular ?? false };
+
+const _medidas = new Map<string, Promise<any>>();
+function medir(caso: string): Promise<any> {
+  if (!_medidas.has(caso)) _medidas.set(caso, (async () => {
+    const a = await verificarRender({ caso, larguras: [1280] });
+    assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
+    assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
+    assert.deepEqual(declaracoesOciosas(a), [], 'declaração ociosa em aceitaNaoReproduzido' + relato(a));
+    assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
+    assert.ok(a.extra?.['1280'], '`medir()` não rodou' + relato(a));
+    return a.extra['1280'];
+  })());
+  return _medidas.get(caso)!;
+}
+
+const AVANCADO = 'salvar-alteracoes-avancado';
+const SAIDAS = 'salvar-alteracoes-saidas';
+const PRELIMINAR = 'salvar-alteracoes-preliminar';
+
+test('abrir qualquer página do Avançado sem mexer não liga o botão nem grava', opcoes, async () => {
+  const x = await medir(AVANCADO);
+  assert.equal(Object.keys(x.abrirSemMexer).length, 12);
+  for (const [pagina, estado] of Object.entries(x.abrirSemMexer)) assert.equal(estado, 'desligado', pagina);
+  assert.equal(x.escritasSemMexer, 0);
+});
+
+test('mudar em Informações, ir a Custos e voltar mantém a mudança; desfazer à mão desliga', opcoes, async () => {
+  const x = await medir(AVANCADO);
+  assert.equal(x.mudou, 'ligado');
+  assert.equal(x.emCustos, 'ligado');
+  assert.deepEqual(x.voltou, { valor: '45.211', botao: 'ligado' });
+  assert.equal(x.desfez, 'desligado');
+});
+
+test('cada tela do Avançado guarda o digitado sem gravar, e a faixa segue o salvo', opcoes, async () => {
+  const x = await medir(AVANCADO);
+  // Com vírgula decimal e sem sair do campo.
+  assert.deepEqual(x.telas.info, [3.5, 'ligado']);
+  assert.equal(x.telas.infoDesfeito, 'desligado', 'voltar ao número original não desligou o botão');
+  assert.deepEqual(x.telas.cronograma, [30, 16, true], 'duração da Obra, início da fase e o período da própria tela');
+  assert.equal(x.telas.financeiro, 10.5);
+  assert.equal(x.telas.imposto, 6);
+  assert.deepEqual(x.antesDoClique, { escritas: 0, faixaParada: true });
+});
+
+test('500 num registro: os outros gravam, ele fica no rascunho e o aviso diz qual é', opcoes, async () => {
+  const { falhaParcial: f, depoisDaFalha, segundaVez } = await medir(AVANCADO);
+  assert.equal(f.gravando, 'gravando', 'o botão não mostrou que está gravando');
+  // Ordem de dependência, um pedido por registro mesmo com clique duplo, só os campos mudados.
+  assert.deepEqual(f.corpos, [
+    ['/estudos/4242', { coef_aproveitamento_maximo: 3.5, juros_tabela_aa_padrao: 10.5 }],
+    ['/estudos/4242/avancado/parametros', { ret_pct: 6 }],
+    ['/estudos/4242/avancado/cronograma', { eventos: { obra: { duracao_meses: 30 } } }],
+    ['/estudos/4242/avancado/fases/31', { inicio_mes: 16 }],
+  ]);
+  assert.deepEqual(f.avisos, [{
+    mensagem: 'Não foi salvo: Obra (Erro interno do servidor). As outras alterações foram salvas.', tipo: 'erro',
+  }]);
+  assert.equal(f.botao, 'ligado');
+  assert.equal(f.editadoNoMeio, 5, 'a edição feita durante a gravação se perdeu');
+  assert.equal(f.faixaMudou, true, 'a faixa não releu o que foi salvo');
+  assert.deepEqual(depoisDaFalha, { obra: 30, clube: 16 });
+  // O segundo clique leva o que falhou e o que foi digitado no meio.
+  assert.deepEqual(segundaVez, {
+    aviso: 'sucesso: Alterações salvas.', botao: 'desligado', obra: 30,
+    corpos: [
+      ['/estudos/4242/avancado/parametros', { ret_pct: 5 }],
+      ['/estudos/4242/avancado/cronograma', { eventos: { obra: { duracao_meses: 30 } } }],
+    ],
+  });
+});
+
+test('remover a linha descarta a mudança nela, por aqui ou por outra pessoa', opcoes, async () => {
+  const x = await medir(AVANCADO);
+  assert.deepEqual(x.removeuAqui, {
+    antes: 'ligado', depois: 'desligado', haClube: false, aviso: { mensagem: 'Fase removida.', tipo: 'sucesso' },
+  });
+  assert.equal(x.removeuOutro.botao, 'desligado');
+  assert.equal(x.removeuOutro.aviso.tipo, 'alerta');
+  assert.match(x.removeuOutro.aviso.mensagem, /^Portaria: a fase foi removida/);
+});
+
+test('trocar de estudo sem recarregar: o rascunho de um não aparece nem grava no outro', opcoes, async () => {
+  const x = await medir(AVANCADO);
+  assert.deepEqual(x.noB, {
+    matricula: '99.001', coef: 2, botao: 'desligado',
+    anexosNoA: 'Planta do estudo 4242', anexos: 'Planta do estudo 4243',
+  });
+  assert.deepEqual(x.deVolta, { matricula: '45.299', botao: 'ligado' });
+  // A resposta que chega depois da troca não mexe no estudo aberto.
+  assert.deepEqual(x.atrasada, {
+    corpos: [['/estudos/4242', { matricula: '45.299' }]],
+    matricula: '99.002', titulo: 'Parque das Águas', botao: 'ligado',
+  });
+});
+
+test('cada saída com mudança pendente pergunta, e cancelar não faz nada', opcoes, async () => {
+  const x = await medir(SAIDAS);
+  assert.equal(x.fecharLimpo, false, 'fechar a aba sem mudança pediu confirmação');
+  assert.equal(x.fecharSujo, true, 'fechar a aba com mudança não pediu confirmação');
+  const cancelada = (seguir: string) => ({
+    abriu: ['Cancelar', seguir, 'Salvar e continuar'], fechou: true, escritas: 0, valor: '45.300',
+  });
+  assert.deepEqual(x.comMudanca, {
+    'Submeter para análise': cancelada('Continuar sem salvar'),
+    Exportar: cancelada('Exportar sem salvar'),
+    Duplicar: cancelada('Duplicar sem salvar'),
+  });
+  assert.equal(x.mesmaTela, 0, 'trocar de página do mesmo estudo perguntou');
+  assert.deepEqual(x.aoSair, ['Cancelar', 'Sair sem salvar', 'Salvar e continuar']);
+  assert.deepEqual(x.cancelou, { navegou: ['/detalhe/4242/empreendimento/informacoes'], botao: 'ligado', valor: '45.300' });
+  assert.equal(x.paraOutro, 3, 'ir para outro estudo não perguntou');
+  assert.equal(x.sujoNoPreliminar, 'ligado');
+  assert.deepEqual(x.derivar, ['Cancelar', 'Continuar sem salvar', 'Salvar e continuar']);
+  assert.equal(x.derivarFechado, true);
+});
+
+test('salvar antes de seguir: com falha não sai; sem falha grava e só então segue', opcoes, async () => {
+  const x = await medir(SAIDAS);
+  assert.deepEqual(x.salvarFalhou, { ficou: true, botao: 'ligado' });
+  assert.deepEqual(x.submeteu, ['PATCH /estudos/4242', 'POST /estudos/4242/status']);
+  assert.deepEqual(x.saiuSemSalvar, { saiu: true, escritas: 0, fechar: false });
+  assert.deepEqual(x.reaberto, { valor: true, botao: 'desligado' });
+});
+
+test('quem só lê não vê o botão, e o estudo travado descarta a mudança com aviso', opcoes, async () => {
+  const x = await medir(SAIDAS);
+  assert.deepEqual(x.papeis, { 'editor em rascunho': 'desligado', 'editor em análise': 'desligado', leitor: 'ausente' });
+  assert.deepEqual(x.aprovado, { botao: 'ausente', valor: '45.300', aviso: 'alerta' });
+});
+
+test('Preliminar: as páginas guardam a mesma mudança, e salvar grava estudo e produto', opcoes, async () => {
+  const x = await medir(PRELIMINAR);
+  for (const [pagina, estado] of Object.entries(x.abrirSemMexer)) assert.equal(estado, 'desligado', pagina);
+  assert.equal(x.escritasSemMexer, 0);
+  assert.deepEqual(x.digitado, { construcao: 4200, preco: 11_500, botao: 'ligado', escritas: 0, faixaParada: true });
+  assert.deepEqual(x.voltou, { construcao: 4200, preco: 11_500 }, 'trocar de página perdeu o digitado');
+  assert.equal(x.proformaSegue, true, 'a página Proforma não acompanhou o digitado');
+  assert.deepEqual(x.avisoParcial, 'erro: Não foi salvo: Produto Torre A (Erro interno do servidor). As outras alterações foram salvas.');
+  assert.deepEqual(x.pendenteDepois, { construcao: 4200, preco: 11_500, botao: 'ligado' });
+  assert.equal(x.avisoFinal, 'sucesso: Alterações salvas.');
+  assert.equal(x.botaoFinal, 'desligado');
+  assert.equal(x.faixaMudou, true);
+});
+
+test('Preliminar: recarregar o estudo não desfaz o digitado nem regrava a área nova do módulo', opcoes, async () => {
+  const x = await medir(PRELIMINAR);
+  assert.deepEqual(x.areaNova, { construcao: 4300, area: 9000 });
+  assert.equal('area_terreno_nucleo' in x.corpoAreaNova, false, 'a gravação levou de volta a área antiga');
+  assert.equal(x.corpoAreaNova.custo_construcao_m2, 4300);
+});
+
+test('Preliminar: obrigatório apagado não é gravado, e o aviso diz qual', opcoes, async () => {
+  const x = await medir(PRELIMINAR);
+  assert.match(x.obrigatorio.aviso, /^erro: .*[Cc]onstrução/);
+  assert.equal(x.obrigatorio.escritas, 0);
+  assert.equal(x.obrigatorio.botao, 'ligado');
+});

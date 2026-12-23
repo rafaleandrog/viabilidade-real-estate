@@ -20,7 +20,7 @@ test('Empreendimento › Informações: os quatro cartões numa grade responsiva
   assert.equal(contar(a, 'corte'), 0, 'conteúdo cortado por overflow oculto' + relato(a));
   for (const l of [1360, 390]) {
     const m = a.extra?.[String(l)] as
-      | { titulos: string[]; filhosDaGrade: string[]; min: string | null; botaoDepoisDaGrade: boolean; botaoDentroDaGrade: boolean }
+      | { titulos: string[]; filhosDaGrade: string[]; min: string | null; botoesDeSalvar: number }
       | undefined;
     assert.ok(m, `o caso não devolveu a medida extra em ${l}px` + relato(a));
     assert.deepEqual(m!.titulos,
@@ -31,8 +31,7 @@ test('Empreendimento › Informações: os quatro cartões numa grade responsiva
     // nenhuma cabe em 390px, onde a grade vira uma coluna. O número de colunas em si é do
     // primitivo real: conferido pelo smoke de `scripts/celular`, não pelo stub do harness.
     assert.equal(m!.min, 'max(440px, 100% / 3)', 'largura mínima da célula da grade' + relato(a));
-    assert.equal(m!.botaoDentroDaGrade, false, 'o botão de salvar não entra na grade' + relato(a));
-    assert.equal(m!.botaoDepoisDaGrade, true, `"Salvar informações" fica depois da grade em ${l}px` + relato(a));
+    assert.equal(m!.botoesDeSalvar, 0, 'quem salva é o botão do cabeçalho do estudo' + relato(a));
   }
 });
 
@@ -48,8 +47,8 @@ test('Empreendimento › Cronograma: o Gantt fica entre a data de início e as f
       | { ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; ganttDepoisFase: string }
       | undefined;
     assert.ok(m, `o caso não devolveu a medida extra em ${l}px` + relato(a));
-    assert.deepEqual(m!.ordem, ['params', 'gantt', 'acoes', 'fases', 'adicionar'],
-      `ordem do cartão em ${l}px: data e Pré-lançamento, Gantt, ações, fases` + relato(a));
+    assert.deepEqual(m!.ordem, ['params', 'gantt', 'fases', 'adicionar'],
+      `ordem do cartão em ${l}px: data e Pré-lançamento, Gantt, fases` + relato(a));
     assert.equal(m!.ganttAntesDaTabela, true, 'o Gantt vem antes das fases' + relato(a));
     assert.ok(m!.ganttAntes.length > 0, 'o Gantt foi desenhado' + relato(a));
     assert.notEqual(m!.ganttAntes, m!.ganttDepois,

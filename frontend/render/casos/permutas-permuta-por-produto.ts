@@ -32,7 +32,7 @@ export const caso = {
   ],
   aceitaNaoReproduzido: [
     'urbi-badge.interativo',
-    'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-botao.variante', 'urbi-card.titulo',
+    'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-card.titulo',
     'urbi-banner.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
