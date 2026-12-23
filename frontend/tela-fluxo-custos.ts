@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtNum, fmtPctOuIndef } from './viab-format.js';
 import { consolidarCustos } from './custos-consolidado.js';
+import { valoresEmMilhoes } from './fluxo-graficos.js';
 import { permutaFisicaPorTipologia } from './fluxo-invariantes.js';
 import {
   rotuloMesRelativo, EVENTO_LABEL, CATEGORIA_CORRETAGEM, eCorretagem, ePrecoTerreno, ePermutaFisica, ePermutaFinanceira,
