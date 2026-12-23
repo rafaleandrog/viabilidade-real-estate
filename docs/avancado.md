@@ -97,8 +97,8 @@ baixo:
    **Exposição máxima**. Numa segunda fileira, **VPL**, **Margem** e **ROI sobre custo
    total**. Todos são **antes do funding**: Resultado, Margem e ROI são os da Proforma, e TIR, VPL e
    Exposição máxima leem o Fluxo de Caixa Livre. A Margem divide o Resultado pela Receita bruta (o
-   que o incorporador recebe das vendas, com juros de clientes e sem os descontos nem a permuta
-   física); o VGV potencial conta o projeto inteiro, inclusive as unidades da permuta física. Sem
+   que o incorporador recebe das vendas: soma os juros de clientes, já tem os descontos abatidos e
+   não conta a permuta física); o VGV potencial conta o projeto inteiro, inclusive as unidades da permuta física. Sem
    custo lançado, o ROI aparece como **—**. Se as operações de funding não puderem ser lidas, um
    aviso diz isso, porque são elas que podem alongar o prazo do fluxo.
 2. **Quatro cartões de leitura**, cada um leva à etapa onde aquele número se edita:
