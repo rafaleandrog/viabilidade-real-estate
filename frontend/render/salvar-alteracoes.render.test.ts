@@ -90,7 +90,8 @@ test('data de início e Pré-lançamento só gravam no botão, num pedido só', 
 });
 
 test('a releitura dos anexos que falha avisa', opcoes, async () => {
-  assert.deepEqual((await medir(AVANCADO)).anexosFalha, { avisos: true });
+  // Dois: Informações e o Data room ficam montados juntos, e cada um relê e avisa.
+  assert.equal((await medir(AVANCADO)).anexosFalha, 2);
 });
 
 test('exportar por um botão de dentro da página pergunta', opcoes, async () => {

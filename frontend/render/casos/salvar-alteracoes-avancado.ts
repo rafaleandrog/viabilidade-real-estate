@@ -155,7 +155,7 @@ export const caso = {
     const avisosAnexos = s.avisos.length;
     await abrir(el, 'empreendimento', 'informacoes');
     await pausa(30);
-    const anexosFalha = { avisos: s.avisos.slice(avisosAnexos).filter((a) => a.mensagem === 'Anexos fora do ar').length > 0 };
+    const anexosFalha = s.avisos.slice(avisosAnexos).filter((a) => a.mensagem === 'Anexos fora do ar').length;
     s.recusarLeitura = () => undefined;
 
     // Exportar por um botão de dentro da página também pergunta.
