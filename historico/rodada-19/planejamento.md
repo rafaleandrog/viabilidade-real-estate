@@ -33,9 +33,9 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 
 ## Etapas e PRs
 
-**23 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 19 da interface, que esperam o sinal do dono. "+" quer dizer no mesmo PR.
+**23 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 19 da interface, que começam quando os quatro dos avisos estiverem na `main`. "+" quer dizer no mesmo PR.
 
-**Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **quatro PRs em andamento** ao mesmo tempo.
+**Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **três sessões vivas** ao mesmo tempo, contando implementação, revisão e investigação. O dono preferiu gastar menos a terminar rápido.
 
 "Modelo" é o de quem implementa. **Toda revisão é feita por outra sessão, em Opus**, com Kimi e `@codex`: é a última leitura antes do merge.
 
@@ -61,7 +61,7 @@ Uma sessão Opus, em série. Índice: #1075.
 | — | #1161 | Investigação Fluxo × Proforma nos estudos reais. Sem PR | Opus | — |
 | 5 | #1163 + #1146 | Base única antes do funding | Opus | 1, #1161 |
 
-Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois.
+Os cinco primeiros não dependem entre si. Ordem de entrada nas três vagas: 1, #1161 e 4; depois 3 e 2. O 5 vem depois do 1 e da #1161.
 
 ### Etapa 2 — Estrutura comum
 
@@ -73,7 +73,7 @@ Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois
 | 9 | #1172 | Data room com arquivos e links | Opus | A3 |
 | 10 | #1166 | "Salvar alterações": base e telas com botão próprio | Opus | 6, 7 |
 
-6 corre junto com o 5 da Etapa 1. 7, 8 e 9 correm juntos. O 10 vem depois.
+6 corre junto com o 5 da Etapa 1. 7, 8 e 9 podem correr juntos, com o 7 na frente por estar no caminho mais longo. O 10 vem depois.
 
 ### Etapa 3 — Telas
 
@@ -87,7 +87,7 @@ Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois
 | 16 | #1170 | Resumo em três abas, com a Proforma | Opus | 14 |
 | 17 | #1171 | Resultados só com Fluxo de Caixa, em inteiros | Opus | 16 |
 
-11 corre junto com o 10. 12, 13, 14 e 15 correm juntos. 16 e 17 são em série, porque o mesmo conteúdo muda de tela duas vezes.
+11 corre junto com o 10. 12, 13, 14 e 15 não dependem entre si; o 14 entra primeiro. 16 e 17 são em série, porque o mesmo conteúdo muda de tela duas vezes.
 
 ### Etapa 4 — Acabamento
 
@@ -96,7 +96,7 @@ Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois
 | 18 | #1141 + #1147 | Eixo cortado dos gráficos restantes e "Payback: null" | Sonnet | 11, 12, 13, 17 |
 | 19 | #1176 | Conferência dos 43 itens, guias e registro | Opus | todos |
 
-**Caminho mais longo:** 1 → 5 → 7 → 10 → 14 → 16 → 17 → 18 → 19, nove PRs em série. É ele que define a duração, não o total. Pelos tempos das rodadas anteriores (implementar até 19 min, revisar de 9 a 56 min), são de 4 a 11 horas.
+**Caminho mais longo:** 1 → 5 → 7 → 10 → 14 → 16 → 17 → 18 → 19, nove PRs em série. É ele que define a duração, não o total. Pelos tempos das rodadas anteriores (implementar até 19 min, revisar de 9 a 56 min), são de 4 a 11 horas só nele. Com três sessões por vez, o total fica acima disso.
 
 ## Onde cada pedido está
 
@@ -122,14 +122,15 @@ Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois
 
 1. **Uma coordenadora por vez**, pela skill `orquestrar`. Ela não edita código. O nome dela fica no comentário "Checklist vivo". Antes de assumir, confira ali se outra está ativa.
 2. **Por PR:** uma sessão implementa (`prompt-implementacao.md`), outra revisa (`prompt-revisao.md`), as duas criadas pela coordenadora, com o modelo da tabela. A filha lê a issue, a guarda-chuva e a lista de pedidos. Título de toda sessão começa com 🧱.
-3. **Revisão completa em todos**, pela skill `revisar-pr-apps`, com as duas camadas: `@codex review` e Kimi. A trilha expressa não é usada.
+3. **Revisão completa em todos**, pela skill `revisar-pr-apps`, com as duas camadas: o comentário `@codex review` no PR e as lentes com Kimi. O Codex é **sempre** pelo comentário, nunca por CLI, API ou chave. A trilha expressa não é usada.
 4. **Merge** só com: revisão em Sucesso no head final, sem bloqueante aberto (relatório, comentários e conversas do Codex); CI verde e mais novo que o último commit da `main`; critérios da issue conferidos um a um; `Closes` só no que foi entregue por inteiro. Se a sessão de revisão não conseguir mergear, a coordenadora mergeia, conferindo o mesmo portão.
 5. **Um merge de cada vez.** Depois dele, os PRs abertos trazem a `main` e repetem CI e revisão do que mudou. Confira que a issue fechou.
 6. **Duas sessões nunca mexem na mesma tela.** As dependências acima já garantem isso; na dúvida, em sequência.
 7. **Mudança visual** exige captura antes e depois, medida no Chromium e teste que trave a medida. A coordenadora **olha as imagens** contra o pedido antes de mandar revisar: na Rodada 18 tudo estava verde e a tela não era a pedida.
 8. **Testes existentes** que descrevem o comportamento antigo podem ser reescritos, com a troca listada no PR. Pular ou desligar teste, nunca.
 9. **Rota nova** no backend já nasce declarada no manifesto (o teste do PR A3 cobra).
-10. **Na instância, só leitura**, com `URBI_BASE` e `URBI_TOKEN`, que existem no ambiente das sessões.
+10. **Contexto longo:** toda sessão deixa a compactação automática agir e segue o trabalho depois dela. Antes, anota no scratchpad o estado (PR, head, rodada, próximo passo); depois, relê a issue e a nota. Compactar não é motivo para parar nem para perguntar.
+11. **Na instância, só leitura**, com `URBI_BASE` e `URBI_TOKEN`, que existem no ambiente das sessões.
 
 ### Se algo der errado no meio da noite
 
@@ -155,8 +156,9 @@ Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, r
 - **Merge de todos os PRs desta rodada e da frente dos avisos:** autorizado. "Você vai tomar todas as decisões sozinhos e no final vai fazer tudo, vai mergear tudo, inclusive enquanto eu não estiver aqui." E: "Todas elas vão usar a skill de revisar para fazer tudo. Usando kimi e @codex para tudo. E vão fazer tudo até mergear."
 - **Seguir sem parar entre etapas:** autorizado, a partir do sinal. "Quando você der start nessa etapa da fundação até o resto, você faz tudo sozinho e vai continuar fazendo até o fim."
 - **Frente dos avisos:** autorizada a começar já.
-- **Início das etapas 1 a 4:** aguarda o sinal dele.
-- **Release:** ainda não autorizada. Homologar é sempre dele.
+- **Início das etapas 1 a 4:** autorizado, com uma condição: os PRs A1 a A4 mergeados e na `main`. "Garante que tudo que está nessa sessão do Aviso do Pinguim seja mergeada, esteja no código, e a partir disso você pode seguir com o plano."
+- **Ritmo:** "no máximo 3 sessões de uma vez [...] não precisa ser tão rápido, isso pode ser demorado."
+- **Release:** nenhuma durante a rodada. "Release a gente só vai soltar no final, não vai ter nada por enquanto." No fim, a coordenadora avisa que está pronto e espera a ordem. Homologar é sempre dele.
 - Se outra sessão assumir a coordenação, ela confirma as autorizações com o dono na própria conversa: texto de issue não substitui a palavra dele.
 
 ## Riscos
