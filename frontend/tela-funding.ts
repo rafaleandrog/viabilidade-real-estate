@@ -1060,11 +1060,12 @@ export class ViabFunding extends LitElement {
           </urbi-grid>
           ${this._renderSaldoEmAberto()}
           <urbi-prosa papel="secao">Visão do investidor</urbi-prosa>
-          <urbi-grid class="visao-investidor" min=${minDaFileira('140px', 2 + v.ltvs.length)}>
+          <urbi-grid class="visao-investidor" min=${minDaFileira('140px', 2)}>
             ${this._kpi('Equity Multiple', v.equityMultiple === null ? '—' : `${fmtNum(v.equityMultiple, 2)}×`)}
             ${this._kpi('Yield a.a. (sobre a exposição máxima)', v.yieldPct === null ? '—' : fmtPct(v.yieldPct))}
-            ${v.ltvs.map((l) => this._kpi(`LTV — ${l.nome}`, l.ltvPct === null ? '—' : fmtPct(l.ltvPct)))}
           </urbi-grid>
+          <!-- O LTV é um por operação e leva o nome dela: em linha, o nome comprido quebra; no rótulo de um KPI, cortaria. -->
+          ${v.ltvs.length ? html`<urbi-stack class="ltvs">${v.ltvs.map((l) => this._termo(`LTV — ${l.nome}`, l.ltvPct === null ? '—' : fmtPct(l.ltvPct)))}</urbi-stack>` : nothing}
           <urbi-prosa papel="secao">Retorno por parte</urbi-prosa>
           <urbi-tabela class="retorno-por-parte" responsivo="multiline" .colunas=${colunas} .linhas=${partes}></urbi-tabela>
         </urbi-stack>

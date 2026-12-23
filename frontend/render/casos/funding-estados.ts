@@ -84,11 +84,25 @@ async function tela(raiz: HTMLElement, id: number): Promise<any> {
 
 export const caso = {
   nome: 'funding-estados',
-  exigir: [{ seletor: 'urbi-tabela.tabela-operacoes div.linha-render', minimo: 1 }],
+  exigir: [{ seletor: 'div.linha-render', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
-    'urbi-card.titulo', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante', 'urbi-linha.justificar', 'urbi-prosa.papel',
-    'urbi-tabela.clicavel', 'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
+    'urbi-badge.cor',
+    'urbi-botao.ariaLabel',
+    'urbi-botao.icone',
+    'urbi-botao.pequeno',
+    'urbi-botao.variante',
+    'urbi-card.titulo',
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-linha.justificar',
+    'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
+    'urbi-tabela.colunas',
+    'urbi-tabela.linhas',
+    'urbi-tabela.responsivo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     listaDoStubRedesenha();

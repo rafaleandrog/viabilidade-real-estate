@@ -1113,7 +1113,7 @@ export async function verificarRender(opcoes) {
     // import de ESM roda antes de qualquer coisa que o módulo faça. Um caso que
     // precise de resposta específica muta `urbiVerso.api` dentro do `montar` —
     // o objeto capturado é o mesmo.
-    writeFileSync(join(dir, 'p.html'), `<!doctype html><meta charset="utf-8">
+    writeFileSync(join(dir, 'p.html'), `<!doctype html><html data-variante="0"><meta charset="utf-8">
 <link rel="stylesheet" href="./temas.css">
 <style>
   html, body { margin: 0; padding: 0; }
@@ -1255,9 +1255,11 @@ export async function verificarRender(opcoes) {
       await pag.goto(`http://127.0.0.1:${porta}/p.html`);
       // A variante 0 é a base: as medidas de LAYOUT saem todas dela, para que
       // nenhuma diferença de layout entre larguras seja na verdade diferença
-      // de tema.
-      await pag.evaluate(() => { document.documentElement.dataset.variante = '0'; });
+      // de tema. A página NASCE nela (`<html data-variante="0">`): gravada daqui
+      // antes do 'pronto', ela corria com o `medir()` do caso, que troca de
+      // variante para ler cor, e às vezes desfazia a troca no meio da leitura.
       await pag.waitForFunction(() => document.title === 'pronto' || document.title === 'erro', null, { timeout: 30000 });
+      await pag.evaluate(() => { document.documentElement.dataset.variante = '0'; });
       const erroMontagem = await pag.evaluate(() => window.__erroMontagem ?? null);
       if (erroMontagem) throw new Error(`montagem do caso "${caso}" falhou:\n${erroMontagem}`);
       // Só cria o mapa quando o caso de fato DECLARA `medir` — decidido pela

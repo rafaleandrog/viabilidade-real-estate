@@ -63,8 +63,8 @@ export const caso = {
   nome: 'funding-pagina',
   exigir: [
     { seletor: 'urbi-grid.kpis-funding urbi-kpi', minimo: 4 },
-    { seletor: 'urbi-tabela.tabela-operacoes div.linha-render', minimo: 3 },
-    { seletor: 'urbi-tabela.tabela-fap div.linha-render', minimo: 1 },
+    // As linhas das duas tabelas (o stub as desenha no shadow dele): três operações e o Financiamento à produção.
+    { seletor: 'div.linha-render', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
     'urbi-abas.abas',
@@ -72,6 +72,7 @@ export const caso = {
     'urbi-badge.cor',
     'urbi-banner.icone',
     'urbi-banner.variante',
+    'urbi-botao.ariaLabel',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',

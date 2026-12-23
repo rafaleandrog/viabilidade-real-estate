@@ -129,8 +129,8 @@ test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais,
     assert.match(x.visao['Equity Multiple'], /×$/);
     assert.equal(x.visao['Yield a.a. (sobre a exposição máxima)'], x.visaoAf['Yield a.a. (sobre a exposição máxima)']);
     const ltvs = (o: Record<string, string>) => Object.entries(o).filter(([k]) => k.startsWith('LTV')).map(([, v]) => v);
-    assert.deepEqual(ltvs(x.visao), ltvs(x.visaoAf));
-    assert.equal(ltvs(x.visao).length, 2);
+    assert.deepEqual(ltvs(x.ltvs), ltvs(x.visaoAf));
+    assert.equal(ltvs(x.ltvs).length, 2);
 
     // Os totais amarrados às camadas da torre, pelo valor exato (título do total
     // e nome acessível da camada): dívida = FàP + dívida, equity = o investidor,
