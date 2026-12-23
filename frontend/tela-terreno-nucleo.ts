@@ -1,12 +1,13 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
-import { fmtNum } from './viab-format.js';
+import { fmtM2 } from './viab-format.js';
 import {
   urbiVerso, listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo,
-  buscarImovelNucleo, vincularImovel, desvincularImovel, atualizarEstudo,
+  buscarImovelNucleo, listarImoveis, vincularImovel, desvincularImovel, atualizarEstudo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { somarAreas, somaPendente, type SomaAreas } from './terreno-soma.js';
 
 // Seleção do terreno vindo do Núcleo (§4.1/§6.6).
 //   Loteamento   → 1 gleba (single-select)
@@ -33,13 +34,29 @@ import { avisarSeGravou } from './estudo-alterado.js';
 // com menos itens do que pedimos) — o seletor de lote acumula em lotes de 200
 // (teto do Núcleo) com um botão "Carregar mais", em vez de Anterior/Próxima.
 // Loteamento (glebas) não usa nada disso e mantém a paginação numérica antiga.
+//
+// Soma das áreas: se a leitura de QUALQUER imóvel vinculado falhar, nada é
+// gravado (o total anterior fica) e a tela avisa. A pendência não é um campo:
+// é a diferença entre a soma lida agora e a área gravada, por isso sobrevive à
+// recarga da página. O botão "Refazer soma" grava sem desvincular.
+//
+// A soma que se grava parte da lista de vínculos relida do servidor, nunca de
+// `estudo.imoveis`: esse retrato fica velho quando a recarga do pai falha ou
+// quando a pessoa troca de aba no meio da gravação. As somas correm uma de cada
+// vez, para que uma leitura antiga não grave depois de uma nova.
 
-interface ImovelVinculado { vinculoId: number; imovelId: number; rotulo: string; area: number; }
+// `area: null` é leitura que falhou — nunca confundir com área zero.
+interface ImovelVinculado { vinculoId: number; imovelId: number; rotulo: string; area: number | null; }
 interface OpcaoCandidato { valor: string; rotulo: string; }
 
 const POR_PAGINA_GLEBA = 50;
 const POR_PAGINA_LOTE = 200; // teto de paginação do Núcleo (docs/shell/nucleo.md § Paginação)
 const DEBOUNCE_BUSCA_MS = 400;
+
+// Fila das somas, por estudo. É do módulo, e não do componente: `tela-estudo`
+// remonta a seção a cada recarga, e a soma da instância anterior pode ainda
+// estar lendo.
+const filasDeSoma = new Map<number, Promise<unknown>>();
 
 @customElement('viab-terreno-nucleo')
 export class ViabTerrenoNucleo extends LitElement {
@@ -85,8 +102,8 @@ export class ViabTerrenoNucleo extends LitElement {
   static styles = [estiloConteudo, css`
     .lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .item .nome { font-size: var(--texto-corpo, 0.8125rem); }
-    .item .area { color: var(--cor-texto-sec); font-variant-numeric: tabular-nums; }
+    .item .nome { flex: 1; font-size: var(--texto-corpo, 0.8125rem); }
+    .item .area { color: var(--cor-texto-sec); font-variant-numeric: tabular-nums; text-align: right; }
     .total { display: flex; justify-content: space-between; margin-top: 8px; font-weight: 600; }
     .add { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
     .add urbi-select { flex: 1; min-width: 180px; }
@@ -303,44 +320,91 @@ export class ViabTerrenoNucleo extends LitElement {
     return Math.max(1, Math.ceil(this._totalItens / POR_PAGINA_GLEBA));
   }
 
+  // Leitura autoritativa de um imóvel. `buscarImovelNucleo` lança também quando a
+  // resposta vem resolvida com `{ erro }`; resposta sem o imóvel (`id`) conta como falha.
+  private async _lerImovel(imovelId: number): Promise<{ rotulo: string; area: number | null }> {
+    try {
+      const im = await buscarImovelNucleo(imovelId);
+      if (im?.id != null) return { rotulo: im.id_legivel || `#${imovelId}`, area: Number(im.area) || 0 };
+    } catch { /* falha: `area: null` abaixo */ }
+    return { rotulo: `#${imovelId}`, area: null };
+  }
+
   private async _resolverVinculados(vinculos: any[]): Promise<ImovelVinculado[]> {
     const out: ImovelVinculado[] = [];
     for (const v of vinculos) {
       const imovelId = Number(v.imovel_nucleo_id);
-      try {
-        const im = await buscarImovelNucleo(imovelId);
-        out.push({ vinculoId: v.id, imovelId, rotulo: im?.id_legivel || `#${imovelId}`, area: Number(im?.area) || 0 });
-      } catch {
-        out.push({ vinculoId: v.id, imovelId, rotulo: `#${imovelId}`, area: 0 });
-      }
+      out.push({ vinculoId: v.id, imovelId, ...(await this._lerImovel(imovelId)) });
     }
     return out;
   }
 
-  private _areaTotal(): number {
-    return this.vinculados.reduce((s, v) => s + v.area, 0);
+  private _soma(): SomaAreas {
+    return somarAreas(this.vinculados.map((v) => v.area));
   }
 
-  // Recalcula a área somada (autoritativa) dos imóveis informados, persiste em
-  // area_terreno_nucleo e avisa o pai para recarregar o estudo.
-  private async _sincronizar(imovelIds: number[]) {
-    let total = 0;
-    for (const id of imovelIds) {
-      try { total += Number((await buscarImovelNucleo(id))?.area) || 0; } catch { /* ignora */ }
+  // Recalcula a área somada (autoritativa) dos imóveis vinculados ao estudo e
+  // persiste em area_terreno_nucleo. Com uma leitura falha não grava nada.
+  // Devolve se gravou. `estudoId` vem de quem chama, lido antes de qualquer
+  // `await`: `this.estudo` pode já ser outro quando as leituras terminam.
+  private _sincronizar(estudoId: number): Promise<boolean> {
+    const anterior = filasDeSoma.get(estudoId) ?? Promise.resolve();
+    const soma = anterior.then(() => this._somarEGravar(estudoId));
+    filasDeSoma.set(estudoId, soma);
+    return soma;
+  }
+
+  // Não lança: uma rejeição aqui travaria a fila.
+  private async _somarEGravar(estudoId: number): Promise<boolean> {
+    try {
+      const lista = await listarImoveis(estudoId);
+      // Resposta de erro ou lista cortada não é a lista inteira.
+      if (!Array.isArray(lista?.dados) || Number(lista.total ?? 0) > lista.dados.length) return false;
+      const areas: (number | null)[] = [];
+      for (const v of lista.dados) areas.push((await this._lerImovel(Number(v.imovel_nucleo_id))).area);
+      const { total, falhas } = somarAreas(areas);
+      if (falhas > 0) return false;
+      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(estudoId, { area_terreno_nucleo: total }));
+      return !res?.erro;
+    } catch {
+      return false;
     }
-    avisarSeGravou(this, ['estudo'], await atualizarEstudo(this.estudo.id, { area_terreno_nucleo: total }));
+  }
+
+  private _avisarTerrenoAlterado() {
     this.dispatchEvent(new CustomEvent('viab:terreno-alterado', { bubbles: true, composed: true }));
+  }
+
+  private async _refazerSoma() {
+    if (this.salvando) return;
+    this.salvando = true;
+    try {
+      if (await this._sincronizar(this.estudo.id)) {
+        urbiVerso.notificar('Área do terreno atualizada.', 'sucesso');
+        this._avisarTerrenoAlterado();
+      } else {
+        urbiVerso.notificar('A área do terreno não foi atualizada.', 'alerta');
+        await this._carregar();
+      }
+    } finally {
+      this.salvando = false;
+    }
   }
 
   private async _adicionar(imovelId: number) {
     if (!imovelId || this.salvando) return;
     this.salvando = true;
+    const estudoId = this.estudo.id;
     try {
-      const res = await vincularImovel(this.estudo.id, imovelId, this._subtipo);
+      const res = await vincularImovel(estudoId, imovelId, this._subtipo);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao vincular', 'erro'); return; }
-      const ids = [...this._vinculos.map((v) => Number(v.imovel_nucleo_id)), imovelId];
-      await this._sincronizar(ids);
-      urbiVerso.notificar(this._ehLoteamento ? 'Gleba vinculada.' : 'Lote vinculado.', 'sucesso');
+      const gravou = await this._sincronizar(estudoId);
+      this._avisarTerrenoAlterado();
+      const feito = this._ehLoteamento ? 'Gleba vinculada' : 'Lote vinculado';
+      urbiVerso.notificar(
+        gravou ? `${feito}.` : `${feito}, mas a área do terreno não foi atualizada.`,
+        gravou ? 'sucesso' : 'alerta',
+      );
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao vincular', 'erro');
     } finally {
@@ -351,13 +415,16 @@ export class ViabTerrenoNucleo extends LitElement {
   private async _remover(vinculado: ImovelVinculado) {
     if (this.salvando) return;
     this.salvando = true;
+    const estudoId = this.estudo.id;
     try {
-      const res = await desvincularImovel(this.estudo.id, vinculado.vinculoId);
+      const res = await desvincularImovel(estudoId, vinculado.vinculoId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao desvincular', 'erro'); return; }
-      const ids = this._vinculos
-        .map((v) => Number(v.imovel_nucleo_id))
-        .filter((id) => id !== vinculado.imovelId);
-      await this._sincronizar(ids);
+      const gravou = await this._sincronizar(estudoId);
+      this._avisarTerrenoAlterado();
+      if (!gravou) {
+        const feito = this._ehLoteamento ? 'Gleba removida' : 'Lote removido';
+        urbiVerso.notificar(`${feito}, mas a área do terreno não foi atualizada.`, 'alerta');
+      }
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao desvincular', 'erro');
     } finally {
@@ -375,6 +442,7 @@ export class ViabTerrenoNucleo extends LitElement {
           Integração com o Núcleo indisponível ou sem permissão de leitura (${this.motivo}).
           Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>,
           ou use o modo <strong>“Inserir novo (manual)”</strong>.
+          ${this.editavel && this._vinculos.length ? this._renderRefazer() : nothing}
         </urbi-banner>
         ${this._vinculos.length
           ? html`<div class="lista">
@@ -384,7 +452,13 @@ export class ViabTerrenoNucleo extends LitElement {
       `;
     }
 
+    const soma = this._soma();
+    // Sem a lista de vínculos no estudo não há o que comparar.
+    const pendente = this.editavel && Array.isArray(this.estudo.imoveis)
+      && somaPendente(soma, this.estudo.area_terreno_nucleo);
+
     return html`
+      ${this._renderAvisoSoma(soma, pendente)}
       ${this.vinculados.length === 0
         ? html`<urbi-estado-vazio icone="fa-solid fa-map-location-dot"
             mensagem=${this._ehLoteamento
@@ -395,18 +469,37 @@ export class ViabTerrenoNucleo extends LitElement {
             ${this.vinculados.map((v) => html`
               <div class="item">
                 <span class="nome">${v.rotulo}</span>
-                <span class="area">${fmtNum(v.area)} m²</span>
+                <span class="area">${v.area === null ? 'indisponível' : fmtM2(v.area)}</span>
                 ${this.editavel
                   ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"
                       ?carregando=${this.salvando} @click=${() => this._remover(v)}>Remover</urbi-botao>`
                   : nothing}
               </div>`)}
           </div>
-          <div class="total"><span>Área total do terreno</span><span>${fmtNum(this._areaTotal())} m²</span></div>
+          <div class="total">
+            <span>${soma.falhas ? 'Soma parcial (incompleta)' : 'Área total do terreno'}</span>
+            <span>${soma.falhas === this.vinculados.length ? '—' : fmtM2(soma.total)}</span>
+          </div>
         `}
 
       ${this.editavel ? this._renderAdd() : nothing}
     `;
+  }
+
+  private _renderAvisoSoma(soma: SomaAreas, pendente: boolean) {
+    if (!soma.falhas && !pendente) return nothing;
+    const gravada = fmtM2(Number(this.estudo.area_terreno_nucleo) || 0);
+    return html`<urbi-banner variante="alerta">
+      ${soma.falhas
+        ? `Não foi possível ler ${soma.falhas} de ${this.vinculados.length} terreno(s). A área do terreno não é atualizada com soma incompleta: o estudo segue com ${gravada}.`
+        : `A área do terreno não foi atualizada: o estudo usa ${gravada} e a soma dos terrenos vinculados é ${fmtM2(soma.total)}.`}
+      ${this.editavel ? this._renderRefazer() : nothing}
+    </urbi-banner>`;
+  }
+
+  private _renderRefazer(): TemplateResult {
+    return html`<urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"
+      ?carregando=${this.salvando} @click=${() => this._refazerSoma()}>Refazer soma</urbi-botao>`;
   }
 
   private _renderAdd(): TemplateResult {

@@ -693,7 +693,8 @@ rotasEstudos.get('/estudos/:id', async (req: Request, res: Response) => {
 
     const [membros, imoveis] = await Promise.all([
       req.dados!.listar('estudo_membros', { filtros: { estudo_id: estudoId }, por_pagina: 100 }),
-      req.dados!.listar('estudo_imoveis', { filtros: { estudo_id: estudoId }, por_pagina: 100 }),
+      // Sem teto de página: a tela compara a soma destes vínculos com a área gravada.
+      req.dados!.varrerTudo('estudo_imoveis', { filtros: { estudo_id: estudoId } }),
     ]);
 
     const podeAprovar = perm.ehAprovador || perm.ehAdminApp;
@@ -701,7 +702,7 @@ rotasEstudos.get('/estudos/:id', async (req: Request, res: Response) => {
     res.json({
       ...estudo,
       membros: membros.dados,
-      imoveis: imoveis.dados,
+      imoveis,
       _permissao: {
         funcao: perm.funcao,
         ehMembro: perm.ehMembro,
