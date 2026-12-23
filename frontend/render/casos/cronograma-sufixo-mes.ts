@@ -57,7 +57,6 @@ export const caso = {
   // fora dos campos medidos (cabeçalho do card, ações, parâmetros do topo).
   aceitaNaoReproduzido: [
     'urbi-botao.ariaLabel',
-    'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
@@ -71,10 +70,11 @@ export const caso = {
     'urbi-input.placeholder',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
-    // Rede de segurança: `cronoCarregado` abaixo já impede o carregamento por
-    // `updated()`, mas um caso que dependesse da API silenciosamente seria a
-    // classe de defeito que `exigir` existe para pegar.
-    (globalThis as any).urbiVerso.api = async () => ({ dados: [] });
+    (globalThis as any).urbiVerso.api = async (rota: string) => {
+      if (rota.endsWith('/avancado/parametros')) return { data_inicio_projeto: DATA_INICIO, tem_pre_lancamento: true };
+      if (rota.endsWith('/avancado/cronograma')) return { dados: structuredClone(CRONO_STRESS) };
+      return { dados: rota.includes('/avancado/fases') ? structuredClone(FASES_STRESS) : [] };
+    };
     // Critério 7 da issue (paridade Avançado): a tela é MEDIDA nos dois
     // padrões, e não declarada igual por leitura. `viab-fluxo-cronograma` não
     // cita `tipo_empreendimento` em lugar nenhum — montar os dois lado a lado
@@ -85,16 +85,12 @@ export const caso = {
       forcarEstado(el, {
         estudo: { id: 1, nome: 'Render Check', nivel_analise: 'avancado', tipo_empreendimento: padrao },
         editavel: true,
-        // `cronoCarregado` é o campo privado que `updated()` consulta antes de
-        // chamar `_carregarCronograma()`; pré-marcá-lo mantém o caso fora da
-        // camada de API, como `forcarEstado` documenta.
-        cronoCarregado: true,
-        paramsForm: { data_inicio_projeto: DATA_INICIO, tem_pre_lancamento: true },
-        crono: CRONO_STRESS,
-        fases: FASES_STRESS,
       });
       raiz.appendChild(el);
-      await (el as any).updateComplete;
+      for (let i = 0; i < 4; i++) {
+        await new Promise((r) => setTimeout(r, 0));
+        await (el as any).updateComplete;
+      }
     }
   },
 };

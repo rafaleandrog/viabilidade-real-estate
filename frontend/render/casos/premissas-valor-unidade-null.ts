@@ -12,12 +12,7 @@
 // DOM de verdade em Chromium (armadilha 12 do CLAUDE.md: "isto eu não
 // exercitei" não é o mesmo que medir).
 //
-// ⚠️ Os campos da permuta vão no `estudo`, não num `form` à parte no
-// `forcarEstado`. `_init()` (`connectedCallback`) roda `this.form =
-// {...this.estudo}` de forma SÍNCRONA, antes de qualquer `await` — um `form`
-// forçado seria apagado por essa cópia antes mesmo do primeiro
-// `updateComplete`. Medido: sem isto, `this.form` no componente montado é uma
-// cópia da fixture `ESTUDO`, sem os três campos de permuta.
+// Os campos da permuta vão no `estudo`: o formulário da tela é derivado dele.
 //
 // ⚠️ Incorporação, não Loteamento — a mesma escolha do teste de fiação
 // (`frontend/premissas-valor-unidade.test.ts`). No Loteamento a base da
@@ -122,15 +117,9 @@ export const caso = {
     // reatribuir `.valor` com um valor DIFERENTE (null), o único jeito de o
     // `hasChanged` do Lit não suprimir o update.
     //
-    // ⚠️ Em `this.form`, NÃO em `this.estudo`. `_ctxConversao()` deriva a
-    // ligação de `this._entradaProforma()`, que espalha `this.form` — a
-    // cópia que `_init()` faz de `estudo` UMA VEZ, no `connectedCallback`.
-    // Mudar `tela.estudo` depois disso não toca `this.form`, porque
-    // `updated()` só rechama `_init()` quando `estudo.id` muda (linha
-    // `frontend/tela-premissas.ts:464`) — e aqui o id é o mesmo. É a mesma
-    // via que o usuário edita de verdade (`_set`, ao digitar num campo de
+    // Pela mesma via da edição de verdade (`_set`, ao digitar num campo de
     // Terreno & Áreas).
-    tela.form = { ...tela.form, area_pvt_r_fechada: 0 };
+    tela._set('area_pvt_r_fechada', 0);
     await tela.updateComplete;
     // Segunda volta: `viab-num` é filho, e seu próprio `updateComplete` pode
     // resolver um ciclo depois do pai.

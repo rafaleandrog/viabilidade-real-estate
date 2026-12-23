@@ -12,18 +12,20 @@ import {
 } from './fluxo-shared.js';
 import {
   urbiVerso,
-  buscarParametrosAvancado, atualizarParametrosAvancado, buscarCronogramaAvancado, listarReceitasAvancado,
+  buscarParametrosAvancado, buscarCronogramaAvancado, listarReceitasAvancado,
   listarCurvas, listarCustosAvancado, criarCustoAvancado, atualizarCustoAvancado, removerCustoAvancado,
   listarFasesAvancado, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
-  OPCOES_REGIME_IMPOSTO, aliquotaDoRegime, avisoRegimeOculto, dadosEstudoDoImpostoSalvo, erroAliquotaImposto, erroFormImposto,
-  formImpostoAlterado, formImpostoDeParametros,
+  OPCOES_REGIME_IMPOSTO, ROTULO_CAMPO_IMPOSTO, aliquotaDoRegime, avisoRegimeOculto, erroAliquotaImposto,
+  formImpostoAlterado, formImpostoComRascunho, formImpostoDeParametros,
   patchImpostoAvancado, rotuloAliquotaImposto, type FormImposto, type RegimeImposto,
 } from './imposto-regime.js';
 import { converterUnidade, dadosDaTrocaDeUnidade, numeroDaColuna, type ConvUnidade, type CtxConversao } from './premissas-conversao.js';
+import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
 import { minDaFileira } from './grade-fileira.js';
 import { larguraNaTabela, type TipoColuna } from './larguras-coluna.js';
@@ -302,15 +304,15 @@ export class ViabFluxoCustos extends LitElement {
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
   // #834: regime do imposto (RET ou imposto padrão do estudo), global do
-  // estudo. `impostoSalvo` é o estado gravado; `impostoForm` é o rascunho
-  // editável em Custos → Financeiro (padrão rascunho + Salvar — #51/#252).
-  private impostoSalvo: FormImposto = { regime: 'padrao', retPct: 4, padraoPct: 0 };
+  // estudo. `impostoSalvo` é o que está gravado; o que foi digitado mora no
+  // rascunho do estudo e é gravado pelo "Salvar alterações" do cabeçalho.
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
+  @state() private impostoSalvo: FormImposto = { regime: 'padrao', retPct: 4, padraoPct: 0 };
   // #834: o que alimenta o cálculo (ctxCusto/FluxoConfig) é o imposto já
   // resolvido — RET ou imposto padrão do estudo —, nunca o `ret` acima: fora
   // do RET ele deduziria zero.
   private imposto: ImpostoReceita | undefined = undefined;
-  @state() private impostoForm: FormImposto = { regime: 'padrao', retPct: 4, padraoPct: 0 };
-  @state() private salvandoImposto = false;
   @state() private carregando = true;
   @state() private removerAlvo: any = null;
   // #192: empilha "Gestão da obra" junto da Construção nos gráficos de avanço.
@@ -447,9 +449,8 @@ export class ViabFluxoCustos extends LitElement {
 
   // #834: as cinco sub-abas de Custos são instâncias vivas ao mesmo tempo (uma
   // por slot do `urbi-abas`, `tela-avancado.ts`), e cada uma carrega o imposto
-  // uma vez só. Quando a sub-aba Financeiro salva o regime, ela sobe as colunas
-  // gravadas para a tela do estudo, que devolve o `estudo` novo a TODAS as
-  // instâncias — e é aqui que as irmãs o aplicam, senão a base `% Receita` e a
+  // uma vez só. Gravado o regime, a tela do estudo devolve o `estudo` novo a
+  // TODAS as instâncias — e é aqui que as irmãs o aplicam, senão a base `% Receita` e a
   // conversão R$ ↔ % delas seguiriam com o imposto antigo (achado do App do
   // Codex na revisão do PR 948).
   willUpdate(changed: PropertyValues) {
@@ -462,10 +463,7 @@ export class ViabFluxoCustos extends LitElement {
     const colunas = { considerar_ret: e.considerar_ret === true, ret_pct: e.ret_pct, imposto_percentual: e.imposto_percentual };
     const salvo = formImpostoDeParametros(colunas);
     if (!formImpostoAlterado(salvo, this.impostoSalvo)) return;
-    // Rascunho com edição pendente nesta instância não é atropelado.
-    const pendente = formImpostoAlterado(this.impostoForm, this.impostoSalvo);
     this.impostoSalvo = salvo;
-    if (!pendente) this.impostoForm = { ...salvo };
     this.imposto = impostoDoEstudoAvancado(colunas);
   }
 
@@ -501,7 +499,6 @@ export class ViabFluxoCustos extends LitElement {
         this.dataInicio = params.data_inicio_projeto ?? null;
         this.taxaDesconto = Number(params.taxa_desconto_aa ?? 12);
         this.impostoSalvo = formImpostoDeParametros(params);
-        this.impostoForm = { ...this.impostoSalvo };
       }
       this.imposto = impostoDoEstudoAvancado(params);
       const linhas = receitas?.erro ? [] : (receitas.dados || []);
@@ -608,14 +605,12 @@ export class ViabFluxoCustos extends LitElement {
 
   // #834: regime do imposto sobre a receita — controle global do estudo
   // (`estudos.considerar_ret` escolhe; `ret_pct` ou `imposto_percentual` é a
-  // alíquota). Rascunho + Salvar (A4/#51/#252): `viab-num` não tem estado
-  // próprio de "sujo", então sem rascunho o valor voltaria ao salvo a cada
-  // re-render. O texto só fala em RET quando o regime é RET.
+  // alíquota). O que se muda aqui vai ao rascunho do estudo. O texto só fala em
+  // RET quando o regime é RET.
   private _renderImposto(): TemplateResult {
     const dis = !this.editavel;
-    const f = this.impostoForm;
+    const f = formImpostoComRascunho(this.impostoSalvo, this.rascunho.dados('parametros'));
     const erro = erroAliquotaImposto(aliquotaDoRegime(f));
-    const erroForm = erroFormImposto(f);
     return html`
       <div class="ret-box">
         <urbi-select
@@ -623,19 +618,15 @@ export class ViabFluxoCustos extends LitElement {
           ?desabilitado=${dis}
           .valor=${f.regime}
           .opcoes=${OPCOES_REGIME_IMPOSTO}
-          @urbi:select-change=${(e: CustomEvent) => { this.impostoForm = { ...this.impostoForm, regime: e.detail.valor as RegimeImposto }; }}
+          @urbi:select-change=${(e: CustomEvent) => this._mudarImposto({ ...f, regime: e.detail.valor as RegimeImposto })}
         ></urbi-select>
         <viab-num label=${rotuloAliquotaImposto(f.regime)} sufixo="%" casas-minimas="2" ?desabilitado=${dis}
           .valor=${aliquotaDoRegime(f)} erro=${erro ?? ''}
           @urbi:input-numero-change=${(e: CustomEvent) => {
-            const v = e.detail.valor ?? 0;
-            this.impostoForm = f.regime === 'ret' ? { ...this.impostoForm, retPct: v } : { ...this.impostoForm, padraoPct: v };
+            const v = e.detail.valor;
+            this._mudarImposto(f.regime === 'ret' ? { ...f, retPct: v } : { ...f, padraoPct: v });
           }}
         ></viab-num>
-        ${!dis ? html`
-          <urbi-botao variante="secundario" pequeno ?carregando=${this.salvandoImposto}
-            ?desabilitado=${!!erroForm || !formImpostoAlterado(this.impostoForm, this.impostoSalvo)}
-            @click=${this._salvarImposto}>Salvar</urbi-botao>` : nothing}
       </div>
       ${!dis && avisoRegimeOculto(f) ? html`<urbi-banner class="aviso-imposto" variante="alerta">${avisoRegimeOculto(f)}</urbi-banner>` : nothing}
     `;
@@ -1125,6 +1116,7 @@ export class ViabFluxoCustos extends LitElement {
     return this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '';
   }
 
+<<<<<<< ours
   // #834: regime e alíquotas do imposto — controle global do estudo, salvo via
   // /avancado/parametros, o mesmo endpoint de data_inicio_projeto/
   // taxa_desconto_aa. Recarrega tudo depois, como `_salvarParametros` faz em
@@ -1149,6 +1141,31 @@ export class ViabFluxoCustos extends LitElement {
       urbiVerso.notificar(e?.message || 'Erro ao salvar o imposto', 'erro');
     } finally {
       this.salvandoImposto = false;
+=======
+  // Alinha a linha Construção ao cronograma do empreendimento: fixa o evento em
+  // "obra" e copia Início/Duração do evento Obra para o dado persistido, de modo
+  // que o motor de fluxo distribua o custo no mesmo intervalo exibido (bloqueado)
+  // na UI — #120. Idempotente: só faz PATCH quando algo diverge.
+  private async _sincronizarConstrucao() {
+    const obra = this._eventoObra;
+    if (!obra) return;
+    const c = this.custos.find((x) => eConstrucao(x));
+    if (!c) return;
+    const patch: Record<string, any> = {};
+    if ((c.cronograma_evento || '') !== 'obra') patch.cronograma_evento = 'obra';
+    if (Number(c.inicio_mes) !== Number(obra.inicio_mes)) patch.inicio_mes = Number(obra.inicio_mes);
+    if (Number(c.duracao_meses) !== Number(obra.duracao_meses)) patch.duracao_meses = Number(obra.duracao_meses);
+    if (Object.keys(patch).length) await this._salvar(c, patch);
+  }
+
+  /** Leva ao rascunho o que mudou no imposto; quem grava é o "Salvar alterações". */
+  private _mudarImposto(form: FormImposto) {
+    const antes = patchImpostoAvancado(this.impostoSalvo);
+    for (const [campo, valor] of Object.entries(patchImpostoAvancado(form))) {
+      this.rascunho.mudar(
+        { tipo: 'parametros', id: REGISTRO_UNICO, rotulo: ROTULO_CAMPO_IMPOSTO[campo] },
+        campo, valor, antes[campo as keyof typeof antes]);
+>>>>>>> theirs
     }
   }
 

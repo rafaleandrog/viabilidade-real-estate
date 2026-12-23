@@ -33,6 +33,7 @@ export const ACEITA_NAO_REPRODUZIDO = comFaixa([
   'urbi-abas.abas',
   'urbi-abas.ativa',
   'urbi-badge.cor',
+  'urbi-botao.desabilitado',
   'urbi-botao.icone',
   'urbi-botao.pequeno',
   'urbi-botao.variante',
@@ -46,7 +47,8 @@ export async function montarEstudo(raiz: HTMLElement, estado: Record<string, unk
   const el = document.createElement('viab-tela-estudo');
   raiz.appendChild(el);
   await (el as any).updateComplete;
-  forcarEstado(el, { carregando: false, estudo: ESTUDO_PRELIMINAR, ...estado });
+  // `_estudoSalvo` é a linha gravada, de onde sai o rascunho do estudo.
+  forcarEstado(el, { carregando: false, estudo: ESTUDO_PRELIMINAR, _estudoSalvo: estado.estudo ?? ESTUDO_PRELIMINAR, ...estado });
   await (el as any).updateComplete;
   return el;
 }

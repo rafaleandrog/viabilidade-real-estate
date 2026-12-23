@@ -75,32 +75,15 @@ test('#585 erroJurosTabelaEstudo: 0 e vazio são respostas válidas, não erros'
   assert.equal(erroJurosTabelaEstudo(''), null);
 });
 
-test('#585 FIAÇÃO: a tela BARRA antes de persistir e PROPAGA depois de salvar', () => {
-  // As duas mutações que o typecheck não pega e que a suíte inteira não
-  // acusaria: apagar a chamada de validação (o campo volta a aceitar taxa
-  // negativa) e apagar o `dispatchEvent` (o valor salvo não chega às outras
-  // abas até alguém recarregar a página).
+test('#585 FIAÇÃO: a taxa inválida é acusada na tela e recusada na gravação', () => {
+  // As duas mutações que o typecheck não pega: tirar o aviso da tela, que
+  // acompanha a digitação, e tirar a conferência do gravador, que é quem barra o
+  // PATCH (`rascunho-gravacao.test.ts` prova o comportamento).
   const fonte = readFileSync(new URL('./tela-financeiro.ts', import.meta.url), 'utf8');
-  assert.match(
-    fonte,
-    /const invalido = erroJurosTabelaEstudo\(this\.form\['juros_tabela_aa_padrao'\]\);\s*\n\s*if \(invalido\)/,
-    'a tela parou de barrar a taxa inválida antes do PATCH',
-  );
-  assert.match(
-    fonte,
-    /dispatchEvent\(new CustomEvent\('viab:premissas-change'/,
-    'a tela parou de propagar o valor salvo — as outras abas ficam com a taxa velha',
-  );
-  // E o evento tem de ATRAVESSAR o shadow DOM até `tela-estudo`, senão ele
-  // morre no próprio componente e a propagação é decorativa.
-  assert.match(fonte, /bubbles: true, composed: true/);
-  // #585 (rodada 2): o botão trava ENQUANTO o valor é inválido, como o "Aplicar"
-  // do modal irmão — validar só no clique deixava o usuário com um toast que
-  // some e nenhum campo marcado.
-  assert.match(fonte, /\?desabilitado=\$\{Boolean\(erroJuros\)\}/,
-    'o botão Salvar voltou a aceitar clique com a taxa inválida');
-  assert.match(fonte, /const erroJuros = erroJurosTabelaEstudo\(this\.form\['juros_tabela_aa_padrao'\]\);/,
-    'o erro deixou de ser recalculado no render — o botão para de acompanhar a digitação');
+  assert.match(fonte, /const erroJuros = erroJurosTabelaEstudo\(this\._valor\('juros_tabela_aa_padrao'\)\);/,
+    'o erro deixou de ser recalculado no render sobre o que está digitado');
+  const gravacao = readFileSync(new URL('./rascunho-gravacao.ts', import.meta.url), 'utf8');
+  assert.match(gravacao, /juros_tabela_aa_padrao: erroJurosTabelaEstudo/, 'a gravação parou de barrar a taxa inválida');
 });
 
 // ─────────────────────────────────────────────────────────────────────────

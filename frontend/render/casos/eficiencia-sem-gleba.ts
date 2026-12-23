@@ -80,8 +80,7 @@ export const caso = {
     // natureza dos outros casos de `viab-tela-premissas`: o stub não desenha o
     // título.
     'urbi-card.titulo',
-    // Rodapé do formulário ("Salvar premissas") e o botão "Adicionar produto"
-    // do grid vazio — o stub não pinta variante nem desenha ícone.
+    // Botão "Adicionar produto" do grid vazio — o stub não pinta variante nem desenha ícone.
     'urbi-botao.variante',
     'urbi-botao.icone',
     // Estado vazio do grid de Produtos (nenhum produto neste fixture).

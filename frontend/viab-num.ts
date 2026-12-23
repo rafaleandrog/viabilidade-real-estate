@@ -193,20 +193,13 @@ export class ViabNum extends LitElement {
     }));
   }
 
-  private _debounceId: ReturnType<typeof setTimeout> | null = null;
-
-  // #197: clique na seta atualiza o valor exibido na hora, mas o evento (que
-  // dispara PATCH no consumidor) sai com debounce — cliques em sequência
-  // rápida colapsam numa chamada só.
+  // O evento sai no próprio clique: ele alimenta o rascunho, não um pedido, e uma
+  // espera aqui deixaria a última seta fora de um "Salvar alterações" em seguida.
   private _incrementar(delta: number) {
     const novo = Math.max(0, (this.valor ?? 0) + delta);
     this.valor = novo;
-    if (this._debounceId) clearTimeout(this._debounceId);
-    this._debounceId = setTimeout(() => {
-      this._debounceId = null;
-      this.dispatchEvent(new CustomEvent('urbi:input-numero-change', {
-        detail: { valor: novo }, bubbles: true, composed: true,
-      }));
-    }, 400);
+    this.dispatchEvent(new CustomEvent('urbi:input-numero-change', {
+      detail: { valor: novo }, bubbles: true, composed: true,
+    }));
   }
 }

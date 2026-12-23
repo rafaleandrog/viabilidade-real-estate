@@ -34,9 +34,8 @@ test('Projetos em % Construção: digitar 1,6 grava o canônico sobre o custo de
   assert.ok(PCT_CONSTR, 'a badge % Construção sumiu de Projetos');
   assert.deepEqual(PCT_CONSTR.conv, { tipo: 'pct', link: 'custoObras' });
   const el: any = new ViabTelaPremissas();
-  el.estudo = { id: 1, tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar' };
-  el.form = {
-    tipo_empreendimento: 'incorporacao', area_pvt_r_fechada: 10_000,
+  el.estudo = {
+    id: 1, nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', area_pvt_r_fechada: 10_000,
     construcao_modo: 'valor_total', construcao_valor_total: 96_000_000, construcao_valor_canonico: 96_000_000,
     custo_decoracao_m2: 0, taxa_gestao_pct: 6, projetos_modo: 'pct_constr',
   };

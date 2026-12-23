@@ -52,7 +52,6 @@ export const caso = {
     'urbi-input.label',
     'urbi-seletor-arquivo.texto',
     'urbi-seletor-arquivo.accept',
-    'urbi-botao.variante',
     'urbi-badge.cor',
     'urbi-badge.interativo',
     'urbi-badge.ativo',

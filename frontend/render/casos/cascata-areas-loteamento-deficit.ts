@@ -76,9 +76,6 @@ export const caso = {
     'urbi-input.label',
     'urbi-seletor-arquivo.texto',
     'urbi-seletor-arquivo.accept',
-    // Botão "Salvar premissas" do rodapé do form — mesma natureza de
-    // `modal-pagamento.ts`/`grupo-badge-legado.ts`: o stub não pinta variante.
-    'urbi-botao.variante',
     // Os badges de unidade das 7 linhas editáveis (`m²` · `% Pol.` · `% Parc.`)
     // — o stub não reproduz nem a cor nem o estado ativo.
     'urbi-badge.cor',

@@ -23,6 +23,7 @@ import {
 import { AVISO_FUNDING_ILEGIVEL, DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
 import { exportarFluxoCSV, exportarFluxoPDF } from './exportar.js';
 import { exportarDossiePDF } from './dossie.js';
+import { podeExportar } from './exportacao-pergunta.js';
 import { dossieAvancado } from './dossie-montar.js';
 import { carregarComplementosAvancado } from './dossie-carga.js';
 import {
@@ -1124,8 +1125,9 @@ export class ViabFluxoVer extends LitElement {
     return true;
   }
 
-  private _csv = () => {
+  private _csv = async () => {
     if (this._recusarSemFunding()) return;
+    if (!(await podeExportar(this))) return;
     const c = this._exportavel();
     if (!c) return;
     exportarFluxoCSV(this.estudo, c, this.dados?.dataInicio ?? null, this._fundingExportavel(), this.divergencias, this.permutaFisica,
@@ -1133,8 +1135,9 @@ export class ViabFluxoVer extends LitElement {
     urbiVerso.notificar('CSV do fluxo exportado.', 'sucesso');
   };
 
-  private _pdf = () => {
+  private _pdf = async () => {
     if (this._recusarSemFunding()) return;
+    if (!(await podeExportar(this))) return;
     const c = this._exportavel();
     if (!c) return;
     const ok = exportarFluxoPDF(this.estudo, c, this.dados?.dataInicio ?? null,
@@ -1149,6 +1152,7 @@ export class ViabFluxoVer extends LitElement {
   // complementos (cenários salvos, mercado) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
     if (this._recusarSemFunding()) return;
+    if (!(await podeExportar(this))) return;
     if (!this.dados || !(this.calcProjeto ?? this.calc)) return;
     await this._abrirDossie(async () => {});
   };

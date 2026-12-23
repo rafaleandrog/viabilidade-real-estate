@@ -14,7 +14,7 @@ Três saídas são exportáveis: a **Proforma** do estudo Preliminar (PDF e Exce
 Caixa** do estudo Avançado (CSV e PDF) e o **Dossiê do projeto** (PDF, nos dois níveis), que
 apresenta o estudo a quem vai investir. Como a Proforma e o fluxo são calculados no frontend, a
 exportação também é: nada é recalculado na hora de exportar, o que garante fidelidade ao que está
-na tela.
+na tela. Sai o que está **salvo**: com alteração por salvar, o app pergunta antes se quer salvar.
 
 ## Para usuários
 

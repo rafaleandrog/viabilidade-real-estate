@@ -1,6 +1,6 @@
 // Caso de render: #834, fatia 3 — com a alíquota inválida no regime que não
-// está à vista, a caixa do imposto em Custos → Financeiro diz por que o Salvar
-// está desabilitado. Prova que a tela chama `avisoRegimeOculto` e o desenha
+// está à vista, a caixa do imposto em Custos → Financeiro avisa: ela seria gravada
+// junto, e a gravação é recusada. Prova que a tela chama `avisoRegimeOculto` e o desenha
 // (classe de defeito nº 1 do CLAUDE.md). `estudo` sem `id`: o estado vem pronto
 // por `forcarEstado`, sem `_carregar()`.
 
@@ -53,16 +53,16 @@ export const caso = {
       fasesCronograma: [],
       crono: [],
       impostoSalvo: { regime: 'padrao', retPct: 4, padraoPct: 7 },
-      impostoForm: { regime: 'ret', retPct: 4, padraoPct: -5 },
     });
     raiz.appendChild(el);
+    (el as any)._mudarImposto({ regime: 'ret', retPct: 4, padraoPct: -5 });
     await (el as any).updateComplete;
   },
   async medir(raiz: HTMLElement): Promise<MedidaAvisoOculto> {
     const tela = raiz.querySelector('viab-fluxo-custos')! as any;
     const ler = () => (tela.shadowRoot.querySelector('.aviso-imposto')?.textContent ?? '').trim();
     const aviso = ler();
-    tela.impostoForm = { regime: 'ret', retPct: 4, padraoPct: 7 };
+    tela._mudarImposto({ regime: 'ret', retPct: 4, padraoPct: 7 });
     await tela.updateComplete;
     return { aviso, avisoValido: ler() };
   },

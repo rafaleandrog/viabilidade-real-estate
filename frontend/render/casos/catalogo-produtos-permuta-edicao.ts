@@ -2,12 +2,13 @@
 // Produtos (`frontend/tela-premissas.ts:_linhaProduto`).
 //
 // Mede FIAÇÃO: `dadosEdicaoUnidades` e `dadosEdicaoUnidadesPermutadas` são puras
-// e testadas, mas o que vai para a API é o que o handler do template passa. Trocar
+// e testadas, mas o que vai para a API é o que o handler do template pôs no rascunho. Trocar
 // o handler de Unidades por `{ unidades: valor }` (sem levar as permutadas) ou o de
 // Permutadas por `{ unidades_permutadas: valor }` (sem o teto) deixa a suíte de
 // lógica pura verde e derruba a `medir()` lida pelo teste.
 
 import '../../tela-premissas.js';
+import { gravarRascunho } from '../../rascunho-gravacao.js';
 import { ESTUDO, forcarEstado } from './dados.js';
 
 const PRODUTOS = [
@@ -15,7 +16,11 @@ const PRODUTOS = [
 ];
 
 export interface MedidaEdicaoPermuta {
-  /** Corpos dos PATCH enviados, na ordem. */
+  /** Pedidos de escrita antes de gravar: nenhum. */
+  antesDeGravar: number;
+  /** Permutadas mostradas logo depois de baixar as unidades. */
+  permutadasNaTela: number | null;
+  /** Corpos dos PATCH enviados ao gravar, na ordem. */
   patches: Array<Record<string, any>>;
 }
 
@@ -67,9 +72,16 @@ export const caso = {
       await new Promise((r) => setTimeout(r, 0));
     };
     // `unidades` 40 → 3, abaixo das 4 permutadas: as permutadas descem junto.
+    const patches = (globalThis as any).__patchesProdutos as Array<Record<string, any>>;
+    const gravar = () => gravarRascunho(tela.rascunho, tela.estudo);
     await digitar('td.num viab-num:not(.u-permutadas)[casas-decimais="0"]', 3);
-    // Permutadas 99, acima das 3 unidades que sobraram: cortadas no teto.
+    const antesDeGravar = patches.length;
+    const permutadasNaTela = (linha().querySelector('viab-num.u-permutadas') as any).valor;
+    await gravar();
+    // Sobe para 5 unidades e digita 99 permutadas: cortadas no teto.
+    await digitar('td.num viab-num:not(.u-permutadas)[casas-decimais="0"]', 5);
     await digitar('viab-num.u-permutadas', 99);
-    return { patches: (globalThis as any).__patchesProdutos };
+    await gravar();
+    return { antesDeGravar, permutadasNaTela, patches };
   },
 };

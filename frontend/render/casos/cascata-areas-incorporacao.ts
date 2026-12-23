@@ -64,9 +64,6 @@ export const caso = {
     'urbi-input.label',
     'urbi-seletor-arquivo.texto',
     'urbi-seletor-arquivo.accept',
-    // Botão "Salvar premissas" do rodapé do form — mesma natureza de
-    // `modal-pagamento.ts`/`grupo-badge-legado.ts`: o stub não pinta variante.
-    'urbi-botao.variante',
     // #569: os 3 `urbi-kpi` do indicador de aproveitamento ligam `variante`
     // (vazio neste fixture, sob o teto) — mesma natureza de `kpis-proforma.ts`.
     'urbi-kpi.variante',

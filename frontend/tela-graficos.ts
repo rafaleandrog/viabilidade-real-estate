@@ -19,6 +19,9 @@ import { listarBenchmarks, buscarConfig, listarProdutosPreliminar } from './viab
 // do seu `_carregar()`. Reusada, e não recopiada: a cópia inline divergiria da
 // função que o teste exercita.
 import { respostaAindaVale } from './viab-imagem-principal.js';
+import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { montarMedidor } from './medidor-faixas.js';
 import { resolverIndicadoresBenchmark } from './benchmarks-indicadores.js';
 import { calcularCascataResultado } from './cascata-resultado-motor.js';
@@ -29,6 +32,8 @@ import './grafico-cadeia-areas.js';
 @customElement('viab-tela-graficos')
 export class ViabTelaGraficos extends LitElement {
   @property({ attribute: false }) estudo: any = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => { this.produtos = catalogoAposEvento(this.produtos, e); });
   @state() private excluirTerreno = false;
   // Rodada 12 — a cascata do resultado expande o detalhamento de "Custo
   // direto total" por categoria (barra ranqueada) ao clicar na linha.
@@ -114,9 +119,11 @@ export class ViabTelaGraficos extends LitElement {
     // `produtosCarregados` tem que virar `true` do mesmo jeito, senão a
     // faixa de consistência fica em branco para sempre mesmo com o
     // catálogo já conhecido. As duas cargas resolvem independentes.
+    const rascunho = this.rascunho;
+    const desde = rascunho?.versao ?? 0;
     listarProdutosPreliminar(id).then((prod) => {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
-      this.produtos = prod?.dados || [];
+      this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
       this.produtosCarregados = true;
     }).catch((e) => console.error(e));
     try {
@@ -132,7 +139,8 @@ export class ViabTelaGraficos extends LitElement {
   render() {
     if (!this.estudo) return nothing;
     const lot = this.estudo.tipo_empreendimento === 'loteamento';
-    const p = calcularProforma({ ...this.estudo, aliquota_ret_pct: this.aliquotaRet, produtos: this.produtos } as ProformaInput);
+    const p = calcularProforma({ ...this.estudo, aliquota_ret_pct: this.aliquotaRet,
+      produtos: produtosComRascunho(this.produtos, this.rascunho, this.estudo) } as ProformaInput);
     if (this.produtosCarregados && p.semProdutos) {
       return html`<urbi-card titulo="Gráficos">
         <div class="gr-vazio">

@@ -4,17 +4,16 @@
 //  · os parâmetros chegam pela API (`GET /avancado/parametros`) e viram o
 //    seletor de regime e a alíquota — sem `forcarEstado` no meio;
 //  · fora do RET o controle não fala em RET;
-//  · alíquota inválida no regime que NÃO está à vista também desabilita o
-//    Salvar (as duas são gravadas);
-//  · trocar o regime e clicar Salvar manda o PATCH com o regime e as DUAS
-//    alíquotas, e as colunas gravadas sobem para a tela do estudo
-//    (`viab:premissas-change`/`-salvas`) — senão a aba Viabilidade ›
-//    Financeiro regravava o valor antigo;
+//  · trocar o regime e a alíquota só muda o rascunho do estudo: nenhum pedido
+//    sai antes de gravar;
+//  · alíquota inválida no regime que NÃO está à vista não é gravada, e o
+//    resultado diz o motivo; o regime, que é válido, grava;
+//  · gravar manda o regime e a alíquota mudados, e só eles;
 //  · a base `% Receita` da tela (`_ctx().receitaTotal`) é a mesma do motor
 //    com permuta física — o VGV vendável, não o total;
 //  · a sub-aba IRMÃ (Terreno), viva ao mesmo tempo, passa a usar o imposto
-//    novo quando a tela do estudo devolve o `estudo` atualizado — o ouvinte de
-//    `viab:premissas-change` abaixo faz o papel de `tela-estudo.ts`.
+//    novo quando a tela do estudo devolve o `estudo` atualizado — `gravar()`
+//    abaixo faz o papel de `tela-estudo.ts`.
 //
 // O estado vem pela API simulada (`urbiVerso.api`), e o `estudo` TEM `id`:
 // é o `_carregar()` real que monta o rascunho a partir da rota.
@@ -22,6 +21,8 @@
 import '../../tela-fluxo-custos.js';
 import { calcularFluxo } from '../../fluxo-caixa-motor.js';
 import { impostoDoEstudoAvancado, vgvLinha } from '../../fluxo-shared.js';
+import { rascunhoDoEstudo } from '../../premissas-rascunho.js';
+import { gravarRascunho } from '../../rascunho-gravacao.js';
 import { forcarEstado } from './dados.js';
 
 const CRONO = [
@@ -71,10 +72,10 @@ export interface MedidaImpostoRegime {
   textoCaixaInicial: string;
   rotuloDepoisDeTrocar: string;
   aliquotaDepoisDeTrocar: unknown;
-  patch: unknown;
-  salvarDesabilitadoComOutraInvalida: boolean;
-  salvarDesabilitadoValido: boolean;
-  eventos: { tipo: string; dados: unknown }[];
+  patchesAntesDeGravar: number;
+  invalida: { patches: number; falhas: string[] };
+  patches: unknown[];
+  falhasValido: number;
   receitaTotalTela: number | undefined;
   irmaAntes: number | undefined;
   irmaDepois: number | undefined;
@@ -84,7 +85,6 @@ export interface MedidaImpostoRegime {
 
 const patches: unknown[] = [];
 let paramsAtuais: Record<string, unknown> = { ...PARAMS };
-const eventos: { tipo: string; dados: unknown }[] = [];
 
 export const caso = {
   nome: 'custos-imposto-regime',
@@ -139,18 +139,11 @@ export const caso = {
       considerar_ret: false, ret_pct: '4.00', imposto_percentual: '6.73',
     };
     const el = document.createElement('viab-fluxo-custos');
-    forcarEstado(el, { estudo, editavel: true, grupo: 'financeiro' });
+    const rascunho = rascunhoDoEstudo(1, 1);
+    forcarEstado(el, { estudo, editavel: true, grupo: 'financeiro', rascunho });
     const irma = document.createElement('viab-fluxo-custos');
     irma.classList.add('irma');
-    forcarEstado(irma, { estudo, editavel: true, grupo: 'terreno' });
-    for (const tipo of ['viab:premissas-change', 'viab:premissas-salvas']) {
-      raiz.addEventListener(tipo, (e: Event) => eventos.push({ tipo, dados: (e as CustomEvent).detail?.dados }));
-    }
-    // O papel de `tela-estudo.ts`: o `estudo` atualizado desce a TODAS as instâncias.
-    raiz.addEventListener('viab:premissas-change', (e: Event) => {
-      const dados = (e as CustomEvent).detail?.dados ?? {};
-      for (const t of raiz.querySelectorAll('viab-fluxo-custos')) (t as any).estudo = { ...(t as any).estudo, ...dados };
-    });
+    forcarEstado(irma, { estudo, editavel: true, grupo: 'terreno', rascunho });
     raiz.appendChild(el);
     raiz.appendChild(irma);
     for (let i = 0; i < 6; i++) {
@@ -187,26 +180,30 @@ export const caso = {
       num().dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor }, bubbles: true, composed: true }));
       await tela.updateComplete;
     };
-    const botao = () => caixa().querySelector('urbi-botao') as HTMLElement;
+    // O papel de `tela-estudo.ts`: grava, e o `estudo` atualizado desce a TODAS as instâncias.
+    const gravar = async () => {
+      const res = await gravarRascunho(rascunhoDoEstudo(1, 1), tela.estudo);
+      const { considerar_ret, ret_pct, imposto_percentual } = paramsAtuais;
+      for (const t of raiz.querySelectorAll('viab-fluxo-custos')) (t as any).estudo = { ...(t as any).estudo, considerar_ret, ret_pct, imposto_percentual };
+      await tela.updateComplete;
+      await irma.updateComplete;
+      return res;
+    };
 
-    // Alíquota padrão inválida, e o regime trocado para RET: o Salvar continua barrado.
+    // Alíquota padrão inválida, e o regime trocado para RET.
     await digitar(-5);
     await regime('ret');
     const rotuloDepoisDeTrocar = String(num()?.label ?? '');
     const aliquotaDepoisDeTrocar = num()?.valor;
-    const salvarDesabilitadoComOutraInvalida = botao().hasAttribute('desabilitado');
+    const patchesAntesDeGravar = patches.length;
+    const recusada = await gravar();
+    const invalida = { patches: patches.length, falhas: recusada.falhas.map((f) => f.motivo) };
 
     // Corrige a alíquota padrão para 5 e volta ao RET: agora salva.
     await regime('padrao');
     await digitar(5);
     await regime('ret');
-    const salvarDesabilitadoValido = botao().hasAttribute('desabilitado');
-    botao().click();
-    for (let i = 0; i < 6; i++) {
-      await new Promise((r) => setTimeout(r, 0));
-      await tela.updateComplete;
-      await irma.updateComplete;
-    }
+    const falhasValido = (await gravar()).falhas.length;
     const irmaDepois: number | undefined = irma._ctx().receitaTotal;
 
     const imposto = impostoDoEstudoAvancado(PARAMS);
@@ -219,10 +216,9 @@ export const caso = {
     return {
       regimeInicial, rotuloInicial, aliquotaInicial, textoCaixaInicial,
       rotuloDepoisDeTrocar, aliquotaDepoisDeTrocar,
-      patch: patches.at(-1),
-      salvarDesabilitadoComOutraInvalida,
-      salvarDesabilitadoValido,
-      eventos,
+      patchesAntesDeGravar, invalida,
+      patches,
+      falhasValido,
       receitaTotalTela,
       irmaAntes,
       irmaDepois,

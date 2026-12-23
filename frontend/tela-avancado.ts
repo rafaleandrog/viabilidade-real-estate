@@ -11,6 +11,7 @@ import './tela-fluxo-receitas.js';
 import './tela-fluxo-custos.js';
 import './tela-fluxo-ver.js';
 import './tela-financeiro.js';
+import { RascunhoEstudo } from './premissas-rascunho.js';
 import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
@@ -151,9 +152,16 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
   ],
 };
 
+/** Telas com leitura própria do estudo (`_carregar`), que `recarregarPaginas` refaz. */
+export const PAGINAS_QUE_RELEEM = [
+  'viab-fluxo-ver', 'viab-tela-cenarios', 'viab-funding', 'viab-fluxo-receitas', 'viab-fluxo-custos', 'viab-tela-analise-mercado',
+] as const;
+
 @customElement('viab-tela-avancado')
 export class ViabTelaAvancado extends LitElement {
+  /** A linha SALVA do estudo; o que foi digitado e não salvo vem em `rascunho`. */
   @property({ type: Object }) estudo: any = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
   // Guardas de edição vêm de tela-estudo (permissão + status); computados aqui
   // para cada tela conforme o mesmo critério de antes da reestruturação.
   @property({ type: Boolean }) podeEditar = false;
@@ -325,6 +333,17 @@ export class ViabTelaAvancado extends LitElement {
     return this.podeEditar && this.status !== 'aprovado' && this.status !== 'reprovado' && this.status !== 'arquivado';
   }
 
+  /**
+   * "Salvar alterações" gravou com uma página já aberta. As que guardam a própria
+   * leitura do estudo a refazem no lugar, sem serem remontadas: o que a pessoa tem
+   * digitado ou ajustado nelas continua. Devolve quando todas terminaram.
+   */
+  async recarregarPaginas(): Promise<void> {
+    await this.updateComplete;
+    const paginas = [...this.renderRoot.querySelectorAll(PAGINAS_QUE_RELEEM.join(','))] as unknown as { _carregar(): Promise<void> }[];
+    await Promise.all(paginas.map((p) => p._carregar()));
+  }
+
   /** Vai para outra página: a URL leva o slug público (#250). */
   private _irPara(id: string) {
     this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
@@ -423,20 +442,20 @@ export class ViabTelaAvancado extends LitElement {
     if (topo === 'empreendimento') {
       switch (sub) {
         case 'cronograma':
-          return html`<viab-fluxo-cronograma .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-fluxo-cronograma>`;
+          return html`<viab-fluxo-cronograma .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo}></viab-fluxo-cronograma>`;
         case 'tipologias':
           return html`<viab-empreendimento-tipologias .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-empreendimento-tipologias>`;
         case 'data-room':
           return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':
         default:
-          return html`<viab-empreendimento-info .estudo=${this.estudo} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
+          return html`<viab-empreendimento-info .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
       }
     }
     if (topo === 'viabilidade') {
       switch (sub) {
         case 'financeiro':
-          return html`<viab-tela-financeiro .estudo=${this.estudo} .editavel=${this._editavelPremissas}></viab-tela-financeiro>`;
+          return html`<viab-tela-financeiro .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas}></viab-tela-financeiro>`;
         // Premissas removida no Avançado (#88): a página abre em Receitas.
         // Funding saiu daqui na #718 — virou página de nível 1 (ver 'funding'
         // em `_renderPagina()`).
@@ -456,7 +475,7 @@ export class ViabTelaAvancado extends LitElement {
     if (topo === 'obra') {
       // Uma instância do componente por grupo (aba). Cada uma carrega seus
       // custos e mostra a tabela + consolidado do seu grupo.
-      return html`<viab-fluxo-custos .estudo=${this.estudo} .editavel=${this._editavelFluxo} .grupo=${sub || 'terreno'}></viab-fluxo-custos>`;
+      return html`<viab-fluxo-custos .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo} .grupo=${sub || 'terreno'}></viab-fluxo-custos>`;
     }
     return html`${nothing}`;
   }
