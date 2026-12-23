@@ -6,7 +6,8 @@ Este arquivo é lido automaticamente pelo Claude Code ao iniciar qualquer sessã
 
 ## Contexto do projeto
 
-App UrbiVerso de estudo de viabilidade imobiliária. Construída sobre o shell UrbiVerso (SDK `@urbiverso/sdk 93.0.0`). Dois tipos de estudo: **Preliminar** (análise estática) e **Avançado** (fluxo de caixa temporal). Frontend em Lit com web components `urbi-*`. Backend em `backend/rotas.js`, self-contained.
+App UrbiVerso de estudo de viabilidade imobiliária. Construída sobre o shell UrbiVerso (SDK `@urbiverso/sdk`, na versão que o
+`package.json` fixa). Dois tipos de estudo: **Preliminar** (análise estática) e **Avançado** (fluxo de caixa temporal). Frontend em Lit com web components `urbi-*`. Backend em `backend/rotas.js`, self-contained.
 
 **Fontes de verdade:**
 - `PROGRESSO.md` — estado atual, o que foi feito, pendências
@@ -869,8 +870,8 @@ Nenhuma das duas roda no `validar-frontend.sh`, de propósito: não são valida�
 **A camada de contratos roda INTEIRA desde 2026-09-04.** O pacote está no disco depois do
 `validar-frontend.sh` — que é o único dos dois que instala; o `validar-backend.sh` aborta se ele não
 tiver rodado antes (§ Validação) —, e a superfície que a skill lê é
-`node_modules/@urbiverso/sdk/**docs/**`. Com o pin em **`93.0.0`** o bundle traz `docs/` (36
-arquivos) **e** `obsolescencias.json` (9 chaves).
+`node_modules/@urbiverso/sdk/**docs/**`. O bundle fixado traz `docs/` **e** `obsolescencias.json`.
+A versão é a do `package.json`, e o gancho de abertura a lê de lá e imprime quando há token do SDK.
 
 > ⚠️ **Até 2026-09-04 esta seção dizia o contrário, e a causa era o pin.** Com `0.50.3` o bundle
 > trazia só `README.md`, `package.json` e `dist/` — sem `docs/`, sem `obsolescencias.json` —, então
@@ -882,8 +883,8 @@ arquivos) **e** `obsolescencias.json` (9 chaves).
 
 | Lente de contrato | Superfície | Estado |
 |---|---|---|
-| props de primitivo `urbi-*` | `dist/index.d.ts` (85 `declare class Urbi*`) | ✅ **executável agora** |
-| verbos do SDK, obsolescências | `docs/`, `obsolescencias.json` | ✅ **executável desde 2026-09-04** (pin hoje em `93.0.0`) |
+| props de primitivo `urbi-*` | `dist/index.d.ts` | ✅ **executável agora** |
+| verbos do SDK, obsolescências | `docs/`, `obsolescencias.json` | ✅ **executável desde 2026-09-04** |
 | `shell_min` vs. o que a instância roda | — | pergunta ao autor, nunca ao registry |
 
 Com as duas lentes executáveis, a atestação **pode** sair `contratos=ok` — mas só quando as duas de
@@ -902,9 +903,11 @@ plausível e falsa, a classe da armadilha 11; o relatório diz sempre **o que** 
 > (SDK 93) foi avisada primeiro pela instância, sem que lente nem empacotador a conhecessem, com o
 > pin ainda em `57.0.0`. O pin subiu para **`93.0.0`** em 2026-11-23 (#906, decisão do autor):
 > `req.modulos` no backend já é documentado desde o 87, e o 93 foi escolhido por também trazer, no
-> catálogo, a identidade `urbiverso/modulos-urbiverso::imobiliario` do manifesto. Segundo o autor,
-> a instância roda a 100. Pin atrás da instância continua sendo ponto cego declarado, não "metade
-> fechada".
+> catálogo, a identidade `urbiverso/modulos-urbiverso::imobiliario` do manifesto. Em 2026-12-23 ele
+> subiu para **`131.0.0`** (#1071), que declara o shell 0.58.1, o mesmo da instância de teste naquela
+> data. O catálogo passou de 9 para 22 chaves e acusou duas no app (`urbiverso-modulo-em-app` e
+> `rota-nao-declarada`), que a instância já mostrava. Pin atrás da instância continua sendo ponto cego
+> declarado, não "metade fechada".
 
 **Cópia, não link vivo.** Mudou no monorepo, alguém porta para cá à mão — nada sincroniza sozinho.
 As adaptações deste repo estão marcadas `ADAPTADO` nos dois arquivos, **com o motivo ao lado**. Não
@@ -990,8 +993,8 @@ Consequências que valem em toda sessão com token:
 - **`node_modules/@urbiverso/sdk/dist/index.d.ts` está no disco** — a fonte canônica de props de
   primitivo `urbi-*` volta a existir, e ler o monorepo para compensar deixa de ter desculpa.
 
-⚠️ **A versão instalada é a que o `package.json` FIXA** — hoje `@urbiverso/sdk` **`93.0.0`**, exato,
-sem circunflexo. Conferir prop numa versão diferente da fixada é a mesma classe de erro que conferir
+⚠️ **A versão instalada é a que o `package.json` FIXA**, exata, sem circunflexo. O número vigente mora
+lá e em nenhum outro lugar: documento que o repete envelhece no degrau seguinte. Conferir prop numa versão diferente da fixada é a mesma classe de erro que conferir
 no `main` do monorepo: mede a referência errada. Leia `node_modules/@urbiverso/sdk/`, não o que o
 `npm view` devolve.
 
@@ -1008,6 +1011,10 @@ no `main` do monorepo: mede a referência errada. Leia `node_modules/@urbiverso/
 > escolhido por também trazer, no catálogo, a identidade `urbiverso/modulos-urbiverso::imobiliario`
 > do manifesto. Na implementação (PR 951), typecheck, testes, `urbi-empacotar` e a auditoria de
 > obsolescência saíram limpos antes e depois, e o lockfile mudou só a entrada do SDK.
+>
+> **O degrau seguinte foi de `93.0.0` para `131.0.0`, em 2026-12-23 (#1071).** O motivo é o carimbo de
+> rotas: o empacotador novo grava `rotas.carimbo.json` no pacote, e a instalação passa a exigi-lo em
+> 2027-02-25.
 
 **Para mudanças de FRONTEND (a maioria):** o frontend **não importa o SDK**
 (usa o global `window.urbiVerso`), então valida-se 100% só com os pacotes públicos. Use o
@@ -1122,7 +1129,7 @@ barra os dois erros simétricos de versionamento: migração nova **sem** bump d
 > **não dá erro, só não faz nada** — leia antes de presumir.
 >
 > **Essa fonte existe aqui desde 2026-09-03** — o `validar-frontend.sh` põe o SDK no disco (§ Validação),
-> e a versão é a que o `package.json` fixa (hoje `93.0.0`), que é justamente a autoridade certa.
+> e a versão é a que o `package.json` fixa, que é justamente a autoridade certa.
 >
 > A alternativa antiga — ler `ui/src/urbi-<nome>.ts` no monorepo — **deixou de ter desculpa**. Ela
 > continua permitida (§ O monorepo é só leitura) e continua medindo a referência errada: o `main`
@@ -1157,8 +1164,11 @@ Git Bash — ver PROGRESSO).
   resolve, e a instalação ou a atualização seria recusada (`422`) na conferência de dependências,
   com a causa atribuída à dependência; com o piso, a recusa nomeia a causa verdadeira — a versão
   do shell. O piso é o `shell_min`, e não o `sdk_min`, porque a troca é de
-  valor no manifesto e não muda a superfície do SDK — o `sdk_min` segue `87`, o que o bloco
-  `dependencias` exige.
+  valor no manifesto e não muda a superfície do SDK.
+  O `sdk_min` é outro piso, e hoje é **`103`**: subiu de `87` (o que o bloco `dependencias` exige) em
+  2026-12-23, porque o backend passou a ler o módulo com `req.modulos.imobiliario.chamar`, que nasceu
+  no SDK 103 (#1072). A tela não chama módulo direto (`urbiVerso.modulo` está em obsolescência): ela lê
+  por rota do próprio app, como as de `backend/rotas/terrenos-imobiliario.ts`.
   O degrau anterior (`0.53.8` → `0.53.20`, 2026-09-04) veio dos 7 parâmetros do manifesto, que
   migraram de `inicial` para `padrao` (obsolescência `parametro-inicial`, que **gateia** a partir
   de 2026-09-06): `padrao` só é reconhecido a partir de **0.53.20**, e num shell anterior o
@@ -1269,6 +1279,13 @@ Git Bash — ver PROGRESSO).
   > única ocorrência em `viab-format.ts` (a declaração) e zero no resto do frontend versionado,
   > enumerado por `git ls-files`.
 - Rotas relativas; shell prefixa `/api/viabilidade/`
+- **Rota nova se declara no bloco `rotas` do `manifesto.json`, no mesmo PR.** Cada rota do router tem
+  uma entrada com nome em snake_case (`estudo_ler`) e o campo `"rota": "GET /estudos/:id"`, e
+  `backend/manifesto-rotas.test.ts` reprova rota sem declaração, declaração sem rota e declaração
+  malformada. `GET` com sentido próprio vira ferramenta de leitura para
+  agentes de IA, com descrição e parâmetros; escrita, manutenção e semeadura ficam `auxiliar_de_tela`,
+  com o motivo. Rota sem declaração é a obsolescência `rota-nao-declarada`: o empacotamento reprova a
+  partir de 2027-01-11 e a instalação recusa a partir de 2027-02-25 (#1070).
 - Tokens CSS do design system — nunca cores literais
   - **Sem exceção, inclusive nos documentos de impressão.** O CSS e os SVG dos PDFs de
     `frontend/exportar.ts` (Proforma e Fluxo de Caixa) pintam tudo com `var(--cor-*)`, como o resto

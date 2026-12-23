@@ -44,10 +44,15 @@ fi
 # até alguém rodar o validar-backend.sh e tomar o abort na etapa 1/5 — que foi
 # como o repositório passou meses declarando backend/schema/migração "pendentes
 # do autor" por uma causa que não era a declarada.
+# A versão sai do package.json, nunca escrita aqui: o número cravado seguiu dizendo
+# 57.0.0 depois de o pin subir duas vezes. Sem `node`, por ser hook de abertura: o
+# `sed` basta para uma linha de dependência, e sem casar imprime que não achou.
+PIN_SDK="$(sed -n 's/.*"@urbiverso\/sdk"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json 2>/dev/null | head -1)"
+PIN_SDK="${PIN_SDK:-não encontrado no package.json}"
 if [ -n "${URBIVERSO_PACKAGES_TOKEN:-}" ]; then
   echo '[processo] SDK: autenticável — validar-backend.sh roda aqui (as 5 etapas).'
   echo '[processo]     Contratos: as DUAS lentes são executáveis — props de urbi-* (dist/index.d.ts)'
-  echo '[processo]     e doc do SDK (docs/ + obsolescencias.json, no pin 57.0.0). contratos=ok só'
+  echo "[processo]     e doc do SDK (docs/ + obsolescencias.json, no pin $PIN_SDK). contratos=ok só"
   echo '[processo]     quando as duas de fato rodarem na revisão.'
 else
   echo '[processo] SDK: SEM token (URBIVERSO_PACKAGES_TOKEN ausente) — backend, schema e'

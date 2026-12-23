@@ -7,8 +7,8 @@
 // `urbi-empacotar` (`node_modules/@urbiverso/sdk/dist/cli/empacotar.js`). É o
 // auditor que roda no empacotamento e de novo na instalação, e cujo resultado
 // aparece na tela de Upgrades como a etapa "tokens de tema". As expressões e a
-// lista de extensões abaixo são as mesmas no SDK fixado (57.0.0) e no da
-// instância (93.0.0).
+// lista de extensões abaixo foram conferidas contra o empacotador do SDK
+// 131.0.0, em 2026-12-23.
 //
 // ⚠️ É CÓPIA. As regras de contagem (`RE_*`, a exclusão de dígitos puros curtos
 // e a remoção de comentário de bloco) precisam ficar idênticas às da
