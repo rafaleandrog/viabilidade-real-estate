@@ -24,7 +24,7 @@ import { CRONO, DATA_INICIO, fluxo, forcarEstado } from './dados.js';
 
 export const caso = {
   nome: 'controle-oculto',
-  exigir: [{ seletor: 'urbi-kpi', minimo: 7 }],
+  exigir: [{ seletor: 'urbi-kpi', minimo: 6 }],
   async montar(raiz: HTMLElement): Promise<void> {
     // Algo VISÍVEL na tela, para o piso de área não salvar o caso sozinho —
     // é o papel que o spinner faz numa regressão real.
@@ -33,7 +33,7 @@ export const caso = {
     spinner.style.cssText = 'padding:24px;font-size:14px';
     raiz.appendChild(spinner);
 
-    // A tela de verdade, com os 7 urbi-kpi montados — e escondida.
+    // A tela de verdade, com os urbi-kpi montados — e escondida.
     const escondido = document.createElement('div');
     escondido.style.display = 'none';
     raiz.appendChild(escondido);

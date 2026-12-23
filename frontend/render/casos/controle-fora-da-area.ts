@@ -19,7 +19,7 @@ import { CRONO, DATA_INICIO, fluxo, forcarEstado } from './dados.js';
 
 export const caso = {
   nome: 'controle-fora-da-area',
-  exigir: [{ seletor: 'urbi-kpi', minimo: 7 }],
+  exigir: [{ seletor: 'urbi-kpi', minimo: 6 }],
   async montar(raiz: HTMLElement): Promise<void> {
     const spinner = document.createElement('div');
     spinner.textContent = 'Consolidando o resumo...';

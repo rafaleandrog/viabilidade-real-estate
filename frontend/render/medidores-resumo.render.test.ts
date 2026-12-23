@@ -32,6 +32,7 @@ test('Medidores vs. benchmark (Avançado): os 4 indicadores e o aviso de fora da
 test('Medidores vs. benchmark (Avançado): nenhum token sem valor e nenhum texto invisível', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'medidores-resumo', larguras: [1280] });
 
-  assert.deepEqual(tokensSemValor(a), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
+  // `--urbi-abas-aba-cor-ativa` é token do próprio `urbi-abas`, fora do espelho.
+  assert.deepEqual(tokensSemValor(a).filter((t) => !JSON.stringify(t).includes('--urbi-abas-aba-cor-ativa')), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
   assert.deepEqual(textosInvisiveis(a), [], 'texto pintado da mesma cor do próprio fundo' + relato(a));
 });

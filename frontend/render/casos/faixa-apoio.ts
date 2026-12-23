@@ -50,7 +50,7 @@ export const cascaDe = (estudoEl: Element): any =>
  * da página, em volta dela inteira ou de cada sub-aba.
  */
 /** Os respiros da casca e os das abas do Funding, que são desenhadas dentro de `viab-funding`. */
-const hospedeirosDe = (casca: any): HTMLElement[] => [casca, casca.shadowRoot.querySelector('viab-funding')]
+const hospedeirosDe = (casca: any): HTMLElement[] => [casca, casca.shadowRoot.querySelector('viab-funding'), casca.shadowRoot.querySelector('viab-tela-resumo')]
   .flatMap((t: any) => [...(t?.shadowRoot?.querySelectorAll('urbi-hospedeiro') ?? [])]);
 
 /** Monta as regras de rolagem, de grade e de respiro nos stubs da casca. Pode repetir. */
@@ -116,7 +116,8 @@ export async function medirPaginas(estudoEl: any, paginas: readonly string[]): P
     const barra = casca.shadowRoot.querySelector('urbi-abas.etapas');
     if (barra) {
       barra.ativa = barra.ativa;
-      for (const sub of barra.querySelectorAll('urbi-abas')) sub.ativa = sub.ativa;
+      const doResumo = barra.querySelector('viab-tela-resumo')?.shadowRoot?.querySelectorAll('urbi-abas') ?? [];
+      for (const sub of [...barra.querySelectorAll('urbi-abas'), ...doResumo]) sub.ativa = sub.ativa;
     }
     rolarComoAPlataforma(estudoEl);
     return { casca, barra };

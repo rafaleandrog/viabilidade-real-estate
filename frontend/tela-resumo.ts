@@ -106,7 +106,8 @@ export class ViabTelaResumo extends LitElement {
 
   static styles = [estiloPrimitivo, estiloConteudo, estiloTabelaProforma, css`
     /* O desenho sai na largura medida; abaixo da mínima, rola por dentro do cartão. */
-    .graf svg { display: block; width: 100%; height: auto; min-width: ${LARGURA_MINIMA_GRAFICO_CHEIO}px; }
+    .graf { min-width: ${LARGURA_MINIMA_GRAFICO_CHEIO}px; }
+    .graf svg { display: block; width: 100%; height: auto; }
     .graf-wrap { overflow-x: auto; }
   `];
 
@@ -351,7 +352,7 @@ export class ViabTelaResumo extends LitElement {
         : { chave: 'vgv', rotulo: 'VGV potencial', valor: SEM_VALOR, title: semReceita },
       { chave: 'vpl', rotulo: 'VPL', valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
       c.paybackMes === null
-        ? { chave: 'payback', rotulo: 'Payback', valor: SEM_VALOR, title: 'O fluxo acumulado não volta a ficar positivo.' }
+        ? { chave: 'payback', rotulo: 'Payback', valor: SEM_VALOR, title: c.mesExposicaoMaxima === null ? 'O fluxo acumulado nunca fica negativo.' : 'O fluxo acumulado não volta a zero.' }
         : { chave: 'payback', rotulo: 'Payback', valor: c.paybackData ?? `M+${c.paybackMes}`, title: `Mês ${c.paybackMes} a partir do início do projeto.` },
       k.roiPct === null
         ? { chave: 'roi', rotulo: 'ROI', valor: SEM_VALOR, title: 'O estudo ainda não tem custo lançado.' }

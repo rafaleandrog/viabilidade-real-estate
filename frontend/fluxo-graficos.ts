@@ -305,6 +305,16 @@ export function resolverColisoesRotulos<T extends RotuloTopo>(itens: readonly T[
   });
 }
 
+/** Puxa para a esquerda o rótulo que passaria da borda direita do desenho e sairia cortado. */
+function dentroDaLargura<T extends RotuloTopo>(r: T, largura: number): T {
+  return { ...r, x: Math.min(r.x, largura - 2 - r.texto.length * LARGURA_MEDIA_GLIFO) };
+}
+
+/** Centro do nome do mês no eixo; o último recua o bastante para não ser cortado na borda. */
+function xDoMes(x: number, texto: string, largura: number): number {
+  return Math.min(x, largura - 2 - (texto.length * LARGURA_MEDIA_GLIFO) / 2);
+}
+
 /** O `viewBox` do gráfico. O texto é de 9 unidades, então o tamanho decide também o do rótulo. */
 export interface TamanhoGrafico { largura: number; altura: number }
 
@@ -369,14 +379,14 @@ export function graficoFluxoMensal(
   const rotulosMarcos = resolverColisoesRotulos(marcosGrafico.map((m) => ({
     x: x(col(m.mes)) + 3, y: padT + 8, cor: corTexto,
     texto: `${m.rotulo} · ${rotuloMesRelativo(dataInicio, m.mes)} · M+${m.mes}`,
-  })));
+  })).map((r) => dentroDaLargura(r, W)));
   return html`
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo de caixa mensal">
       ${[-maxAbs, -maxAbs / 2, 0, maxAbs / 2, maxAbs].map((v) => svg`
         <line x1=${padL} y1=${y(v)} x2=${W - padR} y2=${y(v)} stroke="var(--cor-borda-sutil)" />
         <text x=${padL - 6} y=${y(v) + 3} font-size="9" fill=${corTexto} text-anchor="end">${abrevR$(v)}</text>`)}
       ${ticks.map((i) => svg`
-        <text x=${x(i)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
+        <text x=${xDoMes(x(i), c.meses[i], W)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
       ${c.fluxoMensal.map((v, i) => svg`
         <rect x=${x(i)} y=${Math.min(y(v), y0)} width=${bw} height=${Math.max(Math.abs(y(v) - y0), 0.5)}
           fill=${v >= 0 ? 'var(--cor-sucesso)' : 'var(--cor-erro)'} opacity="0.9" />`)}
@@ -438,7 +448,7 @@ export function graficoFluxoAcumulado(
       texto: `Exposição Máx.: ${abrevR$(c.exposicaoMaxima)}`,
       cor: 'var(--cor-erro)',
     }] : []),
-  ]);
+  ].map((r) => dentroDaLargura(r, W)));
   return html`
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo de caixa acumulado">
       <defs>
@@ -446,7 +456,7 @@ export function graficoFluxoAcumulado(
         <clipPath id="abaixo"><rect x="0" y=${y0} width=${W} height=${H - y0} /></clipPath>
       </defs>
       ${ticks.map((i) => svg`
-        <text x=${x(i)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
+        <text x=${xDoMes(x(i), c.meses[i], W)} y=${H - 8} font-size="9" fill=${corTexto} text-anchor="middle">${c.meses[i]}</text>`)}
       ${[min, 0, max].map((v) => svg`
         <text x=${padL - 6} y=${y(v) + 3} font-size="9" fill=${corTexto} text-anchor="end">${abrevR$(v)}</text>`)}
       <path d=${area} fill="var(--cor-sucesso)" opacity="0.15" clip-path="url(#acima)" />
