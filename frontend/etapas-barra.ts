@@ -9,7 +9,7 @@
 //
 // Três partes, e só a última fala com a API:
 //   - `entradaDasEtapas`: monta a `EntradaEtapas` a partir das leituras. Pura.
-//     O fluxo e as divergências saem da mesma montagem do painel ao vivo
+//     O fluxo e as divergências saem da mesma montagem dos indicadores
 //     (`fluxoAoVivo`) e da mesma lista da Reconciliação
 //     (`divergenciasDoFluxo`): a barra acende o que a Reconciliação mostra.
 //   - `abasDasEtapas`: o array de `urbi-abas`, com o sinal de cada etapa. Pura.
@@ -102,8 +102,7 @@ export const ICONE_ETAPA: Readonly<Record<'concluida' | 'pendente', string>> = {
  * · 2"): decisão do dono em 2026-12-20, sem a palavra "pendências". O número
  * diferencia uma pendência de três; o ícone e o ponto ficam mudos para o leitor
  * de tela (o `urbi-abas` da plataforma não aceita nome acessível por aba), e o
- * painel "Resultado ao vivo" nomeia o que falta em texto. Concluída e a fazer
- * levam só o nome.
+ * Resumo nomeia o que falta em texto. Concluída e a fazer levam só o nome.
  */
 export function rotuloDaEtapa(rotulo: string, situacao?: { estado: string; pendencias: readonly unknown[] }): string {
   if (situacao?.estado !== 'pendente') return rotulo;
@@ -165,23 +164,6 @@ export function situacoesDasEtapas(
 ): Record<EtapaId, SituacaoEtapa> | null {
   if (!dados && !extras) return null;
   return estadoDasEtapas(entradaDasEtapas(dados, extras ?? {}));
-}
-
-// ── Rodapé de passo ────────────────────────────────────────────────────────
-
-/** As páginas de preenchimento, que levam o rodapé "anterior / seguir para". */
-export const PAGINAS_COM_RODAPE: readonly string[] = ['empreendimento', 'obra', 'viabilidade', 'funding'];
-
-/** No Preliminar só Premissas, a página de preenchimento, leva o rodapé de passo. */
-export const PAGINAS_COM_RODAPE_PRELIMINAR: readonly string[] = ['premissas'];
-
-/** A etapa anterior e a seguinte de uma página, pela ordem da barra. */
-export function vizinhasDaPagina(
-  paginas: readonly { id: string; label: string }[], id: string,
-): { anterior: { id: string; label: string } | null; seguinte: { id: string; label: string } | null } {
-  const i = paginas.findIndex((p) => p.id === id);
-  if (i < 0) return { anterior: null, seguinte: null };
-  return { anterior: paginas[i - 1] ?? null, seguinte: paginas[i + 1] ?? null };
 }
 
 // ── Leituras de fora do contexto ───────────────────────────────────────────

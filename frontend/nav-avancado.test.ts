@@ -58,24 +58,14 @@ function telaAvancado(): any {
 /** As abas que a barra de etapas recebe. */
 const barra = (el: any): Aba[] => bindingPorSufixo(el.render(), '.abas=') as Aba[];
 
-/**
- * O conteúdo do slot da página ativa: a página e o rodapé de passo. Desde a
- * fase 5, as quatro páginas de preenchimento vão na coluna do centro de um
- * `urbi-3-colunas` (o painel "Resultado ao vivo" fica na da direita); as
- * outras, direto num `urbi-stack`. `painel` diz qual das duas formas veio.
- */
-function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit; rodape: unknown; painel: boolean } {
+/** O que vai no slot da página ativa: a página, e mais nada. */
+function slotDaPagina(el: any): { slot: unknown; pagina: ResultadoLit } {
   const tr = el.render();
   const corpos = ((tr as ResultadoLit).values as ResultadoLit[]).filter((v) =>
-    /<urbi-(stack|3-colunas) slot=$/.test(v?.strings?.[0]?.trimEnd() ?? ''));
-  assert.equal(corpos.length, 1, 'a barra de etapas não recebeu exatamente um corpo de página');
-  const corpo = corpos[0];
-  const painel = corpo.strings[0].trimEnd().endsWith('<urbi-3-colunas slot=');
-  const slot = corpo.values[0];
-  const conteudo = (painel
-    ? corpo.values[indicePorSufixo(corpo, '<urbi-stack slot="centro">')]
-    : corpo.values[1]) as ResultadoLit;
-  return { slot, pagina: conteudo.values[0] as ResultadoLit, rodape: conteudo.values[1], painel };
+    /<urbi-\S+ slot=$/.test(v?.strings?.[0]?.trimEnd() ?? ''));
+  assert.equal(corpos.length, 0, 'o corpo da página saiu do template da barra');
+  const i = indicePorSufixo(tr, '<urbi-stack slot=');
+  return { slot: tr.values[i], pagina: tr.values[i + 1] as ResultadoLit };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -281,64 +271,36 @@ test('fase 4: a barra recebe o estado do contexto — grupo sem Absorção acend
     custos: { erro: true }, curvas: { erro: true }, cronograma: { erro: true }, parametros: { erro: true },
     benchmarks: { dados: [] }, operacoesFunding: { dados: [] }, tipologias: { dados: [] },
   });
-  el._estadoContexto = { estudoId: 7, dados: dados(false), indicadores: {}, versao: 1 };
+  el._estadoContexto = { estudoId: 7, dados: dados(false), indicadores: { motivos: [] }, versao: 1 };
   const viab = barra(el).find((a) => a.id === 'viabilidade')!;
   assert.match(viab.label, /^Viabilidade · \d+$/, viab.label);
   assert.equal(viab.dot, 'aviso');
   assert.equal(viab.icone, 'fa-solid fa-circle-exclamation');
   // Aplicada a Absorção (uma recarga do contexto depois de salvar), o sinal da
   // Absorção some sem recarregar a página.
-  el._estadoContexto = { estudoId: 7, dados: dados(true), indicadores: {}, versao: 2 };
+  el._estadoContexto = { estudoId: 7, dados: dados(true), indicadores: { motivos: [] }, versao: 2 };
   const depois = barra(el).find((a) => a.id === 'viabilidade')!;
   assert.ok(!/Absor/.test(JSON.stringify(depois)), JSON.stringify(depois));
   assert.notEqual(depois.label, viab.label, 'a contagem de Viabilidade não mudou depois de aplicar a Absorção');
   // Estado de OUTRO estudo não acende nada neste.
-  el._estadoContexto = { estudoId: 8, dados: dados(false), indicadores: {}, versao: 3 };
+  el._estadoContexto = { estudoId: 8, dados: dados(false), indicadores: { motivos: [] }, versao: 3 };
   assert.equal(barra(el).find((a) => a.id === 'viabilidade')!.label, 'Viabilidade');
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Rodapé de passo
+// A faixa de indicadores e o corpo da página
 // ─────────────────────────────────────────────────────────────────────────
 
-test('fase 5: o painel "Resultado ao vivo" envolve só as quatro páginas de preenchimento (D2, D3)', () => {
-  const comPainel = ETAPAS.map((e) => e.pagina).filter((pagina) => {
+test('toda página: a faixa de indicadores antes da barra, e no slot só a página', () => {
+  for (const { pagina } of ETAPAS) {
     const el = telaAvancado();
     el.aba = pagina;
-    return slotDaPagina(el).painel;
-  });
-  assert.deepEqual(comPainel, ['empreendimento', 'obra', 'viabilidade', 'funding']);
-});
-
-test('fase 4: as quatro páginas de preenchimento têm o rodapé "anterior / seguir para"', () => {
-  const casos: [string, string, string, string][] = [
-    ['empreendimento', 'Resumo', 'Custos', 'custos'],
-    ['obra', 'Empreendimento', 'Viabilidade', 'viabilidade'],
-    ['viabilidade', 'Custos', 'Funding', 'funding'],
-    ['funding', 'Viabilidade', 'Resultados', 'resultados'],
-  ];
-  for (const [pagina, anterior, seguinte, slugSeguinte] of casos) {
-    const el = telaAvancado();
-    el.aba = pagina;
-    const rodape = slotDaPagina(el).rodape as ResultadoLit;
-    const texto = JSON.stringify(rodape, (_k, v) => (typeof v === 'function' ? undefined : v));
-    assert.ok(texto.includes(anterior), `${pagina}: o rodapé não leva a ${anterior}`);
-    assert.ok(texto.includes(`Seguir para `) && texto.includes(seguinte), `${pagina}: o rodapé não segue para ${seguinte}`);
-    // O clique em "Seguir para" leva o slug público para a URL.
-    const emitidos: any[] = [];
-    el.dispatchEvent = (e: any) => { emitidos.push(e); return true; };
-    const seguir = (rodape.values as any[]).filter((v) => v && (v as ResultadoLit).values)
-      .map((v) => (v as ResultadoLit).values.find((x) => typeof x === 'function')) as ((e?: unknown) => void)[];
-    seguir[seguir.length - 1]();
-    assert.equal(emitidos[0]?.detail?.id, slugSeguinte, `${pagina}: "Seguir para" emitiu ${emitidos[0]?.detail?.id}`);
-  }
-});
-
-test('fase 4: Resumo, Resultados, Cenários e Análise de mercado não têm rodapé de passo', () => {
-  for (const pagina of ['resumo', 'fluxo', 'cenarios', 'mercado']) {
-    const el = telaAvancado();
-    el.aba = pagina;
-    const { rodape } = slotDaPagina(el);
-    assert.ok(!(rodape as ResultadoLit)?.strings, `${pagina} ganhou rodapé de passo`);
+    const tr = el.render() as ResultadoLit;
+    const faixa = tr.values[0] as ResultadoLit;
+    assert.ok(faixa?.strings?.[0]?.includes('class="faixa-indicadores"'), `${pagina}: a faixa não é o primeiro bloco da tela`);
+    assert.ok(tr.strings[1].includes('<urbi-abas class="etapas"'), `${pagina}: a barra não vem logo depois da faixa`);
+    const i = indicePorSufixo(tr, '<urbi-stack slot=');
+    assert.equal(tr.strings[i + 2].trim().replace(/\s+/g, ''), '</urbi-stack></urbi-abas>', `${pagina}: há mais coisa no slot além da página`);
+    assert.ok(slotDaPagina(el).pagina?.strings, `${pagina}: a página não foi montada`);
   }
 });

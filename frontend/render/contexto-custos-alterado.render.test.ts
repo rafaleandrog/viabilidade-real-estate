@@ -1,5 +1,5 @@
-// Custos grava dentro de `viab-tela-avancado` → o consolidado do grupo e o
-// painel ao vivo mudam (Rodada 18, fase 8). Ver o topo de
+// Custos grava dentro de `viab-tela-avancado` → o consolidado do grupo e a
+// faixa de indicadores mudam (Rodada 18, fase 8). Ver o topo de
 // `casos/contexto-custos-alterado.ts`.
 
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import { declaracoesOciosas, motivoParaPular, naoDeclaradas, relato } from './ap
 
 const pular = await motivoParaPular();
 
-test('Custos grava → viab:estudo-alterado com custos → o consolidado muda e o contexto relê → o painel ao vivo recalcula', { skip: pular ?? false }, async () => {
+test('Custos grava → viab:estudo-alterado com custos → o consolidado muda e o contexto relê → a faixa muda', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'contexto-custos-alterado', larguras: [1280] });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
@@ -25,7 +25,7 @@ test('Custos grava → viab:estudo-alterado com custos → o consolidado muda e 
   assert.ok(x.antes.total && x.depois.total, `consolidado ausente: ${JSON.stringify(x)}`);
   assert.notEqual(x.depois.total, x.antes.total, 'o consolidado não mudou com a linha editada');
   assert.match(x.depois.total, /12\.000\.000,00/, `total do grupo depois: ${x.depois.total}`);
-  assert.ok(x.antes.resultado !== null && x.depois.resultado !== null, `painel sem resultado: ${JSON.stringify(x)}`);
+  assert.ok(/\d/.test(x.antes.resultado) && /\d/.test(x.depois.resultado), `faixa sem resultado: ${JSON.stringify(x)}`);
   const reais = (v: string) => Number(String(v).replace(/[^\d-]/g, ''));
-  assert.ok(reais(x.depois.resultado) < reais(x.antes.resultado), `o painel não recalculou: ${x.antes.resultado} → ${x.depois.resultado}`);
+  assert.ok(reais(x.depois.resultado) < reais(x.antes.resultado), `a faixa não mudou: ${x.antes.resultado} → ${x.depois.resultado}`);
 });

@@ -5,8 +5,8 @@
 // DEPOIS de o servidor confirmar, quais partes mudaram. Quem escuta é o
 // contexto do estudo (`estudo-avancado-contexto.ts`), que relê o estudo e
 // refaz o cálculo uma vez (inteiro: o servidor muda mais do que a parte
-// avisada — ver o topo daquele arquivo). "Ao vivo" quer dizer "depois de cada
-// gravação": rascunho não salvo não sai daqui, e gravação recusada (`erro` na
+// avisada — ver o topo daquele arquivo). O número muda depois de cada
+// gravação: rascunho não salvo não sai daqui, e gravação recusada (`erro` na
 // resposta) também não.
 //
 // O canal antigo, `viab:premissas-change`, continua: ele leva o rascunho das

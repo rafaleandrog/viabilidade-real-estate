@@ -27,7 +27,6 @@ export const caso = {
     { seletor: '[data-ok-mesma-serie="sim"]', minimo: 1 },
     { seletor: '[data-ok-reconciliacao="sim"]', minimo: 1 },
     { seletor: '[data-ok-reconciliacao-muda="sim"]', minimo: 1 },
-    { seletor: '[data-ok-sem-painel="sim"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
     'urbi-card.titulo',
@@ -100,11 +99,8 @@ export const caso = {
     await (soAlerta as any).updateComplete;
     marcar('reconciliacao-muda', rec(soAlerta)?._expandido === true);
 
-    // 6 · Resultados não tem o painel "Resultado ao vivo".
-    const semPainel = !raiz.querySelector('viab-painel-ao-vivo') && ![proforma, analise, comErro].some((e) => raizDe(e).querySelector('viab-painel-ao-vivo, urbi-3-colunas'));
     // Só a Proforma fica montada para a medição de geometria; as outras vistas
     // serviram à conferência e saem (a tabela do Fluxo de Caixa tem o seu caso).
     for (const e of [analise, outra, soAlerta, comErro]) e.remove();
-    marcar('sem-painel', semPainel);
   },
 };

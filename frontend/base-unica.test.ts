@@ -1,7 +1,7 @@
 // Uma base só para Resultado e Margem, ANTES do funding (Rodada 19).
 //
 // Decisão do dono: Resultado, Margem, ROI, TIR, VPL, payback e exposição saem do
-// fluxo antes do funding em Resumo, painel ao vivo, Painel de estudos, Cenários e
+// fluxo antes do funding em Resumo, faixa do topo, Painel de estudos, Cenários e
 // dossiê; Resultado e Margem são os da Proforma. O defeito típico aqui é de
 // FIAÇÃO — a conta está certa e a tela lê o fluxo errado —, por isso cada tela é
 // exercitada pela sua própria montagem (`_aplicar`, `_calcularUmAvancado`,
@@ -114,7 +114,7 @@ const CASOS: [string, () => any][] = [
 ];
 
 for (const [nome, montar] of CASOS) {
-  test(`base única, estudo ${nome}: Resumo, painel ao vivo, Painel, Cenários e dossiê dão o Resultado e a Margem da Proforma`, async () => {
+  test(`base única, estudo ${nome}: Resumo, faixa do topo, Painel, Cenários e dossiê dão o Resultado e a Margem da Proforma`, async () => {
     const d = montar();
     const c = calcularFluxo(configDe(d));
     const p = proformaAvancado(c, 1);
@@ -130,7 +130,7 @@ for (const [nome, montar] of CASOS) {
     const vivo = indicadoresAoVivo(d);
     const painel = await doPainel(d);
     for (const [tela, resultado, margem] of [
-      ['Resumo', resumo.resultado, resumo.margem], ['painel ao vivo', vivo.resultado, vivo.margemPct],
+      ['Resumo', resumo.resultado, resumo.margem], ['faixa do topo', vivo.resultado, vivo.margemPct],
       ['Painel de estudos', painel.resultado, painel.margemPct],
     ] as const) {
       assert.equal(resultado, p.resultado, `Resultado — ${tela}`);

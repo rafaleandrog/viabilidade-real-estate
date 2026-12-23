@@ -69,7 +69,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       'urbi-card.clicavel', 'urbi-card.titulo',
       'urbi-grafico-pizza.categorias', 'urbi-grafico-pizza.formato', 'urbi-grafico-pizza.series',
       'urbi-grid.min',
-      'urbi-kpi.variante',
+      'urbi-kpi.formato', 'urbi-kpi.variante',
       'urbi-prosa.papel',
     ],
     async montar(raiz: HTMLElement): Promise<void> {

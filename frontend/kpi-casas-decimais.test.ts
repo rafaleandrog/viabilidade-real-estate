@@ -52,7 +52,7 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
   },
   {
     arquivo: 'kpis-preliminar.ts', chamadas: 2,
-    quais: 'os cards "VGV do incorporador" e "Resultado final" da faixa de 5 KPIs da aba Gráficos (Rodada 12). Rodada 18, fase 15: as duas chamadas saíram de `tela-graficos.ts` para este módulo, que o painel "Resultado ao vivo" do Preliminar também lê — mesmas duas chamadas, mesmo texto',
+    quais: 'os cards "VGV do incorporador" e "Resultado final" da faixa de 5 KPIs da aba Gráficos (Rodada 12). Rodada 18, fase 15: as duas chamadas saíram de `tela-graficos.ts` para este módulo — mesmas duas chamadas, mesmo texto',
   },
   {
     arquivo: 'tela-premissas.ts', chamadas: 2,
@@ -66,9 +66,9 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'os 5 do Resultado da antecipação (#851: face, valor presente, recebido líquido, deságio, tarifas)',
   },
   {
-    arquivo: 'painel-ao-vivo-dados.ts', chamadas: 4,
-    quais: 'o painel "Resultado ao vivo" do Avançado (Rodada 18, fase 5): o cartão do Resultado e os termos '
-      + 'VGV potencial, VPL e Exposição máxima (TIR, margem e payback não são monetários)',
+    arquivo: 'faixa-indicadores.ts', chamadas: 2,
+    quais: 'a faixa de indicadores do estudo: a Exposição máxima do Avançado e o Resultado do Preliminar (o Resultado final do '
+      + 'Avançado passa a função adiante, sem parêntese; TIR e margens não são monetárias)',
   },
   {
     arquivo: 'cenarios-kpis.ts', chamadas: 4,

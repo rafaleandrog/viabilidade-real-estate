@@ -1,4 +1,4 @@
-// Caso de render: PARIDADE do painel ao vivo com o Resumo (Rodada 18, fase 3).
+// Caso de render: PARIDADE dos indicadores da faixa com o Resumo (Rodada 18, fase 3).
 //
 // O Resumo é montado de verdade — `viab-tela-resumo` com um estudo e o
 // contexto do estudo (Rodada 18, fase 6: o Resumo não busca mais nada

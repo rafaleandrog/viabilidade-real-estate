@@ -1,12 +1,12 @@
 // A barra de etapas do Preliminar (Rodada 18, fase 15): o que falta em cada
-// etapa, o desenho da barra e os números do painel "Resultado ao vivo".
+// etapa, o desenho da barra e a faixa de 5 KPIs da aba Gráficos.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { estadoDasEtapasPreliminar, ETAPAS_PRELIMINAR } from './etapas-estado.js';
-import { abasDasEtapasPreliminar, situacoesDasEtapasPreliminar, vizinhasDaPagina, ICONE_ETAPA } from './etapas-barra.js';
+import { abasDasEtapasPreliminar, situacoesDasEtapasPreliminar, ICONE_ETAPA } from './etapas-barra.js';
 import { calcularProforma, type ProformaInput } from './proforma.js';
-import { kpisPreliminar, roiPreliminar } from './kpis-preliminar.js';
+import { kpisPreliminar } from './kpis-preliminar.js';
 import { ESTUDO, PRODUTOS } from './render/casos/dados.js';
 
 const PAGINAS = ETAPAS_PRELIMINAR.map((e) => ({ id: e.pagina, label: e.rotulo }));
@@ -79,19 +79,8 @@ test('barra: só Premissas e Análise de Mercado levam sinal; Resultado e Gráfi
   assert.equal(situacoesDasEtapasPreliminar(null), null);
 });
 
-test('rodapé de passo: Premissas não tem etapa anterior e segue para Resultado', () => {
-  const v = vizinhasDaPagina(PAGINAS, 'premissas');
-  assert.equal(v.anterior, null);
-  assert.equal(v.seguinte?.id, 'proforma');
-});
-
-test('painel e faixa de KPIs leem a mesma função: Resultado, margem e VGV idênticos; ROI "—" sem investimento', () => {
-  const p = proformaDe(ESTUDO, PRODUTOS);
-  const k = kpisPreliminar(p);
+test('faixa de KPIs de Gráficos: os cinco cartões, nesta ordem, com o Resultado final em reais', () => {
+  const k = kpisPreliminar(proformaDe(ESTUDO, PRODUTOS));
   assert.deepEqual(k.map((x) => x.chave), ['vgv', 'resultado', 'margemVgvTabela', 'margemReceitaLiquida', 'obraSobreVgv']);
   assert.ok(k[1].valor.startsWith('R$'), k[1].valor);
-  const semCusto = proformaDe({ ...ESTUDO, custo_construcao_m2: 0, construcao_modo: 'valor_m2', custo_terreno_m2: 0, projetos_pct: 0, infra_pct: 0,
-    corretagem_percentual: 0, marketing_percentual: 0, taxa_gestao_pct: 0, imposto_percentual: 0, sujeito_ret: false }, PRODUTOS);
-  if (!(semCusto.investimentoTotal > 0)) assert.equal(roiPreliminar(semCusto), '—');
-  assert.match(roiPreliminar(p), /%$|—/);
 });

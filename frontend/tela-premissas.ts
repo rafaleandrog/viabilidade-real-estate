@@ -625,8 +625,9 @@ export class ViabTelaPremissas extends LitElement {
 
   updated(ch: Map<string, unknown>) {
     iniciarCartoes(this.renderRoot, this._cartoesIniciados);
-    // Fase 15: o catálogo mudou (lido ou editado) — a casca do Preliminar o usa
-    // para o painel ao vivo e para o sinal de Premissas na barra de etapas.
+    // O catálogo mudou (lido ou gravado): a casca do Preliminar o usa na faixa de
+    // indicadores e no sinal de Premissas da barra de etapas. Leitura que falhou não
+    // avisa: a lista vazia dela passaria por estudo sem produto.
     if (ch.has('produtos') && this._produtosLidos) {
       this.dispatchEvent(new CustomEvent('viab:produtos-alterados', {
         detail: { produtos: this.produtos }, bubbles: true, composed: true,
@@ -689,7 +690,7 @@ export class ViabTelaPremissas extends LitElement {
       const [bm, cfg, prod] = await Promise.all([
         listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
         listarProdutosPreliminar(this.estudo.id).then((r) => {
-          if (respostaAindaVale(id, this.estudo?.id)) { this.produtos = r?.dados || []; this._produtosLidos = true; }
+          if (respostaAindaVale(id, this.estudo?.id)) { this.produtos = r?.dados || []; this._produtosLidos = !!r && !r.erro; }
           return r;
         }),
       ]);
