@@ -1087,13 +1087,15 @@ export function ultimoMesFunding(op: OperacaoParaHorizonte, mesRepasseValor: num
  * `grupo`, e por isso a matriz por aba é redundante lá — mas não aqui.
  *
  * A ordem das condições é a do código original, e é significativa: Corretagem
- * antes de Permuta, Permuta antes de Construção, Construção antes de
- * fase-âncora. Alterá-la muda comportamento.
+ * antes de Permuta, Permuta antes de fase-âncora, fase-âncora antes de Construção
+ * (é a ordem em que o servidor resolve a âncora). Alterá-la muda comportamento.
  *
  *  · `sem_cronograma` — não tem calendário próprio. Corretagem segue as vendas
  *    (#121); permuta física/financeira e Preço do Terreno distribuído por
  *    `unit_delivery`/`sales_revenue` seguem a curva que os define (#194).
- *  · `fixo_obra`      — Construção: presa ao evento Obra, sem seletor (#120).
+ *  · `fixo_obra`      — Construção ancorada na Obra: sem seletor (#120). Construção
+ *    com outra âncora (criada pela API) cai na regra comum: o cálculo usa o que
+ *    está na linha, e a tela mostra o mesmo (#1157).
  *  · `fase_ancora`    — ancorada numa fase do Cronograma (#167).
  *  · `evento_fixo`    — ancorada num dos eventos fixos.
  *  · `customizado`    — início e duração livres.
@@ -1107,8 +1109,8 @@ export function regimeCronogramaLinha(custo: any): RegimeCronograma {
     || (ePrecoTerreno(custo) && custo?.distribuicao_modo && custo.distribuicao_modo !== 'fixo')) {
     return 'sem_cronograma';
   }
-  if (eConstrucao(custo)) return 'fixo_obra';
   if (custo?.fase_ancora_id) return 'fase_ancora';
+  if (eConstrucao(custo) && custo.cronograma_evento === 'obra') return 'fixo_obra';
   // Legado sem o campo cai em `customizado`, que é o default histórico.
   if ((custo?.cronograma_evento || 'customizado') !== 'customizado') return 'evento_fixo';
   return 'customizado';

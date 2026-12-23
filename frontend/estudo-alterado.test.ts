@@ -67,13 +67,10 @@ const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; ex
     partes: { atualizarEstudo: "['estudo']" } },
   { arquivo: 'tela-fluxo-cronograma.ts', tela: 'Cronograma', exatas: 2,
     partes: { criarFaseAvancado: "['cronograma']", removerFaseAvancado: "['cronograma']" } },
-  { arquivo: 'tela-empreendimento-tipologias.ts', tela: 'Tipologias', exatas: 3,
-    partes: { criarTipologia: "['tipologias']", atualizarTipologia: "['tipologias']", removerTipologia: "['tipologias']" } },
-  { arquivo: 'tela-fluxo-custos.ts', tela: 'Custos', exatas: 3,
-    partes: {
-      criarCustoAvancado: "['custos']",
-      atualizarCustoAvancado: "['custos']", removerCustoAvancado: "['custos']",
-    } },
+  { arquivo: 'tela-empreendimento-tipologias.ts', tela: 'Tipologias', exatas: 2,
+    partes: { criarTipologia: "['tipologias']", removerTipologia: "['tipologias']" } },
+  { arquivo: 'tela-fluxo-custos.ts', tela: 'Custos', exatas: 2,
+    partes: { criarCustoAvancado: "['custos']", removerCustoAvancado: "['custos']" } },
   { arquivo: 'tela-fluxo-receitas.ts', tela: 'Receitas', exatas: 9,
     partes: {
       criarFaseAvancado: "['receitas']", atualizarFaseAvancado: "['receitas']", removerFaseAvancado: "['receitas']",

@@ -45,7 +45,7 @@ export const caso = {
       grupo: 'financeiro',
       carregando: false,
       carregado: true,
-      custos: [],
+      custosSalvos: [],
       linhasReceita: [],
       ctxCusto: { areaPrivativaTotal: 0, areaTerreno: 0, vgvTotal: 0 },
       tipologiasCatalogo: [],
