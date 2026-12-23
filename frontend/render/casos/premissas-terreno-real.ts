@@ -1,5 +1,5 @@
 // Caso de render: Premissas › Terreno & Áreas com terreno real. O título diz a origem, e o cartão dos
-// imóveis recebe o rascunho da tela — é o que impede o vínculo de trocar um coeficiente ainda por salvar.
+// imóveis recebe o rascunho da tela: o aviso compara o terreno com o que está por salvar.
 
 import { caso as base } from './cascata-areas-incorporacao.js';
 

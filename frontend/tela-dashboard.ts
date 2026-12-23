@@ -29,7 +29,7 @@ import './tela-lote-parametros-importar.js';
 import './viabilidade-config-benchmarks.js';
 import './viabilidade-config-curvas.js';
 import './viabilidade-config-mercado.js';
-import { areaDoTerreno, coeficientesDoTerreno, textoDasFaltas } from './terreno-estudo.js';
+import { areaDoTerreno, coeficientesDoTerreno, imovelDoTerreno, textoDasFaltas, ufDoTerreno } from './terreno-estudo.js';
 import { lerImoveisDoTerreno } from './terreno-leitura.js';
 
 /**
@@ -327,7 +327,7 @@ export class ViabTelaDashboard extends LitElement {
       } catch (e: any) {
         falhaTransitoria = true;
         this.terrenosAvisoLotes = `não foi possível ler os parcelamentos (${e?.message || 'indisponível'}). `
-          + 'Um administrador pode liberar a leitura em Admin → Apps → viabilidade → Núcleo.';
+          + 'Um administrador pode liberar a leitura em Admin → Instaláveis → Apps → viabilidade → Núcleo.';
       }
       const g = glebas.map((o: any) => ({ ...o, _tipo: 'gleba' }));
       const l = lotes
@@ -815,7 +815,7 @@ export class ViabTelaDashboard extends LitElement {
         <urbi-card titulo="Terrenos (via Núcleo)">
           <urbi-banner variante="alerta">
             Integração com o Núcleo indisponível ou sem permissão de leitura (${this.terrenosMotivo}).
-            Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>.
+            Um administrador pode liberar em <strong>Admin → Instaláveis → Apps → viabilidade → Núcleo</strong>.
             Enquanto isso, cadastre o terreno no estudo pelo modo <strong>“Inserir novo”</strong>.
           </urbi-banner>
         </urbi-card>
@@ -1041,11 +1041,15 @@ export class ViabTelaDashboard extends LitElement {
     this.mostrarForm = true;
   };
 
-  /** A mesma janela, com o terreno já escolhido: o tipo do imóvel decide o tipo de empreendimento (o servidor recusa outro). */
+  /**
+   * A mesma janela, com o terreno já escolhido: o tipo do imóvel decide o tipo de empreendimento (o servidor
+   * recusa outro), e a UF nasce da do cadastro, à vista e editável.
+   */
   private _abrirFormDoTerreno(t: any) {
     this._abrirForm();
+    const imovel = imovelDoTerreno({ imovel_nucleo_id: t.id, tipo_imovel: t._tipo }, t, this.parametros.get(Number(t.id)));
     this.form = {
-      ...this.form, terreno: t, origem_terreno: 'nucleo',
+      ...this.form, terreno: t, origem_terreno: 'nucleo', uf: ufDoTerreno([imovel]),
       tipo_empreendimento: t._tipo === 'gleba' ? 'loteamento' : 'incorporacao',
     };
   }

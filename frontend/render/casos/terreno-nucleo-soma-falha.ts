@@ -64,7 +64,7 @@ export const caso = {
       if (opts?.method === 'PATCH' && /^\/estudos\/\d+$/.test(rota)) {
         mundo.rotasPatch.push(rota);
         mundo.patches.push(JSON.parse(opts.body));
-      }
+      } else if (/^\/estudos\/\d+$/.test(rota)) return { ...ESTUDO, id: Number(rota.split('/')[2]) };
       return { ok: true };
     };
 

@@ -1,13 +1,13 @@
-// #1200 — o terreno de um estudo: a área pela origem, os coeficientes que vêm do cadastro dos lotes, o que
-// o vínculo pode preencher sozinho e a diferença que vira aviso.
+// #1200 — o terreno de um estudo: a área pela origem, os coeficientes e a UF que vêm do cadastro e a
+// diferença que vira aviso.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  areaDoTerreno, cidadesDoTerreno, coeficientesAPreencher, coeficientesDoTerreno, diferencasDoTerreno, enderecoDoLote,
-  imovelDoTerreno, terrenoReal, textoDasFaltas, type CoeficientesDoTerreno,
+  areaDoTerreno, cidadesDoTerreno, coeficientesDoTerreno, diferencasDoTerreno, enderecoDoLote,
+  imovelDoTerreno, terrenoReal, textoDasFaltas, ufDoTerreno, type CoeficientesDoTerreno,
 } from './terreno-estudo.js';
 import { calcularProforma } from './proforma.js';
 
@@ -63,6 +63,8 @@ test('coeficientes: falta de um lote impede o coeficiente que falta, e só ele, 
     { minimo: null, maximo: 2.5, faltas: ['Lote 2 está sem coeficiente mínimo'] });
   assert.deepEqual(coeficientesDoTerreno([lote(1, 300, coef(1, 2)), lote(2, 100, null)]),
     { minimo: null, maximo: null, faltas: ['Lote 2 está sem coeficiente mínimo e máximo'] });
+  assert.deepEqual(coeficientesDoTerreno([lote(1, 300, coef(null, 2)), lote(2, null, coef(null, 4))]).faltas,
+    ['Lote 2 está sem área', 'Lote 1 está sem coeficiente mínimo'], 'todos os motivos, um por lote');
   assert.deepEqual(coeficientesDoTerreno([lote(1, 300, coef(0, 2))]).minimo, null, 'zero não é coeficiente');
 });
 
@@ -94,34 +96,9 @@ test('texto das faltas: no máximo três, e quantas sobraram', () => {
   assert.equal(textoDasFaltas(['a', 'b', 'c', 'd', 'e']), 'a; b; c e mais 2');
 });
 
-// ── Preenchimento ao vincular ───────────────────────────────────────────────
-
-const novo: CoeficientesDoTerreno = { minimo: 1, maximo: 3.5, faltas: [] };
-const cols = (min: unknown, max: unknown) => ({ coef_aproveitamento_basico: min, coef_aproveitamento_maximo: max });
-
-test('preencher: campo vazio e o máximo com que o estudo nasce recebem o do terreno', () => {
-  assert.deepEqual(coeficientesAPreencher(cols(null, '3.00'), novo, SEM), cols(1, 3.5));
-  assert.deepEqual(coeficientesAPreencher(cols('0.00', null), novo, SEM), cols(1, 3.5));
-});
-
-test('preencher: o que a pessoa escreveu não é tocado, gravado ou por salvar', () => {
-  assert.deepEqual(coeficientesAPreencher(cols('2.00', '4.00'), novo, SEM), {});
-  assert.deepEqual(coeficientesAPreencher(cols('2.00', '3.00'), novo, SEM), {}, 'com o mínimo escrito, o 3 já não é o de nascença');
-  assert.deepEqual(coeficientesAPreencher(cols(null, '3.00'), novo, SEM, { coef_aproveitamento_basico: 2 }),
-    { coef_aproveitamento_maximo: 3.5 });
-});
-
-test('preencher: o que era do próprio terreno acompanha o terreno; o que não era fica', () => {
-  const antes: CoeficientesDoTerreno = { minimo: 2, maximo: 4, faltas: [] };
-  assert.deepEqual(coeficientesAPreencher(cols('2.00', '4.00'), novo, antes), cols(1, 3.5));
-  assert.deepEqual(coeficientesAPreencher(cols('2.00', '5.00'), novo, antes), { coef_aproveitamento_basico: 1 });
-  assert.deepEqual(coeficientesAPreencher(cols('1.00', '3.50'), novo, antes), {}, 'igual não regrava');
-  assert.deepEqual(coeficientesAPreencher(cols('2.00', '4.00'), SEM, antes), {}, 'terreno sem coeficiente não apaga');
-});
-
 // ── Terreno que mudou depois ────────────────────────────────────────────────
 
-const inc = { tipo_empreendimento: 'incorporacao', area_terreno_nucleo: '500.00', ...cols('1.00', '3.50') };
+const inc = { tipo_empreendimento: 'incorporacao', area_terreno_nucleo: '500.00', coef_aproveitamento_basico: '1.00', coef_aproveitamento_maximo: '3.50' };
 
 test('diferença: nenhuma quando igual, em texto; área e coeficientes quando o terreno muda', () => {
   assert.deepEqual(diferencasDoTerreno(inc, [lote(1, '500.00', coef('1.00', '3.50'))]), []);
@@ -138,6 +115,21 @@ test('diferença: Loteamento compara só a área; leitura incompleta não compar
   assert.deepEqual(diferencasDoTerreno(inc, [lote(1, 600, coef(1, 4)), falhou]), []);
   assert.deepEqual(diferencasDoTerreno(inc, [lote(1, 500, null)]), []);
   assert.equal(diferencasDoTerreno(inc, [])[0].noTerreno, 0, 'desvinculou tudo e a área não gravou');
+});
+
+test('UF: vai a que todos os imóveis têm; sem cadastro, diferentes ou a conferir, nenhuma', () => {
+  const df = { ...coef(1, 3.5), uf: 'DF' };
+  assert.equal(ufDoTerreno([lote(1, 500, df), lote(2, 100, df)]), 'DF');
+  assert.equal(ufDoTerreno([gleba(1, 500, { uf: 'GO' })]), 'GO');
+  for (const outro of [lote(2, 1, { uf: 'GO' }), lote(2, 1, null), lote(2, 1, undefined), lote(2, 1, df, { quadra: '99' })]) {
+    assert.equal(ufDoTerreno([lote(1, 500, df), outro]), '');
+  }
+  assert.equal(ufDoTerreno([]), '');
+  const de = (uf: unknown) => diferencasDoTerreno({ ...inc, uf }, [lote(1, 500, df)]);
+  assert.deepEqual(de('GO'), [{ campo: 'uf', rotulo: 'UF', noEstudo: 'GO', noTerreno: 'DF' }]);
+  assert.deepEqual(de(null), [{ campo: 'uf', rotulo: 'UF', noEstudo: '', noTerreno: 'DF' }]);
+  assert.deepEqual(de('DF'), []);
+  assert.deepEqual(diferencasDoTerreno({ ...inc, uf: 'GO' }, [lote(1, 500, coef(1, 3.5))]), [], 'terreno sem UF não apaga a do estudo');
 });
 
 // ── Localização ─────────────────────────────────────────────────────────────

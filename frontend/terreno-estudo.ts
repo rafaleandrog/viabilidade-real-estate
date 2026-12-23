@@ -1,8 +1,8 @@
 // O terreno de um estudo, sem DOM: de onde ele vem, qual área o cálculo usa e o que o cadastro do
 // terreno real (`lote_parametros`, ligado pelo id do imóvel) leva ao estudo. Nada aqui grava.
 //
-// O estudo guarda só o que o cálculo usa: a área e, na Incorporação, os dois coeficientes. Nome,
-// endereço, cidade e parâmetros continuam no módulo e no cadastro, lidos pelo vínculo.
+// O estudo guarda a área, a UF e, na Incorporação, os dois coeficientes. Nome, endereço, cidade e
+// parâmetros continuam no módulo e no cadastro, lidos pelo vínculo.
 
 import { paraNumero, statusVinculo, type LoteNucleo } from './lote-parametros.js';
 import { somarAreas, somaPendente } from './terreno-soma.js';
@@ -74,6 +74,15 @@ export function cidadesDoTerreno(imoveis: readonly ImovelDoTerreno[]): string[] 
   return [...new Set(imoveis.map((i) => cidadeUf(i.cadastro)).filter(Boolean))];
 }
 
+/**
+ * A UF que o terreno leva ao estudo: a do cadastro, quando todos os imóveis têm a mesma. Vazio com imóvel
+ * sem UF, UFs diferentes, cadastro não lido ou lote a conferir (o cadastro pode ser de outro lote).
+ */
+export function ufDoTerreno(imoveis: readonly ImovelDoTerreno[]): string {
+  const ufs = new Set(imoveis.map((i) => (i.aConferir ? '' : texto(i.cadastro?.uf))));
+  return ufs.size === 1 ? [...ufs][0] : '';
+}
+
 // ── Coeficientes ────────────────────────────────────────────────────────────
 
 export interface CoeficientesDoTerreno {
@@ -105,6 +114,7 @@ export function coeficientesDoTerreno(imoveis: readonly ImovelDoTerreno[]): Coef
   let semMinimo = false;
   let semMaximo = false;
   for (const l of lotes) {
+    const antes = impedidos.length;
     if (l.situacao === 'falhou') impedidos.push(`${l.rotulo} não pôde ser lido`);
     else if (l.situacao === 'removido') impedidos.push(`${l.rotulo} foi removido do módulo`);
     else if (l.aConferir) impedidos.push(`${l.rotulo} está a conferir`);
@@ -113,9 +123,9 @@ export function coeficientesDoTerreno(imoveis: readonly ImovelDoTerreno[]): Coef
     const max = coef(l, 'coef_maximo') === null;
     semMinimo ||= min;
     semMaximo ||= max;
-    if (min || max) faltas.push(`${l.rotulo} está sem coeficiente ${min && max ? 'mínimo e máximo' : min ? 'mínimo' : 'máximo'}`);
+    if ((min || max) && impedidos.length === antes) faltas.push(`${l.rotulo} está sem coeficiente ${min && max ? 'mínimo e máximo' : min ? 'mínimo' : 'máximo'}`);
   }
-  if (impedidos.length > 0) return { minimo: null, maximo: null, faltas: impedidos };
+  if (impedidos.length > 0) return { minimo: null, maximo: null, faltas: [...impedidos, ...faltas] };
   const media = (campo: string): number => {
     const area = lotes.reduce((s, l) => s + l.area!, 0);
     return centesimos(lotes.reduce((s, l) => s + l.area! * coef(l, campo)!, 0) / area) / 100;
@@ -131,9 +141,6 @@ export function textoDasFaltas(faltas: readonly string[], ate = 3): string {
 
 // ── Do terreno para o estudo ────────────────────────────────────────────────
 
-/** `padrao` de `coef_aproveitamento_maximo` no schema: o valor com que todo estudo nasce, sem ninguém digitar. */
-export const COEF_MAXIMO_INICIAL = 3;
-
 export const CAMPOS_COEFICIENTE = [
   { campo: 'coef_aproveitamento_basico', chave: 'minimo', rotulo: 'Coeficiente mínimo' },
   { campo: 'coef_aproveitamento_maximo', chave: 'maximo', rotulo: 'Coeficiente máximo' },
@@ -141,27 +148,7 @@ export const CAMPOS_COEFICIENTE = [
 
 const igual = (a: number, b: number): boolean => centesimos(a) === centesimos(b);
 
-/**
- * Os coeficientes que o vínculo pode preencher sozinho: o campo vazio, o que ainda está no valor com que
- * o estudo nasce, e o que é o valor do próprio terreno antes desta mudança (`anterior`). Valor que a
- * pessoa escreveu, gravado ou por salvar (`pendentes`), não é tocado: a diferença vira aviso.
- */
-export function coeficientesAPreencher(
-  estudo: any, novo: CoeficientesDoTerreno, anterior: CoeficientesDoTerreno, pendentes: Record<string, any> = {},
-): Record<string, number> {
-  const atual = (campo: string) => paraNumero(estudo?.[campo]) ?? 0;
-  const intocado = atual('coef_aproveitamento_basico') <= 0 && igual(atual('coef_aproveitamento_maximo'), COEF_MAXIMO_INICIAL);
-  const saida: Record<string, number> = {};
-  for (const { campo, chave } of CAMPOS_COEFICIENTE) {
-    const v = novo[chave];
-    if (v === null || campo in pendentes || igual(v, atual(campo))) continue;
-    const doTerreno = anterior[chave] !== null && igual(anterior[chave]!, atual(campo));
-    if (atual(campo) <= 0 || doTerreno || (chave === 'maximo' && intocado)) saida[campo] = v;
-  }
-  return saida;
-}
-
-export interface DiferencaDoTerreno { campo: string; rotulo: string; noEstudo: number; noTerreno: number }
+export interface DiferencaDoTerreno { campo: string; rotulo: string; noEstudo: number | string; noTerreno: number | string }
 
 /** O que o terreno tem hoje e o estudo não: vazio com leitura incompleta, que não compara. */
 export function diferencasDoTerreno(estudo: any, imoveis: readonly ImovelDoTerreno[]): DiferencaDoTerreno[] {
@@ -177,5 +164,7 @@ export function diferencasDoTerreno(estudo: any, imoveis: readonly ImovelDoTerre
     const c = coeficientesDoTerreno(imoveis);
     for (const { campo, chave, rotulo } of CAMPOS_COEFICIENTE) comparar(campo, rotulo, c[chave]);
   }
+  const uf = ufDoTerreno(imoveis);
+  if (uf && uf !== texto(estudo?.uf)) saida.push({ campo: 'uf', rotulo: 'UF', noEstudo: texto(estudo?.uf), noTerreno: uf });
   return saida;
 }

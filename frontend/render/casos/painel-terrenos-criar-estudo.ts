@@ -1,6 +1,6 @@
 // Caso de render: "Criar estudo" no detalhe do terreno. A janela é a do Painel, com o terreno já
-// escolhido; salvar cria o estudo, vincula o terreno e grava a área e, no lote, os coeficientes do cadastro. Se o vínculo falha, o estudo já
-// existe: a tela avisa e abre o estudo, sem deixar a janela aberta para criar um segundo.
+// escolhido; salvar cria o estudo, vincula o terreno e grava a área e, no lote,
+// os coeficientes do cadastro. A UF nasce da do cadastro, na janela. Se o vínculo falha, o estudo já existe: a tela avisa e abre o estudo, sem deixar a janela aberta para criar um segundo.
 
 import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
@@ -48,12 +48,18 @@ export const caso = {
       await assentar(el); await assentar(el);
     };
 
+    const ufDaJanela = (m: any) => campo(m, 'urbi-input', 'UF').valor;
+    const semUf = ufDaJanela(await abrir('LOTE-NORMAL'));
+    el.mostrarForm = false;
+    await assentar(el);
+    el.parametros = new Map([[3, { ...REGISTRO, uf: 'DF' }], [7, { imovel_nucleo_id: 7, uf: 'GO' }]]);
     const m = await abrir('LOTE-NORMAL');
     const tipo = campo(m, 'urbi-select', 'Tipo de empreendimento');
     const origem = campo(m, 'urbi-select', 'Origem do terreno');
     const janela = {
       terreno: campo(m, 'urbi-input', 'Terreno').valor, tipo: tipo.valor, tipoTravado: tipo.hasAttribute('desabilitado'),
       origem: origem.valor, origemTravada: origem.hasAttribute('desabilitado'),
+      uf: ufDaJanela(m), semUf,
     };
     await salvar(m);
     const sucesso = { escritas, aviso, destino };
@@ -65,7 +71,8 @@ export const caso = {
     await salvar(await abrir('GLEBA-A'));
     const gleba = { patch: escritas.at(-1), aviso };
 
-    const tipoGleba = campo(await abrir('GLEBA-A'), 'urbi-select', 'Tipo de empreendimento').valor;
+    const janelaGleba = await abrir('GLEBA-A');
+    const tipoGleba = [campo(janelaGleba, 'urbi-select', 'Tipo de empreendimento').valor, ufDaJanela(janelaGleba)];
     el.mostrarForm = false;
     await assentar(el);
 
@@ -77,7 +84,8 @@ export const caso = {
     };
     el._abrirForm();
     await assentar(el);
-    const formComum = !!campo(el.shadowRoot.querySelector('urbi-modal'), 'urbi-input', 'Terreno');
+    const comum = el.shadowRoot.querySelector('urbi-modal');
+    const formComum = [!!campo(comum, 'urbi-input', 'Terreno'), ufDaJanela(comum)];
     el.mostrarForm = false;
     await assentar(el);
     return { janela, ...sucesso, semMinimo, gleba, tipoGleba, ...falha, formComum };

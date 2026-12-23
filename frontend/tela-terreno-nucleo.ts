@@ -8,11 +8,11 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { paraNumero } from './lote-parametros.js';
-import { REGISTRO_UNICO, type RascunhoEstudo } from './premissas-rascunho.js';
+import { mesmoValor, REGISTRO_UNICO, type RascunhoEstudo } from './premissas-rascunho.js';
 import { gravacaoEmCurso } from './rascunho-gravacao.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import {
-  areaDoTerreno, CAMPOS_COEFICIENTE, cidadesDoTerreno, cidadeUf, coeficientesAPreencher, coeficientesDoTerreno, diferencasDoTerreno,
+  areaDoTerreno, cidadesDoTerreno, cidadeUf, coeficientesDoTerreno, diferencasDoTerreno,
   textoDasFaltas, type DiferencaDoTerreno, type ImovelDoTerreno,
 } from './terreno-estudo.js';
 import { lerImoveisDoTerreno } from './terreno-leitura.js';
@@ -23,8 +23,8 @@ import { somarAreas, type SomaAreas } from './terreno-soma.js';
 //   Incorporação → 1+ lotes (multi-select)
 // A área somada dos imóveis é persistida em `estudos.area_terreno_nucleo` e, na
 // Incorporação, a média dos coeficientes do cadastro dos lotes nos dois campos de
-// coeficiente do estudo: são os valores que o cálculo usa. Nome, endereço, cidade e
-// os outros parâmetros só aparecem aqui, lidos pelo vínculo. Só editável em
+// coeficiente do estudo: são os valores que o cálculo usa. A UF também vai. Nome, endereço,
+// cidade e os outros parâmetros não são gravados no estudo: lidos pelo vínculo. Só editável em
 // Rascunho por editor+ (o backend de vínculo reforça). Degrada com banner quando
 // a flag de leitura do Núcleo não está concedida (403) — a app não quebra.
 //
@@ -47,8 +47,9 @@ import { somarAreas, type SomaAreas } from './terreno-soma.js';
 //
 // Terreno que mudou depois: o estudo não muda sozinho. Com as leituras boas, a
 // diferença entre o terreno de hoje e o estudo vira aviso, com "Atualizar do terreno".
-// Vincular ou desvincular preenche o coeficiente que ninguém escreveu; o que a pessoa
-// escreveu fica, e a diferença também vira aviso (`terreno-estudo.ts` decide).
+// Só a CRIAÇÃO pelo terreno leva coeficientes e UF sozinha (`tela-dashboard.ts`); vincular ou
+// desvincular aqui grava a área, e o resto vai para o aviso: o máximo 3 com que todo estudo
+// nasce não se distingue de um 3 que a pessoa escolheu.
 //
 // Soma das áreas: se a leitura de QUALQUER imóvel vinculado falhar, nada é
 // gravado (o total anterior fica) e a tela avisa. A pendência não é um campo:
@@ -59,9 +60,6 @@ import { somarAreas, type SomaAreas } from './terreno-soma.js';
 // `estudo.imoveis`: esse retrato fica velho quando a recarga do pai falha ou
 // quando a pessoa troca de aba no meio da gravação. As somas correm uma de cada
 // vez, para que uma leitura antiga não grave depois de uma nova.
-
-/** O que mudou nos vínculos: diz qual era o terreno antes, para saber se o coeficiente do estudo veio dele. */
-interface Mudanca { entrou?: number; saiu?: ImovelDoTerreno }
 
 interface OpcaoCandidato { valor: string; rotulo: string; }
 
@@ -81,7 +79,7 @@ export class ViabTerrenoNucleo extends LitElement {
   /** Sem abrir a escolha dos terrenos: quem pode editar vê a soma divergente e a refaz. */
   @property({ type: Boolean }) podeRefazer = false;
 
-  /** O que está por salvar no estudo: coeficiente digitado ali não é trocado pelo do terreno. */
+  /** O que está por salvar no estudo: o aviso compara com ele, e "Atualizar do terreno" troca o que a pessoa viu. */
   @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
   private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
 
@@ -353,20 +351,21 @@ export class ViabTerrenoNucleo extends LitElement {
   }
 
   /**
-   * Relê o terreno e grava no estudo a área somada e os coeficientes. `estudoId` e o rascunho vêm de
-   * quem chama, lidos antes de qualquer `await`: a tela pode já ser de outro estudo quando as leituras
-   * terminam. Devolve o que mudou de coeficiente, ou `null` se não gravou.
+   * Relê o terreno e grava a área somada no estudo. `visto` é o estudo como a pessoa o via ao clicar em
+   * "Atualizar do terreno": com ele, vão também a UF e os coeficientes. `estudoId`, `visto` e o rascunho
+   * são de antes de qualquer `await`: a tela pode já ser de outro estudo quando as leituras terminam.
+   * Devolve o que ficou de fora por ter mudado depois do clique, ou `null` se não gravou.
    */
-  private _sincronizar(estudoId: number, mudanca: Mudanca | 'atualizar' = {}): Promise<string | null> {
+  private _sincronizar(estudoId: number, visto: any = null): Promise<DiferencaDoTerreno[] | null> {
     const rascunho = this.rascunho;
     const anterior = filasDeSoma.get(estudoId) ?? Promise.resolve();
-    const soma = anterior.then(() => this._somarEGravar(estudoId, rascunho, mudanca));
+    const soma = anterior.then(() => this._somarEGravar(estudoId, rascunho, visto));
     filasDeSoma.set(estudoId, soma);
     return soma;
   }
 
   // Não lança: uma rejeição aqui travaria a fila.
-  private async _somarEGravar(estudoId: number, rascunho: RascunhoEstudo | null, mudanca: Mudanca | 'atualizar'): Promise<string | null> {
+  private async _somarEGravar(estudoId: number, rascunho: RascunhoEstudo | null, visto: any): Promise<DiferencaDoTerreno[] | null> {
     try {
       const lista = await listarImoveis(estudoId);
       // Resposta de erro ou lista cortada não é a lista inteira.
@@ -375,53 +374,49 @@ export class ViabTerrenoNucleo extends LitElement {
       // Com uma leitura falha não grava nada.
       const { total, falhas } = somarAreas(imoveis.map((i) => i.area));
       if (falhas > 0) return null;
-      // Um "Salvar alterações" em curso pode estar levando os mesmos campos: este vai depois.
-      if (rascunho) await gravacaoEmCurso(rascunho);
-      const digitado = rascunho?.dados('estudo') ?? {};
-      const coeficientes = await this._coeficientes(estudoId, imoveis, mudanca, digitado);
-      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(estudoId, { area_terreno_nucleo: total, ...coeficientes }));
+      const agora = visto && await this._estudoDeAgora(estudoId, rascunho);
+      // O que a pessoa digitou ou salvou depois do clique não é trocado: segue no aviso.
+      const mudouDepois = (d: DiferencaDoTerreno) => !mesmoValor(agora[d.campo], visto[d.campo]);
+      const outras = agora ? diferencasDoTerreno(agora, imoveis).filter((d) => d.campo !== 'area_terreno_nucleo') : [];
+      const troca = Object.fromEntries(outras.filter((d) => !mudouDepois(d)).map((d) => [d.campo, d.noTerreno]));
+      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(estudoId, { area_terreno_nucleo: total, ...troca }));
       if (res?.erro) return null;
-      // O gravado vale: o que estava por salvar no mesmo campo sai. O digitado depois do clique fica.
-      const agora = rascunho?.dados('estudo') ?? {};
-      const substituidos = Object.keys(coeficientes).filter((c) => c in digitado && agora[c] === digitado[c]);
+      // O gravado vale: o que estava por salvar no mesmo campo sai, menos o que mudou durante o pedido.
+      const pendente = rascunho?.dados('estudo') ?? {};
+      const substituidos = Object.keys(troca).filter((c) => c in pendente && mesmoValor(pendente[c], agora[c]));
       if (substituidos.length > 0) rascunho!.descartar('estudo', REGISTRO_UNICO, substituidos);
-      return CAMPOS_COEFICIENTE.filter((c) => c.campo in coeficientes)
-        .map((c) => ` ${c.rotulo}: ${fmtNum(coeficientes[c.campo], 2)}.`).join('');
+      return outras.filter(mudouDepois);
     } catch {
       return null;
     }
   }
 
-  /** Os coeficientes a gravar junto da área. */
-  private async _coeficientes(
-    estudoId: number, imoveis: ImovelDoTerreno[], mudanca: Mudanca | 'atualizar', digitado: Record<string, any>,
-  ): Promise<Record<string, number>> {
-    const novo = coeficientesDoTerreno(imoveis);
-    if (novo.minimo === null && novo.maximo === null) return {};
-    // A linha do servidor, e não a da tela: a vinculação anterior pode ter acabado de gravar.
-    const estudo = await buscarEstudo(estudoId).catch(() => null);
-    if (!estudo || estudo.erro || estudo.tipo_empreendimento !== 'incorporacao') return {};
-    if (mudanca === 'atualizar') {
-      const comDigitado = { ...estudo, ...digitado };
-      return Object.fromEntries(diferencasDoTerreno(comDigitado, imoveis)
-        .filter((d) => d.campo !== 'area_terreno_nucleo').map((d) => [d.campo, d.noTerreno]));
+  /** O estudo gravado com o digitado por cima. Relê se a pessoa editou ou salvou durante a leitura. */
+  private async _estudoDeAgora(estudoId: number, rascunho: RascunhoEstudo | null): Promise<any> {
+    for (;;) {
+      if (rascunho) await gravacaoEmCurso(rascunho);
+      const versao = rascunho?.versao;
+      const salvo = await buscarEstudo(estudoId);
+      if (!salvo?.id) throw new Error('estudo não lido');
+      if (!rascunho) return salvo;
+      if (rascunho.versao === versao && !gravacaoEmCurso(rascunho)) return rascunho.aplicar('estudo', salvo);
     }
-    const antes = imoveis.filter((i) => i.imovelId !== mudanca.entrou);
-    if (mudanca.saiu) antes.push(mudanca.saiu);
-    return coeficientesAPreencher(estudo, novo, coeficientesDoTerreno(antes), digitado);
   }
 
   private _avisarTerrenoAlterado() {
     this.dispatchEvent(new CustomEvent('viab:terreno-alterado', { bubbles: true, composed: true }));
   }
 
-  /** "Refazer soma" refaz a área; "Atualizar do terreno" traz também os coeficientes, por cima dos do estudo. */
-  private async _gravarDoTerreno(mudanca: Mudanca | 'atualizar') {
+  /** "Refazer soma" refaz a área; "Atualizar do terreno" traz também a UF e os coeficientes, por cima dos do estudo. */
+  private async _gravarDoTerreno(tudo: boolean) {
     if (this.salvando) return;
     this.salvando = true;
     try {
-      if (await this._sincronizar(this.estudo.id, mudanca) !== null) {
-        urbiVerso.notificar(mudanca === 'atualizar' ? 'Estudo atualizado com os dados do terreno.' : 'Área do terreno atualizada.', 'sucesso');
+      const sobrou = await this._sincronizar(this.estudo.id, tudo ? this._naTela : null);
+      if (sobrou) {
+        if (sobrou.length > 0) {
+          urbiVerso.notificar(`Estudo atualizado, menos o que você mudou depois do clique: ${sobrou.map((d) => d.rotulo).join(', ')}.`, 'alerta');
+        } else urbiVerso.notificar(tudo ? 'Estudo atualizado com os dados do terreno.' : 'Área do terreno atualizada.', 'sucesso');
         this._avisarTerrenoAlterado();
       } else {
         urbiVerso.notificar('A área do terreno não foi atualizada.', 'alerta');
@@ -432,6 +427,9 @@ export class ViabTerrenoNucleo extends LitElement {
     }
   }
 
+  /** O estudo como a tela o mostra: o gravado com o que está por salvar. */
+  private get _naTela(): any { return this.rascunho?.aplicar('estudo', this.estudo) ?? this.estudo; }
+
   private async _adicionar(imovelId: number) {
     if (!imovelId || this.salvando) return;
     this.salvando = true;
@@ -439,11 +437,11 @@ export class ViabTerrenoNucleo extends LitElement {
     try {
       const res = await vincularImovel(estudoId, imovelId, this._subtipo);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao vincular', 'erro'); return; }
-      const gravou = await this._sincronizar(estudoId, { entrou: imovelId });
+      const gravou = await this._sincronizar(estudoId);
       this._avisarTerrenoAlterado();
       const feito = this._ehLoteamento ? 'Gleba vinculada' : 'Lote vinculado';
       urbiVerso.notificar(
-        gravou !== null ? `${feito}.${gravou}` : `${feito}, mas a área do terreno não foi atualizada.`,
+        gravou !== null ? `${feito}.` : `${feito}, mas a área do terreno não foi atualizada.`,
         gravou !== null ? 'sucesso' : 'alerta',
       );
     } catch (e: any) {
@@ -460,11 +458,10 @@ export class ViabTerrenoNucleo extends LitElement {
     try {
       const res = await desvincularImovel(estudoId, vinculado.vinculoId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao desvincular', 'erro'); return; }
-      const gravou = await this._sincronizar(estudoId, { saiu: vinculado });
+      const gravou = await this._sincronizar(estudoId);
       this._avisarTerrenoAlterado();
       const feito = this._ehLoteamento ? 'Gleba removida' : 'Lote removido';
       if (gravou === null) urbiVerso.notificar(`${feito}, mas a área do terreno não foi atualizada.`, 'alerta');
-      else if (gravou) urbiVerso.notificar(`${feito}.${gravou}`, 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao desvincular', 'erro');
     } finally {
@@ -480,7 +477,7 @@ export class ViabTerrenoNucleo extends LitElement {
       return html`
         <urbi-banner variante="alerta">
           Integração com o Núcleo indisponível ou sem permissão de leitura (${this.motivo}).
-          Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>,
+          Um administrador pode liberar em <strong>Admin → Instaláveis → Apps → viabilidade → Núcleo</strong>,
           ou use o modo <strong>“Inserir novo (manual)”</strong>.
           ${this._vinculos.length ? `O estudo segue com ${fmtM2(areaDoTerreno(this.estudo))}.` : nothing}
           ${this._refaz && this._vinculos.length ? this._renderRefazer() : nothing}
@@ -492,7 +489,7 @@ export class ViabTerrenoNucleo extends LitElement {
     const soma = this._soma();
     // Sem a lista de vínculos no estudo não há o que comparar.
     const diferencas = this._refaz && Array.isArray(this.estudo.imoveis)
-      ? diferencasDoTerreno(this.rascunho?.aplicar('estudo', this.estudo) ?? this.estudo, this.vinculados) : [];
+      ? diferencasDoTerreno(this._naTela, this.vinculados) : [];
 
     return html`
       ${this._renderAviso(soma, diferencas)}
@@ -570,12 +567,13 @@ export class ViabTerrenoNucleo extends LitElement {
         ${this._refaz && soma.falhas > removidos ? this._renderRefazer() : nothing}
       </urbi-banner>`;
     }
-    const valor = (d: DiferencaDoTerreno, v: number) => (d.campo === 'area_terreno_nucleo' ? fmtM2(v) : v > 0 ? fmtNum(v, 2) : 'vazio');
+    const valor = (d: DiferencaDoTerreno, v: number | string) => (d.campo === 'area_terreno_nucleo' ? fmtM2(Number(v))
+      : typeof v === 'string' ? v || 'vazio' : v > 0 ? fmtNum(v, 2) : 'vazio');
     return html`<urbi-banner variante="alerta">
       O terreno tem dados diferentes dos do estudo.
       ${diferencas.map((d) => html`<div>${d.rotulo}: ${valor(d, d.noEstudo)} no estudo, ${valor(d, d.noTerreno)} no terreno.</div>`)}
       <urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"
-        ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno('atualizar')}>Atualizar do terreno</urbi-botao>
+        ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno(true)}>Atualizar do terreno</urbi-botao>
     </urbi-banner>`;
   }
 
@@ -583,7 +581,7 @@ export class ViabTerrenoNucleo extends LitElement {
 
   private _renderRefazer(): TemplateResult {
     return html`<urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"
-      ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno({})}>Refazer soma</urbi-botao>`;
+      ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno(false)}>Refazer soma</urbi-botao>`;
   }
 
   private _renderAdd(): TemplateResult {
@@ -663,7 +661,8 @@ export class ViabTerrenoNucleo extends LitElement {
       ${busca}
       <urbi-lista
         .itens=${this.opcoes}
-        .render_item=${(item: unknown) => html`${(item as OpcaoCandidato).rotulo}`}
+        .render_item=${(item: unknown) => html`<urbi-hospedeiro>${(item as OpcaoCandidato).rotulo}</urbi-hospedeiro>`}
+        separador
         ?clicavel=${!this.salvando}
         ?carregando=${this._buscando}
         .mensagemVazio=${`Nenhum lote disponível para vincular${this._busca ? ' com esse filtro' : ''}.`}

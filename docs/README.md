@@ -92,13 +92,15 @@ telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 4. O estudo nasce em **Rascunho**, com você como `editor`.
 
 Pelo **Criar estudo** da aba **Terrenos**, o terreno, a origem e o tipo já vêm definidos (gleba cria
-Loteamento; lote cria Incorporação), e o estudo nasce com o terreno vinculado e a área dele. Se o
+Loteamento; lote cria Incorporação), a UF vem preenchida com a do cadastro do terreno, se houver, e pode
+ser trocada, e o estudo nasce com o terreno vinculado e a área dele. Se o
 vínculo falhar, o estudo é criado mesmo assim e a tela avisa: refaça o vínculo dentro do estudo.
 
-Na Incorporação, por qualquer dos dois caminhos, o estudo nasce também com os **coeficientes mínimo e
-máximo** cadastrados nos lotes. Com mais de um lote, vai a média ponderada pela área. Se algum lote está
-sem coeficiente, sem área ou com o vínculo a conferir, o coeficiente não vai, e a tela diz o motivo. A
-cidade, a UF e o endereço não são copiados: o estudo os lê do cadastro do terreno.
+Na Incorporação, o estudo criado assim nasce também com os **coeficientes mínimo e máximo** cadastrados
+no lote. Se o lote está sem coeficiente, sem área ou com o vínculo a conferir, o coeficiente não vai, e a
+tela diz o motivo. Lote vinculado depois, dentro do estudo, muda a área; coeficientes e UF diferentes
+aparecem num aviso, com **Atualizar do terreno** (com mais de um lote, os coeficientes são a média ponderada
+pela área). A cidade e o endereço não são copiados: o estudo os lê do cadastro do terreno.
 
 O cadastro de um terreno tem endereço próprio no app, `/terrenos/{id do imóvel}`: abre a aba
 **Terrenos** com ele selecionado.
@@ -170,7 +172,7 @@ Recarregue a página para tentar de novo, e não cadastre outra vez o que parece
 ## Para administradores
 
 Antes do primeiro estudo: conceda ao app a leitura de **imóveis** (sem ela, só o terreno manual funciona), de
-**parcelamentos** (filtra o seletor de lotes e a aba **Terrenos** do Painel) do Núcleo em *Admin → Apps → viabilidade → Núcleo*; crie os
+**parcelamentos** (filtra o seletor de lotes e a aba **Terrenos** do Painel) do Núcleo em *Admin → Instaláveis → Apps → viabilidade → Núcleo*; crie os
 **benchmarks** de cada tipo de empreendimento; revise os **parâmetros** do app (alíquotas e
 percentuais padrão, prazo de arquivamento, limite da coleta de mercado) em *Admin → Apps →
 viabilidade*; e, se for usar a análise de mercado, cadastre as **regiões monitoradas**

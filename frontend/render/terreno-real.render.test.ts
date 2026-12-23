@@ -34,17 +34,28 @@ test('terreno real: dados do cadastro, aviso de mudança, preenchimento e leitur
   assert.deepEqual([m.leitor.aviso, m.leitor.atualizar], ['', false], 'quem não edita não recebe o aviso nem o botão');
   assert.equal(m.fechado.atualizar, true, 'quem edita vê o aviso sem abrir a escolha dos terrenos');
 
-  // Vincular.
-  assert.deepEqual(m.primeiro.patch, [estudo, { area_terreno_nucleo: 300, coef_aproveitamento_basico: 1, coef_aproveitamento_maximo: 3.5 }]);
-  assert.match(m.primeiro.aviso[0], /^Lote vinculado\. Coeficiente mínimo: 1\. Coeficiente máximo: 3,5\.$/, 'o preenchimento é dito');
-  assert.deepEqual(m.segundo.patch, [estudo, { area_terreno_nucleo: 400, coef_aproveitamento_basico: 1.25, coef_aproveitamento_maximo: 3 }], 'média pela área');
-  assert.equal(m.segundo.depois, '');
-  assert.deepEqual(m.saiu.patch, [estudo, { area_terreno_nucleo: 300, coef_aproveitamento_basico: 1, coef_aproveitamento_maximo: 3.5 }], 'desvincular volta ao que resta');
-  assert.match(m.saiu.aviso[0], /^Lote removido\. Coeficiente mínimo: 1\./);
-  assert.deepEqual(m.escrito.patch, [estudo, { area_terreno_nucleo: 300 }], 'coeficiente escrito não é trocado');
-  assert.match(m.escrito.depois.aviso, /Coeficiente mínimo: 2 no estudo, 1 no terreno/, 'e a diferença é dita');
-  assert.deepEqual(m.porSalvar.patch, [estudo, { area_terreno_nucleo: 300, coef_aproveitamento_maximo: 3.5 }]);
-  assert.deepEqual(m.porSalvar.rascunho, { coef_aproveitamento_basico: 2 }, 'o digitado por salvar fica');
+  // O que mudou depois do clique não é trocado: nem o digitado, nem o já salvo.
+  assert.deepEqual(m.digitouDepois.patches, [[estudo, { area_terreno_nucleo: 400 }]], 'o digitado depois do clique não vai');
+  assert.deepEqual(m.digitouDepois.rascunho, { coef_aproveitamento_maximo: 9 }, 'nem sai do que está por salvar');
+  assert.deepEqual(m.digitouDepois.avisos.at(-1), ['Estudo atualizado, menos o que você mudou depois do clique: Coeficiente máximo.', 'alerta']);
+  assert.match(m.digitouDepois.aviso, /Coeficiente máximo: 9 no estudo, 4 no terreno/, 'e a diferença segue à vista');
+  assert.deepEqual([m.salvouDepois.patches, m.salvouDepois.gravado], [[[estudo, { area_terreno_nucleo: 400 }]], 5], 'o salvo durante a leitura fica');
+
+  // UF.
+  assert.match(m.ufDiferente, /UF: GO no estudo, DF no terreno/);
+  assert.deepEqual([m.ufAtualizada.patches, m.ufAtualizada.depois], [[[estudo, { area_terreno_nucleo: 300, uf: 'DF' }]], '']);
+  assert.match(m.ufVazia, /UF: vazio no estudo, DF no terreno/);
+
+  // Vincular e desvincular gravam a área; o coeficiente fica, e a diferença é dita.
+  assert.deepEqual(m.primeiro.patches, [[estudo, { area_terreno_nucleo: 300 }]], 'nem o vazio nem o 3 mudam sozinhos');
+  assert.deepEqual(m.primeiro.aviso, ['Lote vinculado.', 'sucesso']);
+  assert.match(m.primeiro.depois, /Coeficiente mínimo: vazio no estudo, 1 no terreno\. ?Coeficiente máximo: 3 no estudo, 3,5 no terreno/);
+  assert.deepEqual(m.trouxe, [estudo, { area_terreno_nucleo: 300, coef_aproveitamento_basico: 1, coef_aproveitamento_maximo: 3.5 }]);
+  assert.deepEqual(m.segundo.patch, [estudo, { area_terreno_nucleo: 400 }]);
+  assert.match(m.segundo.depois, /Coeficiente mínimo: 1 no estudo, 1,25 no terreno\. ?Coeficiente máximo: 3,5 no estudo, 3 no terreno/, 'média pela área');
+  assert.deepEqual([m.saiu.patch, m.saiu.depois], [[estudo, { area_terreno_nucleo: 300 }], ''], 'sem o segundo, o estudo volta a bater');
+  assert.deepEqual(m.porSalvar, { patch: [estudo, { area_terreno_nucleo: 300 }], rascunho: { coef_aproveitamento_basico: 2 } }, 'o digitado por salvar fica');
+  assert.deepEqual([m.refez.patches, m.refez.aviso], [[[estudo, { area_terreno_nucleo: 350 }]], ['Área do terreno atualizada.', 'sucesso']], '"Refazer soma" grava só a área');
 
   // Coeficiente que não sai.
   assert.match(m.semCadastro.faltas, /Coeficiente não vem do terreno: Q5-L2 está sem coeficiente mínimo e máximo/);

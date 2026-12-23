@@ -20,7 +20,7 @@ análise de mercado for usada, cadastrar as regiões monitoradas.
 
 ### Permissão do Núcleo
 
-Em *Admin → Apps → viabilidade → Núcleo*, conceda ao app a leitura de **imóveis** e de
+Em *Admin → Instaláveis → Apps → viabilidade → Núcleo*, conceda ao app a leitura de **imóveis** e de
 **parcelamentos**. Enquanto a de **imóveis** não existir, só o
 terreno manual funciona: a aba **Terrenos** do Painel e a busca de terreno dentro do estudo avisam
 que falta a leitura. A de parcelamentos tem dois efeitos:
@@ -51,8 +51,8 @@ localização e parâmetros** (lote). A gravação é na hora.
 - **Imóvel que sai do módulo.** O cadastro do lote ou da gleba fica guardado e é contado num aviso da aba.
 
 - **O estudo lê daqui.** Um estudo com terreno real mostra a localização e os parâmetros deste cadastro, sem cópia:
-  corrigir aqui corrige em todos os estudos do terreno. A exceção são os coeficientes, que o estudo de Incorporação
-  recebe ao ser criado ou vinculado e guarda; mudança posterior aparece no estudo como aviso, e quem edita decide.
+  corrigir aqui corrige em todos os estudos do terreno. A exceção são a UF e, na Incorporação, os coeficientes, que o
+  estudo recebe ao ser criado pelo terreno e guarda; mudança posterior aparece no estudo como aviso, e quem edita decide.
 
 ### Parâmetros urbanísticos dos lotes
 

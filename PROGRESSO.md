@@ -13,11 +13,12 @@ são todos de terreno digitado, sem sobra da outra origem.
 - **Uma função diz a área**: `areaDoTerreno` (`frontend/terreno-estudo.ts`), pela `origem_terreno`. A expressão antiga preferia uma das
   colunas conforme o arquivo, e a sobra da outra origem entrava na conta. `frontend/terreno-estudo.test.ts` reprova a expressão em
   qualquer arquivo versionado e trava a contagem de chamadas por arquivo.
-- **Coeficientes**: ao criar por um terreno ou vincular, a Incorporação recebe mínimo e máximo do cadastro, em média ponderada pela área.
-  Falta em qualquer lote, ou lote a conferir: não leva, e a tela diz por quê. Só preenche o vazio, o máximo 3 com que todo estudo nasce
-  (com o mínimo vazio) ou o valor que ainda é o que o terreno tinha dado.
+- **Coeficientes e UF**: ao criar pelo terreno, a UF vem do cadastro e a Incorporação recebe coeficiente mínimo e máximo. Falta em qualquer
+  lote, ou lote a conferir: não leva, e a tela diz por quê. Vincular ou desvincular dentro do estudo muda só a área, e o resto vai para o
+  aviso (vários lotes: média ponderada pela área). O máximo 3 com que todo estudo nasce não se distingue de um 3 escolhido pela pessoa,
+  por isso nenhum coeficiente é trocado sozinho depois da criação.
 - **Terreno que muda depois**: aviso com os dois valores e "Atualizar do terreno", só em Rascunho e para quem edita. Grava na hora, como
-  "Refazer soma", e descarta do que está por salvar só os campos que trocou.
+  "Refazer soma", troca só o que a pessoa via ao clicar e descarta do que está por salvar só esses campos: o digitado ou salvo depois fica.
 - **Localização não é copiada**: lida do cadastro pelo vínculo. A Análise de mercado e o Apelo usam região, depois terreno, depois UF.
 - A importação de coeficientes recusa gleba (com o módulo fora do ar, segue como era). O vínculo repetido é conferido além da primeira página.
 - Rota nova na tela: `/terrenos/<id do imóvel>`, usada por "Ver em Terrenos".

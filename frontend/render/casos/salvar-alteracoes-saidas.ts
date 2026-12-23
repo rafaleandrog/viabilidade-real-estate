@@ -5,7 +5,7 @@
 // o SDK não tem como barrar a navegação, então a URL muda, a app pergunta e, se a
 // pessoa desiste, a repõe.
 
-import '../../index.js';
+import '../../index';
 import { esperarAte, pausa } from './faixa-apoio.js';
 import {
   achar, assentar, botaoSalvar, digitarNumero, emitir, estadoDoBotao, estudoAvancado, estudoPreliminar, patches, pergunta, repintarAbas,

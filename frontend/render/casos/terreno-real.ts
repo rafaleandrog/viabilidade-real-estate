@@ -1,5 +1,5 @@
-// Caso de render: o terreno real dentro do estudo (#1200). O que o cadastro do lote leva ao estudo ao
-// vincular, o aviso de terreno que mudou, "Atualizar do terreno" e o que aparece de cada imóvel. A conta
+// Caso de render: o terreno real dentro do estudo (#1200). O que grava ao vincular, o
+// aviso de terreno que mudou, "Atualizar do terreno" e o que aparece de cada imóvel. A conta
 // pura está em `terreno-estudo.test.ts`; aqui se mede a fiação com o servidor e com o rascunho.
 
 import '../../tela-terreno-nucleo.js';
@@ -18,7 +18,7 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
     'urbi-linha.quebrar', 'urbi-prosa.papel', 'urbi-input.label', 'urbi-input.placeholder', 'urbi-lista.clicavel', 'urbi-lista.itens',
-    'urbi-lista.mensagemVazio', 'urbi-lista.render_item',
+    'urbi-lista.mensagemVazio', 'urbi-lista.render_item', 'urbi-lista.separador',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     raiz.appendChild(document.createElement('div'));
@@ -37,12 +37,14 @@ export const caso = {
       const w = {
         patches: [] as [string, any][], avisos: [] as [string, string][], rota: '', cidades: undefined as any, consultas: [] as string[],
         segurar: null as null | Promise<void>,
+        /** Roda uma vez, depois de o servidor ler o estudo e antes de a tela receber a resposta. */
+        aoLerEstudo: null as null | (() => void),
       };
       const imoveis: Record<number, any> = o.imoveis ?? { 1: { area: '300.00' } };
       const ids = o.vinculos ?? [1];
       const vinculos = ids.map((id) => ({ id: id + 10, imovel_nucleo_id: id, tipo_imovel: tipo }));
       const servidor: any = {
-        ...ESTUDO, tipo_empreendimento: tipo === 'gleba' ? 'loteamento' : 'incorporacao', origem_terreno: 'nucleo', status: 'rascunho',
+        ...ESTUDO, tipo_empreendimento: tipo === 'gleba' ? 'loteamento' : 'incorporacao', origem_terreno: 'nucleo', status: 'rascunho', uf: 'DF',
         area_terreno_nucleo: '300.00', coef_aproveitamento_basico: '1.00', coef_aproveitamento_maximo: '3.50', ...o.estudo,
       };
       uv.notificar = (m: string, t: string) => { w.avisos.push([m, t]); };
@@ -80,7 +82,11 @@ export const caso = {
           Object.assign(servidor, corpo);
           return { ...servidor };
         }
-        return { ...servidor };
+        const lido = { ...servidor };
+        const depois = w.aoLerEstudo;
+        w.aoLerEstudo = null;
+        depois?.();
+        return lido;
       };
       const rascunho = new RascunhoEstudo(servidor.id);
       for (const [campo, valor] of Object.entries(o.pendente ?? {})) {
@@ -100,7 +106,8 @@ export const caso = {
       const sr = () => el.shadowRoot as ShadowRoot;
       const botao = (re: RegExp) => [...sr().querySelectorAll('urbi-botao')].find((b) => re.test(texto(b))) as HTMLElement | undefined;
       return {
-        w, el, rascunho, assentar, botao, doPai,
+        w, el, rascunho, assentar, botao, doPai, servidor,
+        digitar: (campo: string, valor: any) => rascunho.mudar({ tipo: 'estudo', id: REGISTRO_UNICO, rotulo: 'Premissas' }, campo, valor, servidor[campo]),
         foto: () => ({
           aviso: texto(sr().querySelector('urbi-banner')), atualizar: !!botao(/Atualizar do terreno/), refazer: !!botao(/Refazer soma/),
           detalhes: [...sr().querySelectorAll('.imovel')].map((i) => [...i.querySelectorAll('urbi-prosa')].map(texto)),
@@ -135,23 +142,59 @@ export const caso = {
     p = await pagina({ ...mudou, editavel: false, podeRefazer: true });
     const fechado = p.foto();
 
-    // ── Vincular: preenche o que está vazio, respeita o escrito, acompanha o que era do terreno ──
+    // ── O que muda depois do clique fica: digitado com a leitura no ar, e salvo durante a leitura ──
+    const comLeituraNoAr = async (meio: () => void) => {
+      let soltar = () => {};
+      p.w.segurar = new Promise<void>((r) => { soltar = r; });
+      p.botao(/Atualizar do terreno/)!.click();
+      await pausa();
+      meio();
+      p.w.segurar = null;
+      soltar();
+      await p.assentar();
+    };
+    p = await pagina(mudou);
+    await comLeituraNoAr(() => p.digitar('coef_aproveitamento_maximo', 9));
+    const digitouDepois = { patches: p.w.patches, avisos: p.w.avisos, rascunho: p.rascunho.dados('estudo'), aviso: p.foto().aviso };
+    p = await pagina(mudou);
+    p.w.aoLerEstudo = () => {
+      p.digitar('coef_aproveitamento_maximo', 5);
+      p.servidor.coef_aproveitamento_maximo = 5;
+      p.rascunho.confirmar('estudo', REGISTRO_UNICO, { coef_aproveitamento_maximo: 5 });
+    };
+    await p.clicar(/Atualizar do terreno/);
+    const salvouDepois = { patches: p.w.patches, gravado: p.servidor.coef_aproveitamento_maximo };
+
+    // ── UF: outra no estudo ou nenhuma ─────────────────────────────────────
+    p = await pagina({ estudo: { uf: 'GO' } });
+    const ufDiferente = p.foto().aviso;
+    await p.clicar(/Atualizar do terreno/);
+    const ufAtualizada = { patches: p.w.patches, depois: p.foto().aviso };
+    p = await pagina({ estudo: { uf: null } });
+    const ufVazia = p.foto().aviso;
+
+    // ── Vincular e desvincular: só a área; o coeficiente vai para o aviso, inclusive o 3 ──
     const dois = { imoveis: { 1: { area: 300 }, 2: { area: '100.00' } }, cadastros: [cadastro(1), cadastro(2, { coef_minimo: 2, coef_maximo: 1.5 })] };
     p = await pagina({ ...dois, vinculos: [], estudo: { area_terreno_nucleo: null, coef_aproveitamento_basico: null, coef_aproveitamento_maximo: '3.00' } });
     await p.vincular(1);
-    const primeiro = { patch: p.w.patches.at(-1), aviso: p.w.avisos.at(-1) };
+    const primeiro = { patches: [...p.w.patches], aviso: p.w.avisos.at(-1), depois: p.foto().aviso };
+    await p.clicar(/Atualizar do terreno/);
+    const trouxe = p.w.patches.at(-1);
     await p.vincular(2);
-    const segundo = { patch: p.w.patches.at(-1), aviso: p.w.avisos.at(-1), depois: p.foto().aviso };
+    const segundo = { patch: p.w.patches.at(-1), depois: p.foto().aviso };
     await p.remover(1);
-    const saiu = { patch: p.w.patches.at(-1), aviso: p.w.avisos.at(-1) };
-
-    p = await pagina({ ...dois, vinculos: [], estudo: { area_terreno_nucleo: null, coef_aproveitamento_basico: '2.00', coef_aproveitamento_maximo: '5.00' } });
-    await p.vincular(1);
-    const escrito = { patch: p.w.patches.at(-1), depois: p.foto() };
+    const saiu = { patch: p.w.patches.at(-1), depois: p.foto().aviso };
 
     p = await pagina({ ...dois, vinculos: [], pendente: { coef_aproveitamento_basico: 2 }, estudo: { area_terreno_nucleo: null, coef_aproveitamento_basico: null, coef_aproveitamento_maximo: '3.00' } });
     await p.vincular(1);
     const porSalvar = { patch: p.w.patches.at(-1), rascunho: p.rascunho.dados('estudo') };
+
+    // ── "Refazer soma": só a área, mesmo com coeficiente diferente ─────────
+    const voltou: Record<number, any> = { 1: 'recusado' };
+    p = await pagina({ imoveis: voltou, estudo: { coef_aproveitamento_maximo: '3.00' } });
+    voltou[1] = { area: 350 };
+    await p.clicar(/Refazer soma/);
+    const refez = { patches: p.w.patches, aviso: p.w.avisos.at(-1) };
 
     // ── Sem coeficiente: lote sem cadastro, a conferir ─────────────────────
     p = await pagina({ ...dois, vinculos: [1, 2], cadastros: [cadastro(1)], estudo: { area_terreno_nucleo: '400.00' } });
@@ -177,22 +220,18 @@ export const caso = {
 
     // ── Troca de estudo com a leitura no ar ────────────────────────────────
     p = await pagina(mudou);
-    let soltar = () => {};
-    p.w.segurar = new Promise<void>((r) => { soltar = r; });
-    p.botao(/Atualizar do terreno/)!.click();
-    await pausa();
-    p.el.estudo = { ...p.doPai(), id: ESTUDO.id + 1, imoveis: [] };
-    p.el.rascunho = new RascunhoEstudo(ESTUDO.id + 1);
-    p.w.segurar = null;
-    soltar();
-    await p.assentar();
+    await comLeituraNoAr(() => {
+      p.el.estudo = { ...p.doPai(), id: ESTUDO.id + 1, imoveis: [] };
+      p.el.rascunho = new RascunhoEstudo(ESTUDO.id + 1);
+    });
     const troca = p.w.patches;
 
     // Deixa na página o estado com selo, aviso e detalhes, que é o que as lentes medem.
     p = await pagina({ ...mudou, vinculos: [1, 2], imoveis: { 1: { area: 400 }, 2: { area: 100, quadra: '99' } }, cadastros: [cadastro(1), cadastro(2)] });
 
     return {
-      idEstudo: ESTUDO.id, emDia, atalho, comDigitado, semGravar, atualizado, leitor, fechado, primeiro, segundo, saiu, escrito, porSalvar,
+      idEstudo: ESTUDO.id, emDia, atalho, comDigitado, semGravar, atualizado, leitor, fechado, digitouDepois, salvouDepois,
+      ufDiferente, ufAtualizada, ufVazia, primeiro, trouxe, segundo, saiu, porSalvar, refez,
       semCadastro, aConferir, gleba, glebaGravou, removido, recusado, foraDoAr, semLerCadastro, troca,
     };
   },

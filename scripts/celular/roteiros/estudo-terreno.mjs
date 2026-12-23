@@ -51,6 +51,7 @@ export default async function roteiro({ pag, dados, abrir, foto, nome }) {
   await pag.locator('viab-tela-estudo').waitFor();
   const um = (await dados.varrerTudo('estudos')).find((e) => e.nome === NOMES.um);
   conferir(String(await numeros(um.id)) === '5400,1,6', `${nome}: um lote chegou com ${await numeros(um.id)}`);
+  conferir(um.uf === 'DF', `${nome}: a UF do cadastro não chegou (${um.uf})`);
 
   // ── Vários lotes, gleba e digitado ────────────────────────────────────────
   const criar = async (nomeDoEstudo, tipo, imoveis, extra = {}) => {
@@ -87,6 +88,8 @@ export default async function roteiro({ pag, dados, abrir, foto, nome }) {
   await pag.locator('viab-tela-premissas viab-terreno-nucleo .ver-terreno').waitFor();
   await folga();
   await semRolagemDaPagina('premissas');
+  const altura = (await pag.locator('viab-tela-premissas viab-terreno-nucleo urbi-lista [role=button]').first().boundingBox()).height;
+  conferir(altura >= 44, `${nome}: o lote da busca tem ${altura}px de altura para tocar`);
   await inteira('2-um-lote', cel ? 2300 : 1500);
 
   // ── O cadastro muda depois ────────────────────────────────────────────────

@@ -218,8 +218,9 @@ imóveis (só em Rascunho), a área somada é persistida em `estudos.area_terren
 Proforma calcular sobre o próprio estudo em todas as telas. A soma só é gravada quando todos os
 imóveis vinculados foram lidos: se a leitura de qualquer um falhar, o total gravado antes permanece.
 Imóvel lido sem área cadastrada conta como zero. Localização e parâmetros do terreno vêm de
-`lote_parametros`, lidos pelo id do imóvel: só os coeficientes são gravados no estudo
-(`coef_aproveitamento_basico`, o mínimo, e `coef_aproveitamento_maximo`, na Incorporação), porque a conta os usa.
+`lote_parametros`, lidos pelo id do imóvel: só a `uf` e, na Incorporação, os coeficientes são gravados no estudo
+(`coef_aproveitamento_basico`, o mínimo, e `coef_aproveitamento_maximo`), na criação pelo terreno e em
+**Atualizar do terreno**.
 Áreas dedutíveis e demais parâmetros continuam premissas do estudo.
 
 ## Instruções para não humanos
