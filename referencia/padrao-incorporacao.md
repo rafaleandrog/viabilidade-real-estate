@@ -374,9 +374,9 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 >
 > - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:511`;
 > - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:204`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
-> quando `novo.nivel_analise === 'avancado'` (`:909`). Nenhuma rota promove.
+> quando `criado.nivel_analise === 'avancado'` (`:827`). Nenhuma rota promove.
 >
-> Quem preserva o nível na duplicação é `CAMPOS_NAO_COPIAVEIS` (`:341-346`) **não** listar
+> Quem preserva o nível na duplicação é `CAMPOS_NAO_COPIAVEIS` (`:286-290`) **não** listar
 > `nivel_analise`, mais `montarCopiaEstudo` (`:356-364`). O `if` de `:909` apenas **consome** o nível
 > já preservado, para decidir se copia as tabelas do Avançado.
 >

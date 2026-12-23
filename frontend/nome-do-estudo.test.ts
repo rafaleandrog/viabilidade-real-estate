@@ -8,7 +8,11 @@ import { calcularProforma, type ProformaInput } from './proforma.js';
 import { csvProforma, csvFluxo, htmlProforma, htmlFluxo, exportarExcel, exportarFluxoCSV } from './exportar.js';
 import { calcularFluxo } from './fluxo-caixa-motor.js';
 import { dossiePreliminar } from './dossie-montar.js';
-import { linhasEstudosFiltradas } from './tela-dashboard.js';
+
+// `viabilidade-api.ts` captura o global na carga: ele existe antes de importar o Painel.
+const AVISOS: string[] = [];
+(globalThis as any).urbiVerso = { api: async () => ({}), notificar: (m: string) => { AVISOS.push(m); } };
+const { linhasEstudosFiltradas, ViabTelaDashboard } = await import('./tela-dashboard.js');
 
 /** Um estudo anterior à regra: a coluna `nome_exibicao` guarda o rótulo montado. */
 const ANTIGO = {
@@ -45,7 +49,16 @@ test('nome de arquivo: o nome, sem os caracteres que o sistema de arquivo não a
   assert.equal(nomeArquivoDoEstudo(ANTIGO), 'Residencial X');
   assert.equal(nomeArquivoDoEstudo({ nome: ' ..a/b\\c:d*e?f"g<h>i|j\n k ' }), 'a b c d e f g h i j k');
   assert.equal(nomeArquivoDoEstudo({ nome: '///' }), 'estudo');
-  assert.equal(nomeArquivoDoEstudo({ nome: '😀'.repeat(150) }), '😀'.repeat(120));
+  assert.equal(nomeArquivoDoEstudo({ nome: 'Lote\u202evsc.exe\u007f\u0085\u2066 1' }), 'Lote vsc.exe 1');
+  assert.equal(nomeArquivoDoEstudo({ nome: '   ' }), 'Estudo sem nome');
+  assert.equal(nomeArquivoDoEstudo({ nome: 'x'.repeat(200) }), 'x'.repeat(200));
+});
+
+test('nome de arquivo longo cabe em 255 bytes com o sufixo, sem partir emoji', () => {
+  for (const [nome, esperado] of [['😀'.repeat(100), '😀'.repeat(50)], ['ã'.repeat(200), 'ã'.repeat(100)]]) {
+    assert.equal(nomeArquivoDoEstudo({ nome }), esperado);
+    assert.ok(Buffer.byteLength(nomeArquivoDoEstudo({ nome }) + '_fluxo-caixa.csv') <= 255);
+  }
 });
 
 test('Proforma: CSV e PDF mostram só o nome', () => {
@@ -97,8 +110,47 @@ test('Painel: a busca acha pelo nome, e não pelo rótulo antigo', () => {
   assert.equal(linhasEstudosFiltradas([ANTIGO], { busca: 'DF - 002' }, false).length, 0);
 });
 
-// O que as telas desenham (lista do Painel, detalhe do terreno, avisos, cabeçalho)
-// não é função pura: a rede delas é o inventário abaixo, mais o render do cabeçalho.
+/** O texto que um template do lit carrega: os trechos fixos e os valores, em ordem. */
+function textoDe(v: any): string {
+  if (Array.isArray(v)) return v.map(textoDe).join('');
+  if (v?.strings) return v.strings.map((s: string, i: number) => s + textoDe(v.values[i])).join('');
+  return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+}
+
+/** O valor passado a uma propriedade do primeiro elemento que a usa (`.itens=${…}`). */
+function valorDe(t: any, prop: string): any {
+  if (!t?.strings) return undefined;
+  for (const [i, v] of t.values.entries()) {
+    if (t.strings[i].endsWith(`${prop}=`)) return v;
+    const dentro = valorDe(v, prop);
+    if (dentro !== undefined) return dentro;
+  }
+  return undefined;
+}
+
+test('Painel: lista, estudos do terreno e confirmação de remover mostram só o nome', () => {
+  const tela = new ViabTelaDashboard() as any;
+  const semNome = { ...ANTIGO, id: 8, nome: null };
+  const coluna = (l: any) => tela._colunas().map((c: any) => textoDe(c.render?.(l))).join('|');
+  const remover = (l: any) => { tela.removerAlvo = l; return textoDe(tela._renderConfirmRemover()); };
+  const terreno = (l: any) => {
+    tela.estudosTerreno = [{ ...l, imoveis: [{ imovel_nucleo_id: 3, tipo_imovel: 'gleba' }] }];
+    return textoDe(valorDe(tela._renderEstudosDoTerreno({ id: 3, _tipo: 'gleba' }), '.render_item')(l));
+  };
+  for (const superficie of [coluna, remover, terreno]) {
+    assert.match(superficie(ANTIGO), /Residencial X/);
+    assert.doesNotMatch(superficie(ANTIGO), MONTADO);
+    assert.match(superficie(semNome), /Estudo sem nome/);
+  }
+});
+
+test('Painel: o aviso de mudança de status cita só o nome', async () => {
+  AVISOS.length = 0;
+  await (new ViabTelaDashboard() as any)._mudarStatus(ANTIGO, 'em_analise');
+  assert.deepEqual(AVISOS, ['Status de "Residencial X" agora é Em análise.']);
+});
+
+// Rede contra uma superfície nova que volte a ler a coluna antiga.
 test('nenhuma tela ou exportação lê `nome_exibicao`, e nenhuma nomeia o estudo pelo identificador', () => {
   const raiz = new URL('..', import.meta.url);
   const fontes = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'frontend', 'backend'], { cwd: raiz, encoding: 'utf8' })

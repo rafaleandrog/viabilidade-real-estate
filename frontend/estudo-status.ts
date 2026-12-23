@@ -183,11 +183,20 @@ export function nomeDoEstudo(estudo: { nome?: unknown } | null | undefined): str
 /** `nomeDoEstudo` sem o que sistema de arquivo não aceita, para o arquivo exportado. */
 export function nomeArquivoDoEstudo(estudo: { nome?: unknown } | null | undefined): string {
   const limpo = nomeDoEstudo(estudo)
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    // Proibidos, controles e marcas de direção de texto (invertem a extensão na tela).
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[. ]+/, '');
-  // Corta por caractere, não por unidade UTF-16: `slice` partiria um emoji.
-  return Array.from(limpo).slice(0, 120).join('').trim() || 'estudo';
+  // O limite do sistema de arquivos é em bytes (255, com o sufixo). Corta entre
+  // caracteres: cortar no meio partiria um emoji.
+  let nome = '';
+  let bytes = 0;
+  for (const c of limpo) {
+    bytes += new TextEncoder().encode(c).length;
+    if (bytes > 200) break;
+    nome += c;
+  }
+  return nome.trim() || 'estudo';
 }
 
 /**
