@@ -642,7 +642,7 @@ export class ViabFluxoReceitas extends LitElement {
     const salva = this._faseSalva(f.id)?.alocacoes?.find((x: any) => x.id === a.id);
     const volta = Number(salva?.tipologia_id) === tipologiaId;
     this._mudarAlocacao(f, a, 'tipologia_id', tipologiaId);
-    this._mudarAlocacao(f, a, 'preco_m2', volta ? salva?.preco_m2 ?? null : n(this._tip(tipologiaId)?.preco_m2));
+    this._mudarAlocacao(f, a, 'preco_m2', volta ? (salva?.preco_m2 == null ? null : n(salva.preco_m2)) : n(this._tip(tipologiaId)?.preco_m2));
   }
 
   /** Uma gravação imediata terminou: sobe a conta e diz se a tela ainda está no mesmo estudo. */

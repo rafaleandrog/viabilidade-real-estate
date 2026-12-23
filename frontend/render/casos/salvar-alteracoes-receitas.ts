@@ -38,7 +38,9 @@ function comReceitas(id: number) {
     // A rota de receitas, que alimenta a faixa, traz as mesmas linhas já com a tipologia.
     tipologias: alocacoes.map((a) => ({ id: a.tipologia_id, quantidade: a.unidades, area_privativa_m2: 62, preco_m2: a.preco_m2 })),
   });
-  const aloc = (aid: number, tipologia_id: number, unidades: number, preco_m2: number) => ({ id: aid, tipologia_id, unidades, preco_m2, ordem: aid });
+  const aloc = (aid: number, tipologia_id: number, unidades: number, preco: number) =>
+    // O banco entrega decimal como texto.
+    ({ id: aid, tipologia_id, unidades, preco_m2: preco.toFixed(2), ordem: aid });
   e.dados.receitas = { dados: [
     grupo(71, 'Torre A', [aloc(701, 1, 40, 11_000), aloc(702, 2, 10, 14_000)]),
     grupo(72, 'Torre B', [aloc(703, 1, 40, 11_000)]),
@@ -160,6 +162,21 @@ export const caso = {
     r.tipologia = { preco: preco(71, 1)?.valor, botao: estadoDoBotao(el) };
     await emitir(el, tipologia(71, 1), 'urbi:select-change', { valor: '2' });
     r.tipologia.voltou = { preco: preco(71, 1)?.valor, botao: estadoDoBotao(el) };
+    // Voltar à tipologia salva enquanto a troca é gravada: o preço original volta com ela.
+    novas();
+    await emitir(el, tipologia(71, 1), 'urbi:select-change', { valor: '3' });
+    let soltarTroca = () => {};
+    const portaTroca = new Promise<void>((ok) => { soltarTroca = ok; });
+    s.segurar = (metodo) => (metodo === 'PATCH' ? portaTroca : undefined);
+    const avisosTroca = s.avisos.length;
+    botaoSalvar(el).click();
+    await pausa(20);
+    await emitir(el, tipologia(71, 1), 'urbi:select-change', { valor: '2' });
+    soltarTroca();
+    await esperarAte(() => s.avisos.length > avisosTroca);
+    await assentar(el);
+    s.segurar = () => undefined;
+    r.tipologia.voltouGravando = { botao: estadoDoBotao(el), aviso: await clicarSalvar(el, s), escritas: novas(), preco: preco(71, 1)?.valor, depois: estadoDoBotao(el) };
     await emitir(el, tipologia(71, 1), 'urbi:select-change', { valor: '3' });
     const servidorA = s.estudos.get(A)!.dados;
     servidorA.tipologias.dados = servidorA.tipologias.dados.filter((t: any) => t.id !== 3);

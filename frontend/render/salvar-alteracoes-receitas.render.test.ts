@@ -73,6 +73,12 @@ test('trocar a tipologia leva o preço dela; se ela sai do catálogo, a troca sa
   const { tipologia: t } = await medir();
   assert.deepEqual([t.preco, t.botao], [18_000, 'ligado']);
   assert.deepEqual(t.voltou, { preco: 14_000, botao: 'desligado' });
+  assert.deepEqual(t.voltouGravando, {
+    botao: 'ligado', aviso: 'sucesso: Alterações salvas.', preco: 14_000, depois: 'desligado', escritas: [
+      ['/71/alocacoes/702', { tipologia_id: 3, preco_m2: 18_000 }],
+      ['/71/alocacoes/702', { tipologia_id: 2, preco_m2: 14_000 }],
+    ],
+  });
   assert.match(t.recusa.aviso, /Tipologia não encontrada neste estudo/);
   assert.equal(t.recusa.botao, 'ligado');
   assert.deepEqual(t.removida, {
