@@ -137,6 +137,19 @@ test('Resumo: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba
   assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'resumo', sub: 'pendencias' }]], 'a troca de aba não foi para a URL');
 });
 
+test('Resumo: leitura de outro estudo que chega depois da troca não entra na tela', async () => {
+  const { ViabTelaResumo } = await import('./tela-resumo.js');
+  const el = new (ViabTelaResumo as any)();
+  el.estudo = { id: 2 };
+  const aplicados: number[] = [];
+  el._aplicar = (d: { de: number }) => { aplicados.push(d.de); };
+  const estado = (id: number) => ({ estudoId: id, dados: { de: id }, indicadores: { vgv: 1, motivos: [] } });
+  el._aoEstado(estado(1));
+  assert.deepEqual([aplicados, el.carregando], [[], true], 'o estudo anterior preencheu a tela');
+  el._aoEstado(estado(2));
+  assert.deepEqual([aplicados, el.carregando], [[2], false]);
+});
+
 test('Proforma saiu de Resultados: os endereços antigos abrem o Resumo na Proforma', () => {
   // `aba` e `subAba` chegam em qualquer ordem.
   for (const slug of ['fluxo', 'resultados']) {

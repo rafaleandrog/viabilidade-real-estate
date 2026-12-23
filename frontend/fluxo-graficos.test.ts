@@ -161,3 +161,14 @@ test('fluxo que nunca passa de zero: o eixo mostra o zero uma vez, sem outro nú
   assert.deepEqual(eixo([-10e6, -30e6, -20e6]), ['-R$ 30,0M', 'R$ 0']);
   assert.deepEqual(eixo([-10e6, -30e6, 20e6]), ['-R$ 30,0M', 'R$ 0', 'R$ 20,0M']);
 });
+
+test('marco no último mês: o rótulo recua e termina dentro do desenho', () => {
+  const crono: EventoCrono[] = [{ evento: 'obra', inicio_mes: 0, duracao_meses: 24 }];
+  const c = calc(Array.from({ length: 24 }, (_, i) => (i - 12) * 1e6));
+  const tamanho = tamanhoCheio(720);
+  for (const g of [graficoFluxoAcumulado(c, null, crono, undefined, tamanho), graficoFluxoMensal(c, null, crono, undefined, tamanho)]) {
+    const fim = textosDe(g).find((t) => t.texto.startsWith('Fim Obra'))!;
+    // Meio glifo por letra é menos do que qualquer letra ocupa: se nem assim cabe, saiu cortado.
+    assert.ok(fim.x + fim.texto.length * 4.5 <= tamanho.largura, JSON.stringify(fim));
+  }
+});
