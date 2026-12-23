@@ -1270,7 +1270,13 @@ TS
 caso guard-props-urbi 0 "<urbi-dropdown-item> com prop declarada" <<'TS'
 const t = html`<urbi-dropdown-item icone="fa-solid fa-copy" perigo></urbi-dropdown-item>`;
 TS
+caso guard-props-urbi 0 "<urbi-menu-contexto> com prop declarada" <<'TS'
+const t = html`<urbi-menu-contexto rotulo="Ações" .itens=${[]}></urbi-menu-contexto>`;
+TS
 secao "guard-props-urbi × espelho real — mesma tag, prop inventada (ACUSA):"
+caso guard-props-urbi 1 "<urbi-menu-contexto> com prop inventada" 'caso\.ts:1 +<urbi-menu-contexto> inventada' <<'TS'
+const t = html`<urbi-menu-contexto inventada="x"></urbi-menu-contexto>`;
+TS
 caso guard-props-urbi 1 "<urbi-3-colunas> com prop inventada" 'caso\.ts:1 +<urbi-3-colunas> inventada' <<'TS'
 const t = html`<urbi-3-colunas inventada="x"></urbi-3-colunas>`;
 TS

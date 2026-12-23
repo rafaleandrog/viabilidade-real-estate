@@ -114,8 +114,8 @@ const FONTES = execFileSync('git', ['ls-files', 'frontend/*.ts'], { cwd: RAIZ, e
 // reprova, para que tela nova (ou botão removido) passe por aqui de propósito.
 const INVENTARIO: Record<string, number> = {
   'frontend/data-room-painel.ts': 4,
+  'frontend/estudo-cartao.ts': 2,
   'frontend/tela-cenarios.ts': 1,
-  'frontend/tela-dashboard.ts': 4,
   'frontend/tela-empreendimento-info.ts': 1,
   'frontend/tela-empreendimento-tipologias.ts': 2,
   'frontend/tela-estudo.ts': 2,

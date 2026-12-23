@@ -56,7 +56,14 @@
 > props agem no markup interno, que o harness de render não reproduz. Com ele, **39 primitivos e 242
 > props**. Mesma regra: quem rodar o sincronizador remove esta nota.
 >
-> As nove entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
+> **Sexta leva fora do carimbo (Rodada 19, #1174):** o `urbi-menu-contexto` (`itens`, `rotulo`,
+> `aberto`), para o menu "⋯" e os filtros da tela de Estudos, escrito à mão a partir de
+> `declare class UrbiMenuContexto` do `dist/index.d.ts` e da seção dele em
+> `docs/ui-componentes-conteudo.md` do SDK fixado (`131.0.0`). O `:host` fica vazio, sem fonte no SDK.
+> O método `abrirEm` não é prop: o stub do harness não o tem, e o caso de render põe um no lugar.
+> Com ele, **40 primitivos e 245 props**. Mesma regra: quem rodar o sincronizador remove esta nota.
+>
+> As dez entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
 > espelho de verdade: uma tag de cada com prop declarada passa, com prop inventada reprova. As props
 > de tamanho delas (`largura*` do `urbi-3-colunas`, `min`/`gap` do `urbi-grid`, `gap` do
 > `urbi-linha`) agem no markup interno e são lacunas declaradas do harness de render (comentário

@@ -139,10 +139,10 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
     fonte: 'p.margemLiquidaPct — proforma.ts (resultado / VGV nominal) — linha Preliminar',
   },
 
-  // ── Painel de estudos (frontend/tela-dashboard.ts) ──────────────────────
+  // ── Tela de Estudos (frontend/estudo-cartao.ts) ─────────────────────────
   {
     rotulo: 'ROI',
-    arquivos: ['frontend/tela-dashboard.ts'],
+    arquivos: ['frontend/estudo-cartao.ts'],
     // A MESMA fórmula nos dois níveis — por isso não precisa de exceção:
     // proforma.ts:320 e proforma-avancado.ts:320 calculam ambas
     // `resultado / (custoDireto + custoIndireto)`.
@@ -151,16 +151,16 @@ export const INVENTARIO_ROTULOS_INDICADOR: RotuloIndicador[] = [
 ];
 
 /**
- * Exceções documentadas ao "um rótulo, uma fórmula": colunas do Painel de
- * estudos (`frontend/tela-dashboard.ts`) que precisam mostrar Preliminar e
- * Avançado lado a lado na MESMA coluna, e cujas fórmulas DIVERGEM entre os
+ * Exceções documentadas ao "um rótulo, uma fórmula": números do cartão
+ * de estudo (`frontend/estudo-cartao.ts`) que precisam mostrar Preliminar e
+ * Avançado lado a lado na MESMA posição, e cujas fórmulas DIVERGEM entre os
  * dois níveis (issue #443, itens 2 e 6 — "o caso que a saída (b) não resolve
  * sozinha"). Colapsar as duas na mesma grandeza moveria o número de um dos
  * dois níveis, fora do escopo desta issue ("sem unificar as definições").
  *
  * Decisão registrada aqui (D-Q03, 2026-08-22): rótulo genérico + atributo
- * `title` (tooltip nativo) por LINHA da tabela, dizendo qual fórmula está
- * ativa — implementado em `frontend/tela-dashboard.ts:_colunas` (`numeroTitulo`).
+ * `title` (tooltip nativo) por CARTÃO, dizendo qual fórmula está
+ * ativa — implementado em `numerosDoCartao` (`frontend/estudo-cartao.ts`).
  *
  * Cada entrada é travada nas DUAS fontes já conhecidas — uma TERCEIRA fonte
  * nova para o mesmo rótulo ainda derruba o teste de unicidade.

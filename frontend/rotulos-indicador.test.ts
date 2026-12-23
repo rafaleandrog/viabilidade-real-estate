@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { numerosDoCartao } from './estudo-cartao.js';
 import { readFileSync } from 'node:fs';
 import { INVENTARIO_ROTULOS_INDICADOR, ROTULOS_COM_EXCECAO_DOCUMENTADA } from './rotulos-indicador.js';
 
@@ -84,28 +85,15 @@ test('INVENTARIO_ROTULOS_INDICADOR: cada rótulo declarado existe DE FATO no(s) 
   }
 });
 
-test('ROTULOS_COM_EXCECAO_DOCUMENTADA: as colunas VGV e Margem do Painel REALMENTE usam o mecanismo de title por linha (wiring)', () => {
-  // A tabela só documenta a DECISÃO (tooltip por linha em vez de colapsar a
-  // grandeza) — quem prova que a tela ainda FAZ isso é este teste, lendo o
-  // código-fonte real de `tela-dashboard.ts:_colunas`. Sem ele, alguém pode
-  // reverter `render: numeroTitulo(...)` de volta para `valor: numero(...)`
-  // (perdendo o `title` que desambigua Preliminar × Avançado) e nada no
-  // resto da suíte acusa — medido por mutação nesta sessão: reverter as
-  // duas colunas para `valor: numero(...)` deixa `tela-dashboard.test.ts`
-  // inteiro verde, porque ele testa `resumoListagem` (a função pura), não a
-  // definição de coluna que decide COMO renderizar o valor dela.
-  const fonte = semComentarios(readFileSync(new URL('../frontend/tela-dashboard.ts', import.meta.url), 'utf8'));
-  for (const id of ['vgv', 'margem']) {
-    const idx = fonte.indexOf(`id: '${id}'`);
-    assert.ok(idx >= 0, `coluna "${id}" não encontrada em tela-dashboard.ts`);
-    const trecho = fonte.slice(idx, idx + 300);
-    assert.ok(
-      /render:\s*numeroTitulo\(/.test(trecho),
-      `coluna "${id}" não usa mais "render: numeroTitulo(...)" — perdeu o title por linha que ` +
-      'desambigua Preliminar × Avançado (exceção documentada acima). Se voltou a ser "valor: numero(...)", ' +
-      'reverteu a #443 item 2/6 sem querer.',
-    );
-  }
+test('ROTULOS_COM_EXCECAO_DOCUMENTADA: VGV e Margem do cartão dizem a definição do nível no title', () => {
+  // O cartão mostra Preliminar e Avançado com o mesmo rótulo; quem desambigua é o title.
+  const r = { vgv: 1_000_000, resultado: 1, margemPct: 10, roiPct: 5, areaLiquidaVenda: 1 };
+  const titulo = (nivel: string, rotulo: string) =>
+    numerosDoCartao({ nivel_analise: nivel }, r, false).find((n) => n.rotulo === rotulo)!.title;
+  assert.match(titulo('preliminar', 'VGV'), /VGV nominal .*\(Preliminar\)/);
+  assert.match(titulo('avancado', 'VGV'), /Receita Bruta .*\(Avançado\)/);
+  assert.match(titulo('preliminar', 'Margem'), /resultado \/ VGV nominal \(Preliminar\)/);
+  assert.match(titulo('avancado', 'Margem'), /Receita Bruta .*antes do funding \(Avançado\)/);
 });
 
 test('ROTULOS_COM_EXCECAO_DOCUMENTADA: cada exceção trava em exatamente DUAS fontes conhecidas', () => {
@@ -116,14 +104,9 @@ test('ROTULOS_COM_EXCECAO_DOCUMENTADA: cada exceção trava em exatamente DUAS f
       'uma terceira fonte para o mesmo rótulo é uma colisão nova, não uma exceção conhecida.',
     );
   }
-  // As duas colunas do Painel que hoje usam esta exceção — se uma delas
-  // sumir do código (ex.: painel deixa de existir, ou vira uma coluna por
-  // nível), a tabela fica órfã e é hora de apagar a exceção.
-  const fonte = readFileSync(new URL('../frontend/tela-dashboard.ts', import.meta.url), 'utf8');
+  // Se um dos dois sair do cartão, a exceção fica órfã e é hora de apagá-la.
+  const rotulos = numerosDoCartao({}, null, false).map((n) => n.rotulo);
   for (const rotulo of Object.keys(ROTULOS_COM_EXCECAO_DOCUMENTADA)) {
-    assert.ok(
-      fonte.includes(`label: '${rotulo}'`),
-      `coluna "${rotulo}" (exceção documentada) não existe mais em tela-dashboard.ts — apague a exceção`,
-    );
+    assert.ok(rotulos.includes(rotulo), `"${rotulo}" (exceção documentada) não está mais no cartão do estudo — apague a exceção`);
   }
 });

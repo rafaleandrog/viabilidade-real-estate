@@ -63,15 +63,15 @@ Arquivado ──(aprovador reabre)──▶ Rascunho
 ```
 
 - **Aprovado é final.** Não há transição de saída — nem arquivar, nem reabrir, para função nenhuma —
-  e a linha do estudo Aprovado não desenha botão de transição.
+  e o menu do estudo Aprovado não oferece transição.
 - **Imóvel vinculado** só muda em Rascunho, para qualquer função.
 - **Arquivamento.** Estudos parados (exceto Aprovados) por mais dias que o prazo configurado são
   arquivados pela manutenção que o administrador dispara ou agenda; ver [Administração](administracao).
 
-Na tela, a coluna **Status** do Painel é informativa (uma badge), e as transições são botões
-dedicados na coluna de ações e no cabeçalho do estudo aberto — um por transição válida, filtrados
-pela sua função no estudo — para não oferecer o que o servidor recusaria. A exceção é
-**Arquivar**, que fica só na coluna de ações do Painel.
+Na tela, o status no cartão do estudo é informativo (um selo), e as transições ficam no menu **⋯** do
+cartão e em botões no cabeçalho do estudo aberto — uma por transição válida, filtradas pela sua função
+no estudo — para não oferecer o que o servidor recusaria. A exceção é **Arquivar**, que fica só no
+menu do cartão.
 
 ### Editar Premissas por status
 

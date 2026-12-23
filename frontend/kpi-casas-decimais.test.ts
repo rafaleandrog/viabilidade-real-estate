@@ -88,7 +88,7 @@ const SEM_EXCECAO: { arquivo: string; motivo: string }[] = [
   { arquivo: 'tela-fluxo-custos.ts', motivo: 'Orçamento de Custos, em `rs` com casas-decimais=2' },
   { arquivo: 'tela-fluxo-receitas.ts', motivo: '`precoUnit`/`precoTotal` da alocação de receitas' },
   { arquivo: 'tela-fluxo-ver.ts', motivo: 'células da tabela do Fluxo de Caixa em 2 casas; a Proforma do Avançado usa `celulaInteira` (#754), não o formatador de card' },
-  { arquivo: 'tela-dashboard.ts', motivo: 'coluna VGV da listagem de estudos' },
+  { arquivo: 'estudo-cartao.ts', motivo: 'valor exato no título do VGV do cartão e do total do filtro' },
 ];
 
 test('#581 critérios 1 e 3: a exceção monetária está exatamente nos cards de KPI', () => {

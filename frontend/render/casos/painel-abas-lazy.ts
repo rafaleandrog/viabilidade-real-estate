@@ -49,16 +49,20 @@ export const caso = {
   // `urbi-shell-page.dashboard` não chegam a "participar da medição" e não
   // entram nem como reproduzidas nem como não-reproduzidas.
   aceitaNaoReproduzido: [
-    'urbi-botao.ariaLabel',
+    'urbi-badge.cor',
+    'urbi-card.clicavel',
+    'urbi-grid.expandir',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-linha.gap',
+    'urbi-prosa.truncar',
     'urbi-linha.justificar',
     'urbi-linha.quebrar',
-    'urbi-prosa.inline',
     'urbi-prosa.papel',
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-abas.expandir',
     'urbi-botao.icone',
-    'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-shell-page.titulo',
   ],

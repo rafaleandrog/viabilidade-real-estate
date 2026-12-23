@@ -40,6 +40,6 @@ test('Falha de leitura: cada tela diz que não leu, sem estado vazio nem escrita
   // O convite a cadastrar some junto: era o dano do achado.
   assert.ok(!medida['Curvas | /avancado/curvas?com_uso=1 | lança'].botoes.includes('Nova curva'));
   assert.ok(medida['Curvas | sem falha'].botoes.includes('Nova curva'));
-  assert.ok(!medida['Painel | /estudos | lança'].botoes.includes('Criar estudo'));
-  assert.ok(medida['Painel | sem falha'].botoes.includes('Criar estudo'), 'o controle tem o botão');
+  assert.ok(!medida['Painel | /estudos | lança'].botoes.includes('Novo estudo'));
+  assert.ok(medida['Painel | sem falha'].botoes.includes('Novo estudo'), 'o controle tem o botão');
 });

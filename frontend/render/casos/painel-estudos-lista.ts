@@ -2,8 +2,8 @@
 // e estado vazio. Três tamanhos de lista (0, 1 e 30), nos mesmos dois fluxos:
 // o que a tela mostra ao abrir e o que mostra depois de digitar uma busca.
 //
-// O que se mede é a FIAÇÃO — se `urbi-input` aciona o filtro, se a tabela recebe as
-// linhas certas e se o estado vazio troca de texto —, não geometria: o conteúdo
+// O que se mede é a FIAÇÃO — se `urbi-input` aciona o filtro, se a lista desenha os
+// cartões certos e se o estado vazio troca de texto —, não geometria: o conteúdo
 // do hospedeiro colapsa para altura 0 neste harness (ver `painel-abas-lazy.ts`).
 
 import '../../tela-dashboard.js';
@@ -27,9 +27,12 @@ export function criarCaso(nome: string, n: number) {
     nome,
     exigir: [{ seletor: 'urbi-hospedeiro[slot="estudos"]', minimo: 1 }],
     aceitaNaoReproduzido: [
-      'urbi-botao.ariaLabel', 'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir',
-      'urbi-linha.justificar', 'urbi-linha.quebrar', 'urbi-prosa.inline', 'urbi-prosa.papel',
-      'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-shell-page.titulo',
+      'urbi-linha.gap', ...(n ? ['urbi-badge.cor', 'urbi-card.clicavel', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-prosa.truncar'] : []),
+      // Só o cartão lado a lado estica o grid dos números; na lista estreita o arranjo é outro.
+      ...(n && innerWidth > 1000 ? ['urbi-grid.expandir'] : []),
+      'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir',
+      'urbi-linha.justificar', 'urbi-linha.quebrar', 'urbi-prosa.papel',
+      'urbi-botao.icone', 'urbi-botao.variante', 'urbi-shell-page.titulo',
     ],
     async montar(raiz: HTMLElement): Promise<void> {
       (globalThis as any).urbiVerso.api = async (rota: string) => (rota.startsWith('/estudos') ? { dados: estudosDe(n) } : { dados: [] });
@@ -44,7 +47,7 @@ export function criarCaso(nome: string, n: number) {
       const el = document.querySelector('viab-tela-dashboard') as any;
       const raiz = el.shadowRoot as ShadowRoot;
       const ler = () => ({
-        linhas: (raiz.querySelector('urbi-tabela') as any)?.linhas?.length ?? null,
+        linhas: raiz.querySelectorAll('urbi-card[data-estudo]').length || null,
         vazio: raiz.querySelector('urbi-estado-vazio')?.getAttribute('mensagem') ?? null,
         busca: !!raiz.querySelector('urbi-input[icone]'),
       });
