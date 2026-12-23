@@ -414,7 +414,10 @@ export class ViabTelaResumo extends LitElement {
     }
     return html`
       <urbi-grid class="blocos" min="100%" gap=${VAO}>
-        ${p.total === 0 ? html`<urbi-banner class="sem-pendencia" variante="sucesso">Nenhuma pendência no estudo.</urbi-banner>` : nothing}
+        ${p.total > 0 ? nothing : p.linhas.some((l) => l.estado === 'a_fazer')
+          // Etapa não iniciada (ou que não pôde ser lida) não conta como pendência, mas também não está pronta.
+          ? html`<urbi-banner class="sem-pendencia" variante="info">Nenhuma pendência nas etapas iniciadas. As etapas "A fazer" ainda precisam ser preenchidas.</urbi-banner>`
+          : html`<urbi-banner class="sem-pendencia" variante="sucesso">Nenhuma pendência no estudo.</urbi-banner>`}
         <urbi-card class="o-que-falta" titulo="O que falta em cada etapa">
           <urbi-lista separador clicavel
             .itens=${p.linhas}

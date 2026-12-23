@@ -96,6 +96,11 @@ test('Resumo › Indicadores: benchmark com barra e situação, sem repetir a ma
   assert.equal(obras.barra, null);
 });
 
+test('Resumo › Indicadores: os quatro indicadores do benchmark numa linha só na tela larga, empilhados no celular', { skip: pular ?? false }, async () => {
+  assert.equal((await medir('resumo-blocos', 1360)).linhasBenchmark, 1);
+  assert.equal((await medir('resumo-blocos', 390)).linhasBenchmark, 4);
+});
+
 test('Resumo: a aba vai para a URL, e os endereços antigos abrem a Proforma', { skip: pular ?? false }, async () => {
   const m = await medir('resumo-blocos');
   assert.deepEqual(m.idas, [{ aba: 'resumo', sub: 'pendencias' }]);

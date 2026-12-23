@@ -125,6 +125,36 @@ test('Funding: a aba vem da URL e a troca volta para ela; o endereço sem sub-ab
   assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'funding', sub: 'estrutura' }]], 'a troca de aba não foi para a URL');
 });
 
+test('Resumo: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba abre a Proforma', () => {
+  const el = telaAvancado();
+  const pagina = () => slotDaPagina(el).pagina;
+  assert.equal(el.aba, 'resumo', 'abrir o estudo cai no Resumo');
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'proforma');
+  const avisos: unknown[] = [];
+  el.dispatchEvent = (e: CustomEvent) => { avisos.push([e.type, e.detail]); return true; };
+  (bindingPorSufixo(pagina(), '@viab:resumo-aba=') as (e: unknown) => void)({ detail: { id: 'pendencias' } });
+  assert.equal(bindingPorSufixo(pagina(), '.aba='), 'pendencias', 'a troca de aba não chegou ao Resumo');
+  assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'resumo', sub: 'pendencias' }]], 'a troca de aba não foi para a URL');
+});
+
+test('Proforma saiu de Resultados: os endereços antigos abrem o Resumo na Proforma', () => {
+  // `aba` e `subAba` chegam em qualquer ordem.
+  for (const slug of ['fluxo', 'resultados']) {
+    for (const ordem of [['aba', 'subAba'], ['subAba', 'aba']]) {
+      const el = telaAvancado();
+      const valor: Record<string, string> = { aba: slug, subAba: 'proforma' };
+      for (const p of ordem) el[p] = valor[p];
+      el.updated(new Map([['aba', undefined], ['subAba', undefined]]));
+      assert.equal(el.aba, 'resumo', `/${slug}/proforma (${ordem.join(' antes de ')})`);
+      assert.equal(bindingPorSufixo(slotDaPagina(el).pagina, '.aba='), 'proforma');
+    }
+  }
+  const el = telaAvancado();
+  el.aba = 'fluxo';
+  const abas = bindingPorSufixo(slotDaPagina(el).pagina, '.abas=') as Aba[];
+  assert.deepEqual(abas.map((a) => a.label), ['Fluxo de Caixa', 'Análise Financeira']);
+});
+
 test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {
   const el = telaAvancado();
   el.aba = 'viabilidade';

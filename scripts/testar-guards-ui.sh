@@ -1273,7 +1273,16 @@ TS
 caso guard-props-urbi 0 "<urbi-menu-contexto> com prop declarada" <<'TS'
 const t = html`<urbi-menu-contexto rotulo="Ações" .itens=${[]}></urbi-menu-contexto>`;
 TS
+caso guard-props-urbi 0 "<urbi-barra-progresso> com prop declarada" <<'TS'
+const t = html`<urbi-barra-progresso rotulo="ROI" cor="sucesso" .valor=${0.4} .limiar=${0.5}></urbi-barra-progresso>`;
+TS
+caso guard-props-urbi 0 "<urbi-grafico-pizza> em anel" <<'TS'
+const t = html`<urbi-grafico-pizza rosca .categorias=${[]} .series=${[]}></urbi-grafico-pizza>`;
+TS
 secao "guard-props-urbi × espelho real — mesma tag, prop inventada (ACUSA):"
+caso guard-props-urbi 1 "<urbi-barra-progresso> com prop inventada" 'caso\.ts:1 +<urbi-barra-progresso> inventada' <<'TS'
+const t = html`<urbi-barra-progresso inventada="x"></urbi-barra-progresso>`;
+TS
 caso guard-props-urbi 1 "<urbi-menu-contexto> com prop inventada" 'caso\.ts:1 +<urbi-menu-contexto> inventada' <<'TS'
 const t = html`<urbi-menu-contexto inventada="x"></urbi-menu-contexto>`;
 TS

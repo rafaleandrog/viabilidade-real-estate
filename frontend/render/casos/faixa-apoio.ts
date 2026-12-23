@@ -32,6 +32,9 @@ const grade = (min: string, vao: string) => `
   .rc-corpo { display: grid; gap: ${vao};
     grid-template-columns: repeat(auto-fill, minmax(min(${min}, 100%), 1fr)); }`;
 
+/** Dá a uma grade avulsa a regra do SDK, para medir em quantas linhas ela sai. */
+export const vestirGrade = (el: Element): void => vestir(el, grade(el.getAttribute('min')!, el.getAttribute('gap')!));
+
 function vestir(el: Element | null, css: string): void {
   const sr = el?.shadowRoot;
   if (!sr || sr.querySelector('style[data-caso]')) return;

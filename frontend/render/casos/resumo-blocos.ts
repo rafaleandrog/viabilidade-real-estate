@@ -24,6 +24,7 @@ import { avisarSeGravou } from '../../estudo-alterado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
 
 import { listaDoStubRedesenha } from './dados.js';
+import { vestirGrade } from './faixa-apoio.js';
 
 /** Margem com referência, ROI fora da escala; os outros dois indicadores ficam sem referência. */
 const BENCHMARKS = [
@@ -160,6 +161,12 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
       };
       const graficos = { acumulado: caixa('Fluxo de caixa acumulado'), mensal: caixa('Fluxo de caixa mensal') };
 
+      // ── O quadro de benchmark, com a regra de coluna do primitivo ────────
+      const linha = q('urbi-grid.linha-benchmark');
+      vestirGrade(linha);
+      const topos = [...linha.children].map((x) => Math.round(x.getBoundingClientRect().top));
+      const linhasBenchmark = new Set(topos).size;
+
       // ── Trocar de aba vai para a URL, e a URL reabre a aba ───────────────
       const idas: unknown[] = [];
       const anotar = (e: Event) => idas.push((e as CustomEvent).detail);
@@ -179,7 +186,7 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
         indicadores: await aberto('resumo', 'indicadores'),
       };
       await esperar(() => !!resumo() && !resumo().carregando);
-      return { ...await this.medirPendencias(raiz), abasDoResumo, ordem, proforma, kpis, cartoes, benchmark, graficos, idas, depoisDoClique, enderecos };
+      return { ...await this.medirPendencias(raiz), abasDoResumo, ordem, proforma, kpis, cartoes, benchmark, linhasBenchmark, graficos, idas, depoisDoClique, enderecos };
     },
     async medirPendencias(raiz: HTMLElement) {
       const el = raiz.querySelector('viab-tela-avancado') as any;
