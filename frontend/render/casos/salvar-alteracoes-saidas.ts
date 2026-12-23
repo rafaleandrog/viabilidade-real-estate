@@ -106,6 +106,21 @@ export const caso = {
     await assentar(tela());
     const submeteu = s.escritas.slice(marca).map((e) => `${e.metodo} ${e.rota}`);
 
+    // Aprovar e reprovar perguntam antes da confirmação.
+    await esperarAte(() => !!matricula());
+    Object.assign(s.estudos.get(A).dados.estudo, { status: 'em_analise', _permissao: { podeEditar: true, podeAprovar: true, funcao: 'aprovador' } });
+    await tela()._carregar();
+    await assentar(tela());
+    await sujar('45.301');
+    const decidir: Record<string, string[]> = {};
+    for (const texto of ['Aprovar', 'Reprovar']) {
+      botao(texto).click();
+      await assentar(tela());
+      decidir[texto] = pergunta(tela());
+      if (decidir[texto].length) await responder(tela(), 'Cancelar');
+      tela().confirmarStatus = null;
+    }
+
     // Estudo aprovado: o botão some e o digitado antigo não volta como se fosse do estudo.
     await esperarAte(() => !!matricula());
     await sujar('nunca gravado');
@@ -160,7 +175,7 @@ export const caso = {
     repintarAbas(app.renderRoot);
 
     return {
-      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, salvarFalhou, submeteu, aprovado, papeis,
+      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, salvarFalhou, submeteu, aprovado, papeis, decidir,
       saiuSemSalvar, reaberto, semMudanca, sujoNoPreliminar, derivar, derivarFechado,
     };
   },

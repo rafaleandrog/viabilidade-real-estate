@@ -18,6 +18,8 @@ export interface Servidor {
   estudos: Map<number, any>;
   /** Resposta no lugar da gravação (`undefined` = grava). */
   recusar: (e: Escrita) => any;
+  /** Resposta no lugar da leitura (`undefined` = lê). */
+  recusarLeitura: (rota: string) => any;
   /** Espera antes de responder qualquer pedido (`undefined` = responde já). */
   segurar: (metodo: string, rota: string) => Promise<void> | undefined;
 }
@@ -55,7 +57,7 @@ export function estudoPreliminar(id: number, mudancas: Record<string, any> = {},
 export function servidor(estudos: Record<number, any>): Servidor {
   const s: Servidor = {
     escritas: [], avisos: [], navegou: [], estudos: new Map(Object.entries(estudos).map(([k, v]) => [Number(k), v])),
-    recusar: () => undefined, segurar: () => undefined,
+    recusar: () => undefined, recusarLeitura: () => undefined, segurar: () => undefined,
   };
   const uv = (globalThis as any).urbiVerso;
   uv.notificar = (mensagem: string, tipo = 'info') => { s.avisos.push({ mensagem, tipo }); };
@@ -64,7 +66,7 @@ export function servidor(estudos: Record<number, any>): Servidor {
     const metodo = opcoes.method ?? 'GET';
     if (metodo === 'GET') {
       // A leitura é o que o servidor tinha QUANDO ela saiu, mesmo que chegue depois.
-      const resposta = structuredClone(ler(s, rota));
+      const resposta = structuredClone(s.recusarLeitura(rota) ?? ler(s, rota));
       await s.segurar(metodo, rota);
       return resposta;
     }

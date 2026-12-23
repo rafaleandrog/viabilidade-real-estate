@@ -9,7 +9,7 @@ import '../../tela-estudo.js';
 import { cascaDe, esperarAte, lerFaixa, pausa } from './faixa-apoio.js';
 import {
   abrir, achar, assentar, botaoSalvar, clicarSalvar, digitarNumero, emitir, estadoDoBotao, estudoAvancado, montarTela,
-  patches, repintarAbas, servidor, type Servidor,
+  patches, pergunta, repintarAbas, responder, servidor, type Servidor,
 } from './salvar-apoio.js';
 
 const A = 4242;
@@ -125,6 +125,14 @@ export const caso = {
     const avisoSucesso = await clicarSalvar(el, s);
     const segundaVez = { aviso: avisoSucesso, corpos: corpos(marca), botao: estadoDoBotao(el), obra: doCrono('Duração de Obra').valor };
 
+    // A data de início e o Pré-lançamento.
+    const marcaParametros = patches(s).length;
+    await emitir(el, dentro('viab-fluxo-cronograma', 'urbi-input-data'), 'urbi:input-data-change', { valor: '2027-03-01' });
+    await emitir(el, dentro('viab-fluxo-cronograma', 'urbi-checkbox'), 'urbi:checkbox-change', { marcado: false });
+    const parametrosAntes = { botao: estadoDoBotao(el), escritas: patches(s).length - marcaParametros };
+    await clicarSalvar(el, s);
+    const parametros = { antes: parametrosAntes, corpos: corpos(marcaParametros), botao: estadoDoBotao(el) };
+
     // Remover a fase que tinha mudança pendente, por aqui.
     await digitarNumero(el, doCrono('Início de Clube'), '18');
     const antesDeRemover = estadoDoBotao(el);
@@ -141,6 +149,29 @@ export const caso = {
     await abrir(el, 'empreendimento', 'cronograma');
     await esperarAte(() => estadoDoBotao(el) === 'desligado');
     const removeuOutro = { botao: estadoDoBotao(el), aviso: s.avisos.at(-1) };
+
+    // Reler os anexos ao voltar a Informações: a falha avisa, e a lista lida antes fica.
+    s.recusarLeitura = (rota) => (rota.includes('/documentos') ? { erro: 'ERRO_INTERNO', mensagem: 'Anexos fora do ar' } : undefined);
+    const avisosAnexos = s.avisos.length;
+    await abrir(el, 'empreendimento', 'informacoes');
+    await pausa(30);
+    const anexosFalha = { avisos: s.avisos.slice(avisosAnexos).filter((a) => a.mensagem === 'Anexos fora do ar').length > 0 };
+    s.recusarLeitura = () => undefined;
+
+    // Exportar por um botão de dentro da página também pergunta.
+    await digitarNumero(el, coefMaximo(), '3');
+    await abrir(el, 'resultados', 'fluxo-caixa');
+    await esperarAte(() => !!dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]'));
+    const exportar: Record<string, string[]> = {};
+    for (const b of dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]').parentElement.querySelectorAll('urbi-botao')) {
+      if (b.textContent.trim() === 'Expandir tudo') continue;
+      b.click();
+      await assentar(el);
+      exportar[b.textContent.trim()] = pergunta(el);
+      if (pergunta(el).length) await responder(el, 'Cancelar');
+    }
+    await abrir(el, 'empreendimento', 'informacoes');
+    await digitarNumero(el, coefMaximo(), '3,5');
 
     // Trocar de ESTUDO sem recarregar, com mudança pendente no primeiro.
     await abrir(el, 'empreendimento', 'informacoes');
@@ -177,7 +208,7 @@ export const caso = {
 
     return {
       abrirSemMexer, escritasSemMexer, mudou, emCustos, voltou, desfez, telas, antesDoClique, falhaParcial, depoisDaFalha,
-      segundaVez, removeuAqui, removeuOutro, noB, deVolta, atrasada,
+      segundaVez, parametros, anexosFalha, exportar, removeuAqui, removeuOutro, noB, deVolta, atrasada,
     };
   },
 };

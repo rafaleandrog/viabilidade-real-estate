@@ -81,6 +81,24 @@ test('500 num registro: os outros gravam, ele fica no rascunho e o aviso diz qua
   });
 });
 
+test('data de início e Pré-lançamento só gravam no botão, num pedido só', opcoes, async () => {
+  const { parametros } = await medir(AVANCADO);
+  assert.deepEqual(parametros, {
+    antes: { botao: 'ligado', escritas: 0 }, botao: 'desligado',
+    corpos: [['/estudos/4242/avancado/parametros', { data_inicio_projeto: 'mar/2027', tem_pre_lancamento: false }]],
+  });
+});
+
+test('a releitura dos anexos que falha avisa', opcoes, async () => {
+  assert.deepEqual((await medir(AVANCADO)).anexosFalha, { avisos: true });
+});
+
+test('exportar por um botão de dentro da página pergunta', opcoes, async () => {
+  const botoes = ['Cancelar', 'Exportar sem salvar', 'Salvar e continuar'];
+  assert.deepEqual((await medir(AVANCADO)).exportar, { CSV: botoes, PDF: botoes, 'Dossiê do projeto': botoes });
+  assert.deepEqual((await medir(PRELIMINAR)).exportar, { 'Exportar Excel': botoes, 'Exportar PDF': botoes, 'Dossiê do projeto': botoes });
+});
+
 test('remover a linha descarta a mudança nela, por aqui ou por outra pessoa', opcoes, async () => {
   const x = await medir(AVANCADO);
   assert.deepEqual(x.removeuAqui, {
@@ -89,6 +107,7 @@ test('remover a linha descarta a mudança nela, por aqui ou por outra pessoa', o
   assert.equal(x.removeuOutro.botao, 'desligado');
   assert.equal(x.removeuOutro.aviso.tipo, 'alerta');
   assert.match(x.removeuOutro.aviso.mensagem, /^Portaria: a fase foi removida/);
+  assert.deepEqual((await medir(PRELIMINAR)).removeu, { antes: 'ligado', depois: 'desligado', aviso: 'Produto removido.' });
 });
 
 test('trocar de estudo sem recarregar: o rascunho de um não aparece nem grava no outro', opcoes, async () => {
@@ -124,6 +143,8 @@ test('cada saída com mudança pendente pergunta, e cancelar não faz nada', opc
   assert.equal(x.sujoNoPreliminar, 'ligado');
   assert.deepEqual(x.derivar, ['Cancelar', 'Continuar sem salvar', 'Salvar e continuar']);
   assert.equal(x.derivarFechado, true);
+  const decidir = ['Cancelar', 'Continuar sem salvar', 'Salvar e continuar'];
+  assert.deepEqual(x.decidir, { Aprovar: decidir, Reprovar: decidir });
 });
 
 test('salvar antes de seguir: com falha não sai; sem falha grava e só então segue', opcoes, async () => {

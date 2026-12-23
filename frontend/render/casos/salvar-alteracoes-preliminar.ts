@@ -7,7 +7,7 @@ import '../../tela-estudo.js';
 import { cascaDe, esperarAte, lerFaixa, pausa } from './faixa-apoio.js';
 import {
   abrir, achar, assentar, clicarSalvar, digitarNumero, estadoDoBotao, estudoPreliminar, montarTela, patches,
-  repintarAbas, servidor, type Servidor,
+  pergunta, repintarAbas, responder, servidor, type Servidor,
 } from './salvar-apoio.js';
 
 const P = 4250;
@@ -29,8 +29,8 @@ export const caso = {
   exigir: [{ seletor: '.salvar-alteracoes', minimo: 1 }, { seletor: 'viab-tela-premissas', minimo: 1 }],
   // Lista MEDIDA (o harness reprova a que falta e a declarada à toa).
   aceitaNaoReproduzido: [
-    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-badge.interativo', 'urbi-banner.variante',
-    'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
+    'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-badge.interativo',
+    'urbi-botao.ariaLabel', 'urbi-botao.desabilitado', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
     'urbi-grid.gap', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante', 'urbi-shell-page.subtitulo',
     'urbi-shell-page.titulo',
   ],
@@ -102,11 +102,37 @@ export const caso = {
     await digitarNumero(el, construcao(), '');
     const aviso = await clicarSalvar(el, s);
     const obrigatorio = { aviso, escritas: patches(s).length - marca, botao: estadoDoBotao(el) };
+
+    // Exportar pela Proforma pergunta; remover o produto descarta a mudança dele.
+    await abrir(el, 'proforma');
+    await esperarAte(() => !!achar(el.shadowRoot, 'viab-tela-proforma'));
+    const exportar: Record<string, string[]> = {};
+    for (const b of achar(el.shadowRoot, 'viab-tela-proforma').shadowRoot.querySelectorAll('urbi-botao')) {
+      const texto = b.textContent.trim();
+      if (!/Exportar|Dossiê/.test(texto)) continue;
+      b.click();
+      await assentar(el);
+      exportar[texto] = pergunta(el);
+      if (pergunta(el).length) await responder(el, 'Cancelar');
+    }
+    await irPara('custos', construcao);
+    await digitarNumero(el, construcao(), '4300');
+    await irPara('produtos', preco);
+    await digitarNumero(el, preco(), '11900');
+    const antesDeRemover = estadoDoBotao(el);
+    premissas().confirmRemoverProduto = premissas().produtos.find((p: any) => p.nome === 'Torre A');
+    await assentar(el);
+    const avisosRemocao = s.avisos.length;
+    [...premissas().shadowRoot.querySelectorAll('urbi-modal urbi-botao')].find((b: any) => b.textContent.trim() === 'Remover').click();
+    await esperarAte(() => s.avisos.length > avisosRemocao);
+    await assentar(el);
+    const removeu = { antes: antesDeRemover, depois: estadoDoBotao(el), aviso: s.avisos.at(-1)?.mensagem };
+    await irPara('custos', construcao);
     repintarAbas(el.shadowRoot);
 
     return {
       abrirSemMexer, escritasSemMexer, digitado, voltou, proformaSegue, avisoParcial, pendenteDepois, avisoFinal, botaoFinal,
-      faixaMudou, areaNova, corpoAreaNova, obrigatorio,
+      faixaMudou, areaNova, corpoAreaNova, obrigatorio, exportar, removeu,
     };
   },
 };
