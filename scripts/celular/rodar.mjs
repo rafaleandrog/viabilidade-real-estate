@@ -409,7 +409,8 @@ async function medirFaixa() {
   let rolagens = [];
   for (const el of altos) {
     const cadeia = [nome(el)];
-    for (let x = pai(el); x; x = pai(x)) if (altos.includes(x)) cadeia.push(nome(x));
+    // Uma janela modal flutua sobre a página: a cadeia para no elemento fixo.
+    for (let y = el, x = pai(el); x && getComputedStyle(y).position !== 'fixed'; y = x, x = pai(x)) if (altos.includes(x)) cadeia.push(nome(x));
     if (cadeia.length > rolagens.length) rolagens = cadeia;
   }
   const antes = { faixa: f.top, barra: b.top, base: f.bottom };
