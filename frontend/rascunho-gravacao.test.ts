@@ -366,6 +366,27 @@ test('Receitas: recusa lançada — alocação removida sai com aviso; tipologia
   assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
 });
 
+test('tipologia, alocação e permuta que diminuem juntas gravam de uma vez, apesar da ordem', async () => {
+  const r = new RascunhoEstudo(7);
+  const salvo = { quantidade: 80, alocadas: 80, permuta: 20 };
+  r.mudar({ tipo: 'tipologia', id: 9, rotulo: 'Tipo 62' }, 'quantidade', 10, 80);
+  r.mudar(alocacao(1, 9), 'unidades', 10, 80);
+  r.mudar({ tipo: 'custo', id: 5, rotulo: 'Permuta' }, 'permuta_quantidade', 5, 20);
+  responder = (p) => {
+    if (p.rota.includes('/tipologias/')) {
+      if (p.corpo.quantidade < salvo.alocadas) throw recusa('SALDO_EXCEDIDO', 'Há mais unidades alocadas.');
+      salvo.quantidade = p.corpo.quantidade;
+    } else if (p.rota.includes('/alocacoes/')) {
+      if (p.corpo.unidades < salvo.permuta) throw recusa('PERMUTA_EXCEDE_ALOCADO', 'Há mais unidades em permuta.');
+      salvo.alocadas = p.corpo.unidades;
+    } else salvo.permuta = p.corpo.permuta_quantidade;
+    return { ...p.corpo };
+  };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual([res.gravados, res.falhas, r.pendente], [3, [], false]);
+  assert.deepEqual(salvo, { quantidade: 10, alocadas: 10, permuta: 5 });
+});
+
 test('Receitas: outro erro lançado falha na hora, sem segunda tentativa', async () => {
   const r = new RascunhoEstudo(7);
   r.mudar(alocacao(1, 9), 'unidades', 70, 40);

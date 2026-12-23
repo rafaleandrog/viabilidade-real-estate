@@ -278,7 +278,8 @@ reconciliação.
 Cada **Grupo** é um cartão com o nome, as unidades alocadas, o VGV e a tabela de tipologias. O nome e as
 alocações (tipologia, unidades e preço) são gravados em **Salvar alterações**; criar e remover grupo ou
 tipologia grava na hora. Trocar a tipologia de uma linha traz o preço por m² da tipologia escolhida, e o preço digitado depois da troca vale.
-Levar unidades de um Grupo para outro pode ser salvo de uma vez, em qualquer ordem.
+Levar unidades de um Grupo para outro, ou diminuir a tipologia, a alocação e a permuta física juntas, pode ser salvo
+de uma vez, em qualquer ordem.
 
 No topo do cartão ficam dois botões, cada um com uma bolinha: **vermelha** enquanto a janela nunca foi
 aplicada naquele Grupo, **verde** depois. Parar o cursor sobre o botão mostra o mesmo estado em texto. As

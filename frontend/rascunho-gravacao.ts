@@ -186,12 +186,13 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
 };
 
 /**
- * O servidor confere o saldo da tipologia a cada alocação gravada: levar unidades de
- * um grupo para outro só passa se a que diminui for gravada antes. A alocação recusada
- * por saldo volta para o fim da fila e é tentada de novo enquanto outra coisa for gravada.
+ * O servidor confere o saldo de unidades a cada gravação: levar unidades de um grupo para
+ * outro só passa se a alocação que diminui for gravada antes, e o mesmo vale entre a
+ * quantidade da tipologia, as alocações e a permuta física. O registro recusado por saldo
+ * volta para o fim da fila e é tentado de novo enquanto outra coisa for gravada.
  */
-const faltouSaldo = (tipo: TipoRegistro, codigo: unknown): boolean =>
-  tipo === 'alocacao' && ['SALDO_ESGOTADO', 'SALDO_EXCEDIDO', 'PERMUTA_EXCEDE_ALOCADO'].includes(String(codigo));
+const faltouSaldo = (codigo: unknown): boolean =>
+  ['SALDO_ESGOTADO', 'SALDO_EXCEDIDO', 'PERMUTA_EXCEDE_ALOCADO', 'PERMUTA_SALDO_EXCEDIDO'].includes(String(codigo));
 
 /** A linha que a mudança editava foi removida (o estudo não: esse é falha). */
 export const sumiu = (tipo: TipoRegistro, codigo: unknown): boolean =>
@@ -275,7 +276,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         const resposta = await pedido.enviar(corpo);
         if (resposta?.erro) {
           if (sumiu(r.tipo, resposta.erro)) removido(r);
-          else if (faltouSaldo(r.tipo, resposta.erro)) adiar(r, resposta.mensagem || 'erro ao salvar', Object.keys(pedido.dados));
+          else if (faltouSaldo(resposta.erro)) adiar(r, resposta.mensagem || 'erro ao salvar', Object.keys(pedido.dados));
           else falhar(r, resposta.mensagem || 'erro ao salvar', {}, Object.keys(pedido.dados));
           continue;
         }
@@ -286,7 +287,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
       } catch (e: any) {
         // `urbiVerso.api` lança em resposta de erro, com o código do servidor em `codigo`.
         if (sumiu(r.tipo, e?.codigo)) { removido(r); continue; }
-        if (faltouSaldo(r.tipo, e?.codigo)) { adiar(r, e?.message || 'erro ao salvar', Object.keys(pedido.dados)); continue; }
+        if (faltouSaldo(e?.codigo)) { adiar(r, e?.message || 'erro ao salvar', Object.keys(pedido.dados)); continue; }
         falhar(r, e?.message || 'erro ao salvar', {}, Object.keys(pedido.dados));
         continue;
       }
