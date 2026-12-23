@@ -52,6 +52,7 @@ export const caso = {
   // Medidas na primeira execução: o caso só lê atributo, não layout.
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
+    'urbi-botao.ariaLabel',
     'urbi-botao.desabilitado',
     'urbi-botao.icone',
     'urbi-botao.pequeno',

@@ -33,6 +33,11 @@ import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
+import { colgroup, estiloColunas, larguraMinima, tipoMoeda, type TipoColuna } from './larguras-coluna.js';
+
+const COLUNAS_ALOCACAO: TipoColuna[] = [
+  'nome', 'm2UnidadeCalculada', 'inteiroCalculado', 'inteiro', 'inteiroCalculado', 'precoM2', 'moedaUnitaria', 'moeda', 'acoes',
+];
 
 // Sub-aba "Viabilidade → Receitas" (nível Avançado · Lote 6 · #19 #20 #21).
 //
@@ -107,7 +112,7 @@ export class ViabFluxoReceitas extends LitElement {
   // é reativa) reimprimiria o mesmo aviso, afogando o console.
   private _avisadoRamoLegado = new Set<any>();
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
+  static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .cards { display: flex; flex-direction: column; gap: 16px; }
     .card-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .card-cab urbi-input.nome { width: 200px; }
@@ -120,29 +125,18 @@ export class ViabFluxoReceitas extends LitElement {
       width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
       table-layout: fixed;
     }
+    ${larguraMinima('table.aloc', COLUNAS_ALOCACAO)}
     table.aloc th {
-      text-align: left; font-weight: 600; padding: 7px 8px;
+      text-align: left; font-weight: 600; padding: 7px 4px;
       color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem);
       border-bottom: 1px solid var(--cor-borda);
-      overflow: hidden;
     }
     table.aloc th.num, table.aloc td.num { text-align: right; }
     table.aloc td {
-      padding: 5px 8px; border-bottom: 1px solid var(--cor-borda-sutil);
-      font-size: var(--texto-corpo, 0.8125rem); overflow: hidden;
+      padding: 5px 4px; border-bottom: 1px solid var(--cor-borda-sutil);
+      font-size: var(--texto-corpo, 0.8125rem);
     }
-    /* Larguras por coluna (th e td herdadas do table-layout: fixed) */
-    col.c-tipo   { width: 190px; }
-    col.c-area   { width: 120px; }
-    col.c-total  { width: 68px; }
-    col.c-un     { width: 92px; }
-    col.c-saldo  { width: 68px; }
-    col.c-preco  { width: 140px; }
-    col.c-punit  { width: 120px; }
-    col.c-ptotal { width: 120px; }
-    col.c-acao   { width: 56px; }
-    table.aloc td viab-num { width: 100%; }
-    table.aloc td.tipo urbi-select { width: 100%; }
+    table.aloc td viab-num, table.aloc td.tipo urbi-select { width: 100%; }
 
     .saldo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.7rem); }
     .saldo.zero { color: var(--cor-erro); }
@@ -150,7 +144,8 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+    /* Uma linha só: avança sob a coluna Total, cujo número fica ao meio da linha, acima deste texto. */
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; margin-inline-start: -32px; white-space: nowrap; line-height: 1.2; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
@@ -165,7 +160,7 @@ export class ViabFluxoReceitas extends LitElement {
       padding: 6px; font-size: var(--texto-corpo, 0.8125rem);
       border-bottom: 1px solid var(--cor-borda-sutil); text-align: left;
     }
-    table.abs viab-num { width: 110px; }
+    table.abs viab-num { width: 130px; }
     .derivado { font-weight: 600; font-variant-numeric: tabular-nums; }
     .modal-rodape { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
     .modal-rodape .espaco { flex: 1; }
@@ -521,22 +516,13 @@ export class ViabFluxoReceitas extends LitElement {
       return html`<p class="sec">Nenhuma alocação — adicione a primeira.</p>`;
     }
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
-    // #1030: wrapper com rolagem lateral — as colunas fixas somam ~970px e, sem
-    // ele, o card do Grupo cortava preço, unidades e o botão de remover no celular.
+    const vgvs = alocacoes.map((a: any) => vgvTipologia({ ...this._tip(a.tipologia_id), preco_m2: a.preco_m2, quantidade: n(a.unidades) }));
+    const colunas = COLUNAS_ALOCACAO.map((t) => (t === 'moeda' ? tipoMoeda('moeda', vgvs) : t));
+    // #1030: wrapper com rolagem lateral — sem ele o card do Grupo cortava colunas.
     return html`
       <div class="aloc-rolagem">
       <table class="aloc">
-        <colgroup>
-          <col class="c-tipo">
-          <col class="c-area">
-          <col class="c-total">
-          <col class="c-un">
-          <col class="c-saldo">
-          <col class="c-preco">
-          <col class="c-punit">
-          <col class="c-ptotal">
-          ${dis ? nothing : html`<col class="c-acao">`}
-        </colgroup>
+        ${colgroup(colunas, dis)}
         <thead>
           <tr>
             <th>${lote ? 'Lote' : 'Tipologia'}</th>
@@ -577,7 +563,7 @@ export class ViabFluxoReceitas extends LitElement {
       .map((t) => ({ valor: String(t.id), rotulo: t.nome || 'Sem nome' }));
     return html`
       <tr>
-        <td class="tipo">
+        <td class="tipo" title=${tip?.nome || nothing}>
           ${keyed(`${a.id}:${this._versaoAloc}`, html`<urbi-select .valor=${String(a.tipologia_id)} .opcoes=${opcoes} ?desabilitado=${dis}
             @urbi:select-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { tipologia_id: Number(e.detail.valor) })}
           ></urbi-select>`)}
