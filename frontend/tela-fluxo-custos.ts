@@ -832,23 +832,23 @@ export class ViabFluxoCustos extends LitElement {
         </div>
 
         <div class="graf-bloco">
-          <h4>Custo mensal da obra</h4>
+          <h4>Custo mensal da obra (R$ milhões)</h4>
           <urbi-grafico-colunas
             ?empilhado=${incluirGestao}
             legenda="sempre"
-            formato="moeda"
+            formato="numero"
             .categorias=${c.meses}
-            .series=${series}
+            .series=${series.map((s) => ({ ...s, valores: valoresEmMilhoes(s.valores) }))}
           ></urbi-grafico-colunas>
         </div>
 
         <div class="graf-bloco">
-          <h4>Desembolso acumulado</h4>
+          <h4>Desembolso acumulado (R$ milhões)</h4>
           <urbi-grafico-area
-            formato="moeda"
+            formato="numero"
             legenda="sempre"
             .categorias=${c.meses}
-            .series=${[{ rotulo: 'Acumulado', valores: acumulado, cor: 'var(--cor-primaria-solida)' }]}
+            .series=${[{ rotulo: 'Acumulado', valores: valoresEmMilhoes(acumulado), cor: 'var(--cor-primaria-solida)' }]}
           ></urbi-grafico-area>
         </div>
 

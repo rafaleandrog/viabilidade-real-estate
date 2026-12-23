@@ -1,6 +1,6 @@
 import { html, css, nothing, type TemplateResult } from 'lit';
 import { fmtR$, fmtR$Kpi, fmtPct, fmtNum, celula as celulaCompartilhada } from './viab-format.js';
-import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
+import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
 import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta } from './fluxo-caixa-motor.js';
 import { type FundingNoFluxo } from './funding-motor.js';
@@ -371,7 +371,7 @@ export function kpisFluxo(
       </div>
       <div class="kpi-card">
         <div class="rotulo">Payback${depois}</div>
-        <div class="valor">${c.paybackData ?? '—'}</div>
+        <div class="valor">${textoPayback(c)}</div>
       </div>
       <div class="kpi-card ${expVariante}">
         <!-- #456 critério 6: o rótulo declara de que fluxo é a exposição. Por

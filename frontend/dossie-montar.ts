@@ -29,7 +29,7 @@ import {
   lerIndicador, compararProjetoMercado, precoMedioM2Projeto, custoObraM2Projeto, vsoProjetoPct,
   ROTULO_ABRANGENCIA, ROTULO_CONFIANCA, type ProcedenciaIndicador,
 } from './analise-mercado.js';
-import { areaPrivativaTotalLinhas, rotuloMesRelativo, type EventoCrono } from './fluxo-shared.js';
+import { areaPrivativaTotalLinhas, rotuloMesRelativo, textoPayback, textoPaybackDoMes, type EventoCrono } from './fluxo-shared.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
 import { notaApeloFmt } from './mercado-leitura.js';
 import { secaoTemConteudo, type DadosDossie, type DossieKpi, type DossieSecao, type DossieTabela } from './dossie.js';
@@ -276,7 +276,7 @@ function secaoIndicadoresAvancado(e: EntradaDossieAvancado): DossieSecao | null 
     { rotulo: 'Margem', valor: ind.margemPct === null ? '—' : fmtPct(ind.margemPct) },
     { rotulo: 'TIR', valor: c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.` },
     { rotulo: 'VPL', valor: fmtR$(c.vpl) },
-    { rotulo: 'Payback', valor: c.paybackData ?? '—' },
+    { rotulo: 'Payback', valor: textoPayback(c) },
     {
       rotulo: 'Exposição máxima (fluxo livre)',
       valor: `${fmtR$(expMag)} · ${fmtPct(pctDeReceitaBruta(expMag, c.receitaBruta))} do VGV${mesTxt(c.mesExposicaoMaxima)}`,
@@ -322,7 +322,7 @@ function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
     const i = indicadoresCenario(c);
     return [
       nome, ...alavancas, fmtR$(i.vgv), fmtR$(i.resultado), i.margemPct === null ? '—' : fmtPct(i.margemPct),
-      fmtR$(c.vpl), c.tir === null ? '—' : fmtPct(c.tir), c.paybackData ?? '—', fmtR$(Math.abs(c.exposicaoMaxima)),
+      fmtR$(c.vpl), c.tir === null ? '—' : fmtPct(c.tir), textoPayback(c), fmtR$(Math.abs(c.exposicaoMaxima)),
     ];
   };
   return secao({
@@ -402,7 +402,7 @@ function secaoFunding(e: EntradaDossieAvancado): DossieSecao | null {
             investiu ? `${fmtNum(ind.moic, 2)}×` : '—',
             ind.tirAnual === null ? '—' : fmtPct(ind.tirAnual * 100),
             fmtR$(ind.vpl),
-            ind.paybackMes === null ? '—' : rotuloMesRelativo(dataInicio, ind.paybackMes),
+            textoPaybackDoMes(ind.paybackMes, dataInicio),
           ];
         }),
       ],

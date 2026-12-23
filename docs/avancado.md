@@ -249,7 +249,8 @@ privativo**. As frações das cinco sub-abas somam 100%, porque todas usam o cus
 base; sem custo lançado, sem VGV ou sem área privativa, o número que depende dessa base aparece como
 traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
 indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
-estreita).
+estreita), com os gráficos **Custo mensal da obra (R$ milhões)** e **Desembolso acumulado (R$ milhões)**;
+a tabela logo abaixo deles segue em reais.
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas

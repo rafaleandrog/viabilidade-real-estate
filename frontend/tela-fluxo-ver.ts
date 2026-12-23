@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
-  periodosAnuais, areaPrivativaTotalLinhas, mesRepasse, rotuloMesRelativo,
+  periodosAnuais, areaPrivativaTotalLinhas, mesRepasse, textoPaybackDoMes,
   impostoDoEstudoAvancado, type EventoCrono, type PeriodoAgregado, type ImpostoReceita,
 } from './fluxo-shared.js';
 import { visaoInvestidor } from './visao-investidor.js';
@@ -1031,7 +1031,7 @@ export class ViabFluxoVer extends LitElement {
         ${cel(p.moic, (v) => `${fmtNum(v, 2)}×`)}
         ${cel(p.tirPct, fmtPct)}
         ${cel(p.vpl, fmtR$, true)}
-        ${cel(p.paybackMes, (v) => rotuloMesRelativo(dataInicio, v))}
+        ${cel(p.paybackMes, (v) => textoPaybackDoMes(v, dataInicio))}
       </tr>
     `;
   }

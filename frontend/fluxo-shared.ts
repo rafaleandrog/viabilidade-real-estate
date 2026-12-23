@@ -1427,3 +1427,30 @@ export function absorcaoComVelocidade(linha: any, crono: EventoCrono[], velocida
   if (velocidadePct === 0) return {};
   return { absorcao: curvaComVelocidade(linha?.absorcao, crono, velocidadePct) };
 }
+
+// ── Payback (issue 1147) ──
+
+/** O que o texto do payback precisa de um cálculo de fluxo. */
+export interface PaybackDoFluxo {
+  paybackMes: number | null;
+  paybackData: string | null;
+  /** O mês do projeto quando `paybackMes` virou índice de coluna (`paybackPorPeriodo`). */
+  paybackMesDoProjeto?: number;
+}
+
+/**
+ * O ÚNICO texto de payback do app: a data, quando o estudo tem data de início;
+ * "M+20" sem ela; "—" quando o fluxo não se paga. Telas, gráfico, CSV, PDF e
+ * dossiê passam por aqui.
+ */
+export function textoPayback(p: PaybackDoFluxo): string {
+  if (p.paybackData) return p.paybackData;
+  const mes = p.paybackMesDoProjeto ?? p.paybackMes;
+  return mes === null ? '—' : `M+${mes}`;
+}
+
+/** `textoPayback` para quem só tem o mês (operações de Funding), com a data curta que essas telas usam. */
+export function textoPaybackDoMes(paybackMes: number | null, dataInicio: string | null | undefined): string {
+  const temData = paybackMes !== null && parseMesAno(dataInicio) !== null;
+  return textoPayback({ paybackMes, paybackData: temData ? rotuloMesRelativo(dataInicio, paybackMes) : null });
+}
