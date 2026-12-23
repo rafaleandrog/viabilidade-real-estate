@@ -4,6 +4,12 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Rodada 19: plano na `main`
+
+Só documentação. A lista do que o dono pediu está em `historico/rodada-19/pedidos.md`; o plano, com ordem, decisões e o que a
+investigação Fluxo de Caixa × Proforma achou, em `historico/rodada-19/planejamento.md`. O `CLAUDE.md` ganhou a linha da rodada.
+O andamento não mora no repositório: está no comentário "Checklist vivo" da guarda-chuva.
+
 ## 2026-12-23 — O nome do estudo é só o que a pessoa escreveu (issue 1160)
 
 Sem mudança em `schema.json`, migração, `versao` ou manifesto.
