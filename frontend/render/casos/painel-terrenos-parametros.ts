@@ -62,7 +62,7 @@ export const botaoDe = (raiz: ParentNode, texto: RegExp): any => (
 
 /** Seleciona o lote e abre a janela de parâmetros pelo botão do detalhe. `null` sem o botão. */
 export async function abrirModalDoLote(el: any, idLegivel: string): Promise<any> {
-  botaoDe(await selecionarTerreno(el, idLegivel), /(Editar|Ver) parâmetros/)?.click();
+  botaoDe(await selecionarTerreno(el, idLegivel), /(Editar|Ver) localização e parâmetros/)?.click();
   await assentar(el);
   return el.shadowRoot.querySelector('viab-lote-parametros');
 }
@@ -84,9 +84,9 @@ export async function medirParametros(raiz: HTMLElement): Promise<MedidaParametr
   const coefMax = porLinha((l) => String(col('coef_maximo').valor(l)));
   const vinculo = porLinha((l) => textoDoTemplate(col('vinculo').render(l)));
   const banners = [...el.shadowRoot!.querySelectorAll('urbi-banner')].map((b: any) => b.textContent?.replace(/\s+/g, ' ').trim());
-  const aviso = banners.find((t: string) => /Parâmetros dos lotes indisponíveis/.test(t)) ?? '';
+  const aviso = banners.find((t: string) => /Cadastro dos terrenos indisponível/.test(t)) ?? '';
   const carregada = !!el.terrenosCarregados;
-  const orfaos = banners.some((t: string) => /apontam para lote que não existe mais/.test(t));
+  const orfaos = banners.some((t: string) => /apontam para lote ou gleba que não existe mais/.test(t));
 
   const modalAntes = !!el.shadowRoot!.querySelector('viab-lote-parametros');
   // Coeficiente mínimo, gabarito e área máx. saem do detalhe, terreno a terreno.

@@ -7,7 +7,7 @@ import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoBase, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
 import { REGISTRO, botaoDe, medirParametros, selecionarTerreno } from './painel-terrenos-parametros.js';
 
-export interface MedidaLeitor { botaoImportar: boolean; modalEditavel: boolean; modalLote: string; coefMax: string; botaoCriar: boolean; rotuloParametros: string }
+export interface MedidaLeitor { botaoImportar: boolean; modalEditavel: boolean; modalLote: string; coefMax: string; botaoCriar: boolean; rotuloParametros: string; botaoGleba: boolean }
 
 export const caso = {
   nome: 'painel-terrenos-leitor',
@@ -22,8 +22,9 @@ export const caso = {
     const botaoImportar = [...el.shadowRoot.querySelectorAll('urbi-botao')].some((b: any) => /Importar coeficientes/.test(b.textContent));
     const m = await medirParametros(raiz);
     const detalhe = await selecionarTerreno(el, 'LOTE-NORMAL');
+    const botaoGleba = !!botaoDe(await selecionarTerreno(el, 'GLEBA-A'), /localização/);
     return {
-      botaoCriar: !!botaoDe(detalhe, /Criar estudo/), rotuloParametros: botaoDe(detalhe, /parâmetros/)?.textContent.trim() ?? '',
+      botaoGleba, botaoCriar: !!botaoDe(detalhe, /Criar estudo/), rotuloParametros: botaoDe(detalhe, /parâmetros/)?.textContent.replace(/\s+/g, ' ').trim() ?? '',
       botaoImportar, modalEditavel: m.modalEditavel, modalLote: m.modalLote, coefMax: m.coefMax['LOTE-NORMAL'],
     };
   },

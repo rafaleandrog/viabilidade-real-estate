@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areaDiverge, normalizarTexto, chaveRuaNumero, carimboDoLote, statusVinculo, registrosOrfaos, numeroPlanilha, lerCsv,
-  casarPlanilha, itensDaImportacao, formDoRegistro, corpoDoForm, validarForm, indexarParametros, usoDaUos, UOS_CATALOGO, areaMaxConstruida,
+  casarPlanilha, itensDaImportacao, formDoRegistro, corpoDoForm, corpoDoCadastro, localizacaoVazia, UFS, validarForm, indexarParametros, usoDaUos, UOS_CATALOGO, areaMaxConstruida,
   type LoteNucleo,
 } from './lote-parametros.js';
 
@@ -47,6 +47,50 @@ test('registrosOrfaos: registro cujo lote saiu da lista completa (ou foi removid
   const lotes = [LOTE, { ...LOTE, id: 5, removido_em: '2026-01-01' }];
   assert.deepEqual(registrosOrfaos(regs, lotes).map((r) => r.imovel_nucleo_id), [999, 5]);
   assert.equal(indexarParametros(regs).size, 3);
+});
+
+test('registrosOrfaos: gleba com cadastro não é órfã quando a lista a traz', () => {
+  assert.deepEqual(registrosOrfaos([{ imovel_nucleo_id: 7 }, { imovel_nucleo_id: 8 }], [LOTE, { id: 7 }]).map((r) => r.imovel_nucleo_id), [8]);
+});
+
+test('registro só com localização: sem dados de vínculo, e a planilha o trata como cadastro (leva o carimbo)', () => {
+  const reg = { imovel_nucleo_id: 781, cidade: 'Goiânia', uf: 'GO' };
+  assert.equal(statusVinculo(reg, LOTE), 'sem-dados');
+  assert.equal(statusVinculo(reg, null), 'removido');
+  const regs = indexarParametros([reg]);
+  const { linhas } = lerCsv('rua;numero;cmax\nAmsterdam;4910;3,5');
+  const [item] = itensDaImportacao(casarPlanilha(linhas, [LOTE], regs), 'q.csv', regs);
+  assert.deepEqual(item, { imovel_nucleo_id: 781, ...carimboDoLote(LOTE), coef_maximo: 3.5, origem: 'q.csv' });
+});
+
+test('corpoDoCadastro: cada grupo só vai quando muda; o carimbo só com parâmetros novos ou ao reconfirmar', () => {
+  // UOS em outra grafia: gravar só a localização não a reescreve.
+  const reg = { ...carimboDoLote(LOTE), coef_maximo: '3.50', uos: 'csiir 2', cidade: 'Goiânia', uf: 'GO', localizacao: null };
+  const f = formDoRegistro(reg);
+  const chaves = (o: any) => Object.keys(o).sort();
+  const local = corpoDoCadastro({ ...f, cidade: '' }, LOTE, reg);
+  assert.deepEqual(local, { cidade: null, uf: 'GO', localizacao: null, base: { cidade: 'Goiânia', uf: 'GO', localizacao: null } });
+  assert.deepEqual(chaves(corpoDoCadastro({ ...f, coef_maximo: 4 }, LOTE, reg)), ['base', 'coef_maximo', 'coef_minimo', 'gabarito_maximo', 'uos', 'uso']);
+  const os2 = corpoDoCadastro({ ...f, coef_maximo: 4, cidade: 'Anápolis' }, LOTE, reg);
+  assert.deepEqual([os2.coef_maximo, os2.cidade, os2.base.coef_maximo, os2.base.cidade, 'rua' in os2], [4, 'Anápolis', '3.50', 'Goiânia', false]);
+  const travado = corpoDoCadastro({ ...f, coef_maximo: 4 }, LOTE, reg, { soLocalizacao: true });
+  assert.ok(!('coef_maximo' in travado), 'gleba e vínculo a conferir nunca mandam parâmetro');
+  const reconf = corpoDoCadastro({ ...f, cidade: 'Anápolis' }, LOTE, reg, { reconfirmar: true });
+  assert.deepEqual([reconf.rua, reconf.coef_maximo, reconf.cidade], ['Amsterdam', 3.5, 'Anápolis'], 'reconfirmar leva o digitado');
+  const soLocal = { cidade: 'Goiânia', uf: 'GO' };
+  const primeiro = corpoDoCadastro({ ...formDoRegistro(soLocal), coef_maximo: 2 }, LOTE, soLocal);
+  assert.deepEqual([primeiro.numero_lote, primeiro.ausente, primeiro.base.numero_lote], ['4910', undefined, null]);
+  assert.equal(corpoDoCadastro({ ...formDoRegistro(null), coef_maximo: 2 }, LOTE, null).ausente, true);
+  assert.match(validarForm({ ...f, localizacao: 'x'.repeat(201) }), /localização aceita até 200/);
+  assert.ok(localizacaoVazia({ cidade: ' ', uf: '' }) && !localizacaoVazia(f));
+});
+
+test('limites e siglas da localização são os mesmos no servidor', () => {
+  const rota = readFileSync(new URL('../backend/rotas/lote-parametros.ts', import.meta.url), 'utf8');
+  assert.match(rota, /cidade: 100, uf: 2, localizacao: 200,/);
+  const lista = (t: string) => /UFS = \[([^\]]+)\]/.exec(t)![1].match(/[A-Z]{2}/g);
+  assert.deepEqual(lista(rota), UFS);
+  assert.equal(UFS.length, 27);
 });
 
 test('lerCsv/casarPlanilha: texto que não é número NÃO vira célula vazia (a linha não entra)', () => {

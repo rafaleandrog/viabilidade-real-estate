@@ -64,7 +64,7 @@ export const caso = {
     // Escolher a UOS preenche o uso; "Não definida" limpa os dois. O evento sai do `urbi-select` da tela:
     // chamar `_escolherUos` direto deixaria a ligação do template sem cobertura.
     const escolher = async (valor: string) => {
-      el.shadowRoot.querySelector('urbi-select').dispatchEvent(
+      el.shadowRoot.querySelector('urbi-select[label^=UOS]').dispatchEvent(
         new CustomEvent('urbi:select-change', { detail: { valor }, bubbles: true, composed: true }));
       await el.updateComplete;
     };
@@ -94,7 +94,7 @@ export const caso = {
     el._salvar();
     const existente = eventos.salvar[eventos.salvar.length - 1];
 
-    // Vínculo a conferir (lote mudou no módulo): nada editável.
+    // Vínculo a conferir (lote mudou no módulo): nenhum parâmetro editável.
     el.status = 'identificacao'; await el.updateComplete;
     const bloqueados = desab();
 

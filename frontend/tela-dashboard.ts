@@ -962,7 +962,7 @@ export class ViabTelaDashboard extends LitElement {
           ${linha('Cidade', registro.cidade || '—')}
           ${linha('UF', registro.uf || '—')}
           ${linha('Localização', registro.localizacao || '—')}`}
-        ${lote ? nothing : botaoCadastro}
+        ${lote || verbo === 'Ver' ? nothing : botaoCadastro}
       </urbi-stack></urbi-card>
       ${lote ? html`
         <urbi-card titulo="Parâmetros do lote"><urbi-stack>
