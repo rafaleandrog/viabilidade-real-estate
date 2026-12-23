@@ -98,6 +98,6 @@ export function repartirAcumulado(alvo: number, pesos: number[]): number[] {
 }
 
 /** As parcelas de um pedaço, em fatias iguais por arredondamento acumulado: somam o total ao centavo. */
-export function partirPedaco(pedaco: PedacoSafraLegado): number[] {
+export function partirPedaco(pedaco: Pick<PedacoSafraLegado, 'total' | 'meses'>): number[] {
   return repartirAcumulado(pedaco.total, pedaco.meses.map(() => 1));
 }

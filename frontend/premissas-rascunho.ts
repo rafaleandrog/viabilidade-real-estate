@@ -39,7 +39,7 @@
 
 /** Os registros que o rascunho conhece, NA ORDEM em que são gravados. */
 export const ORDEM_GRAVACAO = [
-  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'custo',
+  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'alocacao', 'custo',
 ] as const;
 export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 
@@ -47,12 +47,17 @@ export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 export const REGISTRO_UNICO = 0;
 
 /** Quem mudou. `rotulo` é como o aviso de falha chama o item: "Fase Obra 2", "Juros de tabela". */
-export interface RefRegistro { tipo: TipoRegistro; id: number; rotulo: string }
+export interface RefRegistro {
+  tipo: TipoRegistro; id: number; rotulo: string;
+  /** O id do dono da linha, quando a rota de gravação o pede (o grupo de uma alocação). */
+  pai?: number;
+}
 
 /** Um registro com mudança pendente, como estava no momento do pedido. */
 export interface RegistroPendente {
   tipo: TipoRegistro;
   id: number;
+  pai?: number;
   dados: Record<string, any>;
   /** O rótulo de cada campo de `dados`. */
   rotulos: Record<string, string>;
@@ -107,6 +112,7 @@ interface Mudanca { valor: any; salvo: any; rotulo: string }
 interface Registro {
   tipo: TipoRegistro;
   id: number;
+  pai?: number;
   campos: Map<string, Mudanca>;
   /** O que está viajando num pedido agora, por campo. */
   emVoo: Map<string, any>;
@@ -174,7 +180,7 @@ export class RascunhoEstudo {
       return;
     }
     if (!r) {
-      r = { tipo: ref.tipo, id: ref.id, campos: new Map(), emVoo: new Map() };
+      r = { tipo: ref.tipo, id: ref.id, pai: ref.pai, campos: new Map(), emVoo: new Map() };
       this._registros.set(chave, r);
     }
     r.campos.set(campo, { valor, salvo, rotulo: ref.rotulo });
@@ -250,6 +256,7 @@ export class RascunhoEstudo {
       .map((r) => ({
         tipo: r.tipo,
         id: r.id,
+        ...(r.pai === undefined ? {} : { pai: r.pai }),
         dados: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.valor])),
         rotulos: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.rotulo])),
       }));

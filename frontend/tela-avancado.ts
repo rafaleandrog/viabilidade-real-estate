@@ -461,7 +461,7 @@ export class ViabTelaAvancado extends LitElement {
         // em `_renderPagina()`).
         case 'receitas':
         default:
-          return html`<viab-fluxo-receitas .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-fluxo-receitas>`;
+          return html`<viab-fluxo-receitas .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo}></viab-fluxo-receitas>`;
       }
     }
     if (topo === 'fluxo') {
