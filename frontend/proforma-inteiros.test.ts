@@ -47,14 +47,14 @@ const ocorrencias = (texto: string, alvo: string) => semComentarios(texto).split
  * · `exportar.ts` — `celulaProforma`: a coluna R$ da Proforma do Preliminar na
  *   tela (a tela a reexporta), na tabela de sensibilidade (`celulaSensibilidade`
  *   delega para ela), no CSV e no PDF — UMA chamada serve as quatro superfícies.
- * · `tela-fluxo-ver.ts` — `_renderProforma`, a Proforma do Avançado. As outras
- *   duas tabelas do arquivo ("Fluxo de Caixa Livre × Fluxo de Caixa" e "ROI do
- *   projeto") NÃO são a Proforma e seguem em `fmtR$`.
+ * · `proforma-avancada-tabela.ts` — a Proforma do Avançado. As tabelas da Análise
+ *   Financeira ("Fluxo de Caixa Livre × Fluxo de Caixa" e "ROI do projeto", em
+ *   `tela-fluxo-ver.ts`) NÃO são a Proforma e seguem em `fmtR$`.
  * · `viab-format.ts` — a declaração.
  */
 const CONSUMIDORES: { arquivo: string; chamadas: number }[] = [
   { arquivo: 'frontend/exportar.ts', chamadas: 1 },
-  { arquivo: 'frontend/tela-fluxo-ver.ts', chamadas: 1 },
+  { arquivo: 'frontend/proforma-avancada-tabela.ts', chamadas: 1 },
   { arquivo: 'frontend/viab-format.ts', chamadas: 1 },
 ];
 
@@ -77,12 +77,13 @@ test('#754: a exceção de inteiros é chamada EXATAMENTE onde deve, por contage
 
 // Rede de node contra a reversão que ACRESCENTA uma chamada de 2 casas onde a
 // Proforma vive: `celulaProforma` não pode voltar a chamar `celula`, e a
-// `_renderProforma` do Avançado também não. `exportar.ts` continua chamando
+// tabela do Avançado também não. `exportar.ts` continua chamando
 // `celulaCompartilhada` (= `celula`) UMA vez, em `celulaFx` (Fluxo de Caixa);
 // `tela-fluxo-ver.ts` deixa de chamar `celula(` de vez.
 const CHAMADAS_CELULA: { arquivo: string; alvo: string; chamadas: number; onde: string }[] = [
   { arquivo: 'frontend/exportar.ts', alvo: 'celulaCompartilhada(', chamadas: 1, onde: '`celulaFx` (CSV/PDF do Fluxo de Caixa)' },
-  { arquivo: 'frontend/tela-fluxo-ver.ts', alvo: 'celula(', chamadas: 0, onde: 'nenhum — a Proforma do Avançado usa `celulaInteira`' },
+  { arquivo: 'frontend/proforma-avancada-tabela.ts', alvo: 'celula(', chamadas: 0, onde: 'nenhum — a Proforma do Avançado usa `celulaInteira`' },
+  { arquivo: 'frontend/tela-fluxo-ver.ts', alvo: 'celula(', chamadas: 0, onde: 'nenhum' },
 ];
 
 test('#754: a Proforma NÃO voltou a `celula` (2 casas) — rede sempre ligada, sem navegador', () => {

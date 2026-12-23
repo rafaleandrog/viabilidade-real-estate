@@ -7,7 +7,7 @@
 // `color-mix`". Isso é uma afirmação sobre DOIS arquivos, então o teste
 // confronta os dois entre si, lendo as regras reais de
 // `frontend/tela-proforma.ts` (o Preliminar, a origem) e de
-// `frontend/tela-fluxo-ver.ts` (o Avançado, o destino).
+// `frontend/proforma-avancada-tabela.ts` (o Avançado, o destino).
 //
 // Comparar contra um literal escrito aqui deixaria passar exatamente o defeito
 // que se quer barrar: a constante teria de ser copiada de um dos dois lados, e
@@ -19,17 +19,19 @@
 // pura lê CSS aplicado — quem prova que as classes chegam ao DOM da tela
 // montada é `frontend/render/casos/proforma-avancada-cores.ts` (Chromium), e a
 // especificidade/ordem das regras é responsabilidade do comentário que mora
-// junto ao bloco em `tela-fluxo-ver.ts`.
+// junto ao bloco em `proforma-avancada-tabela.ts`.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sinalLinhaProformaAv, celulaM2ProformaAv, pctVgvProformaAv } from './tela-fluxo-ver.js';
+import { sinalLinhaProformaAv, celulaM2ProformaAv, pctVgvProformaAv } from './proforma-avancada-tabela.js';
 import { sinalSensibilidade } from './tela-proforma.js';
 import { celulaInteira, fmtR$, fmtPctOuIndef, semZeroNegativo, inteiroExibido } from './viab-format.js';
 
 const PRELIMINAR = readFileSync(new URL('./tela-proforma.ts', import.meta.url), 'utf8');
-const AVANCADO = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
+const AVANCADO = readFileSync(new URL('./proforma-avancada-tabela.ts', import.meta.url), 'utf8');
+/** A Análise Financeira, que usa a mesma classe com outro formatador. */
+const RESULTADOS = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
 
 /**
  * Extrai o CORPO de uma regra CSS pelo seletor literal, normalizando espaço.
@@ -189,7 +191,7 @@ test('#593: receita e resultado recebem o sinal do próprio valor', () => {
 test('#593: a Proforma do Avançado não ramifica por padrão de estudo', () => {
   // A paridade aqui é ESTRUTURAL, não uma coincidência de valores: nem quem
   // classifica a linha (`proformaAvancado`, que atribui `tipo`) nem quem a
-  // renderiza (`_renderProforma`) lê padrão de estudo em lugar nenhum, então a
+  // renderiza (`tabelaProformaAvancada`) lê padrão de estudo em lugar nenhum, então a
   // mesma tabela e as mesmas cores servem os dois. Este teste não celebra a
   // paridade de hoje — ele barra a introdução da ramificação amanhã, que é o
   // que nenhuma outra camada acusaria (a ramificação compilaria limpa).
@@ -206,7 +208,7 @@ test('#593: a Proforma do Avançado não ramifica por padrão de estudo', () => 
   const fonteTela = semComentarios(AVANCADO);
   for (const termo of ['tipo_empreendimento', 'loteamento', 'incorporacao']) {
     assert.ok(!fonteProforma.includes(termo), `proforma-avancado.ts passou a ramificar por "${termo}"`);
-    assert.ok(!fonteTela.includes(termo), `tela-fluxo-ver.ts passou a ramificar por "${termo}"`);
+    assert.ok(!fonteTela.includes(termo), `proforma-avancada-tabela.ts passou a ramificar por "${termo}"`);
   }
 });
 
@@ -251,19 +253,20 @@ test('#754: `exibicao` casa a classe com o texto que cada formatador publica', (
   assert.equal(sinalLinhaProformaAv(linha('informativo', -0.3), 'centavos'), '');
 });
 
-test('#754: cada tabela de tela-fluxo-ver.ts declara o formatador que a sua célula usa', () => {
-  // Fiação, não lógica: a Proforma (`_renderProforma`, `celulaInteira`) chama com
+test('#754: cada tabela do Avançado declara o formatador que a sua célula usa', () => {
+  // Fiação, não lógica: a Proforma (`tabelaProformaAvancada`, `celulaInteira`) chama com
   // `'inteira'`; a Análise Financeira (`_renderAnaliseFinanceira`, `fmtR$`) chama
   // com `'centavos'`, nas três linhas. Contagem EXATA nos dois sentidos — trocar
   // um modo pelo outro, ou acrescentar um chamador sem decidir, reprova aqui.
-  const fonte = AVANCADO
+  const semLinha = (texto: string) => texto
     .split('\n')
     .map((l) => { const i = l.indexOf('//'); return i === -1 ? l : l.slice(0, i); })
     .join('\n');
-  const contar = (re: RegExp) => (fonte.match(re) ?? []).length;
-  assert.equal(contar(/sinalLinhaProformaAv\(l, 'inteira'\)/g), 1, 'Proforma: uma chamada, inteira');
-  assert.equal(contar(/sinalLinhaProformaAv\([^)]*\}, 'centavos'\)/g), 3, 'Análise Financeira: três chamadas, centavos');
-  assert.equal(contar(/sinalLinhaProformaAv\(/g), 4 + 1, 'total = 4 chamadas + a declaração');
+  const contar = (texto: string, re: RegExp) => (semLinha(texto).match(re) ?? []).length;
+  assert.equal(contar(AVANCADO, /sinalLinhaProformaAv\(l, 'inteira'\)/g), 1, 'Proforma: uma chamada, inteira');
+  assert.equal(contar(AVANCADO, /sinalLinhaProformaAv\(/g), 1 + 1, 'Proforma: a chamada + a declaração');
+  assert.equal(contar(RESULTADOS, /sinalLinhaProformaAv\([^)]*\}, 'centavos'\)/g), 3, 'Análise Financeira: três chamadas, centavos');
+  assert.equal(contar(RESULTADOS, /sinalLinhaProformaAv\(/g), 3, 'Análise Financeira: nenhuma outra chamada');
 });
 
 test('#754: R$/m² do Avançado herda o sinal do R$ publicado — "0" em R$ nunca vem com "(0)" ao lado', () => {

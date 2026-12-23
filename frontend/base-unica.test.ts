@@ -290,9 +290,9 @@ test('estudo sem custo lançado: o ROI do Resumo sai "—", não 0,0%', () => {
   d.custos.dados = [];
   const { el, roi } = doResumo(d);
   assert.equal(roi, null);
-  const kpis = valores(el._renderKpis(el.calc, el._kpisAvancado(el.calc)));
+  const kpis = el._kpis(el.calc, el._kpisAvancado(el.calc)).filter((k: any) => k.chave === 'roi').map((k: any) => k.valor);
   assert.ok(kpis.includes('—'), `o ROI não saiu "—": ${kpis.map(String)}`);
-  assert.ok(!kpis.includes('0,0%'));
+  assert.equal(kpis.length, 1);
 });
 
 test('o Painel lê as operações só pelo prazo: sem elas o fluxo sairia mais curto que o da tela do estudo', async () => {

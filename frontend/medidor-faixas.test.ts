@@ -208,7 +208,8 @@ test('montarMedidorDaMeta: sem meta, sem um dos quatro limites ou fora de ordem,
 test('fiação: o Resumo, os Gráficos e a aba Benchmark tiram as faixas de montarMedidor', async () => {
   const { readFileSync } = await import('node:fs');
   const le = (f: string) => readFileSync(new URL(`../frontend/${f}`, import.meta.url), 'utf8');
-  assert.match(le('tela-resumo.ts'), /const cfg = montarMedidor\(benchmark, valor\);/);
+  assert.match(le('tela-resumo.ts'), /linhaBenchmark\(exibiveis\.find/);
+  assert.match(le('benchmark-linha.ts'), /const cfg = montarMedidor\(benchmark, valor\);/);
   assert.match(le('tela-graficos.ts'), /const cfg = montarMedidor\(benchmark, valor\);/);
   assert.match(le('viabilidade-config-benchmarks.ts'), /const cfg = montarMedidorDaMeta\(b\);/);
   assert.match(le('medidor-faixas.ts'), /const cfg = montarMedidor\(b, meta\);/);

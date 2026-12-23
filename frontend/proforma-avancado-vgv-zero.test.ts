@@ -8,10 +8,10 @@
 //
 // ⚠️ O QUE ESTE ARQUIVO MEDE, E ONDE ELE ANCORA.
 // Testar só o motor não bastaria: o defeito relatado é de EXIBIÇÃO, e o motor
-// nunca imprimiu nada. Por isso a metade decisiva ancora na TELA — roda o
-// `render()` real de `ViabFluxoVer` com `vista: 'proforma'` e lê os textos que
-// o `TemplateResult` carrega. Isso funciona sem DOM porque `render()` só
-// CONSTRÓI templates (mesma constatação de `frontend/nav-avancado.test.ts`).
+// nunca imprimiu nada. Por isso a metade decisiva ancora na TELA — chama a
+// `tabelaProformaAvancada` que o Resumo desenha e lê os textos que o
+// `TemplateResult` carrega. Isso funciona sem DOM porque ela só CONSTRÓI o
+// template; que o Resumo a chama é o caso de render `proforma-avancada-cores`.
 //
 // A asserção que mais importa é a NEGATIVA: com VGV zerado, a string "0,0%"
 // não pode aparecer em lugar nenhum da tabela. Uma asserção só positiva
@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { calcularFluxo, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
 
-const { ViabFluxoVer } = await import('./tela-fluxo-ver.js');
+const { tabelaProformaAvancada } = await import('./proforma-avancada-tabela.js');
 
 const CRONO = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -76,18 +76,12 @@ function textosDoTemplate(no: unknown, saida: string[] = []): string[] {
   return saida;
 }
 
-/** Os textos que a sub-aba Proforma do Avançado publica, para um dado estudo. */
+/** Os textos que a Proforma do Avançado publica, para um dado estudo. */
 function textosDaProforma(cfg: FluxoConfig): string[] {
   const c = calcularFluxo(cfg);
-  // `@customElement` já rodou na importação; a instância não é anexada a
-  // documento nenhum e `render()` não toca `renderRoot`.
-  const el: any = new (ViabFluxoVer as any)();
-  el.carregando = false;
-  el.calc = c;
-  el.vista = 'proforma';
-  el.funding = null;
-  el.dados = { receitas: cfg.linhasReceita, custos: cfg.linhasCusto, curvas: [], tipologias: [], crono: CRONO, dataInicio: 'jan/2027', taxa: 12 };
-  return textosDoTemplate(el.render());
+  return textosDoTemplate(tabelaProformaAvancada(c, {
+    receitas: cfg.linhasReceita, custos: cfg.linhasCusto, tipologias: [], funding: null,
+  }));
 }
 
 for (const { padrao, vgvZero, cfg } of CENARIOS) {
