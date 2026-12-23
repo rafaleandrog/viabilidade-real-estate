@@ -14,7 +14,7 @@ Proforma), D12 (Funding em página única), o rodapé de passo e a lista de Estu
 
 | # | Pedido | Hoje | Observação |
 |---|---|---|---|
-| A1 | Atualizar o kit (SDK) | fixado em 93.0.0; a instância de teste roda o equivalente à 120.0.0 | Já existe a issue #1071. Vem antes das telas: traz a barra de progresso e a pizza em anel |
+| A1 | Atualizar o kit (SDK) | fixado em 93.0.0; a instância de teste (shell 0.58.1) é o par da 131.0.0 | Já existe a issue #1071. Vem antes das telas: traz a barra de progresso e a pizza em anel |
 
 ## B. Em todas as telas do estudo
 

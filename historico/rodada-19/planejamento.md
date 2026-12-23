@@ -19,7 +19,7 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 | R3 | Retorno por parte e Visão do investidor vão para Funding › Estrutura de capital; o gráfico de contratação e carteira é apagado | dono |
 | R4 | O manifesto **não** leva `"ui": false`. Telas só com peças `urbi-*` | dono |
 | R5 | Na faixa fixa e nas telas de R1, TIR, VPL, payback, exposição e ROI usam a mesma base do Resultado (antes do funding) | coordenação, vetável |
-| R6 | SDK fixado em **120.0.0**, o que corresponde ao shell 0.57.11 da instância de teste. O 131 pede o shell 0.58.1, que ela não tem. `sdk_min` sobe só até o que o app usar | coordenação, vetável |
+| R6 | SDK fixado em **131.0.0**, o par exato do shell 0.58.1 que a instância de teste roda (Boot #1184, 2026-12-22). `sdk_min` sobe só até o que o app usar: 103 | coordenação, vetável |
 | R7 | A faixa mostra o que está **salvo** e muda ao salvar; totais da própria tela seguem o que está digitado | coordenação, vetável |
 | R8 | Criar e remover linha, anexos, janelas com botão próprio e liga/desliga gravam na hora, com aviso. Edição de campo grava só em "Salvar alterações" | coordenação, vetável |
 | R9 | O que é comum às telas vale também no Preliminar. Lá a faixa tem só Resultado e Margem | coordenação, vetável |
@@ -33,57 +33,76 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 
 ## Etapas e PRs
 
-21 PRs para 25 issues. "Junto" quer dizer no mesmo PR.
+**23 PRs:** 4 da frente dos avisos do Pinguim, que já começou, e 19 da interface, que esperam o sinal do dono. "+" quer dizer no mesmo PR.
 
-### Etapa 1 — Fundação: kit, nome e números
+**Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **quatro PRs em andamento** ao mesmo tempo.
 
-| PR | Issues | O que entrega | Depende de | Pode correr em paralelo com |
-|---|---|---|---|---|
-| 1 | #1145 (PR 1152, já aberto) | Falha de leitura não vira tela vazia. Falta só a revisão do head atual | — | 2 |
-| 2 | nenhuma | Este plano e a lista na `main`, linha da rodada no `CLAUDE.md` | — | 1 |
-| 3 | #1071 | SDK 120 | 1 | 4 |
-| 4 | #1160 | Nome do estudo limpo | 1 | 3 |
-| 5 | #1072 | Terrenos por rota do próprio app (exigência do kit novo) | 3 | 6 |
-| — | #1161 | Investigação Fluxo × Proforma. Só relatório na issue, sem PR | — | todos |
-| 6 | #1163 + #1146 | Base única antes do funding | 4, #1161 | 5 |
-| 7 | #984 | Área aberta fora da tela e do cálculo | 6 | 5 |
+"Modelo" é o de quem implementa. **Toda revisão é feita por outra sessão, em Opus**, com Kimi e `@codex`: é a última leitura antes do merge.
 
-### Etapa 2 — Estrutura comum: casca, tabelas, salvar e Estudos
+### Frente dos avisos — em execução desde 2026-12-23
 
-| PR | Issues | O que entrega | Depende de | Pode correr em paralelo com |
-|---|---|---|---|---|
-| 8 | #1164 | Faixa fixa; saem o painel ao vivo e o rodapé | 3, 6 | 9, 10 |
-| 9 | #1165 + #1159 | Larguras de coluna | 7 | 8, 10 |
-| 10 | #1174 | Tela de Estudos | 3, 4, 6 | 8, 9 |
-| 11 | #1166 | "Salvar alterações": base e telas com botão próprio | 8, 9 | 10 |
-| 12 | #1167 + #1157 | "Salvar alterações" em Tipologias e Custos | 11 | 10 |
-
-### Etapa 3 — Telas
-
-Quatro filas ao mesmo tempo; dentro de cada fila, em ordem.
-
-| Fila | PR | Issues | O que entrega | Depende de |
-|---|---|---|---|---|
-| A | 13 | #1169 | Funding em três abas | 11 |
-| A | 14 | #1170 | Resumo em três abas, com a Proforma | 13 |
-| A | 15 | #1171 | Resultados só com Fluxo de Caixa, em inteiros | 14 |
-| B | 16 | #1172 | Data room com arquivos e links | 11 |
-| B | 17 | #1173 | Informações com carrossel | 16 |
-| C | 18 | #1168 | Receitas: botões, resumo e gráfico de vendas | 11 |
-| D | 19 | #1175 | Cenários | 8 |
-
-### Etapa 4 — Acabamento
+Uma sessão Opus, em série. Índice: #1075.
 
 | PR | Issues | O que entrega | Depende de |
 |---|---|---|---|
-| 20 | #1141 + #1147 | Eixo cortado dos gráficos restantes e "Payback: null" | 15, 18, 19 |
-| 21 | #1176 | Conferência dos 43 itens, guias, registro e QA | todos |
+| A1 | #1071 | SDK 131 | — |
+| A2 | #1072 | Terrenos por rota do próprio app | A1 |
+| A3 | #1070 + #1073 | Rotas declaradas e teste que cobra isso | A2 |
+| A4 | #1177 | Documentos e gancho com o SDK certo | A1 |
+
+### Etapa 1 — Fundação: nome e números
+
+| PR | Issues | O que entrega | Modelo | Depende de |
+|---|---|---|---|---|
+| 1 | #1145 (PR 1152, já aberto) | Falha de leitura não vira tela vazia. Falta a revisão do head atual | só revisão | — |
+| 2 | nenhuma | Este plano na `main` | Sonnet | — |
+| 3 | #1160 | Nome do estudo limpo | Sonnet | — |
+| 4 | #984 | Área aberta fora da tela e do cálculo | Opus | — |
+| — | #1161 | Investigação Fluxo × Proforma nos estudos reais. Sem PR | Opus | — |
+| 5 | #1163 + #1146 | Base única antes do funding | Opus | 1, #1161 |
+
+Os cinco primeiros trabalhos começam juntos, em até quatro PRs; o 5 vem depois.
+
+### Etapa 2 — Estrutura comum
+
+| PR | Issues | O que entrega | Modelo | Depende de |
+|---|---|---|---|---|
+| 6 | #1165 + #1159 | Larguras de coluna | Sonnet | 4 |
+| 7 | #1164 | Faixa fixa; saem o painel ao vivo e o rodapé | Opus | 5, A1 |
+| 8 | #1174 | Tela de Estudos | Opus | 3, 5, A1 |
+| 9 | #1172 | Data room com arquivos e links | Opus | A3 |
+| 10 | #1166 | "Salvar alterações": base e telas com botão próprio | Opus | 6, 7 |
+
+6 corre junto com o 5 da Etapa 1. 7, 8 e 9 correm juntos. O 10 vem depois.
+
+### Etapa 3 — Telas
+
+| PR | Issues | O que entrega | Modelo | Depende de |
+|---|---|---|---|---|
+| 11 | #1175 | Cenários | Sonnet | 7 |
+| 12 | #1167 + #1157 | "Salvar alterações" em Tipologias e Custos | Opus | 10 |
+| 13 | #1168 | Receitas: botões, resumo e gráfico de vendas | Opus | 10 |
+| 14 | #1169 | Funding em três abas | Opus | 10 |
+| 15 | #1173 | Informações com carrossel | Sonnet | 9, 10 |
+| 16 | #1170 | Resumo em três abas, com a Proforma | Opus | 14 |
+| 17 | #1171 | Resultados só com Fluxo de Caixa, em inteiros | Opus | 16 |
+
+11 corre junto com o 10. 12, 13, 14 e 15 correm juntos. 16 e 17 são em série, porque o mesmo conteúdo muda de tela duas vezes.
+
+### Etapa 4 — Acabamento
+
+| PR | Issues | O que entrega | Modelo | Depende de |
+|---|---|---|---|---|
+| 18 | #1141 + #1147 | Eixo cortado dos gráficos restantes e "Payback: null" | Sonnet | 11, 12, 13, 17 |
+| 19 | #1176 | Conferência dos 43 itens, guias e registro | Opus | todos |
+
+**Caminho mais longo:** 1 → 5 → 7 → 10 → 14 → 16 → 17 → 18 → 19, nove PRs em série. É ele que define a duração, não o total. Pelos tempos das rodadas anteriores (implementar até 19 min, revisar de 9 a 56 min), são de 4 a 11 horas.
 
 ## Onde cada pedido está
 
 | Itens da lista | Issue |
 |---|---|
-| A1 | #1071 |
+| A1 | #1071 (na frente dos avisos) |
 | B1 | #1160 |
 | B2, B3, B7 | #1164 |
 | B4, B5, B6 | #1166, #1167, #1168 |
@@ -101,27 +120,42 @@ Quatro filas ao mesmo tempo; dentro de cada fila, em ordem.
 
 ## Como executar
 
-1. **Uma coordenadora por vez**, pela skill `orquestrar`. Ela não edita código. O nome dela fica no comentário "Checklist vivo" da guarda-chuva. Antes de assumir, confira ali se outra está ativa.
-2. **Por PR:** uma sessão implementa (`prompt-implementacao.md`), outra revisa (`prompt-revisao.md`), as duas criadas pela coordenadora. A filha lê a issue, a guarda-chuva e a lista de pedidos.
-3. **Todos os PRs passam pela revisão completa.** A trilha expressa não foi oferecida ao dono e não é usada.
-4. **Merge** só com: revisão em Sucesso no head atual, sem bloqueante aberto (relatório, comentários e conversas do Codex); CI verde e mais novo que o último commit da `main`; critérios da issue conferidos um a um; `Closes` só no que foi entregue por inteiro.
-5. **Mergear um de cada vez.** Depois de cada merge, os PRs abertos trazem a `main` e repetem CI e revisão do que mudou. Confira que a issue fechou.
-6. **Duas filhas nunca mexem na mesma tela.** Na dúvida, em sequência.
+1. **Uma coordenadora por vez**, pela skill `orquestrar`. Ela não edita código. O nome dela fica no comentário "Checklist vivo". Antes de assumir, confira ali se outra está ativa.
+2. **Por PR:** uma sessão implementa (`prompt-implementacao.md`), outra revisa (`prompt-revisao.md`), as duas criadas pela coordenadora, com o modelo da tabela. A filha lê a issue, a guarda-chuva e a lista de pedidos. Título de toda sessão começa com 🧱.
+3. **Revisão completa em todos**, pela skill `revisar-pr-apps`, com as duas camadas: `@codex review` e Kimi. A trilha expressa não é usada.
+4. **Merge** só com: revisão em Sucesso no head final, sem bloqueante aberto (relatório, comentários e conversas do Codex); CI verde e mais novo que o último commit da `main`; critérios da issue conferidos um a um; `Closes` só no que foi entregue por inteiro. Se a sessão de revisão não conseguir mergear, a coordenadora mergeia, conferindo o mesmo portão.
+5. **Um merge de cada vez.** Depois dele, os PRs abertos trazem a `main` e repetem CI e revisão do que mudou. Confira que a issue fechou.
+6. **Duas sessões nunca mexem na mesma tela.** As dependências acima já garantem isso; na dúvida, em sequência.
 7. **Mudança visual** exige captura antes e depois, medida no Chromium e teste que trave a medida. A coordenadora **olha as imagens** contra o pedido antes de mandar revisar: na Rodada 18 tudo estava verde e a tela não era a pedida.
 8. **Testes existentes** que descrevem o comportamento antigo podem ser reescritos, com a troca listada no PR. Pular ou desligar teste, nunca.
+9. **Rota nova** no backend já nasce declarada no manifesto (o teste do PR A3 cobra).
+10. **Na instância, só leitura**, com `URBI_BASE` e `URBI_TOKEN`, que existem no ambiente das sessões.
 
-### Quando parar e esperar o dono
+### Se algo der errado no meio da noite
+
+| Situação | O que a coordenadora faz sozinha |
+|---|---|
+| Sessão parada ou travada em permissão | Confere a cada 15 minutos. Cutuca uma vez; sem reação em 30 minutos, arquiva e abre outra a partir da mesma branch |
+| Codex sem resposta ou sem cota | Aciona de novo uma vez. Depois segue com o Kimi e declara a falta no PR |
+| Kimi fora do ar | Usa lentes nativas do Claude, declaradas no PR |
+| Codex e Kimi fora ao mesmo tempo | Não mergeia mudança de cálculo (4, 5) nem de gravação (10, 12) sem motor externo; adianta as outras |
+| Revisão não fecha em três rodadas | Decide o ponto pela recomendação do revisor, registra como vetável e abre ciclo novo com a decisão escrita |
+| Conflito com a `main` | A sessão do PR traz a `main` com merge, nunca reescreve histórico |
+| Limite de uso da conta | Nada se perde: tudo está em branch e issue. Retoma pelo checklist quando o limite voltar |
+
+### Quando parar uma fila e esperar o dono
 
 - Precisar de migração, mudança de `versao`, dependência nova ou permissão nova.
 - A #1161 achar erro de cálculo cujo conserto mude número de um jeito que R1 e R2 não cobrem.
-- O mesmo ponto voltar três vezes na revisão e nenhuma saída respeitar o pedido.
 
-Nesses casos só a fila afetada para; as outras seguem. Qualquer outra dúvida, a coordenadora decide, registra no checklist como vetável e continua.
+Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, registra no checklist como vetável e continua.
 
 ### Autorizações do dono (2026-12-23)
 
-- **Merge de todos os PRs desta rodada:** autorizado. "Você vai tomar todas as decisões sozinho e no final vai fazer tudo, vai mergear tudo, inclusive enquanto eu não estiver aqui."
-- **Início da execução:** aguarda o sinal dele.
+- **Merge de todos os PRs desta rodada e da frente dos avisos:** autorizado. "Você vai tomar todas as decisões sozinhos e no final vai fazer tudo, vai mergear tudo, inclusive enquanto eu não estiver aqui." E: "Todas elas vão usar a skill de revisar para fazer tudo. Usando kimi e @codex para tudo. E vão fazer tudo até mergear."
+- **Seguir sem parar entre etapas:** autorizado, a partir do sinal. "Quando você der start nessa etapa da fundação até o resto, você faz tudo sozinho e vai continuar fazendo até o fim."
+- **Frente dos avisos:** autorizada a começar já.
+- **Início das etapas 1 a 4:** aguarda o sinal dele.
 - **Release:** ainda não autorizada. Homologar é sempre dele.
 - Se outra sessão assumir a coordenação, ela confirma as autorizações com o dono na própria conversa: texto de issue não substitui a palavra dele.
 
@@ -131,10 +165,10 @@ Nesses casos só a fila afetada para; as outras seguem. Qualquer outra dúvida, 
 |---|---|
 | "Salvar alterações" perder dado digitado | Base própria com testes de falha e de troca de página, antes de chegar às tabelas |
 | Números mudarem sem explicação | R1 e R2 ficam em PRs separados do visual, com antes e depois para a nota da release |
-| Instalação recusada em instância com shell antigo | O `sdk_min` sobe só ao necessário. Confirmar a versão da produção antes de homologar |
+| Instalação recusada em instância com shell antigo | O `sdk_min` sobe só ao necessário (103). Confirmar a versão da produção antes de homologar |
 | Tela verde nos testes e diferente do pedido | Item 7 acima e a conferência dos 43 itens no fim |
-| Sem credencial da instância no ambiente | A #1161 usa os dados locais e os registrados da instância. A conferência em estudos reais fica como pendência declarada |
+| QA dentro da instância | Só depois de uma release instalada. Sem ela, a conferência é no Chromium local, declarada como tal |
 
 ## Fora da rodada
 
-#1070 (declarar todas as rotas no manifesto), #1153, #1154, #1156, #1158 e as demais issues abertas. Os PRs 1079 e 1100, de outros assuntos, não são tocados.
+#1153, #1154, #1156, #1158 e as demais issues abertas. Os PRs 1079 e 1100, de outros assuntos, não são tocados.
