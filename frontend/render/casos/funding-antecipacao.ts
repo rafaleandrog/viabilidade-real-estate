@@ -39,11 +39,11 @@ export const caso = {
     // os seis KPIs do Resultado da antecipação — DENTRO do bloco dela: o
     // painel genérico "Visão do investidor" também tem 6, e contar só
     // `urbi-kpi` deixava passar a troca de um pelo outro (achado de revisão).
-    { seletor: 'div.linhas-render urbi-grid.resultado-antecipacao urbi-kpi', minimo: 6 },
+    { seletor: 'urbi-stack.detalhe-linha urbi-grid.resultado-antecipacao urbi-kpi', minimo: 6 },
     // Os termos da cessão, em leitura: mês da cessão, pct cedido, taxa de
     // desconto e as três tarifas. A edição é pela janela (medida em
-    // `funding-janela`); o detalhe da linha mostra os mesmos seis como termos.
-    { seletor: 'div.linhas-render urbi-stack.termos-grupo urbi-linha', minimo: 6 },
+    // `funding-janela`); o cartão mostra os mesmos seis como termos.
+    { seletor: 'urbi-stack.detalhe-linha urbi-stack.termos-grupo urbi-linha', minimo: 6 },
   ],
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
@@ -93,7 +93,7 @@ export const caso = {
     });
     raiz.appendChild(el);
     await (el as any).updateComplete;
-    // O detalhe abre pelo clique na linha: é nele que o bloco "Resultado da
+    // O cartão aparece pelo clique na linha: é nele que o bloco "Resultado da
     // antecipação" mora.
     await abrirLinha(el, OPERACAO.id);
   },

@@ -6,6 +6,7 @@ import {
   impostoDoEstudoAvancado, type EventoCrono, type PeriodoAgregado, type ImpostoReceita,
 } from './fluxo-shared.js';
 import { visaoInvestidor } from './visao-investidor.js';
+import { retornoPorParte, type LinhaParte } from './retorno-por-parte-dados.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celulaInteira, inteiroExibido, semZeroNegativo, negativoContabil } from './viab-format.js';
 import {
   proformaAvancado, linhaInformativaFunding, linhaInformativaReceitaLiquidaEvi,
@@ -27,8 +28,7 @@ import { dossieAvancado } from './dossie-montar.js';
 import { carregarComplementosAvancado } from './dossie-carga.js';
 import {
   fundingDoEstudo, receitaLiquidaComCorretagemMensal, agregarFundingPorPeriodos,
-  indicadoresOperacao, tranchesDeInvestimento, eDivida,
-  type FundingCalc, type FundingNoFluxo, type OperacaoFunding, type SerieOperacao,
+  type FundingCalc, type FundingNoFluxo, type OperacaoFunding,
 } from './funding-motor.js';
 import {
   permutaFisicaPorTipologia, permutaFisicaDerivadaCatalogo,
@@ -927,9 +927,9 @@ export class ViabFluxoVer extends LitElement {
    * ⚠️ Três decisões que valem mais que o código:
    *
    * 1. **Nenhum indicador de tranche é calculado aqui.** Todos vêm de
-   *    `indicadoresOperacao` (`frontend/funding-motor.ts`), a mesma função
-   *    que a tela de Funding usa no painel "Visão do investidor" — é a fonte
-   *    única e testada, e recalcular aqui criaria a segunda fonte de verdade
+   *    `retornoPorParte` (`frontend/retorno-por-parte-dados.ts`), a mesma
+   *    função da aba Estrutura de capital do Funding, que lê
+   *    `indicadoresOperacao` — é a fonte única e testada, e recalcular aqui criaria a segunda fonte de verdade
    *    (critério de aceite 4).
    * 2. **`financiamento_producao` NÃO é uma parte.** Quem filtra é
    *    `tranchesDeInvestimento`; o porquê está no comentário dela. O custo
@@ -954,11 +954,13 @@ export class ViabFluxoVer extends LitElement {
     // mexeu num controle de exibição. Achado P1 do App de revisão; ver o
     // comentário de `calcProjeto`.
     const fundingProjeto = this.fundingCalcProjeto;
-    const tranches = tranchesDeInvestimento(fundingProjeto);
-    const retornoIncorporador = fundingProjeto
-      ? fundingProjeto.noFluxo.fluxoMensal.reduce((s, v) => s + v, 0)
-      : (this.calcProjeto ?? this.calc)?.fluxoMensal.reduce((s, v) => s + v, 0) ?? 0;
-    const taxa = this.dados?.taxa ?? 0;
+    // As linhas saem de `retornoPorParte`, a mesma função que a aba Estrutura de
+    // capital do Funding usa: aqui só se formata.
+    const [incorporador, ...tranches] = retornoPorParte({
+      funding: fundingProjeto,
+      fluxoLivreMensal: (this.calcProjeto ?? this.calc)?.fluxoMensal ?? [],
+      taxaDescontoAa: this.dados?.taxa ?? 0,
+    });
     const dataInicio = this.dados?.dataInicio ?? null;
     const vazio = html`<td class="num vazio">—</td>`;
     return html`
@@ -979,12 +981,12 @@ export class ViabFluxoVer extends LitElement {
             </thead>
             <tbody>
               <tr class="n0 parte-incorporador">
-                <td>Incorporador — resíduo de caixa${fundingProjeto ? ` ${DEPOIS_DO_FUNDING}` : ''}</td>
+                <td>${incorporador.nome}</td>
                 ${vazio}
-                <td class="num ${retornoIncorporador >= 0 ? 'pos' : 'neg'}">${fmtR$(retornoIncorporador)}</td>
+                <td class="num ${incorporador.retornoTotal >= 0 ? 'pos' : 'neg'}">${fmtR$(incorporador.retornoTotal)}</td>
                 ${vazio}${vazio}${vazio}${vazio}${vazio}
               </tr>
-              ${tranches.map((s) => this._linhaTranche(s, taxa, dataInicio))}
+              ${tranches.map((p) => this._linhaTranche(p, dataInicio))}
             </tbody>
           </table>
         </div>
@@ -1015,31 +1017,20 @@ export class ViabFluxoVer extends LitElement {
     `;
   }
 
-  /**
-   * #594 — uma linha da abertura por parte. Toda célula é leitura direta de
-   * `indicadoresOperacao`; a única decisão local é QUANDO exibir "—" em vez de
-   * um número, e ela existe pelo critério de aceite 7: operação criada e não
-   * configurada é caso real, com `investimentoTotal = 0`.
-   *
-   * `moic` já devolve 0 sem aporte (`funding-motor.ts`, `aportes > 0 ? … : 0`),
-   * então não há divisão por zero em lugar nenhum — mas "0,00×" afirmaria que o
-   * investidor perdeu tudo, quando o que houve foi não haver investimento.
-   */
-  private _linhaTranche(s: SerieOperacao, taxa: number, dataInicio: string | null): TemplateResult {
-    const ind = indicadoresOperacao(s, taxa);
-    const investiu = ind.investimentoTotal < 0;
-    const nome = s.operacao.nome || (eDivida(s.operacao.tipo) ? 'Dívida' : 'Equity');
-    const rotulo = eDivida(s.operacao.tipo) ? 'Dívida' : 'Equity';
+  /** Uma tranche da abertura por parte. Só formata: os números e os "—" (`null`) são de `retornoPorParte`. */
+  private _linhaTranche(p: LinhaParte, dataInicio: string | null): TemplateResult {
+    const cel = (v: number | null, texto: (n: number) => string, cor = false) => html`
+      <td class="num ${v === null ? 'vazio' : cor ? (v >= 0 ? 'pos' : 'neg') : ''}">${v === null ? '—' : texto(v)}</td>`;
     return html`
       <tr class="n1 parte-tranche">
-        <td>${nome} <span class="nota-base">(${rotulo})</span></td>
-        <td class="num">${fmtR$(ind.investimentoTotal)}</td>
-        <td class="num">${fmtR$(ind.retornoTotal)}</td>
-        <td class="num ${ind.lucro >= 0 ? 'pos' : 'neg'}">${fmtR$(ind.lucro)}</td>
-        <td class="num ${investiu ? '' : 'vazio'}">${investiu ? `${fmtNum(ind.moic, 2)}×` : '—'}</td>
-        <td class="num ${ind.tirAnual === null ? 'vazio' : ''}">${ind.tirAnual === null ? '—' : fmtPct(ind.tirAnual * 100)}</td>
-        <td class="num ${ind.vpl >= 0 ? 'pos' : 'neg'}">${fmtR$(ind.vpl)}</td>
-        <td class="num ${ind.paybackMes === null ? 'vazio' : ''}">${ind.paybackMes === null ? '—' : rotuloMesRelativo(dataInicio, ind.paybackMes)}</td>
+        <td>${p.nome} <span class="nota-base">(${p.rotuloTipo})</span></td>
+        ${cel(p.investimento, fmtR$)}
+        ${cel(p.retornoTotal, fmtR$)}
+        ${cel(p.lucro, fmtR$, true)}
+        ${cel(p.moic, (v) => `${fmtNum(v, 2)}×`)}
+        ${cel(p.tirPct, fmtPct)}
+        ${cel(p.vpl, fmtR$, true)}
+        ${cel(p.paybackMes, (v) => rotuloMesRelativo(dataInicio, v))}
       </tr>
     `;
   }

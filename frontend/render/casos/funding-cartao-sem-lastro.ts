@@ -1,7 +1,7 @@
 // Caso de render: a LINHA de uma antecipação de recebíveis SEM LASTRO.
 //
 // A cessão no mês 0, antes de qualquer venda, não tem parcela a ceder: o motor
-// devolve valor de face zero, e a linha aberta troca os números da cessão por "—" e
+// devolve valor de face zero, e o cartão da operação troca os números da cessão por "—" e
 // mostra o aviso de que não há o que ceder, abaixo da grade de KPIs. O conteúdo
 // da linha é testado como função pura (`funding-cartao-dados.test.ts`); este
 // caso prova que a tela de verdade chega a esse estado e o desenha: a grade
@@ -19,7 +19,7 @@ const ANTECIPACAO = {
 export const caso = {
   nome: 'funding-cartao-sem-lastro',
   exigir: [
-    { seletor: 'div.linhas-render urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
+    { seletor: 'urbi-stack.detalhe-linha urbi-grid.resumo-kpis urbi-kpi', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
     'urbi-banner.variante',

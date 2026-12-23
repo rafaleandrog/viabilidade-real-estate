@@ -12,6 +12,7 @@ import './tela-fluxo-custos.js';
 import './tela-fluxo-ver.js';
 import './tela-financeiro.js';
 import './tela-funding.js';
+import { ABAS_FUNDING } from './funding-abas.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
@@ -42,10 +43,8 @@ import { kpisFaixaAvancado, renderFaixa } from './faixa-indicadores.js';
 //   Resumo            → Resumo consolidado
 //   Empreendimento    → Informações · Cronograma · Tipologias
 //   Viabilidade       → Receitas · Financeiro (Premissas removida no Avançado · #88)
-//   Funding           → viab-funding direto — Operações · Financiamento à produção ·
-//                        Dívida · Equity, TODAS internas ao componente (#586). #718
-//                        promoveu Funding de sub-aba de Viabilidade a página de nível 1,
-//                        posicionada logo abaixo dela; a tela interna não mudou.
+//   Funding           → Operações · Financiamento à produção · Estrutura de capital,
+//                        as três dentro de um viab-funding só (uma carga, uma simulação)
 //   Custos            → Terreno · Obra · Diretos · Indiretos · Financeiro
 //   Resultados        → Ver Fluxo (#350: era "Fluxo de Caixa")
 //   Cenários          → Simulação de cenários (sliders + fluxo do cenário)
@@ -124,8 +123,8 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
   // superfície de edição aqui. Sobram Receitas e Financeiro.
   //
   // #718: Funding SAIU daqui — virou página de nível 1 própria (logo abaixo de
-  // Viabilidade em PAGINAS), porque a tela dela já tem 4 abas internas próprias
-  // (#586) e ficava 3 níveis fundo (Viabilidade → Funding → Operações). Ver
+  // Viabilidade em PAGINAS), porque a tela dela já tem abas próprias
+  // e ficava 3 níveis fundo (Viabilidade → Funding → Operações). Ver
   // `case 'funding'` em `_renderPagina()`.
   viabilidade: [
     { id: 'receitas',   label: 'Receitas',   icone: 'fa-solid fa-hand-holding-dollar' },
@@ -140,6 +139,9 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
     { id: 'proforma',           label: 'Proforma',            icone: 'fa-solid fa-table-list' },
     { id: 'analise-financeira', label: 'Análise Financeira',  icone: 'fa-solid fa-chart-line' },
   ],
+  // Funding em 3 abas. A barra é desenhada por `viab-funding`, que é um só para
+  // as três; aqui a lista serve para a sub-aba entrar e sair da URL.
+  funding: ABAS_FUNDING,
   // Custos em 5 abas (#40 renomeou a página). Cada uma exibe o grupo
   // correspondente em viab-fluxo-custos (tabela + consolidado próprio).
   obra: [
@@ -211,6 +213,7 @@ export class ViabTelaAvancado extends LitElement {
   @state() private subAtiva: Record<string, string> = {
     empreendimento: 'informacoes',
     viabilidade: 'receitas',
+    funding: 'operacoes',
     obra: 'terreno',
     fluxo: 'fluxo-caixa', // #351: Resultados abre no Fluxo de Caixa, como antes das sub-abas
   };
@@ -330,6 +333,17 @@ export class ViabTelaAvancado extends LitElement {
     this.dispatchEvent(new CustomEvent('viab:aba-topo', { detail: { id: slugDoId(id) }, bubbles: true, composed: true }));
   }
 
+  /**
+   * Troca a sub-aba. #251: leva-a para a URL (slug da página + id da subaba) →
+   * deep link e histórico. tela-estudo faz o navegarSub com o estudoId.
+   */
+  private _trocarSubAba(topo: AbaTopo, id: string) {
+    this.subAtiva = { ...this.subAtiva, [topo]: id };
+    this.dispatchEvent(new CustomEvent('viab:subaba-topo', {
+      detail: { aba: slugDoId(topo), sub: id }, bubbles: true, composed: true,
+    }));
+  }
+
   render(): TemplateResult {
     // Rodada 18, fase 4: uma barra só, em toda largura (D13), com o sinal do
     // que falta em cada etapa (D1). A página ativa vai no slot dela; as outras
@@ -372,11 +386,10 @@ export class ViabTelaAvancado extends LitElement {
         // régua de `_podeEscrever`. Os sliders seguem livres — simular não grava.
         return html`<viab-tela-cenarios .estudo=${this.estudo} .editavel=${this._podeEscrever}></viab-tela-cenarios>`;
       case 'funding':
-        // #718: página de nível 1 própria. `viab-funding` já tem sua própria
-        // navegação interna (Operações · Financiamento à produção · Dívida ·
-        // Equity, #586) — nenhum `urbi-abas` de nível 2 aqui, mesmo padrão de
-        // 'cenarios'/'mercado' logo abaixo.
-        return html`<viab-funding .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-funding>`;
+        // #718: página de nível 1 própria. A barra das três abas é do próprio
+        // `viab-funding`; daqui sai a aba ativa, e a troca volta para a URL.
+        return html`<viab-funding .estudo=${this.estudo} .editavel=${this._editavelFluxo} .aba=${this.subAtiva['funding']}
+          @viab:funding-aba=${(e: CustomEvent) => this._trocarSubAba('funding', e.detail.id)}></viab-funding>`;
       case 'mercado':
         // #199: projeto × mercado (preço/custo por m², VSO, macros). O lado
         // "projeto" é derivado do estudo; o lado "mercado" vem do snapshot que
@@ -404,13 +417,7 @@ export class ViabTelaAvancado extends LitElement {
         .abas=${subs.map((s) => ({ id: s.id, label: s.label, icone: s.icone }))}
         .ativa=${ativa}
         @urbi:aba-selecionar=${(e: CustomEvent) => {
-          const id = e.detail?.id || subs[0]?.id;
-          this.subAtiva = { ...this.subAtiva, [topo]: id };
-          // #251: leva a subaba para a URL (slug da página + id da subaba) →
-          // deep link e histórico. tela-estudo faz o navegarSub com o estudoId.
-          this.dispatchEvent(new CustomEvent('viab:subaba-topo', {
-            detail: { aba: slugDoId(topo), sub: id }, bubbles: true, composed: true,
-          }));
+          this._trocarSubAba(topo, e.detail?.id || subs[0]?.id);
         }}
       >
         ${subs.map((s) => html`

@@ -60,8 +60,9 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
       + 'é a paridade Avançado do critério 8: um monetário em cada nível',
   },
   {
-    arquivo: 'tela-funding.ts', chamadas: 18,
-    quais: 'os 6 .ind-card monetários da Visão do investidor (Investimento, Retorno total, '
+    arquivo: 'tela-funding.ts', chamadas: 21,
+    quais: 'os 3 KPIs monetários da aba Operações (Dívida total, Equity de terceiros, Exposição máxima), '
+      + 'os 6 .ind-card monetários da Visão do investidor (Investimento, Retorno total, '
       + 'Lucro, VPL, Juros pagos, Saldo final), os 7 do resumo de Financiamento à produção e '
       + 'os 5 do Resultado da antecipação (#851: face, valor presente, recebido líquido, deságio, tarifas)',
   },
@@ -157,12 +158,11 @@ const PCT_ENTRADA: { arquivo: string; chamadas: number; motivo: string }[] = [
     motivo: 'as três derivadas de % DIGITADA: pós-obra numa <td>, o saldo de chaves e a carteira própria (#850) dentro de div.repasse-box — uma caixa com forma de card exibindo derivada de valor digitado. Se ela conta como card de KPI é decisão do autor (registrada no PR da #581); enquanto não decidida, mantém as 2 casas do valor digitado',
   },
   {
-    // A tabela de Operações do Funding (#586) saiu; os mesmos percentuais
-    // digitados passaram para os TERMOS do cartão de operação e, na Rodada 18
-    // (fase 9b), para os termos do detalhe da linha. A quinta chamada é a taxa
-    // do Financiamento à produção na linha dele.
-    arquivo: 'funding-cartao-dados.ts', chamadas: 5,
-    motivo: 'os TERMOS do cartão de operação do Funding, não os KPIs dele: a taxa da Dívida, o % de retorno do Equity, e a carteira cedida e a taxa de desconto da Antecipação. Os quatro, mais a taxa do Financiamento à produção na linha dele, são % DIGITADA pelo usuário, que a tela repete como termo do contrato, e por isso em 2 casas. Os quatro KPIs do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
+    // Os percentuais digitados aparecem nos TERMOS do cartão da operação
+    // escolhida, na tabela de Operações (#1169, uma chamada para todas as
+    // colunas) e na taxa do Financiamento à produção, no resumo dele.
+    arquivo: 'funding-cartao-dados.ts', chamadas: 6,
+    motivo: 'os TERMOS do cartão de operação do Funding, não os KPIs dele: a taxa da Dívida, o % de retorno do Equity, e a carteira cedida e a taxa de desconto da Antecipação. Os quatro, mais as células da tabela de Operações e a taxa do Financiamento à produção no resumo dele, são % DIGITADA pelo usuário, que a tela repete como termo do contrato, e por isso em 2 casas. Os quatro KPIs do cartão (LTV, custo efetivo, ROI, TIR, deságio, TIR alavancada) usam fmtPct, 1 casa, pela regra de card',
   },
 ];
 

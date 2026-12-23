@@ -200,8 +200,6 @@ export const caso = {
     // com área zero. Quem confere o trilho é `medir()`, pela prop `secoes`.)
   ],
   aceitaNaoReproduzido: [
-    // O interruptor da aba Financiamento à produção, montada junto (ver
-    // COMPORTAMENTOS em scripts/render-check.mjs).
     'urbi-badge.cor',
     'urbi-banner.variante',
     'urbi-botao.icone',
@@ -214,7 +212,8 @@ export const caso = {
     'urbi-nav.secoes',
     'urbi-select.label',
     'urbi-select.opcoes',
-    'urbi-toggle.ariaLabel',
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-card.titulo',
     'urbi-grid.min',
     'urbi-icone.classe',
@@ -223,14 +222,9 @@ export const caso = {
     'urbi-linha.alinhar',
     'urbi-linha.justificar',
     'urbi-linha.quebrar',
-    'urbi-lista.clicavel',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.separador',
     'urbi-prosa.inline',
     'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.responsivo',

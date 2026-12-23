@@ -229,12 +229,13 @@ test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no r�
     const est = Object.assign(new ViabFunding(), { funding: f });
     for (const [tela, template, minimo] of [
       ['cartões do Fluxo de Caixa', ver._kpis(c), 5], ['Análise Financeira', ver._renderAnaliseFinanceira(c, c, null), 2],
-      ['totais do Funding', est._renderTotais({ totais: [] }), 0],
+      ['KPIs do Funding', est._renderKpis({ kpis: { dividaTotal: 1, equityTerceiros: 0, dividaSobreCapitalPct: 50, exposicaoMaxima: 1 } }), 0],
     ] as const) {
       const v = valores(template);
       assert.equal(v.includes(fmtR$(saldo)), deve, `${tela}: saldo em aberto`);
-      assert.ok(v.filter((x) => String(x).trim() === '(depois do funding)').length >= minimo, `${tela}: rótulos`);
+      assert.ok(v.filter((x) => String(x).trim().endsWith('(depois do funding)')).length >= minimo, `${tela}: rótulos`);
     }
+    assert.ok(valores(est._renderKpis({ kpis: {} })).includes('Exposição máxima (depois do funding)'), 'KPIs do Funding: rótulo');
   }
 });
 

@@ -1,19 +1,17 @@
-// O que a linha de uma operação de funding mostra — montado aqui, PURO.
+// O que a aba Operações do Funding mostra — montado aqui, PURO.
 //
 // Sem lit e sem DOM: a tela entrega a operação (já mesclada com o rascunho), a
 // série dela na estrutura completa e o passo dela na sequência por
-// senioridade, e este módulo devolve textos prontos. `dadosDoCartao` monta o
-// que a operação tem para mostrar (termos e KPIs, que o detalhe da linha
-// aberta traz inteiros); `dadosDaLinha` escolhe dali o que a linha fechada
-// publica. A tela só desenha. Nenhuma simulação acontece aqui — os
-// números saem do motor e do núcleo da Estrutura de capital
-// (`funding-estrutura.ts`).
+// senioridade, e este módulo devolve textos prontos. `linhaDaOperacao` monta a
+// linha da tabela; `dadosDoCartao`, os termos e os KPIs do cartão da operação
+// escolhida; `resumoFinanciamento`, os do Financiamento à produção. A tela só
+// desenha. Nenhuma simulação acontece aqui — os números saem do motor e do
+// núcleo da Estrutura de capital (`funding-estrutura.ts`).
 //
-// Formato dos números (decisão do dono para o Funding; vale para a LINHA
-// fechada e o detalhe em termos e KPIs — o resto do detalhe aberto é em reais
-// cheios):
-//   · valores em reais com `fmtR$Mi` ("R$ 20,1 mi"), com o valor exato em 2
-//     casas no `titulo` — a quarta exceção de exibição do contrato C7;
+// Formato dos números (decisão do dono para o Funding):
+//   · na TABELA, reais cheios em 2 casas (`fmtR$`);
+//   · no CARTÃO, termos e KPIs com `fmtR$Mi` ("R$ 20,1 mi"), com o valor exato
+//     em 2 casas no `titulo` — a quarta exceção de exibição do contrato C7;
 //   · percentual DIGITADO (taxa, retorno, % cedido) com `fmtPctEntrada`, 2
 //     casas: é entrada, não KPI;
 //   · KPI percentual com `fmtPct`, uma casa, como o contrato dos cards;
@@ -23,7 +21,7 @@
 import { fmtR$, fmtR$Mi, fmtPct, fmtPctEntrada } from './viab-format.js';
 import { rotuloMesRelativo } from './fluxo-shared.js';
 import {
-  indicadoresAntecipacao, indicadoresFinanciamentoProducao, indicadoresOperacao,
+  indicadoresAntecipacao, indicadoresFinanciamentoProducao, indicadoresOperacao, PADRAO_PERCENTUAL_FINANCIAVEL,
   type OperacaoFunding, type SerieOperacao,
 } from './funding-motor.js';
 import {
@@ -31,15 +29,16 @@ import {
 } from './funding-estrutura.js';
 import { varianteDoBadge } from './funding-cores.js';
 import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
+import { MODOS_RETORNO, textoAncora } from './funding-janela-dados.js';
 
 /**
- * Os tipos que entram na lista de operações como linha comum. O Financiamento
- * à produção é a última linha, à parte: é único por estudo e tem liga/desliga.
+ * Os tipos que entram na tabela de operações como linha comum. O Financiamento
+ * à produção tem linha à parte, só quando ligado, e aba própria.
  */
 export const TIPOS_DE_CARTAO = ['divida', 'equity', 'antecipacao_recebiveis'] as const;
 export type TipoDeCartao = typeof TIPOS_DE_CARTAO[number];
 
-/** As operações que viram linha comum, na ordem de senioridade. Array novo; não muta a entrada. */
+/** As operações da tabela, na ordem de senioridade. Array novo; não muta a entrada. */
 export function operacoesDeCartao<T extends { tipo: string; id?: number | string; ordem?: number | null }>(
   operacoes: readonly T[],
 ): T[] {
@@ -91,23 +90,21 @@ export interface EntradaCartao {
   rotuloTipo: string;
 }
 
-/**
- * O aviso de antecipação sem lastro — mostrado uma vez, no resumo da operação do
- * detalhe da linha, abaixo dos KPIs.
- */
+/** O aviso de antecipação sem lastro, no cartão da operação, abaixo dos KPIs. */
 export const AVISO_SEM_LASTRO = 'Nenhuma parcela a ceder. Ou não há, até o mês da cessão, venda com parcela a '
   + 'receber depois dele; ou o percentual cedido é zero; ou os Grupos de receita ainda estão com o plano de '
   + 'pagamento no formato antigo — só os planos já aplicados entram no lastro (abra o Fluxo de pagamento de '
   + 'cada Grupo, em Receitas, e clique em Aplicar).';
 
 const SEM = '—';
+/** Rótulo de KPI "antes → depois": sem a operação, com a operação. */
+export const SEM_E_COM_A_OPERACAO = '(sem → com a operação)';
 const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const num = (v: unknown): number => Number(v) || 0;
 
 /**
  * Valor em reais no formato do cartão, com o exato no título. Sem base, "—".
- * Exportado para a aba Estrutura de capital: os totais e a tabela da sequência
- * saem deste MESMO formatador, e o texto da tabela é o mesmo do cartão.
+ * Exportado para a aba Estrutura de capital, que usa este MESMO formatador.
  */
 export function valorEmReais(v: number | null | undefined): ValorCartao {
   if (!finito(v)) return { texto: SEM };
@@ -180,16 +177,21 @@ function termosAntecipacao(e: EntradaCartao, valorAntecipado: number | null): Te
   ];
 }
 
-/** Os dois KPIs da sequência, em "antes → depois". Sem "antes" (sem passo, ou sem troca de
- * sinal só no antes), mostra só o "depois", sem riscado e sem seta. */
+/**
+ * Os dois KPIs da sequência. Com "antes", o KPI compara o estudo sem e com esta
+ * operação, e o rótulo diz isso: o "antes" da primeira operação é o projeto sem
+ * funding nenhum, então "(depois do funding)" valeria só para metade do texto.
+ * Sem "antes" (sem passo, ou sem troca de sinal só no antes), sai só o "depois".
+ */
 function kpisDaSequencia(k: ReturnType<typeof kpisDaOperacao> | null): KpiCartao[] {
+  const rotulo = (nome: string, antes: number | null) => `${nome} ${antes === null ? DEPOIS_DO_FUNDING : SEM_E_COM_A_OPERACAO}`;
   const tir = (antes: number | null, depois: number | null): KpiCartao => ({
-    rotulo: `TIR alavancada ${DEPOIS_DO_FUNDING}`,
+    rotulo: rotulo('TIR alavancada', antes),
     valor: valorPercentual(depois, true),
     ...(antes === null ? {} : { antes: valorPercentual(antes, true) }),
   });
   const exp = (antes: number | null, depois: number | null): KpiCartao => ({
-    rotulo: `Exposição máxima ${DEPOIS_DO_FUNDING}`,
+    rotulo: rotulo('Exposição máxima', antes),
     valor: valorEmReais(depois),
     ...(antes === null ? {} : { antes: valorEmReais(antes) }),
   });
@@ -242,91 +244,65 @@ export function dadosDoCartao(e: EntradaCartao): DadosCartao {
   };
 }
 
-/** Os três números que a linha fechada publica, na ordem: valor, taxa ou retorno, indicador próprio do tipo. */
-export interface IndicadorLinha {
-  rotulo: string;
-  valor: ValorCartao;
-}
-
-export interface LinhaFunding {
-  id: number | string | null;
+/** Uma linha da tabela da aba Operações: só o que a pessoa digitou, em reais cheios. */
+export interface LinhaOperacao {
+  id: string;
   tipo: string;
-  nome: string;
   rotuloTipo: string;
   /** Valor da prop `cor` do `urbi-badge`. */
   corBadge: string;
-  /** "Início: jan/30" numa operação; "Ligado" ou "Desligado" no Financiamento à produção. */
-  situacao: string;
-  indicadores: IndicadorLinha[];
-  /** O que o cartão de hoje mostrava (termos e KPIs): o detalhe aberto traz inteiro. Null no Financiamento à produção. */
-  cartao: DadosCartao | null;
+  nome: string;
+  valor: string;
+  inicio: string;
+  taxa: ValorCartao;
 }
 
-/** O que a linha fechada de uma operação de dívida, equity ou antecipação mostra. */
-export function dadosDaLinha(e: EntradaCartao): LinhaFunding {
-  const c = dadosDoCartao(e);
-  const termo = (rotulo: string): ValorCartao => c.termos.find((t) => t.rotulo === rotulo)?.valor ?? { texto: SEM };
-  const kpi = (rotulo: string): ValorCartao => c.kpis.find((k) => k.rotulo === rotulo)?.valor ?? { texto: SEM };
-  let indicadores: IndicadorLinha[];
-  if (c.tipo === 'divida') {
-    indicadores = [
-      { rotulo: 'Valor', valor: termo('Aporte') },
-      { rotulo: 'Taxa', valor: termo('Taxa') },
-      { rotulo: 'Prazo', valor: termo('Prazo') },
-    ];
-  } else if (c.tipo === 'antecipacao_recebiveis') {
-    indicadores = [
-      { rotulo: 'Valor antecipado', valor: termo('Valor antecipado') },
-      { rotulo: 'Taxa de desconto', valor: termo('Taxa de desconto') },
-      { rotulo: 'Deságio', valor: kpi('Deságio') },
-    ];
-  } else {
-    indicadores = [
-      { rotulo: 'Valor', valor: termo('Aporte') },
-      { rotulo: 'Retorno', valor: termo('Retorno') },
-      { rotulo: 'ROI do investidor', valor: kpi('ROI do investidor') },
-    ];
-  }
+/**
+ * A linha da tabela. O Financiamento à produção e a antecipação não têm valor
+ * digitado — o principal sai do custo financiável, e o adiantado sai da
+ * carteira —, então a coluna Valor diz o percentual; zero ali seria falso. A
+ * coluna Taxa / retorno tem um sentido por tipo, e o `titulo` diz qual.
+ */
+export function linhaDaOperacao(
+  o: OperacaoFunding & { id?: number | string; cronograma_evento?: string | null },
+  dataInicio: string | null, rotuloTipo: string,
+): LinhaOperacao {
+  const tipo = String(o.tipo);
+  const pct = (v: unknown): string => fmtPctEntrada(num(v));
+  const valor = tipo === 'financiamento_producao' ? `${pct(o.percentual_financiavel ?? PADRAO_PERCENTUAL_FINANCIAVEL)} do custo`
+    : tipo === 'antecipacao_recebiveis' ? `${pct(o.pct_carteira_cedida)} da carteira`
+      : num(o.valor) > 0 ? fmtR$(num(o.valor)) : SEM;
+  const taxa: ValorCartao = tipo === 'equity'
+    ? {
+      texto: num(o.pct_retorno) > 0 ? pct(o.pct_retorno) : SEM,
+      titulo: `Retorno do investidor: ${MODOS_RETORNO.find((m) => m.valor === (o.modo_retorno ?? 'permuta_financeira'))?.rotulo ?? ''}`,
+    }
+    : {
+      texto: num(o.taxa_anual) > 0 ? `${pct(o.taxa_anual)} a.a.` : SEM,
+      titulo: tipo === 'antecipacao_recebiveis' ? 'Taxa de desconto da antecipação, ao ano' : 'Juros da operação, ao ano',
+    };
   return {
-    id: c.id,
-    tipo: c.tipo,
-    nome: c.nome,
-    rotuloTipo: c.rotuloTipo,
-    corBadge: c.corBadge,
-    situacao: `Início: ${rotuloMesRelativo(e.dataInicio, num(e.operacao.inicio_mes))}`,
-    indicadores,
-    cartao: c,
+    id: String(o.id ?? ''),
+    tipo,
+    rotuloTipo,
+    corBadge: varianteDoBadge(tipo),
+    nome: String(o.nome || rotuloTipo),
+    valor,
+    // A liberação do Financiamento à produção segue a obra, e não um mês digitado.
+    inicio: tipo === 'financiamento_producao' ? 'Obra (Cronograma)' : textoAncora(o, dataInicio),
+    taxa,
   };
 }
 
-export interface EntradaLinhaFinanciamento {
-  operacao: { id?: number | string; nome?: string | null; taxa_anual?: number | null; ativo?: boolean | null };
-  /** A série dela na estrutura completa; null antes do primeiro cálculo. */
-  serie: SerieOperacao | null;
-  dataInicio: string | null;
-  rotuloTipo: string;
-}
-
-/** A linha do Financiamento à produção: principal máximo previsto, taxa e mês da primeira liberação. */
-export function dadosDaLinhaFinanciamento(e: EntradaLinhaFinanciamento): LinhaFunding {
-  const o = e.operacao;
-  const ativo = o.ativo !== false;
-  const ind = ativo && e.serie ? indicadoresFinanciamentoProducao(e.serie) : null;
-  const mes = ind && ind.primeiroMesLiberacao !== null && ind.primeiroMesLiberacao !== undefined
-    ? { texto: rotuloMesRelativo(e.dataInicio, ind.primeiroMesLiberacao) }
-    : { texto: SEM };
-  return {
-    id: o.id ?? null,
-    tipo: 'financiamento_producao',
-    nome: String(o.nome || e.rotuloTipo),
-    rotuloTipo: e.rotuloTipo,
-    corBadge: varianteDoBadge('financiamento_producao'),
-    situacao: ativo ? 'Ligado' : 'Desligado',
-    indicadores: [
-      { rotulo: 'Principal máximo', valor: valorEmReais(ind ? ind.principalMaximoPrevisto : null) },
-      { rotulo: 'Taxa', valor: { texto: `${fmtPctEntrada(num(o.taxa_anual))} a.a.` } },
-      { rotulo: '1ª liberação', valor: mes },
-    ],
-    cartao: null,
-  };
+/** O resumo do Financiamento à produção no cartão da linha dele: principal máximo previsto, taxa e mês da primeira liberação. */
+export function resumoFinanciamento(e: {
+  taxaAnual: unknown; serie: SerieOperacao | null; dataInicio: string | null;
+}): KpiCartao[] {
+  const ind = e.serie ? indicadoresFinanciamentoProducao(e.serie) : null;
+  const mes = ind?.primeiroMesLiberacao;
+  return [
+    { rotulo: 'Principal máximo previsto', valor: valorEmReais(ind ? ind.principalMaximoPrevisto : null) },
+    { rotulo: 'Taxa', valor: { texto: `${fmtPctEntrada(num(e.taxaAnual))} a.a.` } },
+    { rotulo: '1ª liberação', valor: { texto: mes == null ? SEM : rotuloMesRelativo(e.dataInicio, mes) } },
+  ];
 }
