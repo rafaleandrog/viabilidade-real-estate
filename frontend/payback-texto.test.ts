@@ -196,6 +196,7 @@ test('Análise Financeira: a linha de cada parte', () => {
   assert.ok(linha(20, null).includes('M+20'));
   assert.ok(linha(20, 'jan/2027').includes(rotuloMesRelativo('jan/2027', 20)));
   assert.ok(!linha(null, null).includes('M+'));
+  assert.match(linha(null, null), />—<\/td>\s*<\/tr>\s*$/, 'a última coluna é o payback');
 });
 
 test('dossiê: indicadores, cenários salvos e operações', () => {

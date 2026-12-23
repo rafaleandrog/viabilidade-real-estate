@@ -231,10 +231,11 @@ Payback          = primeiro mês em que o acumulado volta a ≥ 0, depois de ter
 A exposição máxima é o pior ponto do caixa acumulado e nunca é positiva: um projeto cujo acumulado
 fica sempre em zero ou acima mostra exposição **0**, sem mês de ocorrência. O payback só existe
 quando o acumulado chegou a ficar negativo e depois se recuperou; sem trecho negativo, ou se o
-acumulado nunca volta a zero, o app mostra **—**.
-Com data de início do projeto, o payback sai como o mês do calendário; sem ela, como o mês relativo
-(**M+20**). Vale nas telas, no gráfico, no CSV, no PDF e no dossiê. A conferência é sempre pela série acumulada, não
+acumulado nunca volta a zero, o app mostra **—**. A conferência é sempre pela série acumulada, não
 pelo sinal do fluxo de cada mês.
+
+Com data de início do projeto, o payback sai como o mês do calendário; sem ela, como o mês relativo
+(**M+20**). Vale nas telas, no CSV, no PDF e no dossiê; o gráfico da tela, quando há data, traz os dois.
 
 ### O fecho de três linhas
 
@@ -346,9 +347,12 @@ Quatro exceções de **exibição**, e só quatro — nenhuma muda o que é pers
 |---|---|---|
 | Card de KPI (Resumo, Gráficos, Premissas) | 0 em R$, 1 em % | a figura grande do card; o detalhe e as tabelas seguem em 2 casas |
 | Rótulo das colunas da cascata do resultado (aba Gráficos) | R$ milhões, 1 casa | o valor exato fica no detalhe de cada coluna |
-| Gráficos de **Avanço da obra** (Custos), **Alavancagem mês a mês** (Funding) e comparação de Cenários | R$ milhões, com "(R$ milhões)" no título | o eixo do gráfico não comporta reais cheios; as tabelas seguem em reais |
 | Coluna R$ da Proforma (Preliminar e Avançado, tabela de sensibilidade, CSV e PDF) | 0 (inteiros) | tela e arquivo compartilham a mesma célula; `% VGV` e `R$/m²` não mudam de precisão, mas herdam o sinal do R$ publicado |
 | Resumo do cartão da operação e aba Estrutura de capital do Funding; VGV do cartão e total do filtro na tela de Estudos | R$ milhões, 1 casa, com "mi" (`R$ 20,1 mi`) | o valor exato, em 2 casas, fica no detalhe de cada valor (no cartão e no total de Estudos, ao parar o mouse); valor sem base sai "—", nunca zero; no Funding, a tabela de Operações, os termos por etapa e os painéis do cartão seguem em reais cheios |
+
+À parte delas, há a **escala dos gráficos**: Avanço da obra (Custos), Alavancagem mês a mês (Funding) e a
+comparação de Cenários desenham as séries em R$ milhões, com "(R$ milhões)" no título, porque o eixo não
+comporta reais cheios. O valor só é dividido, e sai com até três casas; as tabelas seguem em reais.
 
 Tudo o mais — Fluxo de Caixa (tela, CSV e PDF), orçamento de custos, tipologias, parâmetros
 financeiros, preço unitário e total das alocações, as demais tabelas de Resultados — sai em duas

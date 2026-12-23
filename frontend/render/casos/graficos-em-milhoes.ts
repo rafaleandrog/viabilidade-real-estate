@@ -105,8 +105,9 @@ export const caso = {
     'urbi-toggle.checked',
   ] as string[],
   async montar(raiz: HTMLElement): Promise<void> {
-    // Nove dígitos e um lançamento negativo (estorno) na mesma obra.
-    await custos(raiz, [custo(1, 'Construção', 987_654_321), custo(2, 'Gestão da obra', -123_456_789)], 'custos');
+    // Nove dígitos com a Gestão empilhada; e, à parte, um estorno: o primitivo recusa negativo empilhado.
+    await custos(raiz, [custo(1, 'Construção', 987_654_321), custo(2, 'Gestão da obra', 123_456_789)], 'custos');
+    await custos(raiz, [custo(1, 'Construção', -123_456_789)], 'custos-negativo');
     await custos(raiz, [], 'custos-vazio');
     await funding(raiz, [FAP], 'funding');
     await funding(raiz, [], 'funding-sem-operacao');
@@ -121,6 +122,7 @@ export const caso = {
     return {
       mensal: grafico(q('custos'), 'urbi-grafico-colunas'),
       acumulado: grafico(q('custos'), 'urbi-grafico-area'),
+      negativo: { ...grafico(q('custos-negativo'), 'urbi-grafico-colunas'), empilhado: q('custos-negativo').shadowRoot.querySelector('urbi-grafico-colunas').hasAttribute('empilhado') },
       funding: grafico(q('funding'), 'urbi-grafico-linha.grafico-fap'),
       motor: [d.custoElegivelAcumulado, d.liberacaoAcumulada, serie.saldo, serie.saidas] as number[][],
       vazios: [
