@@ -51,9 +51,9 @@ export async function coletarPaginas(
   const todos: any[] = [];
   for (let pagina = 1; pagina <= TETO_PAGINAS; pagina++) {
     const res = await buscar(pagina);
-    // `urbiVerso.modulo` resolve a resposta de erro (`{ erro: true }`) em vez de lançar: tratá-la como página
-    // vazia encerraria a coleta "com sucesso". Numa varredura de parcelamentos isso viraria conjunto de
-    // regularização vazio e mostraria lotes que a regra fail-closed manda esconder.
+    // Resposta de erro (`{ erro: true }`) ou sem lista não é página vazia: tratá-la assim encerraria a
+    // coleta "com sucesso". Numa varredura de parcelamentos isso viraria conjunto de regularização vazio e
+    // mostraria lotes que a regra fail-closed manda esconder.
     if (res?.erro || !Array.isArray(res?.dados)) {
       throw new Error(res?.mensagem || 'resposta inesperada do Núcleo');
     }

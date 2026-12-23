@@ -17,12 +17,11 @@ máquina do autor e em sessão na nuvem.
 > a superfície de docs é sempre `node_modules/@urbiverso/sdk/docs/`. Onde o upstream oferece dois
 > caminhos (shell ou app), aqui só existe o de app.
 >
-> ⚠️ E o bundle **existe no disco** desde 2026-09-03 (auth por `scripts/lib/sdk-auth.sh`). Com o
-> pin em `57.0.0` ele traz `dist/`, `docs/` **e** `obsolescencias.json`, então as **duas** lentes de
+> ⚠️ E o bundle **existe no disco** desde 2026-09-03 (auth por `scripts/lib/sdk-auth.sh`). Na
+> versão que o `package.json` fixa ele traz `dist/`, `docs/` **e** `obsolescencias.json`, então as **duas** lentes de
 > contrato são executáveis — este parágrafo dizia "props de primitivo roda, doc não", o que valia
-> com o pin antigo (`0.50.3`, sem `docs/`) e deixou de valer em 2026-09-04. Medido em 2026-09-16
-> neste repositório: `node_modules/@urbiverso/sdk` na versão `57.0.0`, `docs/` com 32 arquivos,
-> `obsolescencias.json` com 7 chaves. A tabela do briefing, mais abaixo, traz o detalhe.
+> com o pin antigo (`0.50.3`, sem `docs/`) e deixou de valer em 2026-09-04. A versão
+> se lê em `node_modules/@urbiverso/sdk/package.json` a cada revisão, nunca daqui. A tabela do briefing, mais abaixo, traz o detalhe.
 
 As lentes dos passos 3 e 4 rodam **fora da conta Anthropic**, em motores externos. O revisor lê
 muito e escreve pouco — uma lente engole um doc inteiro, o diff e o código em volta para devolver
@@ -267,7 +266,7 @@ resolvido antes de despachar**:
 | `WT` — a árvore que as lentes leem | a seção *A árvore que o motor lê*, abaixo |
 | `BASE` — o merge-base, nunca o nome da branch | passo 2 da skill |
 | Lentes, com id, tier e esforço | passos 2.1, 3 e 4 da skill |
-| **Superfície de docs** do briefing de contratos | fixa: `node_modules/@urbiverso/sdk/docs/`. **ADAPTADO:** o bundle é baixado desde 2026-09-03 (`scripts/lib/sdk-auth.sh`) e, com o pin em `57.0.0`, traz `docs/` e `obsolescencias.json` — as **duas** lentes de contrato (doc e props de primitivo, esta lendo `dist/index.d.ts`) são despachadas. Só é `contratos=ok` quando as duas de fato rodaram naquela revisão; "o SDK está no disco" não é o predicado. E o `ok` vale contra o SDK **fixado**: obsolescência mais nova que o pin é invisível à lente (`CLAUDE.md` § A revisão em si) |
+| **Superfície de docs** do briefing de contratos | fixa: `node_modules/@urbiverso/sdk/docs/`. **ADAPTADO:** o bundle é baixado desde 2026-09-03 (`scripts/lib/sdk-auth.sh`) e, na versão que o `package.json` fixa, traz `docs/` e `obsolescencias.json` — as **duas** lentes de contrato (doc e props de primitivo, esta lendo `dist/index.d.ts`) são despachadas. Só é `contratos=ok` quando as duas de fato rodaram naquela revisão; "o SDK está no disco" não é o predicado. E o `ok` vale contra o SDK **fixado**: obsolescência mais nova que o pin é invisível à lente (`CLAUDE.md` § A revisão em si) |
 | Faixas que sobem para `sol` | migração, `schema.json`, `manifesto.json`, permissões, contas, auditoria |
 
 ## Preflight — uma vez por sessão, antes de qualquer lente

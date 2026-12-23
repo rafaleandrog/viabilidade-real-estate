@@ -43,12 +43,7 @@ import { readFileSync } from 'node:fs';
 
 const APP_ID = 'viabilidade';
 
-// O manifesto declara cada módulo pela IDENTIDADE dele (`{owner}/{repo}::{slug}`), e o slug
-// dessa chave é o que as funções do wrapper passam a `urbiVerso.modulo()`. Lido do arquivo,
-// e não repetido aqui como literal, para que a frase "que o manifesto não declara" das
-// asserções abaixo seja verdade medida.
 const MANIFESTO = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
-const SLUGS_DECLARADOS = Object.keys(MANIFESTO.dependencias ?? {}).map((chave) => chave.split('::')[1]);
 
 // Marca da recusa vinda do resolver simulado, para distingui-la de qualquer
 // outra exceção que uma função do wrapper possa lançar.
@@ -74,10 +69,6 @@ const MARCA_RECUSA = Symbol('recusa-do-resolver');
 // outra — pô-la aqui a isentaria do teste que ela deve passar. O que ela tem
 // de próprio é conferido em separado, no fim.
 const SEM_CHAMADA_API: Record<string, string> = {
-  listarGlebasNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  listarLotesNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  listarParcelamentosNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
-  buscarImovelNucleo: 'urbiVerso.modulo() — o shell monta /api/<app>/modulos/<slug> sem o resolver',
   uploadDocumentoApelo: 'fetch nativo em /api/dados/... — caminho absoluto, fora do resolver',
   uploadDocumentoEmpreendimento: 'fetch nativo em /api/dados/... — caminho absoluto, fora do resolver',
 };
@@ -138,7 +129,6 @@ function resolverComoOShell(caminho: string, fn: string): void {
 
 test('nenhuma função do wrapper repete o slug da app no caminho', async () => {
   const chamadasApi: Registro[] = [];
-  const chamadasModulo: (Registro & { slug: string })[] = [];
   const chamadasFetch: Registro[] = [];
   let fnAtual = '?';
 
@@ -146,10 +136,6 @@ test('nenhuma função do wrapper repete o slug da app no caminho', async () => 
     api(url: string) {
       chamadasApi.push({ fn: fnAtual, url });
       resolverComoOShell(url, fnAtual);
-      return Promise.resolve({ dados: [] });
-    },
-    modulo(slug: string, url: string) {
-      chamadasModulo.push({ fn: fnAtual, slug, url });
       return Promise.resolve({ dados: [] });
     },
   };
@@ -292,31 +278,38 @@ test('nenhuma função do wrapper repete o slug da app no caminho', async () => 
     'apareceu (ou sumiu) uma chamada a api() num namespace cross-app'
   );
 
-  // E as três exceções continuam sendo o que dizem ser.
+  // E as exceções de `fetch` nativo continuam sendo o que dizem ser.
   for (const { fn, url } of chamadasFetch) {
     assert.ok(
       url.startsWith('/api/dados/'),
       `${fn}() usa fetch nativo e deve bater em /api/dados/... — veio "${url}"`
     );
   }
-  // `modulo()` recebe o slug do MÓDULO como argumento próprio e o caminho
-  // RELATIVO a ele: nem o slug da app, nem o prefixo `/modulos/…`, nem o slug
-  // do módulo repetido, nem o `/nucleo/…` do contrato anterior entram no
-  // caminho — qualquer um deles viraria `/api/viabilidade/modulos/imobiliario/
-  // modulos/…` e um 404. O único módulo declarado no manifesto é o imobiliário.
+  // As leituras do módulo imobiliário saem pelas rotas do próprio app. O mock acima não tem o
+  // cliente de módulo do shell de propósito: uma função que voltasse a chamá-lo lançaria
+  // `TypeError` e cairia em `outrasExcecoes`.
   assert.deepEqual(
-    [...new Set(chamadasModulo.map((c) => c.fn))].sort(),
-    ['buscarImovelNucleo', 'listarGlebasNucleo', 'listarLotesNucleo', 'listarParcelamentosNucleo'],
-    'as funções que leem o módulo imobiliário divergiram das que chamam urbiVerso.modulo()'
+    [...new Set(chamadasApi.filter((c) => c.url.startsWith('/terrenos/')).map((c) => `${c.fn} ${c.url.split('?')[0]}`))].sort(),
+    [
+      'buscarImovelNucleo /terrenos/imoveis/7',
+      'buscarImovelNucleo /terrenos/imoveis/undefined',
+      'listarGlebasNucleo /terrenos/glebas',
+      'listarLotesNucleo /terrenos/lotes',
+      'listarParcelamentosNucleo /terrenos/parcelamentos',
+    ],
   );
-  for (const { fn, slug, url } of chamadasModulo) {
-    assert.ok(SLUGS_DECLARADOS.includes(slug), `${fn}() chamou o módulo "${slug}", que o manifesto não declara`);
-    const primeiro = comBarra(url.split(/[?#]/)[0]).split('/')[1] ?? '';
-    assert.ok(
-      ![APP_ID, 'modulos', 'nucleo', slug].includes(primeiro),
-      `${fn}() passou "${url}" a modulo() — o caminho é relativo ao módulo`
-    );
-  }
+});
+
+test('leitura de terreno com resposta de erro lança com a mensagem, e não vira lista vazia', async () => {
+  const api: Record<string, any> = await import('./viabilidade-api.js');
+  // O wrapper guardou o objeto `urbiVerso` na primeira importação: troca-se o método dele.
+  const u = api.urbiVerso; const anterior = u.api;
+  u.api = async () => ({ erro: true, codigo: 'SEM_FLAG', mensagem: 'Sem leitura em lotes' });
+  try {
+    for (const fn of ['listarGlebasNucleo', 'listarLotesNucleo', 'listarParcelamentosNucleo', 'buscarImovelNucleo']) {
+      await assert.rejects(() => api[fn](), /Sem leitura em lotes/, fn);
+    }
+  } finally { u.api = anterior; }
 });
 
 // A identidade do módulo imobiliário mudou no shell 0.56.23, e a anterior

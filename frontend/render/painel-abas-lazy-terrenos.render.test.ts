@@ -23,7 +23,7 @@ test('#683: chegar direto na aba Terrenos não busca Estudos', { skip: pular ?? 
 
   const chamadas = extra!.chamadas;
   assert.ok(
-    chamadas.some((r) => r.startsWith('/glebas') || r.startsWith('/lotes')),
+    chamadas.some((r) => r.startsWith('/terrenos/glebas') || r.startsWith('/terrenos/lotes')),
     'a própria aba Terrenos tem que buscar glebas/lotes — sem isso a fixture não prova nada' + relato(a),
   );
 

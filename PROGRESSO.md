@@ -17,6 +17,62 @@ lista ficava vazia e quem tinha estudos lia "Nenhum estudo ainda", convidado a c
 - `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
 
 Nada de `schema.json`, migração ou `versao`; nenhum número muda.
+## 2026-12-23 — Avisos da instância, parte 4: a versão do SDK sai do package.json (issue 1177)
+
+Só documentos, o gancho de abertura e um comentário de script. Nada do produto muda.
+
+- `.claude/preparar-sessao.sh` lê a versão do `@urbiverso/sdk` no `package.json`. Antes ela estava escrita nele e seguia
+  dizendo `57.0.0` com o pin em `93.0.0`.
+- `CLAUDE.md`, `INSTRUCOES-CODE.md`, `README.md`, o motor e a skill de revisão apontam para o `package.json` como fonte. Número
+  de versão só ficou onde é registro com data.
+- O `CLAUDE.md` passou a dizer que rota nova se declara no bloco `rotas` do manifesto no mesmo PR, e que
+  `backend/manifesto-rotas.test.ts` cobra. Também registra o `sdk_min` 103 e o motivo.
+
+---
+
+## 2026-12-23 — Avisos da instância, parte 3: rotas declaradas no manifesto (issues 1070 e 1073)
+
+Sem mudança em `schema.json`, migração, `versao`, `shell_min`, `sdk_min` ou código de rota.
+
+- O bloco `rotas` do `manifesto.json` declara as 94 rotas do router: 20 leituras viram ferramenta para agentes de IA, e o
+  resto fica coberto por outra leitura ou como auxiliar de tela, com o motivo escrito.
+- Decisão da rodada: só `GET` com sentido próprio é ferramenta. Nenhuma rota que grava é.
+- `backend/manifesto-rotas.test.ts` percorre o router e compara nos dois sentidos: rota sem declaração, declaração sem rota,
+  chave repetida e declaração malformada reprovam.
+- O empacotador deixou de acusar `rota-nao-declarada`; o pacote sai sem nenhum aviso de obsolescência.
+- As leituras devolvem premissas. Proforma e fluxo de caixa são calculados na tela e não têm rota para um agente ler.
+
+---
+
+## 2026-12-23 — Avisos da instância, parte 2: terrenos pelas rotas do app (issue 1072)
+
+`sdk_min` sobe de 87 para 103, por causa de `req.modulos.<slug>.chamar`. Sem mudança em `schema.json`, migração, `versao`
+ou `shell_min`.
+
+- A tela não chama mais o módulo imobiliário pelo navegador. Ela lê `GET /terrenos/glebas`, `/terrenos/lotes`,
+  `/terrenos/parcelamentos` e `/terrenos/imoveis/:id`, rotas novas em `backend/rotas/terrenos-imobiliario.ts`, que buscam no
+  módulo pelo servidor e devolvem o corpo dele sem mudança. Só `busca`, `pagina` e `por_pagina` atravessam.
+- A recusa do módulo (403, 404) chega com o status e o código dele. Módulo ausente ou com falha responde 502.
+- No frontend, resposta de erro nas quatro leituras lança. Os seletores leem `dados ?? []`, e um `{ erro: true }`
+  resolvido viraria "nenhum lote".
+- O mock dos testes e dos casos de render não tem mais o cliente de módulo: uma tela que voltasse a chamá-lo quebraria.
+- O empacotador deixou de acusar `urbiverso-modulo-em-app`.
+
+---
+
+## 2026-12-23 — Avisos da instância, parte 1: SDK 131 (issue 1071)
+
+Só `package.json` e lockfile. Sem mudança em `schema.json`, migração, `versao`, `shell_min` ou `sdk_min`.
+
+- `@urbiverso/sdk` passou de `93.0.0` para `131.0.0`, que declara o shell 0.58.1, o mesmo da instância de teste. No
+  lockfile mudou só a entrada do SDK.
+- O pacote passa a sair com `rotas.carimbo.json`, e o `backend_sha256` dele confere com o `backend/rotas.js` empacotado.
+- O catálogo novo acusa dois avisos, os dois com issue própria: `urbiverso-modulo-em-app` (1072) e `rota-nao-declarada`,
+  com 90 rotas (1070). As obsolescências de prazo próximo que a issue citava não aparecem no app.
+- O contador de `scripts/lib/literais-cor.mjs` continua igual ao do empacotador novo.
+- O aviso só some da tela de Upgrades depois de uma release nova instalada; a conferência está no índice 1075.
+
+---
 
 ## 2026-12-22 — Rodada 18, QA: fileiras de `urbi-grid` sem coluna vazia em tela larga
 

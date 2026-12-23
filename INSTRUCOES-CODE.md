@@ -67,7 +67,7 @@ Gráficos) · **Imóveis** (imóveis do Núcleo e em quais estudos são usados).
 - **Sem `instanceof` cruzando shell↔app** — matching por propriedade (`erro?.name`/`codigo`), `import type`.
 - **Seed fora de migração** — `schema.json` é o genesis; semente idempotente no boot; migração só
   transforma dados de instâncias que já têm a app.
-- **`shell_min` = `0.56.23`** (formato `x.y.z`), SDK alvo `57.0.0`. Subiu de `0.53.20` em
+- **`shell_min` = `0.56.23`** (formato `x.y.z`); o SDK alvo é o que o `package.json` fixa. Subiu de `0.53.20` em
   2026-10-04: a dependência do módulo imobiliário passou a ser declarada pela identidade nova,
   `urbiverso/modulos-urbiverso::imobiliario`, que só o catálogo do shell `0.56.23` conhece. Antes,
   subiu de `0.53.8` para `0.53.20` em 2026-09-04: os 7 parâmetros do manifesto migraram de
@@ -78,10 +78,10 @@ Gráficos) · **Imóveis** (imóveis do Núcleo e em quais estudos são usados).
   `sdk_min` **não** foi declarado: ele exige
   `shell_min ≥ 0.53.10` pareado e um SDK em versionamento inteiro ("SDK N"), e o alvo aqui ainda é
   o `0.50.3`.
-  > ⚠️ **Superado em 2026-10-01.** O manifesto declara **`sdk_min: 87`**, exigido pelo bloco
-  > `dependencias` (contrato de módulos), que substituiu `dependencias_nucleo`/`permissoes_nucleo`
-  > — os campos antigos entraram em obsolescência com gate em 2026-10-06. O pin do pacote segue
-  > `57.0.0`. Ver `PROGRESSO.md` (2026-10-01).
+  > ⚠️ **Superado em 2026-10-01.** O manifesto passou a declarar `sdk_min: 87`, exigido pelo bloco
+  > `dependencias` (contrato de módulos), que substituiu `dependencias_nucleo`/`permissoes_nucleo` —
+  > os campos antigos entraram em obsolescência com gate em 2026-10-06. Em 2026-12-23 ele subiu para
+  > **`103`**, o SDK em que nasceu `req.modulos.<slug>.chamar`. Ver `PROGRESSO.md` nas duas datas.
 - **Parâmetro do manifesto usa `padrao`, e o default é VIVO** — não é persistido; o banco guarda só
   a sobrescrita do admin, e mudar o `padrao` num release passa a valer sozinho onde ninguém
   personalizou. Não duplique o default no código.
@@ -137,7 +137,7 @@ component Lit) e `recrutamento/` (IA + exportação).
 ### Etapa 2 — Backend núcleo
 - Rotas customizadas: CRUD de estudos (filtrado por membership), membros, **transições de status** com
   regras (§3), proxy do Núcleo (`/nucleo/glebas`, `/nucleo/lotes`, `/nucleo/imoveis/:id`; hoje
-  `/modulos/imobiliario/…` via `urbiVerso.modulo`) com filtro excludente, eventos `estudo_criado`/`estudo_status_alterado`. Gates de permissão espelhando o padrão
+  `/terrenos/…`, que busca no módulo com `req.modulos.imobiliario.chamar`) com filtro excludente, eventos `estudo_criado`/`estudo_status_alterado`. Gates de permissão espelhando o padrão
   do OKR (`permissoes-ciclo.ts`). id_legivel/sequência por tipo.
 - Done: typecheck/build verdes; rotas cobrem criar/editar/mover status/membros.
 

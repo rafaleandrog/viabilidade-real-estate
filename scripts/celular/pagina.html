@@ -35,6 +35,7 @@
   const ouvintes = new Set();
   window.urbiVerso = {
     async api(url, opts = {}) {
+      if (url.startsWith('/terrenos/')) return this._terrenos(url.slice('/terrenos'.length));
       const base = url.startsWith('/shell') ? '/api' : '/api/viabilidade';
       const r = await fetch(base + url, { ...opts, headers: { 'content-type': 'application/json', ...(opts.headers || {}) } });
       const texto = await r.text();
@@ -42,10 +43,10 @@
       if (!r.ok) { const e = new Error((corpo && (corpo.erro || corpo.mensagem)) || 'HTTP ' + r.status); e.status = r.status; throw e; }
       return corpo;
     },
-    // Módulo imobiliário simulado (só nesta página de smoke): glebas, lotes e um
-    // parcelamento fora da regularização, para a aba Terrenos medir a tabela
-    // PREENCHIDA, e não só o estado vazio.
-    async modulo(_slug, caminho) {
+    // Rotas `/terrenos/*` do app simuladas (o módulo imobiliário não existe neste
+    // smoke): glebas, lotes e um parcelamento fora da regularização, para a aba
+    // Terrenos medir a tabela PREENCHIDA, e não só o estado vazio.
+    async _terrenos(caminho) {
       const pagina = Number(new URL(caminho, 'http://x').searchParams.get('pagina') || 1);
       const pg = (dados) => ({ dados: pagina === 1 ? dados : [], total: dados.length, pagina, paginas: 1 });
       if (caminho.startsWith('/glebas')) return pg([

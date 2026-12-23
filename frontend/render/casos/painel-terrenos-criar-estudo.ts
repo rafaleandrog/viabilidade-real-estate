@@ -14,15 +14,15 @@ export const caso = {
   async medir(raiz: HTMLElement) {
     const el: any = raiz.querySelector('viab-tela-dashboard');
     const u = (globalThis as any).urbiVerso;
-    const anterior = { api: u.api, modulo: u.modulo };
+    const anterior = { api: u.api };
     let escritas: any[] = [];
     let aviso: any[] = [];
     let destino = '';
     let falhaVinculo = false;
     u.notificar = (...x: any[]) => { aviso = x; };
     u.navegarSub = (s: string) => { destino = s; };
-    u.modulo = async (slug: string, rota: string) => (rota.startsWith('/imoveis/3') ? { id: 3, area: '300.00' } : anterior.modulo(slug, rota));
     u.api = async (rota: string, opts?: any) => {
+      if (rota.startsWith('/terrenos/imoveis/3')) return { id: 3, area: '300.00' };
       if (!opts?.method || opts.method === 'GET') return anterior.api(rota, opts);
       escritas.push([opts.method, rota, JSON.parse(opts.body)]);
       if (rota === '/estudos') return { id: 99 };

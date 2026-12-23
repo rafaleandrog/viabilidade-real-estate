@@ -201,9 +201,9 @@ O app declara, no bloco `dependencias` do manifesto, uma dependência do módulo
 plataforma (`urbiverso/modulos-urbiverso::imobiliario`), com leitura de `imoveis` e `parcelamentos`:
 glebas e lotes vêm de `imoveis`; `parcelamentos` exclui do seletor de terreno da Incorporação os
 lotes de parcelamento em regularização fundiária ou vinculado a um setor habitacional e tira da aba
-Terrenos do Painel os lotes de regularização (o lote herda isso pelo parcelamento). O consumo segue o contrato de módulos da plataforma: o shell provê as rotas
-`modulos/imobiliario/*` do app e o frontend as chama pelo cliente de módulo, com os caminhos
-relativos ao módulo (`/glebas`, `/lotes`, `/parcelamentos`, `/imoveis/:id`); o backend só confere, ao vincular, que o imóvel existe no módulo. O app não consulta o
+Terrenos do Painel os lotes de regularização (o lote herda isso pelo parcelamento). As telas não chamam o módulo: leem pelas rotas do próprio app
+(`GET /terrenos/glebas`, `/terrenos/lotes`, `/terrenos/parcelamentos` e `/terrenos/imoveis/:id`), e o
+backend busca no módulo e devolve a resposta dele sem mudança. O backend também confere, ao vincular, que o imóvel existe no módulo. O app não consulta o
 banco do módulo: guarda o id e o tipo do imóvel como referência lógica, sem FK, e a área somada no
 próprio estudo (abaixo). A permissão é ligada pelo
 administrador da instância, na aba Núcleo do app; sem ela os endpoints respondem 403 e
