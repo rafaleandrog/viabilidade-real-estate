@@ -29,7 +29,7 @@ const DOCS_APELO = [
 export const ACEITA = comFaixa([
   'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel',
   'urbi-botao.compacto', 'urbi-botao.desabilitado', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
-  'urbi-grid.min', 'urbi-icone.classe', 'urbi-linha.gap', 'urbi-linha.justificar', 'urbi-linha.quebrar',
+  'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-icone.classe', 'urbi-input.label', 'urbi-linha.alinhar', 'urbi-linha.gap', 'urbi-linha.justificar', 'urbi-linha.quebrar',
   'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo',
 ]);
 
@@ -178,16 +178,11 @@ export function lerPainel(el: any) {
 
 type Leitura = ReturnType<typeof lerPainel>;
 
-/** O que Informações mostra, montada e oculta ao lado do Data room: a imagem e as plantas. */
-async function lerInformacoes(el: any): Promise<{ imagem: string | null; planta: boolean }> {
+/** O que Informações mostra, montada e oculta ao lado do Data room: a faixa de imagens, a principal primeiro. */
+async function lerInformacoes(el: any): Promise<string[]> {
   const info = el.shadowRoot.querySelector('viab-empreendimento-info') as any;
   await info.updateComplete;
-  const capa = info.shadowRoot.querySelector('viab-imagem-principal') as any;
-  await capa.updateComplete;
-  return {
-    imagem: capa.shadowRoot.querySelector('img')?.getAttribute('src') ?? null,
-    planta: /Planta tipo/.test(info.shadowRoot.textContent),
-  };
+  return [...info.shadowRoot.querySelectorAll('.fileira .legenda')].map((l: any) => l.textContent.trim());
 }
 
 /** Troca de sub-aba como a tela do estudo faz: o evento da barra, e a rota que ele devolve. */

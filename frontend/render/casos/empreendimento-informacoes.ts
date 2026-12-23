@@ -1,9 +1,7 @@
-// Caso de render: Empreendimento › Informações na casca do estudo Avançado
-// (Rodada 18, fase 7). Monta a `viab-tela-avancado` — e não o componente solto —
-// porque o que se prova é a FIAÇÃO: os quatro cartões chegam à tela dentro de
-// um `urbi-grid` (duas colunas no desktop, uma no celular), na ordem de sempre,
-// e a página não tem botão de salvar próprio: quem salva é o "Salvar
-// alterações" do cabeçalho do estudo.
+// Caso de render: Empreendimento › Informações na casca do estudo Avançado, com oito
+// imagens. Monta a `viab-tela-avancado` — e não o componente solto — porque o que se
+// prova é a FIAÇÃO e a geometria: a faixa de imagens rola sozinha, sem a página
+// rolar de lado, e os blocos são os da página, na ordem.
 
 import '../../tela-avancado.js';
 import { ESTUDO } from './dados.js';
@@ -22,11 +20,15 @@ export const caso = {
     'urbi-card.titulo',
     'urbi-banner.variante',
     'urbi-botao.icone',
+    'urbi-botao.ariaLabel', 'urbi-botao.pequeno', 'urbi-grid.sem-expandir', 'urbi-input.label', 'urbi-linha.alinhar', 'urbi-linha.quebrar',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).urbiVerso.api = async (rota: string) => {
       if (rota.includes('/empreendimento/documentos')) {
-        return { dados: [{ id: 3, categoria: 'planta', nome_arquivo: 'planta-tipo.pdf' }] };
+        return { dados: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+          id: n, categoria: 'render', nome: `Perspectiva ${n}`, nome_arquivo: `p${n}.png`, documento: n, principal: n === 3,
+          url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="gray"/></svg>`,
+        })) };
       }
       return { dados: [] };
     };
@@ -44,22 +46,16 @@ export const caso = {
     }
   },
   /** Roda no navegador: lê o que a página desenhou. */
-  async medir(raiz: HTMLElement): Promise<{
-    titulos: string[]; filhosDaGrade: string[]; min: string | null; botoesDeSalvar: number;
-  }> {
+  async medir(raiz: HTMLElement): Promise<{ titulos: string[]; rola: boolean; primeira: string; botoesDeSalvar: number }> {
     const av = raiz.querySelector('viab-tela-avancado') as any;
     const info = av?.shadowRoot?.querySelector('viab-empreendimento-info') as any;
-    const sr: ShadowRoot | null = info?.shadowRoot ?? null;
-    const grade = sr?.querySelector('urbi-grid') as HTMLElement | null;
-    const filhos = Array.from(grade?.children ?? []) as HTMLElement[];
-    // O stub de `urbi-grid` do harness não desenha colunas: quantas cabem por
-    // linha só se mede com o primitivo real (smoke em `scripts/celular`). Aqui
-    // vale o que a tela declara: a largura mínima de cada célula.
+    const sr: ShadowRoot = info.shadowRoot;
+    const fileira = sr.querySelector('.fileira') as HTMLElement;
     return {
-      titulos: filhos.map((f) => f.getAttribute('titulo') || ''),
-      filhosDaGrade: filhos.map((f) => f.tagName.toLowerCase()),
-      min: grade?.getAttribute('min') ?? null,
-      botoesDeSalvar: Array.from(sr?.querySelectorAll('urbi-botao') ?? []).filter((b) => /Salvar/.test(b.textContent || '')).length,
+      titulos: Array.from(sr.querySelectorAll('urbi-grid > urbi-card')).map((f) => f.getAttribute('titulo') || ''),
+      rola: fileira.scrollWidth > fileira.clientWidth && getComputedStyle(fileira).overflowX === 'auto',
+      primeira: sr.querySelector('.fileira .legenda')?.textContent?.trim() ?? '',
+      botoesDeSalvar: Array.from(sr.querySelectorAll('urbi-botao')).filter((b) => /Salvar/.test(b.textContent || '')).length,
     };
   },
 };

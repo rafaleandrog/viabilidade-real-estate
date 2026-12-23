@@ -20,6 +20,7 @@ export const caso = {
     'urbi-botao.variante',
     'urbi-card.titulo',
     'urbi-grid.min',
+    'urbi-botao.pequeno', 'urbi-grid.sem-expandir', 'urbi-input.label', 'urbi-linha.alinhar', 'urbi-linha.quebrar',
     'urbi-input-data.label',
     'urbi-input-data.obrigatorio',
     'urbi-input.placeholder',

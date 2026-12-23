@@ -85,11 +85,11 @@ test('#678: o modal de renomear edita `nome` cru e valida com o MESMO parser do 
     'o Salvar tem de estar desabilitado enquanto o nome não for válido — senão o parser é decorativo',
   );
   assert.ok(
-    FONTE_ESTUDO.includes("this.editarNome = String(this.estudo?.nome ?? '')"),
-    'o campo editável é o `nome` cru, o mesmo que a tela mostra',
+    FONTE_ESTUDO.includes("this.editarNome = String(this._estudoSalvo?.nome ?? '')"),
+    'o campo editável é o `nome` cru GRAVADO, não o digitado e ainda não salvo em Informações',
   );
   assert.ok(
-    FONTE_ESTUDO.includes('atualizarEstudo(this.estudoId, { nome: limpo })'),
+    FONTE_ESTUDO.includes('atualizarEstudo(id, { nome: limpo })'),
     'salvar tem de chamar o PATCH — sem isso o modal fecha sem persistir',
   );
 });

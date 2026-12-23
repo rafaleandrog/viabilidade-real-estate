@@ -138,7 +138,10 @@ export const caso = {
     s.estudos.get(A).dados.estudo.status = 'aprovado';
     await tela()._carregar();
     await assentar(tela());
-    const aprovado = { botao: estadoDoBotao(tela()), valor: matricula().valor, aviso: s.avisos.at(-1)?.tipo };
+    // Só leitura: o campo vira texto.
+    const matriculaLida = () => achar(achar(tela()?.shadowRoot, 'viab-empreendimento-info')?.shadowRoot, '.dado.matricula .valor')?.textContent;
+    await esperarAte(() => !!matriculaLida());
+    const aprovado = { botao: estadoDoBotao(tela()), valor: matriculaLida(), aviso: s.avisos.at(-1)?.tipo };
     // Travado por submissão, para um editor; e para quem só lê.
     const papeis: Record<string, string> = {};
     for (const [nome, status, permissao] of [

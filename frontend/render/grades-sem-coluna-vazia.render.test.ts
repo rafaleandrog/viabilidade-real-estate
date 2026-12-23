@@ -21,7 +21,7 @@ const TELAS: Record<string, number[]> = {
   receitas: [6, 4], // unidades por período; formas de pagamento
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
-  empreendimento: [4, 2], // idem
+  empreendimento: [4], // Informações é uma pilha de blocos; a única fileira é a da faixa
   medidores: [4, 3, 2, 2, 2],
   antecipacao: [2, 2, 2],
 };
