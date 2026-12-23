@@ -118,7 +118,7 @@ baixo:
    grupo) e dos **Indicadores vs. benchmark** (os medidores de Resultado final, Margem, ROI
    sobre custo total e Custo obras / VGV, este também sobre o VGV do incorporador). Os medidores
    somem quando nenhum benchmark se aplica.
-6. **Imagem principal** do estudo, quando o data room tem uma (só leitura; ela se troca em
+5. **Imagem principal** do estudo, quando o data room tem uma (só leitura; ela se troca em
    Empreendimento › Informações).
 
 O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
@@ -305,7 +305,7 @@ Resultados não tem o painel "Resultado ao vivo": o painel acompanha só as pág
 
 **Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos KPIs da sub-aba **Fluxo de Caixa**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o card diz **Exposição máxima (depois do funding)**.
 
-**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** no Resumo, no painel Resultado ao vivo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece só na sub-aba Fluxo de Caixa, na Análise Financeira e na página Funding, sempre com o aviso no rótulo. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
+**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** no Resumo, no painel Resultado ao vivo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece na sub-aba Fluxo de Caixa (e no CSV e no PDF dela), na Análise Financeira, na página Funding, no cartão do fluxo de caixa dos Cenários e na seção de funding do dossiê, sempre com o aviso. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da

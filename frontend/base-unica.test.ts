@@ -238,6 +238,22 @@ test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no r�
   }
 });
 
+test('dossiê: a tela do Fluxo entrega o fluxo do projeto inteiro, antes do funding', async () => {
+  const d: any = respostasEstudoAvancado(true);
+  const c = calcularFluxo(configDe(d));
+  const f = fundingDe(d, c)!;
+  const ver = Object.assign(new ViabFluxoVer(), {
+    // `calc` é o da visão filtrada por fase: o dossiê não pode sair dele.
+    estudo: d.estudo, calc: fluxoCalcAposFunding(c, f.noFluxo, null), calcProjeto: c,
+    fundingCalc: null, fundingCalcProjeto: f, operacoes: d.operacoesFunding.dados,
+    dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: d.curvas.dados, tipologias: [], crono: d.cronograma.dados, dataInicio: d.parametros.data_inicio_projeto, taxa: 12 },
+  });
+  const entrada = await ver._entradaDossie(async () => {});
+  assert.deepEqual(entrada.calc, c);
+  assert.equal(entrada.fundingCalc, f);
+  assert.equal(entrada.operacoes, d.operacoesFunding.dados);
+});
+
 test('estudo sem custo lançado: o ROI do Resumo sai "—", não 0,0%', () => {
   const d: any = respostasEstudoAvancado(false);
   d.custos.dados = [];

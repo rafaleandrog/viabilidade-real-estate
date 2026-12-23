@@ -250,7 +250,10 @@ test('Avançado: cada cenário salvo é recalculado como a aba Cenários o faz (
     assert.deepEqual(l.slice(1, 4), [`${c.preco_venda_pct > 0 ? '+' : ''}${c.preco_venda_pct}%`, `${c.custo_obra_pct > 0 ? '+' : ''}${c.custo_obra_pct}%`, `${c.velocidade_vendas_pct > 0 ? '+' : ''}${c.velocidade_vendas_pct}%`]);
     assert.equal(l[4], fmtR$(ind.vgv));
     assert.equal(l[5], fmtR$(proformaAvancado(cc, 0).resultado));
+    assert.equal(l[6], fmtPct(proformaAvancado(cc, 0).margemPct!));
     assert.equal(l[7], fmtR$(cc.vpl));
+    assert.equal(l[8], cc.tir === null ? '—' : fmtPct(cc.tir));
+    assert.equal(l[9], cc.paybackData ?? '—');
     assert.equal(l[10], fmtR$(Math.abs(cc.exposicaoMaxima)));
   }
   assert.equal(t.linhas[0][5], fmtR$(proformaAvancado(calc, 0).resultado));
