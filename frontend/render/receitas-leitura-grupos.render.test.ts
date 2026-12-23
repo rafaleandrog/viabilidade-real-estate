@@ -81,6 +81,7 @@ test('Resumo das vendas: depois do último grupo, as partes fecham com o total',
   for (const l of LARGURAS) {
     const { resumo, ordem } = (await medir()).extra[l];
     assert.equal(ordem, true, 'o resumo não é o último cartão');
+    assert.equal(resumo.vao, '16px', 'as seções do resumo não têm o espaço entre si');
     const periodos = resumo.periodos.slice(0, 4) as [string, number][];
     assert.deepEqual(periodos.map(([r]) => nome(r)), ['Pré-lançamento', 'Lançamento', 'Obra', 'Pós-obra']);
     assert.deepEqual(resumo.periodos.slice(4), [['Total vendido', 160], ['Sem alocar', 40]]);

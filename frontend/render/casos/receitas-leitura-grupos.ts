@@ -83,6 +83,8 @@ export function lerResumo(el: any) {
   const grafico = sr.querySelector('urbi-grafico-linha.vendas-acumuladas') as any;
   return {
     texto: texto(sr.querySelector('urbi-card.resumo-vendas')),
+    // O `gap` declarado: o espaço em pixels só o primitivo real desenha.
+    vao: sr.querySelector('urbi-card.resumo-vendas > urbi-grid')?.getAttribute('gap') ?? null,
     periodos: kpis('.resumo-periodos'),
     pagamento: kpis('.resumo-pagamento'),
     ultimo: grafico?.series[0].valores.at(-1) ?? null,
