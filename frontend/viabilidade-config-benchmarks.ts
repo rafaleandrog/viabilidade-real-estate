@@ -26,7 +26,7 @@ export const ROTULO_SENS: Record<string, string> = {
 
 // Títulos dos cartões de meta. O benchmark vale para os dois níveis de estudo, e
 // `margem_liquida` tem um rótulo em cada um ("Margem sobre VGV" no Preliminar,
-// "Margem de caixa" no Avançado): aqui vai o nome neutro do indicador.
+// "Margem" no Avançado): aqui vai o nome neutro do indicador.
 export const ROTULO_META: Record<string, string> = {
   ...ROTULOS_INDICADOR,
   margem_liquida: 'Margem líquida',

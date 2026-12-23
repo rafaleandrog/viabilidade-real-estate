@@ -13,9 +13,31 @@ import { semZeroNegativo } from './viab-format.js';
 export const AVISO_FUNDING_ILEGIVEL =
   'Não foi possível ler as operações de Funding deste estudo. Os números abaixo estão sem o funding '
   + '(Fluxo de Caixa Livre) e podem não ser o resultado real. Recarregue a página para tentar de novo.';
+
+/**
+ * O mesmo aviso onde os indicadores são ANTES do funding (Resumo e Cenários):
+ * eles não dependem do funding, só do prazo que as operações definem.
+ */
+export const AVISO_FUNDING_ILEGIVEL_ANTES =
+  'Não foi possível ler as operações de Funding deste estudo. Os indicadores são antes do funding, mas o prazo '
+  + 'do fluxo pode sair mais curto, e o que mostra o efeito do funding não aparece. '
+  + 'Recarregue a página para tentar de novo.';
+
+/** O que todo rótulo de número DEPOIS do funding traz. */
+export const DEPOIS_DO_FUNDING = '(depois do funding)';
 import { mesRelativoCompleto, type PeriodoAgregado } from './fluxo-shared.js';
 import { tirFluxo, type FluxoCalc } from './fluxo-caixa-motor.js';
-import type { FundingNoFluxo } from './funding-motor.js';
+import type { FundingCalc, FundingNoFluxo } from './funding-motor.js';
+
+/**
+ * Quanto as operações ainda devem no fim do prazo: a soma do último saldo de
+ * cada uma. Acima de zero, o resultado depois do funding conta como dinheiro em
+ * caixa um principal que não foi pago — por isso o número vai ao lado dele.
+ */
+export function saldoDevedorEmAberto(funding: Pick<FundingCalc, 'operacoes'> | null): number {
+  const soma = (funding?.operacoes ?? []).reduce((s, o) => s + (o.saldo[o.saldo.length - 1] ?? 0), 0);
+  return Math.round(soma * 100) / 100;
+}
 
 /**
  * Os indicadores do fluxo lidos na ÚLTIMA linha da tabela — o Fluxo de Caixa

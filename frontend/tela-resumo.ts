@@ -2,10 +2,11 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
-import { impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
+import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
-import { fluxoCalcAposFunding, AVISO_FUNDING_ILEGIVEL } from './fluxo-real.js';
+import { proformaAvancado } from './proforma-avancado.js';
+import { AVISO_FUNDING_ILEGIVEL_ANTES } from './fluxo-real.js';
 import { graficoFluxoMensal, graficoFluxoAcumulado } from './fluxo-graficos.js';
 import { GRUPOS_CUSTO, GRUPO_CUSTO_LABEL } from './fluxo-tabela.js';
 import { montarMedidor } from './medidor-faixas.js';
@@ -28,10 +29,11 @@ import { minDaFileira } from './grade-fileira.js';
 //
 // Leitura do estudo num relance E o que falta em cada etapa (decisão D5).
 // Blocos, nesta ordem:
-//  1. A nota "após funding" e o aviso de funding ilegível.
+//  1. O aviso de funding ilegível. Todos os números da página são ANTES do
+//     funding; o depois do funding mora no Fluxo de Caixa e no Funding.
 //  2. Quatro selos (VGV potencial · Resultado, com a margem no rótulo · TIR ·
 //     Exposição máxima) e, numa segunda fileira, os outros três KPIs de
-//     sempre (VPL, Margem de caixa, ROI sobre custo total). #325 removeu daqui
+//     sempre (VPL, Margem, ROI sobre custo total). #325 removeu daqui
 //     Payback, VGV vendável e VGV em permuta física; #443 renomeou os rótulos
 //     "de negócio" (ver `frontend/rotulos-indicador.ts`).
 //  3. Quatro cartões de leitura (Terreno, Obra, Vendas, Funding), cada um
@@ -73,9 +75,7 @@ export class ViabTelaResumo extends LitElement {
 
   @state() private carregando = true;
   @state() private calc: FluxoCalc | null = null;
-  /** O `calc` é o fluxo real, depois de um funding efetivo (há nota acima dos KPIs). */
-  @state() private aposFunding = false;
-  /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
+  /** A leitura das operações de funding falhou: o prazo do fluxo pode sair mais curto, e a tela avisa. */
   @state() private fundingIlegivel = false;
   @state() private benchmarks: any[] = [];
   /** Os quatro cartões de leitura; `null` até a primeira montagem. */
@@ -84,7 +84,7 @@ export class ViabTelaResumo extends LitElement {
   // grupo abre em uma fatia por linha daquele grupo.
   @state() private grupoPizza = '';
   private dados: {
-    crono: EventoCrono[]; dataInicio: string | null;
+    crono: EventoCrono[]; dataInicio: string | null; areaPrivativa: number;
   } | null = null;
   private _cancelar: (() => void) | null = null;
   private _contextoInscrito: EstudoAvancadoContexto | null = null;
@@ -176,12 +176,11 @@ export class ViabTelaResumo extends LitElement {
       // #446: o horizonte cobre a quitação das operações de funding.
       operacoesFunding: ops,
     };
-    this.dados = { crono: cronoDados, dataInicio };
+    this.dados = { crono: cronoDados, dataInicio, areaPrivativa: areaPrivativaTotalLinhas(config.linhasReceita) };
     const livre = calcularFluxo(config);
-    // Decisão do dono: o Resumo mostra o resultado DEPOIS do funding — o
-    // fluxo de caixa real, a última linha da tabela do Fluxo de Caixa. A
-    // montagem do funding é a mesma de `viab-fluxo-ver._fundingDe`. Sem
-    // operação efetiva, `fundingDoEstudo` devolve `null` e o fluxo é o Livre.
+    // Decisão do dono: os indicadores do Resumo são ANTES do funding. O funding
+    // é montado (como em `viab-fluxo-ver._fundingDe`) só para o cartão de
+    // leitura "Funding". Sem operação efetiva, `fundingDoEstudo` devolve `null`.
     const receitaLiquida = receitaLiquidaComCorretagemMensal(livre.receitaMensal, livre.linhasCusto, config.linhasCusto);
     const funding = ops.length > 0
       ? fundingDoEstudo(
@@ -190,11 +189,10 @@ export class ViabTelaResumo extends LitElement {
         { custosRaw: config.linhasCusto, linhasCusto: livre.linhasCusto, cronograma: cronoDados, recebimentoPorSafraMensal: livre.recebimentoPorSafraMensal },
       )
       : null;
-    this.aposFunding = funding !== null;
-    this.calc = fluxoCalcAposFunding(livre, funding?.noFluxo ?? null, dataInicio);
+    this.calc = livre;
     this.benchmarks = bm?.dados || [];
     this.leitura = cartoesDeLeitura({
-      calc: this.calc, livre, funding, fundingIlegivel: this.fundingIlegivel,
+      livre, funding, fundingIlegivel: this.fundingIlegivel,
       receitas: config.linhasReceita, crono: cronoDados,
     });
   }
@@ -253,33 +251,30 @@ export class ViabTelaResumo extends LitElement {
   // abas. Os dados certos já estão no `FluxoCalc` carregado (mesma fonte dos
   // KPIs de fluxo, que sempre estiveram corretos) — calculados uma vez aqui e
   // reusados pelos KPIs (#182) e pelos medidores vs. benchmark (#183).
-  // #474 (Passos 23–25, D-Q03 2026-08-22): `resultado` abaixo remonta
-  // `resultadoFinal` = `fluxoAcumulado[último]` — a MESMA remontagem que os
-  // outros quatro consumidores fazem, cada um do seu jeito (R-A36). O `c` que
-  // chega aqui já é o fluxo REAL (depois do funding, montado em `_carregar`,
-  // que chama `fundingDoEstudo` — decisão do dono), e esta função remonta o
-  // `resultadoFinal` da sequência descrita em
-  // `referencia/inteligencia-evi-incorporacao.md:1584-1594`. Fonte
-  // única foi CONSIDERADA E RECUSADA pelo autor — ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis:
-  // frontend/tela-fluxo-ver.ts:435 · frontend/tela-funding.ts:366 ·
-  // frontend/tela-cenarios.ts:311 · frontend/tela-dashboard.ts ·
-  // scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
+  //
+  // #474 (Passos 23–25, D-Q03 2026-08-22): `_aplicar`, acima, remonta à mão a
+  // sequência `resultadoFinal → fundingDoEstudo` descrita em
+  // `referencia/inteligencia-evi-incorporacao.md:1584-1594`, como cada um dos
+  // outros consumidores (R-A36). Fonte única foi CONSIDERADA E RECUSADA pelo
+  // autor — ver `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco:
+  // frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
+  // frontend/tela-cenarios.ts · scripts/conferir-estudo.ts ·
+  // frontend/indicadores-ao-vivo.ts.
   private _kpisAvancado(c: FluxoCalc) {
-    // Decisão do dono: o VGV POTENCIAL (o card) conta o projeto inteiro, e as
-    // métricas de resultado dividem pelo VGV do incorporador — o potencial
-    // menos a permuta física (`vgvVendavel`). Sem permuta, os dois são iguais.
+    // Decisão do dono: Resultado, Margem e ROI são os da Proforma, a mesma base
+    // em toda tela — antes do funding, com a Margem sobre a receita bruta. O VGV
+    // POTENCIAL (o card) conta o projeto inteiro, e o custo de obras divide pelo
+    // VGV do incorporador, o potencial menos a permuta física (`vgvVendavel`).
+    const p = proformaAvancado(c, this.dados?.areaPrivativa ?? 0);
     const vgv = c.vgvTotal;
     const vgvIncorporador = c.vgvVendavel;
-    const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
-    const custoTotal = c.linhasCusto.reduce((s, l) => s + l.total, 0);
     const custoObras = c.linhasCusto.filter((l) => l.grupo === 'obra').reduce((s, l) => s + l.total, 0);
     return {
-      vgv, resultado,
-      // #571: `null`, não 0 — mesmo padrão do Preliminar (`proforma.ts`):
-      // vgv ≤ 0 é "sem base", não "margem zero".
-      margemLiquidaPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
-      roiPct: custoTotal > 0 ? (resultado / custoTotal) * 100 : 0,
+      vgv, resultado: p.resultado,
+      // Os dois saem `null`, não 0, sem base: receita bruta zero não é "margem
+      // zero", e estudo sem custo não tem ROI de 0,0%.
+      margemLiquidaPct: p.margemPct,
+      roiPct: p.roiPct,
       custoObrasVgvPct: vgvIncorporador > 0 ? (custoObras / vgvIncorporador) * 100 : null,
     };
   }
@@ -295,13 +290,12 @@ export class ViabTelaResumo extends LitElement {
   private _renderKpis(c: FluxoCalc, k: ReturnType<ViabTelaResumo['_kpisAvancado']>): TemplateResult {
     const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
     const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
-    // O selo do Resultado leva a Margem de caixa no rótulo (D5); o card
-    // "Margem de caixa" continua na segunda fileira, com o mesmo número.
+    // O selo do Resultado leva a Margem no rótulo (D5); o card "Margem"
+    // continua na segunda fileira, com o mesmo número.
     const rotuloResultado = k.margemLiquidaPct === null
-      ? 'Resultado' : `Resultado · margem de caixa ${fmtPct(k.margemLiquidaPct)}`;
+      ? 'Resultado' : `Resultado · margem ${fmtPct(k.margemLiquidaPct)}`;
     return html`
-      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
-      ${this.aposFunding ? html`<urbi-prosa class="kpis-nota" papel="dica">Indicadores e gráficos do <strong>Fluxo de Caixa após funding</strong> — o resultado do estudo depois das despesas financeiras e do funding.</urbi-prosa>` : nothing}
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
       <urbi-grid class="selos" min=${minDaFileira('290px', 4)}>
         <urbi-kpi rotulo="VGV potencial" .valor=${fmtR$Kpi(k.vgv)}></urbi-kpi>
         <urbi-kpi rotulo=${rotuloResultado} .valor=${fmtR$Kpi(k.resultado)} variante=${k.resultado >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
@@ -313,9 +307,10 @@ export class ViabTelaResumo extends LitElement {
       </urbi-grid>
       <urbi-grid class="selos-mais" min=${minDaFileira('290px', 3)}>
         <urbi-kpi rotulo="VPL" .valor=${fmtR$Kpi(c.vpl)} variante=${c.vpl >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
-        <urbi-kpi rotulo="Margem de caixa" .valor=${fmtPctOuIndef(k.margemLiquidaPct)}
+        <urbi-kpi rotulo="Margem" .valor=${fmtPctOuIndef(k.margemLiquidaPct)}
           variante=${k.margemLiquidaPct === null ? '' : (k.margemLiquidaPct >= 0 ? 'sucesso' : 'erro')}></urbi-kpi>
-        <urbi-kpi rotulo="ROI sobre custo total" .valor=${fmtPct(k.roiPct)} variante=${k.roiPct >= 0 ? 'sucesso' : 'erro'}></urbi-kpi>
+        <urbi-kpi rotulo="ROI sobre custo total" .valor=${fmtPctOuIndef(k.roiPct)}
+          variante=${k.roiPct === null ? '' : (k.roiPct >= 0 ? 'sucesso' : 'erro')}></urbi-kpi>
       </urbi-grid>
     `;
   }
@@ -472,9 +467,9 @@ export class ViabTelaResumo extends LitElement {
   //
   // ⚠️ `margem_liquida` e `roi` NÃO usam o rótulo devolvido pela tabela
   // compartilhada. Os dois já têm rótulo próprio, registrado em
-  // `rotulos-indicador.ts`, para a MESMA fórmula usada aqui ("Margem de
-  // caixa" = fluxoAcumulado/vgvVendavel; "ROI sobre custo total" =
-  // resultado/custoTotal — os dois em `_kpisAvancado`, `_renderKpis` acima).
+  // `rotulos-indicador.ts`, para a MESMA fórmula usada aqui ("Margem" =
+  // resultado/receitaBruta; "ROI sobre custo total" = resultado/investimentoTotal
+  // — os dois da Proforma do Avançado, em `_kpisAvancado`).
   // O rótulo compartilhado representa uma fórmula DIFERENTE no Preliminar
   // ("Margem sobre VGV" = resultado/vgv; "ROI" bare = resultado/investimentoTotal,
   // só direto+indireto) — reusá-lo aqui reabriria a MESMA colisão rótulo↔fórmula
@@ -482,7 +477,7 @@ export class ViabTelaResumo extends LitElement {
   // não tem rótulo próprio pré-existente no Avançado, então segue o
   // compartilhado ("Resultado final"), igual ao Preliminar.
   private static readonly ROTULO_OVERRIDE: Partial<Record<string, string>> = {
-    margem_liquida: 'Margem de caixa',
+    margem_liquida: 'Margem',
     roi: 'ROI sobre custo total',
   };
 

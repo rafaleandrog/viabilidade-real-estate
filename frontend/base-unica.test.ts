@@ -1,0 +1,283 @@
+// Uma base só para Resultado e Margem, ANTES do funding (Rodada 19).
+//
+// Decisão do dono: Resultado, Margem, ROI, TIR, VPL, payback e exposição saem do
+// fluxo antes do funding em Resumo, painel ao vivo, Painel de estudos, Cenários e
+// dossiê; Resultado e Margem são os da Proforma. O defeito típico aqui é de
+// FIAÇÃO — a conta está certa e a tela lê o fluxo errado —, por isso cada tela é
+// exercitada pela sua própria montagem (`_aplicar`, `_calcularUmAvancado`,
+// `render`, `_linhasSalvos`, `dossieAvancado`), nunca por uma cópia dela.
+//
+// O caso COM juros de clientes e desconto comercial é obrigatório: sem eles a
+// receita bruta e o VGV do incorporador coincidem, e uma tela que dividisse pela
+// base errada passaria.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calcularFluxo, aplicarCenario, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
+import { fluxoCalcAposFunding, saldoDevedorEmAberto } from './fluxo-real.js';
+import { proformaAvancado } from './proforma-avancado.js';
+import { impostoDoEstudoAvancado, mesRepasse } from './fluxo-shared.js';
+import { indicadoresAoVivo, type DadosEstudoAvancado } from './indicadores-ao-vivo.js';
+import { kpisDoCenario } from './cenarios-kpis.js';
+import { dossieAvancado } from './dossie-montar.js';
+import { fmtR$, fmtPct, fmtPctOuIndef } from './viab-format.js';
+import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
+
+// O shell é um dublê: responde às leituras do Painel com a fixture do caso.
+let respostas: DadosEstudoAvancado;
+(globalThis as any).window ??= globalThis;
+(globalThis as any).urbiVerso = (globalThis as any).window.urbiVerso = {
+  api: async (rota: string) => {
+    const fim = rota.split('?')[0].split('/').pop()!;
+    const chave = ({ funding: 'operacoesFunding' } as Record<string, string>)[fim] ?? fim;
+    assert.ok(chave in respostas, `leitura não prevista: ${rota}`);
+    return structuredClone((respostas as any)[chave]);
+  },
+  contexto: () => ({}), notificar() {},
+};
+const { ViabTelaDashboard } = await import('./tela-dashboard.js') as any;
+const { ViabTelaResumo } = await import('./tela-resumo.js') as any;
+const { ViabTelaCenarios } = await import('./tela-cenarios.js') as any;
+const { ViabFluxoVer } = await import('./tela-fluxo-ver.js') as any;
+const { ViabFunding } = await import('./tela-funding.js') as any;
+
+const configDe = (d: any): FluxoConfig => ({
+  dataInicio: d.parametros.data_inicio_projeto, taxaDescontoAa: d.parametros.taxa_desconto_aa,
+  cronograma: d.cronograma.dados, linhasReceita: d.receitas.dados, linhasCusto: d.custos.dados, curvas: d.curvas.dados,
+  areaTerreno: d.estudo.terreno_manual_area, ret: impostoDoEstudoAvancado(d.parametros),
+  jurosTabelaAaEstudo: d.estudo.juros_tabela_aa_padrao, operacoesFunding: d.operacoesFunding.dados,
+});
+const fundingDe = (d: any, c: FluxoCalc): FundingCalc | null => fundingDoEstudo(
+  d.operacoesFunding.dados, c.fluxoMensal, receitaLiquidaComCorretagemMensal(c.receitaMensal, c.linhasCusto, d.custos.dados),
+  c.fluxoAcumulado.at(-1) ?? 0, mesRepasse(d.cronograma.dados), 12,
+  { custosRaw: d.custos.dados, linhasCusto: c.linhasCusto, cronograma: d.cronograma.dados, recebimentoPorSafraMensal: c.recebimentoPorSafraMensal },
+);
+
+/** Juros de tabela de 12% a.a. a prazo e 5% de desconto à vista: separam receita bruta e VGV do incorporador. */
+function comJurosDeClientes(d: any): any {
+  d.estudo.juros_tabela_aa_padrao = 12;
+  for (const l of d.receitas.dados) l.fluxo_pagamento = {
+    entrada: [{ pct: 20, parcelas: 1, desconto_pct: 5 }], parcelas: [{ pct: 30, tipo: 'obra', periodicidade: 'mensal' }],
+    componentes: [
+      { tipo: 'imediato', participacaoPct: 20, descontoPct: 5 },
+      { tipo: 'prazo_fixo', participacaoPct: 80, sinalPct: 0, prazoMeses: 24, defasagemMeses: 1, taxaMensal: 1.12 ** (1 / 12) - 1, jurosNoMesDaContratacao: false },
+    ],
+  };
+  return d;
+}
+const CENARIOS = [{ id: 7, nome: 'Pessimista', preco_venda_pct: -10, custo_obra_pct: 10, velocidade_vendas_pct: -30 }];
+
+const doResumo = (d: any) => {
+  const el = new ViabTelaResumo();
+  el._aplicar(structuredClone(d));
+  const k = el._kpisAvancado(el.calc);
+  return { el, resultado: k.resultado, margem: k.margemLiquidaPct, roi: k.roiPct, tir: el.calc.tir, vpl: el.calc.vpl, payback: el.calc.paybackMes, exposicao: el.calc.exposicaoMaxima };
+};
+const doPainel = async (d: any) => {
+  respostas = d;
+  const tela: any = { calculosAvancado: {} };
+  await ViabTelaDashboard.prototype._calcularUmAvancado.call(tela, { ...d.estudo }, d.curvas.dados);
+  const r = tela.calculosAvancado[d.estudo.id];
+  assert.notEqual(r, 'indisponivel', 'o Painel não calculou o estudo');
+  return r;
+};
+const telaCenarios = (d: any, extra: Record<string, unknown> = {}) => Object.assign(new ViabTelaCenarios(), {
+  estudo: { id: 1 }, carregando: false, baseConfig: configDe(d), crono: d.cronograma.dados, dataInicio: d.parametros.data_inicio_projeto,
+  operacoes: d.operacoesFunding.dados, cenarios: CENARIOS, precoPct: 0, custoPct: 0, velPct: 0, ...extra,
+});
+/** Todos os valores interpolados de um template do Lit, em ordem. */
+const valores = (no: any, acc: unknown[] = []): unknown[] => {
+  if (Array.isArray(no)) no.forEach((x) => valores(x, acc));
+  else if (no && Array.isArray(no.values)) no.values.forEach((x: unknown) => valores(x, acc));
+  else acc.push(no);
+  return acc;
+};
+const doDossie = (d: any) => {
+  const config = configDe(d);
+  const calc = calcularFluxo(config);
+  const dossie = dossieAvancado({
+    estudo: d.estudo, dados: { receitas: d.receitas.dados, tipologias: [], crono: d.cronograma.dados, dataInicio: config.dataInicio, taxa: 12 },
+    calc, config, operacoes: d.operacoesFunding.dados, fundingCalc: fundingDe(d, calc), cenarios: CENARIOS, mercado: null,
+  } as any);
+  return {
+    kpis: Object.fromEntries(dossie.secoes.find((s) => s.id === 'indicadores')!.kpis!.map((k) => [k.rotulo, k.valor])),
+    cenarios: dossie.secoes.find((s) => s.id === 'cenarios')!.tabelas![0],
+  };
+};
+
+const CASOS: [string, () => any][] = [
+  ['com funding', () => respostasEstudoAvancado(true)],
+  ['com funding, juros de clientes e desconto', () => comJurosDeClientes(respostasEstudoAvancado(true))],
+  ['sem funding', () => respostasEstudoAvancado(false)],
+  ['sem funding, com juros de clientes e desconto', () => comJurosDeClientes(respostasEstudoAvancado(false))],
+];
+
+for (const [nome, montar] of CASOS) {
+  test(`base única, estudo ${nome}: Resumo, painel ao vivo, Painel, Cenários e dossiê dão o Resultado e a Margem da Proforma`, async () => {
+    const d = montar();
+    const c = calcularFluxo(configDe(d));
+    const p = proformaAvancado(c, 1);
+    // A fixture distingue as bases: o número certo não pode coincidir com os errados.
+    if (nome.startsWith('com funding')) {
+      assert.ok(Math.abs(fundingDe(d, c)!.noFluxo.fluxoAcumulado.at(-1)! - p.resultado) > 1, 'o funding não move o resultado');
+    }
+    if (nome.includes('juros')) {
+      assert.ok(Math.abs(p.margemPct! - (p.resultado / c.vgvVendavel) * 100) > 0.5, 'as duas bases da margem coincidem');
+    }
+
+    const resumo = doResumo(d);
+    const vivo = indicadoresAoVivo(d);
+    const painel = await doPainel(d);
+    for (const [tela, resultado, margem] of [
+      ['Resumo', resumo.resultado, resumo.margem], ['painel ao vivo', vivo.resultado, vivo.margemPct],
+      ['Painel de estudos', painel.resultado, painel.margemPct],
+    ] as const) {
+      assert.equal(resultado, p.resultado, `Resultado — ${tela}`);
+      assert.equal(margem, p.margemPct, `Margem — ${tela}`);
+    }
+    assert.equal(resumo.roi, p.roiPct, 'ROI — Resumo');
+    assert.equal(painel.roiPct, p.roiPct, 'ROI — Painel de estudos');
+    assert.deepEqual([resumo.tir, resumo.vpl, resumo.payback, resumo.exposicao], [c.tir, c.vpl, c.paybackMes, c.exposicaoMaxima]);
+    assert.deepEqual([vivo.tir, vivo.vpl, vivo.paybackMes, vivo.exposicaoMaxima], [c.tir, c.vpl, c.paybackMes, c.exposicaoMaxima]);
+
+    // Cenários: os sete KPIs que a tela desenha são os do fluxo antes do funding, na ordem.
+    const naTela = valores(telaCenarios(d).render());
+    for (const k of kpisDoCenario(c, null)) assert.ok(naTela.includes(k.valor), `Cenários não desenhou ${k.chave} = ${k.valor}`);
+    const kc = Object.fromEntries(kpisDoCenario(c, null).map((k) => [k.chave, k.valor]));
+    assert.equal(kc.margem, fmtPctOuIndef(p.margemPct));
+    const salvos = telaCenarios(d);
+    const [real, pessimista] = salvos._linhasSalvos(salvos._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }));
+    const cp = calcularFluxo(aplicarCenario(configDe(d), { precoVendaPct: -10, custoObraPct: 10, velocidadeVendasPct: -30 }));
+    assert.deepEqual([real.resultado, real.tir], [fmtR$(p.resultado), fmtPct(c.tir!)]);
+    assert.equal(pessimista.resultado, fmtR$(proformaAvancado(cp, 1).resultado));
+
+    // Dossiê: indicadores e a tabela de cenários.
+    const ds = doDossie(d);
+    assert.equal(ds.kpis['Resultado'], fmtR$(p.resultado));
+    assert.equal(ds.kpis['Margem'], fmtPct(p.margemPct!));
+    assert.equal(ds.kpis['VPL'], fmtR$(c.vpl));
+    const colResultado = ds.cenarios.colunas.indexOf('Resultado');
+    assert.equal(ds.cenarios.linhas[0][colResultado], fmtR$(p.resultado));
+    assert.equal(ds.cenarios.linhas[1][colResultado], pessimista.resultado);
+  });
+}
+
+test('base única: as alavancas dos Cenários também saem antes do funding (gráfico e envelope)', () => {
+  const d = respostasEstudoAvancado(true);
+  const el = telaCenarios(d, { precoPct: 5 });
+  const cenario = calcularFluxo(aplicarCenario(configDe(d), { precoVendaPct: 5, custoObraPct: 0, velocidadeVendasPct: 0 }));
+  const base = calcularFluxo(configDe(d));
+  const naTela = valores(el.render());
+  const kpis = kpisDoCenario(cenario, base);
+  for (const k of kpis) assert.ok(naTela.includes(k.valor), `${k.chave} = ${k.valor}`);
+  const milhoes = (c: FluxoCalc) => c.fluxoAcumulado.at(-1)! / 1e6;
+  // As séries do gráfico chegam por `.series`: o último ponto de cada uma é o acumulado livre.
+  const finais = valores(el.render()).filter((v: any) => v && typeof v === 'object' && Array.isArray(v.valores))
+    .map((v: any) => v.valores.at(-1));
+  for (const c of [base, cenario]) {
+    assert.ok(finais.some((v) => Math.abs(v - milhoes(c)) < 0.01), `o gráfico não termina em ${milhoes(c)}: ${finais}`);
+  }
+});
+
+// Um financiamento à produção que não quita: depois do funding o caixa fica em
+// zero, e o cenário que perde dinheiro parecia empatar.
+function estudoQueNaoQuita(): any {
+  const d: any = respostasEstudoAvancado(true);
+  d.operacoesFunding.dados = [{
+    id: 1, ordem: 0, ativo: true, nome: 'Financiamento à produção', tipo: 'financiamento_producao', valor: 0, inicio_mes: 0,
+    taxa_anual: 12, exposicao_minima: 20, percentual_financiavel: 80, amortizar_com_caixa_disponivel: true,
+  }];
+  return d;
+}
+
+test('cenário salvo que dava zero depois do funding mostra o prejuízo, e o cartão do fluxo mostra o saldo em aberto', () => {
+  const d = estudoQueNaoQuita();
+  const cenarios = [{ id: 9, nome: 'Estresse', preco_venda_pct: -45, custo_obra_pct: 15, velocidade_vendas_pct: -50 }];
+  const el = telaCenarios(d, { cenarios });
+  const params = { precoVendaPct: -45, custoObraPct: 15, velocidadeVendasPct: -50 };
+  const c = calcularFluxo(aplicarCenario(configDe(d), params));
+  const funding = fundingDe(d, c)!;
+  const depois = fluxoCalcAposFunding(c, funding.noFluxo, null);
+  assert.equal(depois.fluxoAcumulado.at(-1), 0, 'a fixture precisa ser o caso que dá zero depois do funding');
+  assert.ok(proformaAvancado(c, 1).resultado < 0, 'e prejuízo antes dele');
+  const linha = el._linhasSalvos(el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }))[1];
+  assert.equal(linha.resultado, fmtR$(proformaAvancado(c, 1).resultado));
+  assert.ok(linha.resultado.startsWith('-') || linha.resultado.includes('('), linha.resultado);
+
+  // Com o cartão do fluxo aberto, o depois do funding vem com o rótulo e o saldo.
+  const aberto = valores(telaCenarios(d, { precoPct: -45, custoPct: 15, velPct: -50, fluxoAberto: true }).render());
+  const saldo = saldoDevedorEmAberto(funding);
+  assert.ok(saldo > 1, 'a operação precisa terminar devendo');
+  assert.ok(aberto.includes(fmtR$(saldo)), 'o saldo devedor em aberto não aparece no cartão do fluxo');
+  assert.ok(aberto.filter((v) => String(v).trim() === '(depois do funding)').length >= 5);
+});
+
+test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no rótulo e o saldo devedor em aberto ao lado', () => {
+  for (const [d, deve] of [[estudoQueNaoQuita(), true], [respostasEstudoAvancado(true), false]] as const) {
+    // Preço baixo deixa a operação sem caixa para quitar.
+    if (deve) for (const l of d.receitas.dados) for (const t of l.tipologias) t.preco_m2 *= 0.4;
+    const c = calcularFluxo(configDe(d));
+    const f = fundingDe(d, c)!;
+    if (!deve) for (const o of f.operacoes) o.saldo[o.saldo.length - 1] = 0;
+    const saldo = saldoDevedorEmAberto(f);
+    assert.equal(saldo > 1, deve, 'a fixture não é o caso pedido');
+    const ver = Object.assign(new ViabFluxoVer(), {
+      calc: c, calcProjeto: c, fundingCalc: f, fundingCalcProjeto: f, funding: f.noFluxo, operacoes: d.operacoesFunding.dados, visao: 'mensal',
+      dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: [], tipologias: [], crono: d.cronograma.dados, dataInicio: 'jan/2027', taxa: 12 },
+    });
+    const est = Object.assign(new ViabFunding(), { funding: f });
+    for (const [tela, template, minimo] of [
+      ['cartões do Fluxo de Caixa', ver._kpis(c), 5], ['Análise Financeira', ver._renderAnaliseFinanceira(c, c, null), 2],
+      ['totais do Funding', est._renderTotais({ totais: [] }), 0],
+    ] as const) {
+      const v = valores(template);
+      assert.equal(v.includes(fmtR$(saldo)), deve, `${tela}: saldo em aberto`);
+      assert.ok(v.filter((x) => String(x).trim() === '(depois do funding)').length >= minimo, `${tela}: rótulos`);
+    }
+  }
+});
+
+test('dossiê: a tela do Fluxo entrega o fluxo do projeto inteiro, antes do funding', async () => {
+  const d: any = respostasEstudoAvancado(true);
+  const c = calcularFluxo(configDe(d));
+  const f = fundingDe(d, c)!;
+  const ver = Object.assign(new ViabFluxoVer(), {
+    // `calc` é o da visão filtrada por fase: o dossiê não pode sair dele.
+    estudo: d.estudo, calc: fluxoCalcAposFunding(c, f.noFluxo, null), calcProjeto: c,
+    fundingCalc: null, fundingCalcProjeto: f, operacoes: d.operacoesFunding.dados,
+    dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: d.curvas.dados, tipologias: [], crono: d.cronograma.dados, dataInicio: d.parametros.data_inicio_projeto, taxa: 12 },
+  });
+  const entrada = await ver._entradaDossie(async () => {});
+  assert.deepEqual(entrada.calc, c);
+  assert.equal(entrada.fundingCalc, f);
+  assert.equal(entrada.operacoes, d.operacoesFunding.dados);
+});
+
+test('estudo sem custo lançado: o ROI do Resumo sai "—", não 0,0%', () => {
+  const d: any = respostasEstudoAvancado(false);
+  d.custos.dados = [];
+  const { el, roi } = doResumo(d);
+  assert.equal(roi, null);
+  const kpis = valores(el._renderKpis(el.calc, el._kpisAvancado(el.calc)));
+  assert.ok(kpis.includes('—'), `o ROI não saiu "—": ${kpis.map(String)}`);
+  assert.ok(!kpis.includes('0,0%'));
+});
+
+test('o Painel lê as operações só pelo prazo: sem elas o fluxo sairia mais curto que o da tela do estudo', async () => {
+  const d: any = respostasEstudoAvancado(true);
+  // Dívida que quita depois do fim do projeto: só o prazo do fluxo muda.
+  d.operacoesFunding.dados = [{ id: 1, ordem: 0, ativo: true, nome: 'Longa', tipo: 'divida', valor: 1_000_000, inicio_mes: 0, taxa_anual: 10, periodo_amortizacao_meses: 120, periodo_carencia_meses: 0 }];
+  const comOps = calcularFluxo(configDe(d));
+  const semOps = calcularFluxo({ ...configDe(d), operacoesFunding: [] });
+  assert.ok(comOps.prazo > semOps.prazo, 'a operação precisa esticar o prazo');
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./tela-dashboard.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /operacoesFunding: ops,/);
+  assert.equal((await doPainel(d)).resultado, proformaAvancado(comOps, 1).resultado);
+});
+
+test('saldoDevedorEmAberto: soma o último saldo de cada operação; sem funding é zero', () => {
+  assert.equal(saldoDevedorEmAberto(null), 0);
+  assert.equal(saldoDevedorEmAberto({ operacoes: [{ saldo: [5, 10.004] }, { saldo: [3, 0] }, { saldo: [] }, { saldo: [1, 2.5] }] as any }), 12.5);
+});

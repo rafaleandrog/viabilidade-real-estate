@@ -41,8 +41,8 @@ export type IndicadorSuportado = typeof INDICADORES_SUPORTADOS[number];
  *
  * Consequência viva disso: `tela-resumo.ts` NÃO usa os rótulos de
  * `margem_liquida` e `roi` daqui — as fórmulas do Avançado são outras
- * ("Margem de caixa" = `fluxoAcumulado[último]/vgvVendavel`; "ROI sobre custo
- * total" = `resultado/custoTotal`), e reusar o texto do Preliminar reabriria
+ * ("Margem" = `resultado/receitaBruta`; "ROI sobre custo total" =
+ * `resultado/investimentoTotal`), e reusar o texto do Preliminar reabriria
  * a colisão que a #443 fechou. Ele sobrescreve os dois no seu
  * `ROTULO_OVERRIDE` local. Rótulo novo que entre aqui e já exista no Avançado
  * com outra fórmula precisa do mesmo tratamento.
@@ -51,9 +51,8 @@ export const ROTULOS_INDICADOR: Record<IndicadorSuportado, string> = {
   // "Custo obras / VGV" (plural) — mesmo rótulo usado em exportar.ts, tela-premissas.ts e tela-proforma.ts (#183).
   custo_obras_vgv: 'Custo obras / VGV',
   // #443: "Margem sobre VGV" — este indicador só alimenta o Preliminar
-  // (`resultado/vgv`, ver acima); não confundir com "Margem de caixa" do
-  // Avançado (`tela-resumo.ts`) nem "Margem sobre Receita Bruta" da
-  // Proforma do Avançado (`proforma-avancado.ts`).
+  // (`resultado/vgv`, ver acima); não confundir com a "Margem" do Avançado
+  // (`tela-resumo.ts`), que é sobre a receita bruta (`proforma-avancado.ts`).
   margem_liquida: 'Margem sobre VGV',
   resultado_final: 'Resultado final',
   roi: 'ROI',

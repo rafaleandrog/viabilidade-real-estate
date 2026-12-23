@@ -278,6 +278,7 @@ export function tabelaPermutaFisica(linhas: PermutaFisicaTipologia[]): TemplateR
     </urbi-card>`;
 }
 
+import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 export { fluxoCalcAposFunding, paybackPorPeriodo } from './fluxo-real.js';
 
 /** Resultado do fluxo = último ponto do acumulado. */
@@ -312,7 +313,13 @@ function varKpi(novo: number | null, base: number | null | undefined, maiorMelho
  * uma data, não um escalar comparável — fica sem indicador. Sem `base` o
  * componente renderiza exatamente como antes (aba Fluxo de Caixa e Resumo).
  */
-export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null, aposFunding = false): TemplateResult {
+export function kpisFluxo(
+  c: FluxoCalc, base?: FluxoCalc | null, aposFunding = false,
+  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`): vai ao lado do Resultado. */
+  saldoEmAberto = 0,
+): TemplateResult {
+  // Todo número depois do funding traz isso no próprio rótulo.
+  const depois = aposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
   const resultado = resultadoDe(c);
   const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
   const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
@@ -339,25 +346,27 @@ export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null, aposFunding = f
   const pctExp = pctDeReceitaBruta(expMag, c.receitaBruta);
   const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
   return html`
-    ${aposFunding ? html`<p class="fx-kpis-nota">Resultado, TIR, VPL, Payback e Exposição máxima do <strong>Fluxo de Caixa após funding</strong> — a última linha da tabela.</p>` : nothing}
+    ${aposFunding ? html`<p class="fx-kpis-nota">Resultado, TIR, VPL, Payback e Exposição máxima são <strong>depois do funding</strong> — a última linha da tabela.</p>` : nothing}
     <div class="fx-kpis">
       <div class="kpi-card ${resultado >= 0 ? 'sucesso' : 'erro'}">
-        <div class="rotulo">Resultado</div>
+        <div class="rotulo">Resultado${depois}</div>
         <div class="valor">${fmtR$Kpi(resultado)}</div>
         ${varKpi(resultado, base ? resultadoDe(base) : undefined, true)}
+        ${aposFunding && saldoEmAberto >= 0.01
+          ? html`<div class="kpi-info">Saldo devedor em aberto: ${fmtR$(saldoEmAberto)}</div>` : nothing}
       </div>
       <div class="kpi-card ${tirVar}">
-        <div class="rotulo">TIR</div>
+        <div class="rotulo">TIR${depois}</div>
         <div class="valor">${tirTxt}</div>
         ${varKpi(c.tir, base ? base.tir : undefined, true)}
       </div>
       <div class="kpi-card ${c.vpl >= 0 ? 'sucesso' : 'erro'}">
-        <div class="rotulo">VPL</div>
+        <div class="rotulo">VPL${depois}</div>
         <div class="valor">${fmtR$Kpi(c.vpl)}</div>
         ${varKpi(c.vpl, base ? base.vpl : undefined, true)}
       </div>
       <div class="kpi-card">
-        <div class="rotulo">Payback</div>
+        <div class="rotulo">Payback${depois}</div>
         <div class="valor">${c.paybackData ?? '—'}</div>
       </div>
       <div class="kpi-card ${expVariante}">
@@ -365,7 +374,7 @@ export function kpisFluxo(c: FluxoCalc, base?: FluxoCalc | null, aposFunding = f
              padrão é o fluxo LIVRE (desalavancado) — FluxoCalc.exposicaoMaxima
              do motor nunca inclui funding. Com \`aposFunding\`, \`c\` veio de
              \`fluxoCalcAposFunding\` e a exposição é a do caixa final. -->
-        <div class="rotulo">Exposição máxima ${aposFunding ? '(após funding)' : '(fluxo livre)'}</div>
+        <div class="rotulo">Exposição máxima ${aposFunding ? DEPOIS_DO_FUNDING : '(fluxo livre)'}</div>
         <div class="valor">${fmtR$Kpi(expMag)}</div>
         ${base && exposicaoSemBase(base.exposicaoMaxima)
           ? html`<span class="kpi-var kpi-nd" title=${MOTIVO_SEM_BASE} aria-label=${MOTIVO_SEM_BASE}>${TEXTO_VARIACAO_SEM_BASE}</span>`
@@ -531,11 +540,13 @@ function linhaResultado(
   // mensal × acumulado) são todas `tr.resultado`. Sem ela o caso de render
   // não consegue exigir UMA delas, nem a ORDEM entre elas. Sem efeito visual.
   dataLinha = '',
+  /** Põe "(depois do funding)" no rótulo, numa segunda linha: a coluna corta o texto que não cabe. */
+  depoisDoFunding = false,
 ): TemplateResult {
   const total = nome.includes('Acumulado') ? valores[valores.length - 1] : valores.reduce((s, v) => s + v, 0);
   return html`
     <tr class="resultado" data-linha=${dataLinha || nothing}>
-      <td class="c1">${nome}</td>
+      <td class="c1">${nome}${depoisDoFunding ? html`<br>${DEPOIS_DO_FUNDING}` : nothing}</td>
       <td class="c2"></td><td class="c3"></td>
       <td class="c4 num ${total >= 0 ? 'pos' : 'neg'}">${celula(total, false)}</td>
       <td class="c5 num ${vpl >= 0 ? 'pos' : 'neg'}">${celula(vpl, false)}</td>
@@ -734,8 +745,8 @@ export function tabelaFluxo(
           ` : nothing}
 
           ${divisoria}
-          ${linhaResultado('Fluxo de Caixa Mensal', fluxoMensalExib, vplAlavancado, 'fc-mensal')}
-          ${linhaResultado('Fluxo de Caixa Acumulado', fluxoAcumuladoExib, vplAlavancado, 'fc-acumulado')}
+          ${linhaResultado('Fluxo de Caixa Mensal', fluxoMensalExib, vplAlavancado, 'fc-mensal', funding !== null)}
+          ${linhaResultado('Fluxo de Caixa Acumulado', fluxoAcumuladoExib, vplAlavancado, 'fc-acumulado', funding !== null)}
         </tbody>
       </table>
     </div>

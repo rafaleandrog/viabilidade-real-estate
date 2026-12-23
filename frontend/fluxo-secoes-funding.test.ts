@@ -179,7 +179,7 @@ for (const [padrao, cfg] of PADROES) {
     const livre = nome('Fluxo de Caixa Livre Mensal');
     const entradas = nome('Funding — Capital (entradas)');
     const saidas = nome('Funding — Serviço (saídas)');
-    const caixa = nome('Fluxo de Caixa Mensal');
+    const caixa = nome('Fluxo de Caixa Mensal (depois do funding)');
 
     let piorMes = 0;
     for (let m = 0; m < c.prazo; m++) {
@@ -205,7 +205,7 @@ for (const [padrao, cfg] of PADROES) {
     // ainda mais com uma tolerância grande o bastante para absorver o
     // arredondamento por período. E a identidade mensal acima não cobre isto,
     // porque ela olha só as linhas NÃO acumuladas. Achado P2 do App de revisão.
-    const acumulado = nome('Fluxo de Caixa Acumulado');
+    const acumulado = nome('Fluxo de Caixa Acumulado (depois do funding)');
     const livreAcum = nome('Fluxo de Caixa Livre Acumulado');
 
     // Reconstrói o saldo corrente com a MESMA regra do motor (`round2` a cada
@@ -249,7 +249,7 @@ for (const [padrao, cfg] of PADROES) {
     assert.ok(i('Funding — Capital (entradas)') > i('Fluxo de Caixa Livre Acumulado'),
       'as entradas de funding vêm DEPOIS do fecho do Livre');
     assert.ok(i('Funding — Serviço (saídas)') > i('Funding — Capital (entradas)'));
-    assert.ok(i('Fluxo de Caixa Mensal') > i('Funding — Serviço (saídas)'),
+    assert.ok(i('Fluxo de Caixa Mensal (depois do funding)') > i('Funding — Serviço (saídas)'),
       'o Fluxo de Caixa fecha DEPOIS das duas pontas do funding');
 
     // `Custos Financeiros` volta a valer só o que o usuário classificou ali.
@@ -282,6 +282,7 @@ for (const [padrao, cfg] of PADROES) {
 
     // Lado da TELA: posição de cada rótulo dentro do template real.
     const naTela = ROTULOS.map((r) => ondeNaTela(c, funding, r));
+    assert.notEqual(ondeNaTela(c, funding, '(depois do funding)'), -1, 'a última linha da tela não diz que é depois do funding');
     naTela.forEach((pos, k) => assert.notEqual(pos, -1, `a TELA não publica "${ROTULOS[k]}"`));
     for (let k = 1; k < naTela.length; k++) {
       assert.ok(naTela[k] > naTela[k - 1],
@@ -290,7 +291,8 @@ for (const [padrao, cfg] of PADROES) {
 
     // Lado da EXPORTAÇÃO: mesma sequência, sobre `linhasFluxo`.
     const ordemExport = linhasFluxo(c, funding).map((l) => l.nome);
-    const naExportacao = ROTULOS.map((r) => ordemExport.indexOf(r));
+    // Na tela o "(depois do funding)" é a segunda linha da célula; no arquivo, parte do nome.
+    const naExportacao = ROTULOS.map((r) => ordemExport.indexOf(/^Fluxo de Caixa (Mensal|Acumulado)$/.test(r) ? `${r} (depois do funding)` : r));
     naExportacao.forEach((pos, k) => assert.notEqual(pos, -1, `a EXPORTAÇÃO não publica "${ROTULOS[k]}"`));
     for (let k = 1; k < naExportacao.length; k++) {
       assert.ok(naExportacao[k] > naExportacao[k - 1],
@@ -317,8 +319,8 @@ for (const [padrao, cfg] of PADROES) {
     // (alteração autorizada pelo dono na #983).
     const aoCentavo = (a: number | undefined, b: number, rotulo: string) =>
       assert.ok(a !== undefined && Math.abs(a - b) < 0.005, `${rotulo}: ${a} ≠ ${b} ao centavo`);
-    aoCentavo(nome('Fluxo de Caixa Mensal').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Mensal');
-    aoCentavo(nome('Fluxo de Caixa Acumulado').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Acumulado');
+    aoCentavo(nome('Fluxo de Caixa Mensal (depois do funding)').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Mensal');
+    aoCentavo(nome('Fluxo de Caixa Acumulado (depois do funding)').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Acumulado');
 
     // `FluxoCalc` do motor não é tocado pelo funding: TIR, VPL e Payback dele
     // são os desalavancados por §8.1 (os da Análise Financeira). Os cards da
@@ -399,7 +401,7 @@ for (const [padrao, cfg] of PADROES) {
   test(`KPIs após funding (${padrao}): Resultado e VPL são os da última linha da tabela`, () => {
     const { c, funding } = comFunding(cfg);
     const linhas = linhasFluxo(c, funding);
-    const ultima = linhas.find((l) => l.nome === 'Fluxo de Caixa Acumulado')!;
+    const ultima = linhas.find((l) => l.nome === 'Fluxo de Caixa Acumulado (depois do funding)')!;
     const final = fluxoCalcAposFunding(c, funding, cfg.dataInicio ?? null);
 
     assert.ok(Math.abs(funding.vplLiquido) > 0.01, 'o funding precisa mexer no VPL');
@@ -415,8 +417,11 @@ for (const [padrao, cfg] of PADROES) {
     assert.equal(final.vgvVendavel, c.vgvVendavel);
     assert.notEqual(c.vpl, final.vpl);
 
-    const textos = textosDoTemplate(kpisFluxo(final, null, true));
-    assert.ok(textos.some((t) => t.includes('(após funding)')), 'o card de exposição declara que é após funding');
+    // Cada um dos cinco números depois do funding diz isso no próprio rótulo.
+    const textos = textosDoTemplate(kpisFluxo(final, null, true, 1_500.5));
+    assert.equal(textos.filter((t) => t.trim() === '(depois do funding)').length, 5);
+    assert.ok(textos.includes(fmtR$(1_500.5)), 'o saldo em aberto não aparece ao lado do Resultado');
+    assert.equal(textosDoTemplate(kpisFluxo(final, null, true, 0)).length, textos.length - 1, 'sem saldo, a linha não aparece');
   });
 }
 
@@ -438,15 +443,19 @@ test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs 
   const { c, funding } = comFunding(PADROES[0][1]);
   const final = fluxoCalcAposFunding(c, funding, 'jan/2027');
   const csv = csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final);
-  const vpl = csv.split('\n').find((l) => l.startsWith('VPL (após funding);'));
+  const vpl = csv.split('\n').find((l) => l.startsWith('VPL (depois do funding);'));
   assert.ok(vpl, 'o CSV não publica o VPL após funding');
   assert.ok(vpl!.endsWith(fmtR$Exp(final.vpl)), vpl);
   // Sem os KPIs após funding, a exportação fica como antes.
   assert.ok(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], []).split('\n').some((l) => l.startsWith('VPL;')));
   const html = htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final);
-  assert.match(html, /VPL \(após funding\)/);
+  assert.match(html, /VPL \(depois do funding\)/);
+  // O saldo devedor em aberto acompanha os KPIs depois do funding, e só eles.
+  assert.ok(!html.includes('Saldo devedor em aberto'));
+  assert.match(htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final, 1_500.5), /Saldo devedor em aberto/);
+  assert.match(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final, 1_500.5), /Saldo devedor em aberto;R\$ 1\.500,50|Saldo devedor em aberto;1\.500,50/);
   const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
-  assert.equal((fonte.match(/this\._kpisExportaveis\(\)\)/g) ?? []).length, 2, 'CSV e PDF passam os KPIs da tela');
+  assert.equal((fonte.match(/this\._kpisExportaveis\(\), saldoDevedorEmAberto\(this\.fundingCalc\)\)/g) ?? []).length, 2, 'CSV e PDF passam os KPIs da tela');
 });
 
 test('PDF da sub-aba Fluxo de Caixa: com KPIs após funding, os gráficos usam a mesma série e o mesmo payback', async () => {
@@ -454,7 +463,7 @@ test('PDF da sub-aba Fluxo de Caixa: com KPIs após funding, os gráficos usam a
   const { c, funding } = comFunding(PADROES[0][1]);
   const final = fluxoCalcAposFunding(c, funding, 'jan/2027');
   const html = htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final);
-  assert.match(html, /Fluxo de Caixa Acumulado \(após funding\)<\/h2>/);
+  assert.match(html, /Fluxo de Caixa Acumulado \(depois do funding\)<\/h2>/);
   if (final.paybackData) assert.ok(html.includes(`Payback ${final.paybackData}`), 'o marco do gráfico é o payback dos cards');
   if (c.paybackData && c.paybackData !== final.paybackData) {
     assert.ok(!html.includes(`>Payback ${c.paybackData}<`), 'o gráfico ainda anota o payback do Livre');
