@@ -68,11 +68,15 @@ export async function coletarPaginas(
   throw new Error(`a listagem passou de ${TETO_PAGINAS} páginas e foi recusada por estar incompleta`);
 }
 
-/** Linhas da aba Terrenos pelo tipo ('' = todos) e pela busca (nome, rua, número, quadra, conjunto), sem acento nem caixa. */
-export function filtrarTerrenos(terrenos: any[], tipo: string, busca: string): any[] {
+/**
+ * Linhas da aba Terrenos pelo tipo ('' = todos) e pela busca, sem acento nem caixa: nome, rua, número, quadra e
+ * conjunto do módulo, e cidade, UF e localização do cadastro do app (`cadastros`, por id do imóvel).
+ */
+export function filtrarTerrenos(terrenos: any[], tipo: string, busca: string, cadastros: Map<number, any>): any[] {
   const termo = normalizarTexto(busca);
+  const doApp = (t: any): unknown[] => { const c = cadastros.get(Number(t.id)); return [c?.cidade, c?.uf, c?.localizacao]; };
   return terrenos.filter((t) => (!tipo || t._tipo === tipo) && (!termo
-    || normalizarTexto([t.id_legivel || `#${t.id}`, t.nome, t.rua, t.numero_lote, t.quadra, t.conjunto]
+    || normalizarTexto([t.id_legivel || `#${t.id}`, t.nome, t.rua, t.numero_lote, t.quadra, t.conjunto, ...doApp(t)]
       .filter((v) => v != null).join(' ')).includes(termo)));
 }
 

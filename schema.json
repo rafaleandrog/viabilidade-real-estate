@@ -531,6 +531,9 @@
         "uos":               { "tipo": "texto", "limite": 40 },
         "uso":               { "tipo": "texto", "limite": 40 },
         "origem":            { "tipo": "texto", "limite": 200 },
+        "cidade":            { "tipo": "texto", "limite": 100 },
+        "uf":                { "tipo": "texto", "limite": 2 },
+        "localizacao":       { "tipo": "texto", "limite": 200 },
         "carimbo_chave":     { "tipo": "texto", "limite": 400 },
         "conteudo_chave":    { "tipo": "texto", "limite": 64 }
       },

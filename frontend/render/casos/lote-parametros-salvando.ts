@@ -34,8 +34,9 @@ export const caso = {
   // O host do modal não tem caixa própria (o `urbi-modal` é fixo), então a âncora visível é outra.
   exigir: [{ seletor: '#ancora-lote', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-modal.title', 'urbi-botao.variante', 'urbi-botao.desabilitado', 'urbi-botao.carregando', 'urbi-input.label', 'urbi-input.placeholder',
-    'urbi-input.desabilitado', 'urbi-banner.variante', 'urbi-select.label', 'urbi-select.opcoes', 'urbi-select.desabilitado',
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-prosa.papel',
+    'urbi-modal.title', 'urbi-botao.variante', 'urbi-botao.desabilitado', 'urbi-botao.carregando',
+    'urbi-banner.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el: any = document.createElement('viab-lote-parametros');
@@ -64,7 +65,7 @@ export const caso = {
     // Escolher a UOS preenche o uso; "Não definida" limpa os dois. O evento sai do `urbi-select` da tela:
     // chamar `_escolherUos` direto deixaria a ligação do template sem cobertura.
     const escolher = async (valor: string) => {
-      el.shadowRoot.querySelector('urbi-select').dispatchEvent(
+      el.shadowRoot.querySelector('urbi-select[label^=UOS]').dispatchEvent(
         new CustomEvent('urbi:select-change', { detail: { valor }, bubbles: true, composed: true }));
       await el.updateComplete;
     };
@@ -94,7 +95,7 @@ export const caso = {
     el._salvar();
     const existente = eventos.salvar[eventos.salvar.length - 1];
 
-    // Vínculo a conferir (lote mudou no módulo): nada editável.
+    // Vínculo a conferir (lote mudou no módulo): nenhum parâmetro editável.
     el.status = 'identificacao'; await el.updateComplete;
     const bloqueados = desab();
 

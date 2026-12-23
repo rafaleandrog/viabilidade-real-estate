@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
+
+Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_parametros` ganhou `cidade`, `uf` e `localizacao`.
+
+- O cadastro do terreno vale para lote e gleba, na mesma tabela e pela mesma chave. Medido na instância de teste, só leitura: os dois
+  dividem a numeração de `imoveis` (nenhum id em comum), então o tipo não é guardado. O módulo não devolve cidade nem UF.
+- O carimbo que confere o lote é dos **parâmetros**: gravar só a localização não o exige, não o confere e não o regrava. Registro só com
+  localização não tem carimbo (vínculo "Sem dados"), e os primeiros parâmetros, pela janela ou pela planilha, o gravam.
+- O `PUT` confere o imóvel no módulo antes de gravar. Módulo fora do ar, imóvel removido ou parâmetro em gleba: recusa, e nada é gravado.
+  A importação por planilha segue como era, sem consultar o módulo.
+- Uma janela para tudo, com duas seções no lote. "Lote mudou" trava só os parâmetros. A recusa mantém o que foi digitado: a API lança
+  com o código em `codigo`, e antes disso o conflito com outra pessoa caía no caminho de resposta perdida.
+- Busca por cidade, UF e localização, sem acento. O aviso de cadastro sem imóvel conta glebas, e gleba existente não entra nele.
+- Para o estudo criado a partir do terreno: `cadastrosDosImoveis(dados, ids)` no backend e `GET /lote-parametros?imoveis=ids` na tela.
+- Roteiro `scripts/celular/roteiros/terrenos.mjs`; capturas em `historico/rodada-19/terrenos/`.
+
 ## 2026-12-23 — Informações vira uma página para ver (issue 1173)
 
 Sem mudança em motor, rota, migração ou `versao`. Nenhum número muda. **Uma coluna nova em `schema.json`**: `terreno_manual_cidade`

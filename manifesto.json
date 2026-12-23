@@ -193,8 +193,10 @@
     "avancado_funding_excluir": {"rota": "DELETE /estudos/:id/avancado/funding/:oid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
     "lote_parametro_listar": {
       "rota": "GET /lote-parametros",
-      "descricao": "Lista os parâmetros urbanísticos cadastrados no app por lote do módulo imobiliário: coeficiente mínimo e máximo, gabarito, uso e endereço do lote.",
-      "campos": {}
+      "descricao": "Lista o cadastro que o app guarda por terreno (lote ou gleba) do módulo imobiliário: cidade, UF e localização e, só no lote, coeficiente mínimo e máximo, gabarito, uso e endereço. Terreno sem cadastro não aparece.",
+      "campos": {
+        "imoveis": {"tipo": "texto", "descricao": "Números dos imóveis separados por vírgula, até 200; sem ele vêm todos."}
+      }
     },
     "lote_parametro_salvar": {"rota": "PUT /lote-parametros/:imovelId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "lote_parametro_importar": {"rota": "POST /lote-parametros/importar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},

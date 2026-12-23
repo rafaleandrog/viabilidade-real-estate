@@ -2,11 +2,11 @@
 //
 // Um registro gravado para o lote LOTE-NORMAL (id 3): a tabela tem que mostrar os coeficientes, o
 // gabarito e o status do vínculo DELE, e só dele; clicar num lote abre o DETALHE dele, e é de lá
-// que sai o modal com o registro certo; clicar numa gleba NÃO dá acesso a modal nenhum. Apagar a leitura em `_carregarTerrenos`, o cruzamento por id, o
+// que sai o modal com o registro certo; clicar numa gleba não oferece os parâmetros (só a localização: `painel-terrenos-cadastro`). Apagar a leitura em `_carregarTerrenos`, o cruzamento por id, o
 // `statusVinculo` ou o `@urbi:tabela-click` deixa a suíte de função pura inteira verde e a tela sem o dado.
 
 import '../../tela-dashboard.js';
-import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
+import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, aceitaNaoReproduzidoJanela, montarCaso } from './painel-terrenos-regularizacao.js';
 
 export const REGISTRO = {
   id: 55, imovel_nucleo_id: 3, parcelamento_id: 30, rua: 'Amsterdam', numero_lote: '4910', quadra: null, conjunto: null,
@@ -62,7 +62,7 @@ export const botaoDe = (raiz: ParentNode, texto: RegExp): any => (
 
 /** Seleciona o lote e abre a janela de parâmetros pelo botão do detalhe. `null` sem o botão. */
 export async function abrirModalDoLote(el: any, idLegivel: string): Promise<any> {
-  botaoDe(await selecionarTerreno(el, idLegivel), /(Editar|Ver) parâmetros/)?.click();
+  botaoDe(await selecionarTerreno(el, idLegivel), /(Editar|Ver) localização e parâmetros/)?.click();
   await assentar(el);
   return el.shadowRoot.querySelector('viab-lote-parametros');
 }
@@ -84,9 +84,9 @@ export async function medirParametros(raiz: HTMLElement): Promise<MedidaParametr
   const coefMax = porLinha((l) => String(col('coef_maximo').valor(l)));
   const vinculo = porLinha((l) => textoDoTemplate(col('vinculo').render(l)));
   const banners = [...el.shadowRoot!.querySelectorAll('urbi-banner')].map((b: any) => b.textContent?.replace(/\s+/g, ' ').trim());
-  const aviso = banners.find((t: string) => /Parâmetros dos lotes indisponíveis/.test(t)) ?? '';
+  const aviso = banners.find((t: string) => /Cadastro dos terrenos indisponível/.test(t)) ?? '';
   const carregada = !!el.terrenosCarregados;
-  const orfaos = banners.some((t: string) => /apontam para lote que não existe mais/.test(t));
+  const orfaos = banners.some((t: string) => /apontam para lote ou gleba que não existe mais/.test(t));
 
   const modalAntes = !!el.shadowRoot!.querySelector('viab-lote-parametros');
   // Coeficiente mínimo, gabarito e área máx. saem do detalhe, terreno a terreno.
@@ -113,7 +113,7 @@ export async function medirParametros(raiz: HTMLElement): Promise<MedidaParametr
 export const caso = {
   nome: 'painel-terrenos-parametros',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-botao.icone', 'urbi-modal.title', 'urbi-banner.variante'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, ...aceitaNaoReproduzidoJanela, 'urbi-botao.icone', 'urbi-modal.title', 'urbi-banner.variante'],
   montar: montarCaso('ok', [REGISTRO, REGISTRO_ORFAO, REGISTRO_MUDOU]),
   medir: medirParametros,
 };

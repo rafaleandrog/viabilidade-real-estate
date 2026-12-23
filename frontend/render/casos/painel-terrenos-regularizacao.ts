@@ -31,6 +31,9 @@ export const aceitaNaoReproduzidoDetalhe = [
   'urbi-badge.cor', 'urbi-card.titulo', 'urbi-linha.justificar', 'urbi-prosa.inline', 'urbi-prosa.papel',
 ];
 
+// A janela do cadastro aberta: as duas seções, em uma coluna.
+export const aceitaNaoReproduzidoJanela = ['urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-prosa.papel'];
+
 export type ModoParcelamentos = 'ok' | 'sem-permissao';
 
 // `urbiVerso.api` real RESOLVE `{ erro: true }` em não-2xx; `rejeita` cobre a falha de rede.
