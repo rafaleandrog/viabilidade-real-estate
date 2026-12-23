@@ -1,4 +1,4 @@
-// Paridade do painel "Resultado ao vivo" com o Resumo (Rodada 18, fase 3):
+// Paridade dos indicadores da faixa do topo com o Resumo (Rodada 18, fase 3):
 // `indicadoresAoVivo` devolve exatamente os números que o Resumo mostra, na
 // mesma fixture — VGV, resultado, margem, TIR, VPL e exposição, mais o payback
 // e o acumulado. O Resumo é montado de verdade; ver o topo de
@@ -36,10 +36,10 @@ function conferir(x: any, comFunding: boolean) {
   }
 }
 
-test('painel ao vivo × Resumo, com funding efetivo: os mesmos números', { skip: pular ?? false }, async () => {
+test('faixa × Resumo, com funding efetivo: os mesmos números', { skip: pular ?? false }, async () => {
   conferir(await medir('indicadores-ao-vivo-resumo'), true);
 });
 
-test('painel ao vivo × Resumo, sem funding: os mesmos números (Fluxo de Caixa Livre)', { skip: pular ?? false }, async () => {
+test('faixa × Resumo, sem funding: os mesmos números (Fluxo de Caixa Livre)', { skip: pular ?? false }, async () => {
   conferir(await medir('indicadores-ao-vivo-resumo-livre'), false);
 });

@@ -5,7 +5,7 @@
 // conta própria. Este controlador (sem tela) guarda, para o estudo aberto, as
 // leituras que as telas compartilham — receitas, custos, curvas, cronograma,
 // parâmetros, benchmarks, operações de funding e tipologias —, calcula os
-// indicadores do painel ao vivo (`indicadores-ao-vivo.ts`) uma vez por carga e
+// indicadores da faixa do topo (`indicadores-ao-vivo.ts`) uma vez por carga e
 // avisa quem estiver inscrito.
 //
 // Quem o cria é `viab-tela-avancado`. Ele escuta `viab:estudo-alterado`
@@ -50,7 +50,7 @@ import {
 } from './indicadores-ao-vivo.js';
 
 /** Uma leitura do estudo, por nome do campo em `DadosEstudoAvancado`. */
-export type Leitura = keyof DadosEstudoAvancado;
+export type Leitura = Exclude<keyof DadosEstudoAvancado, 'estudoIlegivel'>;
 
 /** Quem busca cada leitura. Injetável para teste; o padrão é a API do app. */
 export type Leitores = Record<Leitura, (estudo: Record<string, any>) => Promise<any>>;
@@ -227,8 +227,14 @@ export class EstudoAvancadoContexto implements ReactiveController {
     lista.forEach((l, i) => {
       const r = respostas[i];
       // A linha do estudo que falhou não substitui a que já se tinha (na
-      // primeira carga, a do hospedeiro).
-      if (l === 'estudo') { if (r && !r.erro) dados.estudo = r; return; }
+      // primeira carga, a do hospedeiro). Na recarga ela pode estar velha: fica
+      // marcada, e os indicadores saem com o motivo em vez do número anterior.
+      if (l === 'estudo') {
+        const falhou = leituraFalhou(r);
+        if (!falhou) dados.estudo = r;
+        dados.estudoIlegivel = falhou && base !== null;
+        return;
+      }
       (dados as any)[l] = r;
     });
     this._versao += 1;

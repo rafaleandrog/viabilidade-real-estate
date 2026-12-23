@@ -195,6 +195,25 @@ test('primeira carga com a leitura do estudo falhando usa o objeto do hospedeiro
   assert.equal(ultimo!.dados.estudo.tipo_empreendimento, 'incorporacao');
 });
 
+test('gravação aceita e releitura do estudo falhando: o indicador sai null com o motivo, não o número anterior', async () => {
+  let ilegivel = false;
+  const { host, ctx } = await montar({ estudo: () => (ilegivel ? { erro: 'FALHA', mensagem: 'indisponível' } : { id: 1 }) });
+  const estados: any[] = [];
+  ctx.inscrever((e) => estados.push(e));
+  await esperar();
+  assert.deepEqual(estados.at(-1).indicadores.motivos, []);
+  ilegivel = true;
+  host.dispatchEvent(new CustomEvent('viab:estudo-alterado', { detail: { partes: ['estudo'] } }));
+  await esperar();
+  assert.equal(estados.at(-1).indicadores.resultado, null);
+  assert.match(estados.at(-1).indicadores.motivos.join(' '), /os dados/);
+  // A leitura voltou: o motivo some.
+  ilegivel = false;
+  host.dispatchEvent(new CustomEvent('viab:estudo-alterado', { detail: { partes: ['estudo'] } }));
+  await esperar();
+  assert.deepEqual(estados.at(-1).indicadores.motivos, []);
+});
+
 test('gravação sem inscrito só marca o estado como vencido; a inscrição seguinte relê', async () => {
   const { host, ctx, chamadas } = await montar();
   const cancelar = ctx.inscrever(() => {});

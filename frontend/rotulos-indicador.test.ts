@@ -21,6 +21,9 @@ test('INVENTARIO_ROTULOS_INDICADOR: nenhum rótulo repete com função-fonte dif
     porRotulo.get(r.rotulo)!.add(r.fonte);
   }
   for (const [rotulo, fontes] of porRotulo) {
+    // Exceção documentada: só as duas fontes que ela nomeia; uma terceira reprova.
+    const excecao = ROTULOS_COM_EXCECAO_DOCUMENTADA[rotulo] ?? [];
+    if (excecao.length && [...fontes].every((f) => excecao.includes(f))) continue;
     assert.equal(
       fontes.size, 1,
       `rótulo "${rotulo}" aparece com ${fontes.size} funções-fonte diferentes: ${[...fontes].join(' | ')}. ` +

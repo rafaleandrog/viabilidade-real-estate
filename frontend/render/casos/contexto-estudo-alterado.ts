@@ -15,7 +15,7 @@
 
 import '../../tela-avancado.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export function casoCadeia(nome: string, recusa: boolean) {
   const chamadas: { metodo: string; rota: string }[] = [];
@@ -26,9 +26,9 @@ export function casoCadeia(nome: string, recusa: boolean) {
     ],
     // Medida de fiação, não de geometria: a página é montada inteira, e o que
     // o stub não reproduz nela não pesa no que este caso afere.
-    aceitaNaoReproduzido: comPainelNaCasca([
+    aceitaNaoReproduzido: comFaixa([
       'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-banner.variante', 'urbi-botao.icone',
-      'urbi-botao.variante', 'urbi-card.titulo', 'urbi-linha.justificar',
+      'urbi-botao.variante', 'urbi-card.titulo',
     ]),
     async montar(raiz: HTMLElement): Promise<void> {
       const dados = respostasEstudoAvancado(true);

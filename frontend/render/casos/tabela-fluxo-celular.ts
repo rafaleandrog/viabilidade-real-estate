@@ -17,7 +17,7 @@ export const caso = {
   nome: 'tabela-fluxo-celular',
   /** Roda no navegador: o que fica preso e se o último mês aparece com a tabela rolada até o fim. */
   async medir(raiz: HTMLElement): Promise<{
-    presas: string[]; areaVisivel: number; fimDasPresas: number; ultimoMesVisivel: boolean; cabecalhoAlinhado: boolean;
+    presas: string[]; areaVisivel: number; fimDasPresas: number; ultimoMesVisivel: boolean; cabecalhoAlinhado: boolean; sobraDaJanela: number;
   }> {
     const tela = raiz.querySelector('viab-fluxo-ver') as any;
     const wrap = tela.shadowRoot.querySelector('.fx-wrap') as HTMLElement;
@@ -38,6 +38,8 @@ export const caso = {
       fimDasPresas: Math.round(fimDasPresas - caixa.left),
       ultimoMesVisivel: ultimo.left >= fimDasPresas - 1 && ultimo.right <= caixa.right + 1,
       cabecalhoAlinhado,
+      // O que a altura máxima da tabela deixa para o que fica parado acima dela.
+      sobraDaJanela: Math.round(innerHeight - parseFloat(getComputedStyle(wrap).maxHeight)),
     };
   },
 };

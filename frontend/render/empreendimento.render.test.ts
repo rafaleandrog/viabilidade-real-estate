@@ -27,7 +27,7 @@ test('Empreendimento › Informações: os quatro cartões numa grade responsiva
       ['Informações do empreendimento', 'Imagem principal', 'Dados do terreno', 'Anexos'],
       `os quatro cartões, na ordem de sempre, em ${l}px` + relato(a));
     assert.deepEqual(m!.filhosDaGrade, Array(4).fill('urbi-card'), 'a grade só leva os cartões' + relato(a));
-    // 440px: duas colunas cabem na coluna do centro do desktop (com o painel ao vivo aberto) e
+    // 440px: duas colunas cabem no conteúdo do desktop e
     // nenhuma cabe em 390px, onde a grade vira uma coluna. O número de colunas em si é do
     // primitivo real: conferido pelo smoke de `scripts/celular`, não pelo stub do harness.
     assert.equal(m!.min, 'max(440px, 100% / 3)', 'largura mínima da célula da grade' + relato(a));

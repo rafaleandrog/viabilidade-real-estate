@@ -61,32 +61,22 @@ O sinal acompanha o que é gravado: aplicar a Absorção de um grupo e salvar ap
 na hora, sem recarregar a página. O que se grava fora do cálculo — documentos do data room,
 cenários salvos e a análise de mercado — é relido ao sair da página onde aconteceu.
 
-Nas páginas de preenchimento (Empreendimento, Custos, Viabilidade e Funding), um **rodapé de passo**
-leva à etapa anterior e à seguinte ("Seguir para Custos", por exemplo). Ele só navega: não grava nada
-que a página já não grave.
-
 Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados, e
 um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
 
-### Resultado ao vivo
+### Faixa de indicadores
 
-Em Empreendimento, Custos, Viabilidade e Funding, uma coluna à direita, **Resultado ao vivo**, mostra
-como o estudo está enquanto se preenche. De cima para baixo: o **Resultado** em destaque e a
-**margem**; a curva do **fluxo de caixa acumulado**, pequena; **VGV potencial**, **TIR**,
-**VPL**, **Payback** e **Exposição máxima**; as pendências do estudo inteiro, resumidas num aviso
-("9 pendências: …"), que some quando não há nenhuma; e o botão **Ver resultados**, que abre a etapa
-Resultados. Resumo, Resultados, Cenários e Análise de mercado não têm a coluna.
+Entre o nome do estudo e a barra de etapas, em todas as páginas, quatro cartões iguais mostram como o
+estudo está: **Resultado final**, **Margem líquida**, **TIR** e **Exposição máxima**. No computador a
+faixa fica parada enquanto o conteúdo rola; em telas de até 900 px ela rola com a página, e no celular os
+cartões ficam em duas linhas de dois.
 
-Os números são os mesmos que o Resumo mostra, **antes do funding**, e mudam quando a página **grava**:
-salvar um preço em Viabilidade muda o Resultado sem sair da página. O que ainda está sendo digitado
-(por exemplo, uma operação aberta na janela do Funding) não entra. Como num cartão de indicador, os
-valores em R$ saem sem centavos e os percentuais com uma casa. Se uma leitura do estudo falhar, o
-número que dependia dela aparece como "—", com o motivo logo abaixo; nunca como zero.
-
-A coluna recolhe pela alça no alto da borda e vira um trilho fino com o nome; o trilho a abre de
-novo. Recolhida numa página, ela fica recolhida nas outras três e depois de recarregar, neste
-navegador. Em telas de até 900 px, como no celular, a página e a coluna viram abas do próprio componente:
-**Resultado ao vivo** é a última; a primeira, **Menu**, fica vazia.
+Os números são os da Proforma e do Resumo, **antes do funding**, e mostram o que está **salvo**: mudam
+quando a página grava, sem recarregar. O que ainda está sendo digitado (por exemplo, uma operação aberta
+na janela do Funding) não entra. Como em todo cartão de indicador, os valores em R$ saem sem centavos e os
+percentuais com uma casa. Número que não existe aparece como "—", nunca como zero, e o motivo aparece ao
+passar o mouse: uma leitura do estudo que falhou, um estudo ainda sem receita (sem base para a margem) ou
+um fluxo que não permite calcular a TIR.
 
 ### Resumo
 
@@ -193,8 +183,8 @@ mostra o cartão **Consolidado** do grupo (por exemplo, "Consolidado — Obras")
 representa do **custo total** do estudo, o **custo do grupo sobre o VGV** (o VGV potencial) e o **R$ por m²
 privativo**. As frações das cinco sub-abas somam 100%, porque todas usam o custo dos cinco grupos como
 base; sem custo lançado, sem VGV ou sem área privativa, o número que depende dessa base aparece como
-traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, o painel
-**Resultado ao vivo**. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
+traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
+indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
 estreita).
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
@@ -268,7 +258,7 @@ o que está gravado em cada Grupo, lado a lado (empilhado no celular):
   sem componentes diz **Plano antigo, reabra e aplique**.
 
 Cada leitura tem o botão **Editar** (**Ver**, para quem só lê), que abre a janela de sempre, com os mesmos campos e regras;
-ao aplicar, a leitura do Grupo, a barra de etapas e o Resultado ao vivo se atualizam. Um Grupo sem
+ao aplicar, a leitura do Grupo, a barra de etapas e a faixa de indicadores se atualizam. Um Grupo sem
 absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade.
 
 A **Absorção de vendas** de cada Grupo distribui o percentual vendido em até quatro períodos que vêm
@@ -305,13 +295,11 @@ a janela com etapas onde a operação é criada ou editada. As regras de cada ti
 | **Proforma** | A Proforma do Avançado: as séries mensais somadas na hierarquia de linhas do Preliminar, com os custos itemizados pelo nome dado em Custos e agrupados em blocos canônicos; a coluna R$ sai em inteiros. Abaixo da tabela, dois cartões recolhíveis — **Fluxo de caixa mensal** e **Fluxo de caixa acumulado** — mostram os mesmos gráficos e a mesma série da Análise Financeira (o Fluxo de Caixa Livre, antes do funding). Nascem abertos; cada usuário tem o seu estado aberto ou fechado lembrado neste navegador. O PDF e o CSV da Proforma não levam os gráficos. |
 | **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
 
-Resultados não tem o painel "Resultado ao vivo": o painel acompanha só as páginas de preenchimento, e a página Resultados já é o resultado.
-
 **Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). Veja também [Funding](funding).
 
 **Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos KPIs da sub-aba **Fluxo de Caixa**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o card diz **Exposição máxima (depois do funding)**.
 
-**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** no Resumo, no painel Resultado ao vivo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece na sub-aba Fluxo de Caixa (e no CSV e no PDF dela), na Análise Financeira, na página Funding, no cartão do fluxo de caixa dos Cenários e na seção de funding do dossiê, sempre com o aviso. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
+**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** na faixa de indicadores, no Resumo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece na sub-aba Fluxo de Caixa (e no CSV e no PDF dela), na Análise Financeira, na página Funding, no cartão do fluxo de caixa dos Cenários e na seção de funding do dossiê, sempre com o aviso. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
@@ -406,7 +394,7 @@ celular, os controles ficam acima e o efeito embaixo.
 
 A página inteira lê o **fluxo de caixa real** do estudo — o Fluxo de Caixa depois das despesas
 financeiras e do funding, a última linha da tabela —, com uma nota que diz isso quando há funding.
-Esta página não tem o painel "Resultado ao vivo": ela já é o resultado ao vivo do cenário. Os cenários
+A faixa de indicadores do topo continua mostrando o estudo salvo, e não a simulação. Os cenários
 ficam salvos no estudo.
 
 A **velocidade de vendas** encolhe ou alonga a curva de vendas de cada receita sem mudar a forma

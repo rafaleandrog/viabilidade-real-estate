@@ -6,7 +6,7 @@
 
 import '../../tela-avancado.js';
 import { ESTUDO } from './dados.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 const DOCS_EMPREENDIMENTO = [
   { id: 1, categoria: 'imagem_principal', nome_arquivo: 'capa.png', documento: 'd1', url: '/u/1', ordem: 0 },
@@ -24,7 +24,7 @@ export const caso = {
     { seletor: 'viab-data-room', minimo: 1 },
     { seletor: 'urbi-card[data-categoria]', minimo: 6 },
   ],
-  aceitaNaoReproduzido: comPainelNaCasca([
+  aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-banner.variante',

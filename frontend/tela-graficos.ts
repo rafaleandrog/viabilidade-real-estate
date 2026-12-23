@@ -163,8 +163,7 @@ export class ViabTelaGraficos extends LitElement {
   // #176/#262/#326/#352) — `urbi-card` não tem esse risco
   // (`referencia/ui-urbiverso/primitivos.json`).
   //
-  // Os números vêm de `kpis-preliminar.ts` (fase 15: o painel de Premissas lê
-  // a mesma função). #1 e #2 usam `fmtR$Kpi` (sem casas decimais) — a exceção declarada de
+  // Os números vêm de `kpis-preliminar.ts`. #1 e #2 usam `fmtR$Kpi` (sem casas decimais) — a exceção declarada de
   // card de KPI (#581, `frontend/viab-format.ts:52`); entram no inventário
   // fechado de `frontend/kpi-casas-decimais.test.ts`. #3–#5 são percentuais
   // (`fmtPctOuIndef`, 1 casa, "—" quando o denominador é ≤0 — nunca "0,0%").

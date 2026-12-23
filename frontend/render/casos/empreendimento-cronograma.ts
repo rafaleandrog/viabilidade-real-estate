@@ -5,14 +5,14 @@
 
 import '../../tela-avancado.js';
 import { ESTUDO, CRONO, DATA_INICIO } from './dados.js';
-import { comPainelNaCasca } from './painel-ao-vivo.js';
+import { comFaixa } from './faixa-apoio.js';
 
 export const caso = {
   nome: 'empreendimento-cronograma',
   exigir: [
     { seletor: 'viab-tela-avancado', minimo: 1 },
   ],
-  aceitaNaoReproduzido: comPainelNaCasca([
+  aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-botao.icone',
@@ -24,7 +24,6 @@ export const caso = {
     'urbi-input-data.obrigatorio',
     'urbi-input.placeholder',
     'urbi-banner.variante',
-    'urbi-linha.justificar',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     const crono = CRONO.map((e) => ({ ...e, travado_inicio: false, travado_duracao: false }));
