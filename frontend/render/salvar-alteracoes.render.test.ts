@@ -201,3 +201,15 @@ test('Preliminar: obrigatório apagado não é gravado, e o aviso diz qual', opc
   assert.equal(x.obrigatorio.escritas, 0);
   assert.equal(x.obrigatorio.botao, 'ligado');
 });
+
+test('leitura que saiu antes da gravação e chega depois não devolve o valor antigo', opcoes, async () => {
+  const x = await medir('salvar-alteracoes-releitura');
+  const salvo = { botao: 'desligado', aviso: 'Alterações salvas.' };
+  assert.deepEqual(x.estudo, { valor: '45.777', ...salvo }, 'estudo');
+  assert.deepEqual(x.fase, { valor: 17, ...salvo }, 'fase do cronograma');
+  assert.deepEqual(x.produto, { valor: 11_500, ...salvo }, 'produto');
+});
+
+test('salvar com o Fluxo de Caixa aberto refaz a página, sem sair dela', opcoes, async () => {
+  assert.equal((await medir('salvar-alteracoes-releitura')).paginaRelida, true);
+});
