@@ -141,6 +141,13 @@ legível não muda ao renomear: é a identidade estável do estudo.
   `_funcao` do `GET /estudos` publicam — é a efetiva: a menor entre a linha de membro e a que o
   nível do app comporta. Quem fica com função efetiva nula não vê o estudo na listagem e recebe
   `403` no detalhe.
+- **Ferramentas para agentes de IA.** O bloco `rotas` do manifesto declara todas as rotas do app. As
+  leituras com sentido próprio são ferramentas: estudos, benchmarks, apelo comercial, análise e regiões
+  de mercado, as premissas do Preliminar e do Avançado, os parâmetros por lote e os terrenos do módulo
+  imobiliário. O agente age como a pessoa que o conectou e passa pelas mesmas conferências da tela:
+  nível no app, função no estudo e status. Nenhuma rota que grava é ferramenta.
+- Essas leituras devolvem **premissas**, não resultados: a Proforma e o fluxo de caixa são calculados na
+  tela e não têm rota.
 
 ## Eventos
 

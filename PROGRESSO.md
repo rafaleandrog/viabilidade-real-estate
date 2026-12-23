@@ -4,6 +4,20 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Avisos da instância, parte 3: rotas declaradas no manifesto (issues 1070 e 1073)
+
+Sem mudança em `schema.json`, migração, `versao`, `shell_min`, `sdk_min` ou código de rota.
+
+- O bloco `rotas` do `manifesto.json` declara as 94 rotas do router: 20 leituras viram ferramenta para agentes de IA, e o
+  resto fica coberto por outra leitura ou como auxiliar de tela, com o motivo escrito.
+- Decisão da rodada: só `GET` com sentido próprio é ferramenta. Nenhuma rota que grava é.
+- `backend/manifesto-rotas.test.ts` percorre o router e compara nos dois sentidos: rota sem declaração, declaração sem rota,
+  chave repetida e declaração malformada reprovam.
+- O empacotador deixou de acusar `rota-nao-declarada`; o pacote sai sem nenhum aviso de obsolescência.
+- As leituras devolvem premissas. Proforma e fluxo de caixa são calculados na tela e não têm rota para um agente ler.
+
+---
+
 ## 2026-12-23 — Avisos da instância, parte 2: terrenos pelas rotas do app (issue 1072)
 
 `sdk_min` sobe de 87 para 103, por causa de `req.modulos.<slug>.chamar`. Sem mudança em `schema.json`, migração, `versao`
