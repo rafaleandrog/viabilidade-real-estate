@@ -26,6 +26,26 @@ Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum núme
 
 Capturas em `historico/rodada-19/resumo/`.
 
+## 2026-12-23 — Receitas: os dois botões no topo do Grupo e o Resumo das vendas (issue 1168)
+
+Sem rota, `schema.json`, migração, `versao` ou manifesto. Nenhum número calculado mudou: o motor só passou a contar também de que
+forma cada real é recebido (`recebidoPorForma`, em `frontend/fluxo-caixa-motor.ts`).
+
+- Os dois blocos de leitura sob o Grupo saíram. No lugar, os botões "Absorção de Vendas" e "Fluxo de Pagamento", com a bolinha
+  vermelha (nunca aplicada) ou verde e o estado em texto. O que os blocos mostravam e a janela não tinha passou para a janela.
+- **Resumo das vendas**, depois do último Grupo (`frontend/receitas-resumo.ts`): unidades por período, formas de pagamento e a linha
+  acumulada. Segue o digitado; a faixa de indicadores segue o salvo. As partes são repartidas para fechar com o total e com 100%.
+- Nome do Grupo e alocações entraram no "Salvar alterações": tipo de registro `alocacao`, com `pai` (o Grupo). Alocação recusada por
+  falta de saldo volta para o fim da fila, porque a que libera as unidades pode estar depois dela. A plataforma lança a recusa, com
+  o código em `codigo`, e a fila trata as duas formas. Vale também para tipologia e permuta recusadas por saldo.
+- Na troca de tipologia o preço vai sempre no pedido (`presoA`, em `mudar`), enquanto a troca estiver pendente: sem ele o servidor grava o preço do catálogo.
+- A forma de recebimento vem dos campos do componente (`formaPrazoFixo`), porque o rótulo é texto livre na API.
+- "Plano gravado", na janela de pagamento, só aparece quando diz algo que os campos não dizem.
+- Criar, remover e aplicar as janelas gravam na hora e não tocam no que está pendente.
+- **Reforços** são as parcelas trimestrais, semestrais e anuais, que a janela de hoje não cria: plano novo mostra zero.
+- Total e Saldo com separador de milhar; o campo do nome do Grupo usa a largura do cartão.
+- Limite: para adicionar uma tipologia cujo saldo só existe no que está digitado, é preciso salvar antes.
+- Roteiro `scripts/celular/roteiros/receitas.mjs`; capturas em `historico/rodada-19/receitas/`.
 ## 2026-12-23 — Funding em três abas (issue 1169)
 
 Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.

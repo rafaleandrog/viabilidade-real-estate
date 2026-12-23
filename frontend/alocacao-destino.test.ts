@@ -2,11 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { tipologiasDestinoAlocacao, camposDoServidorNaAlocacao } from './fluxo-shared.js';
+import { tipologiasDestinoAlocacao } from './fluxo-shared.js';
 
 // O seletor de tipologia de uma alocação só oferece destino que o servidor
-// aceita na troca (saldo do destino no estudo inteiro > 0 e >= unidades da
-// alocação), e a resposta atrasada de uma troca não desfaz preço digitado.
+// aceita na troca (saldo do destino no estudo inteiro > 0 e >= unidades da alocação).
 
 const TIPS = [
   { id: 1, nome: 'A', quantidade: 10 },
@@ -40,18 +39,8 @@ test('alocação com 0 unidades: destino sem saldo segue fora (SALDO_ESGOTADO no
   assert.deepEqual(ids(tipologiasDestinoAlocacao(fases, TIPS, fases[0].alocacoes[2])), [1, 2, 4]);
 });
 
-test('resposta da troca aplica o preço do destino só sem edição de preço depois', () => {
-  assert.deepEqual(camposDoServidorNaAlocacao({ tipologia_id: 2 }, { preco_m2: 9000 }, false), { preco_m2: 9000 });
-  assert.deepEqual(camposDoServidorNaAlocacao({ tipologia_id: 2 }, { preco_m2: 9000 }, true), {});
-  assert.deepEqual(camposDoServidorNaAlocacao({ unidades: 3 }, { preco_m2: 9000 }, false), {});
-});
-
-test('fiação: a tela usa as duas funções, recria o seletor depois de erro e conta edições de preço', () => {
+test('fiação: as opções do seletor saem dos grupos digitados, não dos salvos', () => {
   const raiz = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const src = readFileSync(`${raiz}/frontend/tela-fluxo-receitas.ts`, 'utf8');
-  assert.match(src, /const opcoes = tipologiasDestinoAlocacao\(this\.fases, this\.tipologias, a\)/);
-  assert.match(src, /keyed\(`\$\{a\.id\}:\$\{this\._versaoAloc\}`, html`<urbi-select/);
-  assert.equal((src.match(/this\._versaoAloc\+\+/g) ?? []).length, 2, 'erro de resposta e exceção sobem a versão');
-  assert.match(src, /camposDoServidorNaAlocacao\(dados, res, \(this\._edicoesPreco\.get\(id\) \?\? 0\) !== edicoesAntes\)/);
-  assert.match(src, /if \(dados\.preco_m2 !== undefined\) this\._edicoesPreco\.set\(id,/);
+  assert.match(src, /const opcoes = tipologiasDestinoAlocacao\(this\._digitadas, this\.tipologias, a\)/);
 });

@@ -54,7 +54,6 @@ export const caso = {
     const el = document.createElement('viab-fluxo-receitas');
     forcarEstado(el, {
       carregando: false,
-      carregado: true,
       editavel: true,
       fases: [],
       tipologias: [{ id: 1, nome: 'Tipo 62', quantidade: 80, area_privativa_m2: 62 }],

@@ -1783,6 +1783,37 @@ export interface RecebiveisComponentesCalc {
   mesCarteiraMaxima: number | null;
   /** #851 — o lastro da antecipação: os pagamentos de cada safra, mês a mês. */
   recebimentoPorSafraMensal: RecebimentoPorSafra;
+  /** O mesmo recebimento bruto, aberto pela forma como o comprador paga. */
+  recebidoPorForma: RecebidoPorForma;
+}
+
+/**
+ * Como o dinheiro do comprador entra: na venda (`sinal`: entrada, sinal de
+ * componente e venda à vista), em `parcelas` mensais (obra e carteira própria
+ * inclusive), em `reforcos` (parcelas trimestrais, semestrais ou anuais) ou no
+ * `repasse` do banco. Totais em reais, com os juros de tabela.
+ */
+export type FormaRecebimento = 'sinal' | 'parcelas' | 'reforcos' | 'repasse';
+export type RecebidoPorForma = Record<FormaRecebimento, number>;
+const recebidoZerado = (): RecebidoPorForma => ({ sinal: 0, parcelas: 0, reforcos: 0, repasse: 0 });
+
+/**
+ * A forma de um `prazo_fixo`, pelos CAMPOS dele: o rótulo é texto livre, que a API aceita
+ * como vier. Primeira parcela no mês da venda é entrada dividida. Reforço é a parcela
+ * trimestral, semestral ou anual, que `componentesDoLegado` grava com defasagem de 3, 6 ou
+ * 12 meses; como uma carência escrita pela API teria a mesma defasagem, exige também a
+ * marca "(legado)" que o app põe no rótulo. O que não casa é `parcelas`.
+ */
+export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }): 'sinal' | 'parcelas' | 'reforcos' {
+  if (c.defasagemMeses === 0) return 'sinal';
+  const doApp = typeof c.rotulo === 'string' && c.rotulo.endsWith('(legado)');
+  return doApp && [3, 6, 12].includes(Number(c.defasagemMeses)) ? 'reforcos' : 'parcelas';
+}
+
+function formaDoPagamento(c: ComponentePagamento, tipo: PagamentoSafra['tipo'], antecipado: boolean): FormaRecebimento {
+  if (tipo === 'sinal' || c.tipo === 'imediato' || antecipado) return 'sinal';
+  if (c.tipo === 'concentrado') return 'repasse';
+  return c.tipo === 'prazo_fixo' ? formaPrazoFixo(c) : 'parcelas';
 }
 
 /**
@@ -1937,6 +1968,7 @@ export function calcularRecebiveisComponentes(
   };
 
   const recebimentoPorSafraMensal: RecebimentoPorSafra = {};
+  const recebidoPorForma = recebidoZerado();
   const deposita = (serie: number[], mes: number, valor: number) => {
     if (valor === 0) return;
     if (mes >= 0 && mes < serie.length) serie[mes] = round2(serie[mes] + valor);
@@ -2018,6 +2050,10 @@ export function calcularRecebiveisComponentes(
         }
         const principalPagamento = round2(pagamento.valor - jurosPagamento);
         deposita(bruto, pagamento.mes, pagamento.valor);
+        if (pagamento.mes >= 0 && pagamento.mes < tamanho) {
+          const forma = formaDoPagamento(componente, pagamento.tipo, antecipado);
+          recebidoPorForma[forma] = round2(recebidoPorForma[forma] + pagamento.valor);
+        }
         deposita(
           recebimentoPorSafraMensal[contratacao.safra] ??= new Array<number>(tamanho).fill(0),
           pagamento.mes, pagamento.valor,
@@ -2056,6 +2092,7 @@ export function calcularRecebiveisComponentes(
     carteiraMaxima,
     mesCarteiraMaxima,
     recebimentoPorSafraMensal,
+    recebidoPorForma,
   };
 }
 
@@ -2258,6 +2295,31 @@ export function recebimentoBrutoMensal(
 ): number[] {
   const canonico = recebiveisComponentesLinha(linha, cronograma, prazoTotal, jurosTabelaAaEstudo);
   if (canonico) return canonico.recebimentoBrutoMensal;
+  return recebimentoLegado(linha, cronograma, prazoTotal);
+}
+
+/**
+ * Total recebido de uma linha por forma de pagamento, no horizonte inteiro dela.
+ * É a mesma conta de `recebimentoBrutoMensal`, pelo mesmo ramo (canônico ou
+ * legado): a soma das quatro formas é a receita bruta da linha.
+ */
+export function recebidoPorForma(
+  linha: any, cronograma: EventoCrono[], jurosTabelaAaEstudo: number,
+): RecebidoPorForma {
+  const prazo = ultimoMesRecebivelLinha(linha, cronograma, jurosTabelaAaEstudo) + 1;
+  const canonico = recebiveisComponentesLinha(linha, cronograma, prazo, jurosTabelaAaEstudo);
+  if (canonico) return canonico.recebidoPorForma;
+  const total = recebidoZerado();
+  recebimentoLegado(linha, cronograma, prazo, (forma, valor) => { total[forma] = round2(total[forma] + valor); });
+  return total;
+}
+
+function recebimentoLegado(
+  linha: any,
+  cronograma: EventoCrono[],
+  prazoTotal: number,
+  aoReceber?: (forma: FormaRecebimento, valor: number) => void,
+): number[] {
   const saida = new Array<number>(Math.max(prazoTotal, 0)).fill(0);
   const bruto = vendaBrutaContratadaMensal(linha, cronograma, prazoTotal);
   const vgv = vgvVendavelLinha(linha?.tipologias ?? []);
@@ -2282,10 +2344,10 @@ export function recebimentoBrutoMensal(
   // rastro. Também não estoura fora do array: em vez de deslocar o valor,
   // funciona como um limite (o total da linha deixa de bater com a soma dos
   // meses, e o aviso aponta a causa).
-  const deposita = (mes: number, valor: number) => {
+  const deposita = (mes: number, valor: number, forma: FormaRecebimento) => {
     if (valor === 0) return;
     const idx = Math.max(0, mes); // mês 0-based = índice; recebimentos antes do mês 0 caem no mês 0
-    if (idx < saida.length) { saida[idx] += valor; return; }
+    if (idx < saida.length) { saida[idx] += valor; aoReceber?.(forma, valor); return; }
     console.warn(
       `fluxo-caixa-motor: recebimento de ${valor.toFixed(2)} no mês ${mes} cai fora do horizonte ` +
       `(${saida.length} meses) — o horizonte deveria cobrir todo mês em que algo entra ou sai ` +
@@ -2298,7 +2360,7 @@ export function recebimentoBrutoMensal(
     const venda = bruto[i]; // #227: venda BRUTA contratada do mês — série canônica
     if (venda <= 0) continue;
 
-    if (semConfig) { deposita(mesVenda, venda); continue; }
+    if (semConfig) { deposita(mesVenda, venda, 'sinal'); continue; }
 
     // Entrada, parcelamento e repasse da safra.
     //
@@ -2331,7 +2393,11 @@ export function recebimentoBrutoMensal(
     const pedacos = pedacosSafraLegado(venda, mesVenda, entradas, parcelasLinhas, pctRepasse, mesRepasse,
       (p) => INTERVALO_PERIODICIDADE[p?.periodicidade] ?? 1,
       (p) => vencimentosAoLongoObra(cronograma, mesVenda, p?.periodicidade));
-    for (const pedaco of pedacos) partirPedaco(pedaco).forEach((v, k) => deposita(pedaco.meses[k], v));
+    for (const pedaco of pedacos) {
+      const forma: FormaRecebimento = pedaco.origem === 'entrada' ? 'sinal' : pedaco.origem === 'repasse' ? 'repasse'
+        : (INTERVALO_PERIODICIDADE[pedaco.periodicidade ?? ''] ?? 1) > 1 ? 'reforcos' : 'parcelas';
+      partirPedaco(pedaco).forEach((v, k) => deposita(pedaco.meses[k], v, forma));
+    }
   }
   return saida.map(round2); // #260 — C7
 }

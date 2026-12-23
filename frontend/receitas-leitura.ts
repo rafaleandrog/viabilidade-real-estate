@@ -13,6 +13,7 @@ import {
   type EventoCrono,
 } from './fluxo-shared.js';
 import { curvaNaoRepresentavel } from './fluxo-absorcao-editor.js';
+import { formaPrazoFixo } from './fluxo-caixa-motor.js';
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -131,6 +132,21 @@ export interface LeituraPagamento {
   estado: 'definido' | 'nao_definido' | 'plano_antigo';
   partes: ParteLeitura[];
   totalPct: number;
+  /** O que o plano tem gravado e os campos da janela não mostram: parcelas que não são mensais. */
+  foraDosCampos: string[];
+}
+
+const PERIODICIDADE: Record<string, string> = { trimestral: 'trimestrais', semestral: 'semestrais', anual: 'anuais' };
+
+function parcelasNaoMensais(fluxoPagamento: any): string[] {
+  const linhas = Array.isArray(fluxoPagamento?.parcelas) ? fluxoPagamento.parcelas : [];
+  const frase = (pct: unknown, quais: string) => `${fmtPctTxt(n(pct))} em parcelas gravadas como ${quais}`;
+  const dasLinhas = linhas.flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
+    ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
+  if (dasLinhas.length > 0 || !Array.isArray(fluxoPagamento?.componentes)) return dasLinhas;
+  // Sem linha que o diga, quem sabe é o componente: no reforço, a defasagem é o intervalo (`componentesDoLegado`).
+  return fluxoPagamento.componentes.flatMap((c: any) => (c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
+    ? [frase(c.participacaoPct, ({ 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' } as Record<number, string>)[c.defasagemMeses])] : []));
 }
 
 const ROTULO_PARTE: Record<ParteLeitura['chave'], string> = {
@@ -148,8 +164,9 @@ const plural = (q: number, um: string, varios: string): string => `${fmtNum(q)} 
  * gravada no componente — que a leitura diz.
  */
 export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): LeituraPagamento {
-  if (!fluxoPagamento?.aplicado) return { estado: 'nao_definido', partes: [], totalPct: 0 };
-  if (!Array.isArray(fluxoPagamento?.componentes)) return { estado: 'plano_antigo', partes: [], totalPct: 0 };
+  const foraDosCampos = parcelasNaoMensais(fluxoPagamento);
+  if (!fluxoPagamento?.aplicado) return { estado: 'nao_definido', partes: [], totalPct: 0, foraDosCampos };
+  if (!Array.isArray(fluxoPagamento?.componentes)) return { estado: 'plano_antigo', partes: [], totalPct: 0, foraDosCampos };
 
   const juros = n(jurosTabelaAa);
   const jurosTxt = juros > 0 ? [`juros de tabela ${fmtPctTxt(juros)} a.a.`] : [];
@@ -170,9 +187,9 @@ export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): Le
         break;
       case 'prazo_fixo': {
         const parcelas = plural(Math.max(1, Math.round(n(c.prazoMeses))), 'parcela', 'parcelas');
-        // A entrada parcelada nasce do espelho com este rótulo (`componentesDoLegado`).
-        const ehEntrada = typeof c.rotulo === 'string' && /^entrada/i.test(c.rotulo);
-        somar(ehEntrada ? 'entrada' : 'parcelas', pct, [parcelas, ...sinal, ...jurosTxt]);
+        // Pelo mesmo campo que o Resumo das vendas usa para separar entrada de parcela.
+        const inicio = n(c.defasagemMeses) > 1 ? [`a primeira ${fmtNum(n(c.defasagemMeses))} meses depois da venda`] : [];
+        somar(formaPrazoFixo(c) === 'sinal' ? 'entrada' : 'parcelas', pct, [parcelas, ...inicio, ...sinal, ...jurosTxt]);
         break;
       }
       case 'ate_marco':
@@ -195,5 +212,5 @@ export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): Le
 
   const ordem: ParteLeitura['chave'][] = ['entrada', 'parcelas', 'obra', 'saldo'];
   const partes = ordem.flatMap((k) => (mapa.has(k) ? [mapa.get(k)!] : []));
-  return { estado: 'definido', partes, totalPct: partes.reduce((s, p) => s + p.pct, 0) };
+  return { estado: 'definido', partes, totalPct: partes.reduce((s, p) => s + p.pct, 0), foraDosCampos };
 }
