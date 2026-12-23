@@ -97,8 +97,8 @@ test('fiação: os ícones que substituíram emoji estão nas telas', () => {
   assert.match(le('frontend/tela-fluxo-cronograma.ts'), /classe="fa-solid fa-lock"/);
   assert.match(le('frontend/tela-fluxo-cronograma.ts'), /'fa-solid fa-star'/);
   assert.match(le('frontend/tela-fluxo-cronograma.ts'), /'fa-solid fa-key'/);
-  assert.match(le('frontend/tela-fluxo-custos.ts'), /classe="fa-regular fa-calendar"/);
-  assert.match(le('frontend/tela-fluxo-custos.ts'), /classe="fa-regular fa-clock"/);
+  // Calendário e relógio saíram de Início e Duração (#1165): só repetiam o título da coluna.
+  assert.match(le('frontend/tela-fluxo-custos.ts'), /classe="fa-solid fa-lock"/);
   assert.match(le('frontend/tela-proforma.ts'), /classe=\$\{ICONE_CENARIO\[c\.id\]\}/);
   assert.match(le('frontend/tela-proforma.ts'), /classe="fa-solid fa-circle"/);
   assert.match(le('frontend/faixa-cenarios.ts'), /classe=\$\{ICONE_CENARIO\.bull\}/);

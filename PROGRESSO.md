@@ -4,20 +4,25 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
-## 2026-12-23 — Largura de coluna: número e título sempre inteiros (issues 1165 e 1159)
+## 2026-12-23 — Largura de coluna: número e título inteiros, com a tabela inteira na tela (issues 1165 e 1159)
 
 A causa era cada tabela inventar as suas larguras (em `ch` ou px, com `overflow: hidden` e quebra no meio da palavra), e o
 `urbi-tabela` tratar `largura` como preferência. Agora há um módulo só, `frontend/larguras-coluna.ts`, com a largura por TIPO de
-coluna, medida em Chromium com os primitivos do shell e a fonte do tema. Faltando espaço, a tabela rola de lado. No
-`urbi-tabela` (Custos) o conteúdo entra numa `<viab-celula>`, que ocupa a largura do tipo e não encolhe.
+coluna: cabe o maior valor realista dela e o título, medida em Chromium com os primitivos do shell e a fonte do tema.
 
-- **Coluna nova em tabela de edição:** use um tipo do módulo; não escreva `ch`/px na tela.
-- **Teste:** `frontend/render/larguras-colunas.render.test.ts` percorre todas as tabelas, com valores longos, em 1360, 1440 e
-  1920, com primitivos de markup real (`casos/primitivos-fieis.ts`, opção `semStubDe` do `render-check.mjs`) e Montserrat
-  (`frontend/render/fontes/`). Estreitar uma coluna de cada tabela, uma por vez, reprovou nas 10 mutações (as duas tabelas de Tipologias separadas).
-- O teste não pegou um corte de 4px que a medição no app inteiro pegou (Período do Cronograma): a folga dele é pequena.
-- Capturas em `historico/rodada-19/larguras/`. O painel ao vivo continua (sai na 1164): com ele, Tipologias, Custos, Receitas e
-  Produtos rolam mais de lado, porque o Nome passou a mostrar 40 caracteres.
+- **Primeira versão corrigida antes do merge:** ela dimensionava para valores irreais e trocava o corte por rolagem. Coluna
+  escondida atrás de rolagem é o mesmo defeito.
+- **Coluna nova em tabela de edição:** use um tipo do módulo; não escreva `ch`/px na tela. Uso diferente é tipo diferente.
+- **Nome é flexível:** fica com a sobra da linha e encolhe até o mínimo (menor no celular) antes de a tabela rolar.
+- **Seletor nos Custos** (`viab-celula tipo="seletor"`): a coluna tem a largura da opção ESCOLHIDA, por uma régua invisível. O
+  navegador usaria a opção mais longa da lista, e uma fase de nome longo empurrava a tabela para fora da tela.
+- **Nome parcial, sempre com `title`:** Tipologia (Receitas) e Distribuição (Custos), exceção do dono; e o Nome abaixo de 40 caracteres.
+- **Ainda rola em 1360px:** Custos › Terreno quando a permuta física aponta para uma tipologia de nome longo. A exceção não cobre
+  esse seletor, então o nome fica inteiro e a tabela rola.
+- **Teste:** `frontend/render/larguras-colunas.render.test.ts` reprova corte, coluna sem folga e tabela que não cabe em 1360, 1440 e
+  1920, com primitivos de markup real (`casos/primitivos-fieis.ts`, opção `semStubDe` do `render-check.mjs`) e Montserrat.
+  Estreitar uma coluna de cada tabela reprova; alargar até não caber também.
+- Capturas em `historico/rodada-19/larguras/`, já sem o painel "Resultado ao vivo".
 
 Sem mudança de cálculo, rótulo, dado, `schema.json`, migração ou `versao`.
 
