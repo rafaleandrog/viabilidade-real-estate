@@ -180,3 +180,24 @@ test('a busca reconhece as formas que a regra já teve', () => {
     `e.origem_terreno === 'nucleo' ? areaM2(e.${REAL}) : areaM2(e.${DIGITADA})`,
   ]) assert.match(s, EXPRESSAO, s);
 });
+
+/** Código do app, sem teste, sem comentário e sem o CSS: arquivo → texto. */
+const codigo = () => execFileSync('git', ['ls-files', 'frontend/*.ts', 'backend/*.ts', 'scripts/*.ts'], { encoding: 'utf8' })
+  .split('\n').filter((f) => f && !ehTeste(f) && existsSync(f))
+  .map((f) => [f, readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')] as const);
+
+test('a coluna de área de um estudo só é lida em terreno-estudo.ts', () => {
+  const leitura = new RegExp(`\\.(${REAL}|${DIGITADA})\\b`);
+  assert.deepEqual(codigo().filter(([f, t]) => f !== 'frontend/terreno-estudo.ts' && leitura.test(t)).map(([f]) => f), [], 'use areaDoTerreno');
+});
+
+test('cada tela e cada conta chama a função única: chamada a menos ou a mais reprova', () => {
+  const chamadas = Object.fromEntries(codigo().map(([f, t]) => [f, t.match(/(?<!function )\bareaDoTerreno\(/g)?.length ?? 0]).filter(([, n]) => n));
+  assert.deepEqual(chamadas, {
+    'backend/rotas/derivar-avancado.ts': 1, 'frontend/dossie-montar.ts': 1, 'frontend/estudo-cartao.ts': 1, 'frontend/indicadores-ao-vivo.ts': 1,
+    'frontend/informacoes-dados.ts': 1, 'frontend/premissas-validacao.ts': 1, 'frontend/proforma.ts': 2, 'frontend/tela-analise-mercado.ts': 1,
+    'frontend/tela-cenarios.ts': 1, 'frontend/tela-dashboard.ts': 1, 'frontend/tela-fluxo-custos.ts': 1, 'frontend/tela-fluxo-ver.ts': 1,
+    'frontend/tela-funding.ts': 1, 'frontend/tela-premissas.ts': 1, 'frontend/tela-resumo.ts': 1, 'frontend/tela-terreno-nucleo.ts': 2,
+    'scripts/conferir-estudo.ts': 1,
+  });
+});

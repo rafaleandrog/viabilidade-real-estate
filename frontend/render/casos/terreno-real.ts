@@ -103,7 +103,7 @@ export const caso = {
         w, el, rascunho, assentar, botao, doPai,
         foto: () => ({
           aviso: texto(sr().querySelector('urbi-banner')), atualizar: !!botao(/Atualizar do terreno/), refazer: !!botao(/Refazer soma/),
-          detalhes: [...sr().querySelectorAll('.item')].map((i) => [...i.querySelectorAll('urbi-prosa')].map(texto)),
+          detalhes: [...sr().querySelectorAll('.imovel')].map((i) => [...i.querySelectorAll('urbi-prosa')].map(texto)),
           areas: [...sr().querySelectorAll('.item .area')].map(texto), selos: [...sr().querySelectorAll('.item urbi-badge')].map(texto),
           faltas: texto(sr().querySelector('.faltas')),
         }),

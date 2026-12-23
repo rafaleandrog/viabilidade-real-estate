@@ -71,7 +71,7 @@ function api(modo: Modo) {
       return modo !== 'vazio'
         ? { analise: ANALISE, regiao: modo === 'pausada' ? { ...REGIAO, ativa: false } : REGIAO, coletas: COLETAS,
           faixa_preco: modo !== 'sem-faixa' ? { menor: 6_150, maior: 9_980, itens: 5 } : { menor: null, maior: null, itens: 2 } }
-        : { analise: null, regiao: null, coletas: [] };
+        : { analise: null, regiao: null, coletas: [], localidade: 'Setor Leste, Cidade A/DF' };
     }
     if (rota.includes('/receitas')) return { dados: modo !== 'vazio' ? RECEITAS : [] };
     if (rota.includes('/cronograma')) return { dados: CRONO };
@@ -155,10 +155,12 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
         coletas.solto = !botao.hasAttribute('carregando');
         coletas.depois = textoColetas();
       }
+      const local = pag?.querySelector('urbi-prosa[papel="secao"]')?.textContent?.trim();
       const med = nota?.querySelector('urbi-grafico-medidor') as any;
       const preco = pag?.querySelector('urbi-card[titulo="Projeto × mercado"]');
       const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
+        local,
         medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
         textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         coletar: coletas,

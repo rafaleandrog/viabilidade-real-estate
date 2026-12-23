@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { calcularFluxo } from './fluxo-caixa-motor.js';
 import { impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
-import { dossieAvancado } from './dossie-montar.js';
+import { dossieAvancado, dossiePreliminar } from './dossie-montar.js';
 import { areaDoTerreno as areaDoCartao } from './terreno-estudo.js';
 import { ESTUDO_SENSIBILIDADE, PRODUTOS_SENSIBILIDADE } from './fixtures/sensibilidade-catalogo.js';
 import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
@@ -32,6 +32,20 @@ const numeros = (estudo: Record<string, any>) => {
 };
 
 const DIGITADO = { origem_terreno: 'manual', terreno_manual_area: '4800.00' };
+
+test('o mesmo terreno, real em vez de digitado e com sobra de área digitada, dá os mesmos números', () => {
+  const real = { origem_terreno: 'nucleo', area_terreno_nucleo: '4800.00', terreno_manual_area: '9999.00' };
+  assert.deepEqual(numeros(real), AVANCADO_ESPERADO);
+  assert.notDeepEqual(numeros({ ...real, origem_terreno: 'manual' }), AVANCADO_ESPERADO, 'trocada a origem, vale a outra área');
+  const p = calcularProforma({
+    ...ESTUDO_SENSIBILIDADE, custo_terreno_m2: '500.00', considerar_custo_terreno: true, origem_terreno: 'nucleo',
+    area_terreno_nucleo: '2000.00', terreno_manual_area: '9999.00', produtos: PRODUTOS_SENSIBILIDADE,
+  } as any);
+  assert.deepEqual([p.resultado, p.margemLiquidaPct, p.roiPct, p.investimentoTotal], PRELIMINAR_ESPERADO);
+  const kpi = (estudo: any) => dossiePreliminar({ estudo, entrada: { ...estudo, produtos: PRODUTOS_SENSIBILIDADE }, produtos: PRODUTOS_SENSIBILIDADE } as any)
+    .secoes.flatMap((x) => x.kpis ?? []).find((k) => k.rotulo === 'Área do terreno')?.valor;
+  assert.equal(kpi({ ...ESTUDO_SENSIBILIDADE, ...real }), '4.800 m²', 'dossiê');
+});
 
 for (const [caso, sobra] of [['sem sobra', null], ['com sobra de terreno real', '9999.00']] as const) {
   test(`Avançado digitado, ${caso}: os indicadores são os de antes`, () => {

@@ -134,8 +134,8 @@ test('Informações: o terreno é lido; "Alterar terreno" abre os campos e grava
 test('Informações: imóveis do Núcleo (nenhum e dois) e Loteamento sem coeficientes', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(x.nucleo, {
-    nenhum: { area: '—', editavel: false, itens: 0, nome: null, cidade: '—', imoveis: '—', origem: 'Real', aberto: true, campoCidade: false },
-    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, cidade: 'Cidade A/DF, Cidade B/GO', imoveis: 'Q11-L01, Q12-L01', origem: 'Real', aberto: true, campoCidade: false },
+    nenhum: { area: '—', editavel: false, itens: 0, nome: null, cidade: '—', imoveis: '—', origem: 'Real', rascunho: true, aberto: true, campoCidade: false },
+    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, cidade: 'Cidade A/DF, Cidade B/GO', imoveis: 'Q11-L01, Q12-L01', origem: 'Real', rascunho: true, aberto: true, campoCidade: false },
   });
   assert.deepEqual(x.loteamento, { tipo: 'Loteamento', coef: [null, null] });
 });

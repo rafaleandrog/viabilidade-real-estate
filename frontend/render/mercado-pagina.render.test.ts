@@ -11,6 +11,7 @@ import { naoDeclaradas, declaracoesOciosas, motivoParaPular, relato } from './ap
 const pular = await motivoParaPular();
 
 interface Medida {
+  local?: string;
   frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
   macro: string[]; coletas: number[];
@@ -64,6 +65,7 @@ test('Mercado: quem só lê vê tudo e nenhum botão de escrita', { skip: pular 
 test('Mercado: estudo sem Apelo e sem análise mostra o estado vazio, sem zero', { skip: pular ?? false }, async () => {
   const { m, a } = await medir('mercado-pagina-vazio');
   assert.equal(m.vazioApelo, true, 'estado vazio do Apelo' + relato(a));
+  assert.equal(m.local, 'Setor Leste, Cidade A/DF', 'sem análise nem região, a localidade do terreno' + relato(a));
   assert.equal(m.notaGeral, null, 'nenhuma nota inventada' + relato(a));
   assert.deepEqual(m.fatores, [], 'nenhum fator' + relato(a));
   assert.deepEqual(m.fontes, [], 'nenhuma fonte' + relato(a));

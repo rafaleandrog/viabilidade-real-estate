@@ -326,6 +326,7 @@ export const caso = {
       nucleo[chave] = {
         area: dado('terreno-area'), editavel: terreno().editavel, itens: terreno().shadowRoot.querySelectorAll('.item').length,
         nome: dado('terreno-nome'), cidade: dado('terreno-cidade'), imoveis: dado('terreno-imoveis'), origem: dado('terreno-origem'),
+        rascunho: !!terreno().rascunho && terreno().rascunho === (terreno().getRootNode() as any).host.rascunho,
       };
       q('.alterar-terreno').click();
       await assentar(el);
