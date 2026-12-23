@@ -78,10 +78,10 @@ Gráficos) · **Imóveis** (imóveis do Núcleo e em quais estudos são usados).
   `sdk_min` **não** foi declarado: ele exige
   `shell_min ≥ 0.53.10` pareado e um SDK em versionamento inteiro ("SDK N"), e o alvo aqui ainda é
   o `0.50.3`.
-  > ⚠️ **Superado em 2026-10-01.** O manifesto declara **`sdk_min: 103`** (era `87`,
-  > exigido pelo bloco `dependencias`; o `103` é o do `req.modulos.<slug>.chamar`). O bloco
-  > `dependencias` (contrato de módulos) substituiu `dependencias_nucleo`/`permissoes_nucleo`
-  > — os campos antigos entraram em obsolescência com gate em 2026-10-06. Ver `PROGRESSO.md` (2026-10-01).
+  > ⚠️ **Superado em 2026-10-01.** O manifesto passou a declarar `sdk_min: 87`, exigido pelo bloco
+  > `dependencias` (contrato de módulos), que substituiu `dependencias_nucleo`/`permissoes_nucleo` —
+  > os campos antigos entraram em obsolescência com gate em 2026-10-06. Em 2026-12-23 ele subiu para
+  > **`103`**, o SDK em que nasceu `req.modulos.<slug>.chamar`. Ver `PROGRESSO.md` nas duas datas.
 - **Parâmetro do manifesto usa `padrao`, e o default é VIVO** — não é persistido; o banco guarda só
   a sobrescrita do admin, e mudar o `padrao` num release passa a valer sozinho onde ninguém
   personalizou. Não duplique o default no código.
