@@ -22,6 +22,7 @@ test('Funding: o que é de um estudo não passa para outro, e falha de leitura n
   assert.deepEqual(x.mesmoEstudo, { cartao: 'Do estudo um', taxa: 33 }, 'o mesmo estudo recarregado perdeu a escolha ou o digitado');
   assert.deepEqual(x.depois, { nomes: ['Do estudo dois', 'Financiamento à produção'], cartao: null, taxa: 12.5 },
     'a escolha ou o valor digitado passou para o outro estudo');
+  assert.deepEqual(x.deVolta, { cartao: null, taxa: 12.5 }, 'a escolha ou o valor digitado sobreviveu à saída do estudo');
   assert.deepEqual(x.escritasNaTroca, [], 'trocar de estudo gravou alguma coisa');
   assert.deepEqual(x.atrasada, ['Do estudo dois', 'Financiamento à produção'], 'a resposta atrasada do outro estudo entrou na tela');
 
@@ -36,4 +37,6 @@ test('Funding: o que é de um estudo não passa para outro, e falha de leitura n
     fapEscolhido: 'Financiamento à produção', abaDoFap: 'financiamento-producao',
     nomes: ['Do estudo um'], cartao: null, taxa: 33, escritas: ['PATCH 1 {"ativo":false}'], serie: [11],
   }, 'desligar tinha de tirar a linha e o cálculo e manter o valor digitado');
+  assert.deepEqual(x.religado, { nomes: ['Do estudo um', 'Financiamento à produção'], cartao: null, taxa: 33 },
+    'religar tinha de devolver a linha, sem escolhê-la, e o valor digitado');
 });

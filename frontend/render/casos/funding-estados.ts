@@ -126,6 +126,10 @@ export const caso = {
     t.estudo = estudo(2);
     await esperar(t);
     const depois = { nomes: nomes(t), cartao: cartao(t), taxa: taxa(t).valor };
+    // Os ids são únicos entre estudos: o que ficou guardado só aparece ao voltar.
+    t.estudo = estudo(1);
+    await esperar(t);
+    const deVolta = { cartao: cartao(t), taxa: taxa(t).valor };
     const escritasNaTroca = [...escritas];
     t.remove();
 
@@ -175,8 +179,12 @@ export const caso = {
       fapEscolhido, abaDoFap, nomes: nomes(d), cartao: cartao(d), taxa: taxa(d).valor,
       escritas: [...escritas], serie: (d.funding?.operacoes ?? []).map((s: any) => s.operacao.id),
     };
+    d.shadowRoot.querySelector('.financiamento urbi-toggle')!
+      .dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true, bubbles: true, composed: true }));
+    await esperar(d);
+    const religado = { nomes: nomes(d), cartao: cartao(d), taxa: taxa(d).valor };
     d.remove();
     montagem.remove();
-    return { antes, mesmoEstudo, depois, escritasNaTroca, atrasada, falhas, desligado };
+    return { antes, mesmoEstudo, depois, deVolta, escritasNaTroca, atrasada, falhas, desligado, religado };
   },
 };
