@@ -9,8 +9,9 @@
 // gravação: rascunho não salvo não sai daqui, e gravação recusada (`erro` na
 // resposta) também não.
 //
-// O canal antigo, `viab:premissas-change`, continua: ele leva o rascunho das
-// Premissas a cada tecla para a tela do estudo, e não diz o que foi gravado.
+// O que a pessoa digitou e não salvou não passa por aqui: mora no rascunho do
+// estudo (`premissas-rascunho.ts`). O "Salvar alterações" avisa uma vez, no fim,
+// com as partes de tudo o que gravou (`tela-estudo.ts`).
 //
 // A emissão é `avisarSeGravou(this, partes, await gravar(...))`, embrulhando a
 // própria chamada de gravação: ela não emite sem a resposta da gravação. Que

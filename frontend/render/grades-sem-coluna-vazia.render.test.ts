@@ -21,10 +21,8 @@ const TELAS: Record<string, number[]> = {
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
   empreendimento: [4, 2], // idem
-  sensibilidade: [2],
   medidores: [4, 3, 2, 2, 2],
   antecipacao: [2, 2, 2],
-  cenarios: [7],
 };
 
 // Um medidor sozinho numa grade não é fileira: ali o `min` só limita a largura do arco.

@@ -2,7 +2,8 @@
 // (Rodada 18, fase 7). Monta a `viab-tela-avancado` — e não o componente solto —
 // porque o que se prova é a FIAÇÃO: os quatro cartões chegam à tela dentro de
 // um `urbi-grid` (duas colunas no desktop, uma no celular), na ordem de sempre,
-// e o botão de salvar continua depois da grade.
+// e a página não tem botão de salvar próprio: quem salva é o "Salvar
+// alterações" do cabeçalho do estudo.
 
 import '../../tela-avancado.js';
 import { ESTUDO } from './dados.js';
@@ -16,7 +17,6 @@ export const caso = {
   aceitaNaoReproduzido: comFaixa([
     'urbi-abas.abas',
     'urbi-abas.ativa',
-    'urbi-botao.desabilitado',
     'urbi-botao.variante',
     'urbi-grid.min',
     'urbi-card.titulo',
@@ -45,16 +45,13 @@ export const caso = {
   },
   /** Roda no navegador: lê o que a página desenhou. */
   async medir(raiz: HTMLElement): Promise<{
-    titulos: string[]; filhosDaGrade: string[]; min: string | null; botaoDepoisDaGrade: boolean; botaoDentroDaGrade: boolean;
+    titulos: string[]; filhosDaGrade: string[]; min: string | null; botoesDeSalvar: number;
   }> {
     const av = raiz.querySelector('viab-tela-avancado') as any;
     const info = av?.shadowRoot?.querySelector('viab-empreendimento-info') as any;
     const sr: ShadowRoot | null = info?.shadowRoot ?? null;
     const grade = sr?.querySelector('urbi-grid') as HTMLElement | null;
     const filhos = Array.from(grade?.children ?? []) as HTMLElement[];
-    const botao = Array.from(sr?.querySelectorAll('urbi-botao') ?? [])
-      .find((b: any) => /Salvar informações/.test(b.textContent || '')) as HTMLElement | undefined;
-    const g = grade?.getBoundingClientRect();
     // O stub de `urbi-grid` do harness não desenha colunas: quantas cabem por
     // linha só se mede com o primitivo real (smoke em `scripts/celular`). Aqui
     // vale o que a tela declara: a largura mínima de cada célula.
@@ -62,8 +59,7 @@ export const caso = {
       titulos: filhos.map((f) => f.getAttribute('titulo') || ''),
       filhosDaGrade: filhos.map((f) => f.tagName.toLowerCase()),
       min: grade?.getAttribute('min') ?? null,
-      botaoDentroDaGrade: !!botao && !!grade && grade.contains(botao),
-      botaoDepoisDaGrade: !!botao && !!g && botao.getBoundingClientRect().top >= g.bottom - 1,
+      botoesDeSalvar: Array.from(sr?.querySelectorAll('urbi-botao') ?? []).filter((b) => /Salvar/.test(b.textContent || '')).length,
     };
   },
 };

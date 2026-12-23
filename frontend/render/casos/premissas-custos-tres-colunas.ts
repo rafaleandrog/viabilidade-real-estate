@@ -36,7 +36,6 @@ export const caso = {
     'urbi-badge.cor',
     'urbi-badge.interativo',
     'urbi-badge.ativo',
-    'urbi-botao.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-tela-premissas');

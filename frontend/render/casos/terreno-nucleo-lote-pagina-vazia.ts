@@ -20,7 +20,6 @@ export const caso = {
     { seletor: 'urbi-input.busca', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-botao.variante',
     'urbi-card.titulo',
     'urbi-estado-vazio.icone',
     'urbi-estado-vazio.mensagem',

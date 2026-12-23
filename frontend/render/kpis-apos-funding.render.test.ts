@@ -1,6 +1,6 @@
-// Render do "depois do funding" nos cards do Fluxo de Caixa e da aba Cenários
-// (#1060): a nota acima deles e o
-// aviso em CADA rótulo aparecem com funding efetivo e somem sem ele. Ver o topo de
+// Render do "depois do funding" nos cards do Fluxo de Caixa (#1060): a nota acima
+// deles e o aviso em CADA rótulo aparecem com funding efetivo e somem sem ele. A aba
+// Cenários não tem cartões: nela, só a tabela do fluxo muda. Ver o topo de
 // `casos/kpis-fluxo-apos-funding.ts` e `casos/cenarios-nota-funding.ts`.
 
 import { test } from 'node:test';
@@ -37,12 +37,10 @@ test('Fluxo de Caixa sem operação: sem nota, exposição do fluxo livre', { sk
   assert.deepEqual(await medir('kpis-fluxo-livre'), SEM);
 });
 
-test('Cenários com funding efetivo: nota acima dos cards e cada rótulo "depois do funding"', { skip: pular ?? false }, async () => {
-  assert.deepEqual(await medir('cenarios-nota-funding'), COM);
+test('Cenários com funding efetivo: a tabela do cenário traz as seções de funding, sem cartões', { skip: pular ?? false }, async () => {
+  assert.deepEqual(await medir('cenarios-nota-funding'), { cartoes: 0, linhasFunding: 2, tabelas: 1 });
 });
 
-test('Cenários só com o Financiamento à produção desligado: sem nota', { skip: pular ?? false }, async () => {
-  const x = await medir('cenarios-fap-desligado');
-  assert.deepEqual({ notas: x.notas, notaAntesDosCards: x.notaAntesDosCards, depois: x.depois, exposicao: x.exposicao }, SEM);
-  assert.equal(x.linhasFunding, 0, 'o funding desligado entrou na tabela');
+test('Cenários só com o Financiamento à produção desligado: sem seções de funding', { skip: pular ?? false }, async () => {
+  assert.deepEqual(await medir('cenarios-fap-desligado'), { cartoes: 0, linhasFunding: 0, tabelas: 1 });
 });

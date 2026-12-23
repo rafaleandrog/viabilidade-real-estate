@@ -1,4 +1,6 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
+import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtPct } from './viab-format.js';
@@ -62,6 +64,8 @@ const ROTULO_EIXO: Record<string, string> = {
 export class ViabTelaAnaliseMercado extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
+  /** Só o Preliminar o entrega: o lado "projeto" dele segue o que está digitado. */
+  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
 
   @state() private carregando = true;
   @state() private calc: FluxoCalc | null = null;
@@ -106,6 +110,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
 
   /** O lado "projeto" do Preliminar, só do estudo e do catálogo de Produtos. */
   private async _carregarPreliminar() {
+    const desde = this.rascunho?.versao ?? 0;
     const [mercado, regioes, apelo, prod, cfg] = await Promise.all([
       buscarAnaliseMercado(this.estudo.id),
       listarRegioesMercado(),
@@ -121,7 +126,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this._preliminar = null;
     if (!prod?.erro) {
       const p = calcularProforma({
-        ...this.estudo, aliquota_ret_pct: Number(cfg?.parametros?.aliquota_ret_pct) || 4, produtos: prod?.dados || [],
+        ...this.estudo, aliquota_ret_pct: Number(cfg?.parametros?.aliquota_ret_pct) || 4,
+        produtos: produtosComRascunho(
+          (this.rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []), this.rascunho, this.estudo),
       } as ProformaInput);
       if (!p.semProdutos && p.areaVendavel > 0) {
         const preco = vgvBrutoDeProforma(p) / p.areaVendavel;

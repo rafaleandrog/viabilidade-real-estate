@@ -58,10 +58,12 @@ test('Permuta por produto: editar Unidades leva as permutadas junto e Permutadas
   const m = a.extra?.['1280'] as MedidaEdicaoPermuta | undefined;
   assert.ok(m, 'o caso não devolveu a medida — `medir()` não rodou' + relato(a));
   const campos = (i: number, ks: string[]) => Object.fromEntries(ks.map((k) => [k, m!.patches[i]?.[k]]));
-  assert.equal(m!.patches.length, 2, 'cada edição manda um PATCH' + relato(a));
+  assert.equal(m!.antesDeGravar, 0, 'editar um campo do produto gravou antes de Salvar' + relato(a));
+  assert.equal(m!.permutadasNaTela, 3, 'a tela continuou com mais permutadas do que unidades' + relato(a));
+  assert.equal(m!.patches.length, 2, 'cada gravação manda um PATCH' + relato(a));
   assert.deepEqual(campos(0, ['unidades', 'unidades_permutadas']), { unidades: 3, unidades_permutadas: 3 },
     'baixar Unidades abaixo das permutadas tem que levar as permutadas junto' + relato(a));
-  assert.deepEqual(campos(1, ['unidades_permutadas']), { unidades_permutadas: 3 },
+  assert.deepEqual(campos(1, ['unidades_permutadas']), { unidades_permutadas: 5 },
     'Unidades permutadas acima das unidades tem que ser cortada no teto' + relato(a));
 });
 

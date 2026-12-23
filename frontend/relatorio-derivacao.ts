@@ -76,11 +76,3 @@ export function podeCriarAvancado(
 ): boolean {
   return !!estudo && estudo.nivel_analise !== 'avancado' && !!permissao?.podeEditar;
 }
-
-/**
- * O botão Criar do modal pode agir? Não com alteração não salva nas Premissas (a rota deriva do que está
- * GRAVADO, então o estudo novo omitiria o que a tela mostra) e não com uma criação em andamento.
- */
-export function podeConfirmarCriacao(naoSalvas: boolean, criando: boolean): boolean {
-  return !naoSalvas && !criando;
-}

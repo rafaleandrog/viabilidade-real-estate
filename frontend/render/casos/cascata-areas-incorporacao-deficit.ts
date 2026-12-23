@@ -46,7 +46,6 @@ export const caso = {
     'urbi-input.label',
     'urbi-seletor-arquivo.texto',
     'urbi-seletor-arquivo.accept',
-    'urbi-botao.variante',
     // O `urbi-banner` do aviso liga `variante="erro"` — mesma natureza de
     // `cascata-areas-loteamento-deficit.ts`.
     'urbi-banner.variante',

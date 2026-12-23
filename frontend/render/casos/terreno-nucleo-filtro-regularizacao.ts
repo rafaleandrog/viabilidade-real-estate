@@ -26,7 +26,6 @@ export const caso = {
   // quase todas da PÁGINA DE PREMISSAS inteira, que sobe junto (não há como
   // montar só `viab-terreno-nucleo`, ela é filha de `viab-tela-premissas`).
   aceitaNaoReproduzido: [
-    'urbi-botao.variante',
     'urbi-card.titulo',
     'urbi-estado-vazio.icone',
     'urbi-estado-vazio.mensagem',

@@ -11,6 +11,7 @@ import {
   contar, declaracoesOciosas, larguraComOverflowDeDocumento, naoDeclaradas, motivoParaPular, relato,
   textosInvisiveis, tokensSemValor,
 } from './apoio.js';
+import type { MedidaLayout } from './casos/cenarios-sensibilidade.js';
 
 const pular = await motivoParaPular();
 
@@ -39,4 +40,16 @@ test('Cenários: as cores dos cenários e a marca de negativo resolvem em todas 
   assert.ok(a.nVariantes >= 1, 'o espelho de tokens não descreve variante nenhuma' + relato(a));
   assert.deepEqual(tokensSemValor(a), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
   assert.deepEqual(textosInvisiveis(a), [], 'texto pintado da mesma cor do próprio fundo' + relato(a));
+});
+
+test('Cenários do Preliminar: controles e resultado lado a lado no desktop, empilhados em tela estreita', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'cenarios-sensibilidade', larguras: [1360, 900] });
+  const desktop = a.extra?.['1360'] as MedidaLayout | undefined;
+  const estreito = a.extra?.['900'] as MedidaLayout | undefined;
+  assert.ok(desktop && estreito, 'medir() não rodou' + relato(a));
+  // Nome no selo e só o percentual embaixo: o estresse inteiro sobrepunha as colunas.
+  assert.deepEqual(desktop!.cabecalhos, ['Bear−10%', 'Base', 'Bull+10%']);
+  assert.ok(Math.abs(desktop!.controles.topo - desktop!.resultado.topo) < 0.5, `os cartões não começam na mesma linha: ${JSON.stringify(desktop)}`);
+  assert.ok(desktop!.resultado.esquerda >= desktop!.controles.esquerda + desktop!.controles.largura, 'o resultado não está ao lado dos controles');
+  assert.ok(estreito!.resultado.topo >= estreito!.controles.topo + estreito!.controles.altura, 'a 900px o resultado não empilhou');
 });

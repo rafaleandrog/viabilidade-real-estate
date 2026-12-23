@@ -27,7 +27,6 @@ export const caso = {
   ],
   aceitaNaoReproduzido: [
     // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
-    'urbi-grid.min',
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',
@@ -71,7 +70,7 @@ export const caso = {
   },
   async medir(raiz: HTMLElement): Promise<{
     resumo: string; visiveis: string[]; recolhidas: string[]; recolhidasVisiveisAoAbrir: number;
-    fechadoAoMontar: boolean; cabecalhoBear: string; deltas: string[];
+    fechadoAoMontar: boolean; cabecalhoBear: string; tituloBear: string; deltas: string[];
   }> {
     const el = raiz.querySelector('viab-tela-proforma') as any;
     await el.updateComplete;
@@ -94,6 +93,7 @@ export const caso = {
       recolhidasVisiveisAoAbrir: linhasAbertas.filter((tr) => tr.getBoundingClientRect().height > 0).length,
       fechadoAoMontar,
       cabecalhoBear: texto(principal.querySelector('thead th:nth-child(2)')),
+      tituloBear: principal.querySelector('thead th:nth-child(2)')!.getAttribute('title') ?? '',
       deltas: [...principal.querySelectorAll('tbody tr td.delta')].map(texto),
     };
   },

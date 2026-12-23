@@ -17,8 +17,9 @@ export type RegimeImposto = 'padrao' | 'ret';
 /** Rascunho do editor: o regime e as DUAS alíquotas (trocar o regime não apaga a outra). */
 export interface FormImposto {
   regime: RegimeImposto;
-  retPct: number;
-  padraoPct: number;
+  /** `null`: o campo está apagado, à espera de um valor. */
+  retPct: number | null;
+  padraoPct: number | null;
 }
 
 /** Padrão do RET quando o estudo não tem `ret_pct` gravado (o mesmo do `schema.json`). */
@@ -51,7 +52,7 @@ export function formImpostoDeParametros(params: any): FormImposto {
 }
 
 /** A alíquota que o regime escolhido usa. */
-export function aliquotaDoRegime(form: FormImposto): number {
+export function aliquotaDoRegime(form: FormImposto): number | null {
   return form.regime === 'ret' ? form.retPct : form.padraoPct;
 }
 
@@ -65,17 +66,8 @@ export function erroAliquotaImposto(v: unknown): string | null {
 }
 
 /**
- * Erro do rascunho inteiro: as DUAS alíquotas são gravadas, então uma inválida
- * no regime que não está à vista também barra o Salvar (senão o PATCH volta
- * 400 e a tela só mostra o aviso).
- */
-export function erroFormImposto(form: FormImposto): string | null {
-  return erroAliquotaImposto(form.padraoPct) ?? erroAliquotaImposto(form.retPct);
-}
-
-/**
  * Aviso para a alíquota inválida do regime que NÃO está à vista: o campo à
- * vista parece válido, e sem o aviso o Salvar ficaria desabilitado sem motivo
+ * vista parece válido, e sem o aviso a recusa ao salvar não teria motivo
  * visível. `null` quando o regime oculto está válido.
  */
 export function avisoRegimeOculto(form: FormImposto): string | null {
@@ -86,29 +78,9 @@ export function avisoRegimeOculto(form: FormImposto): string | null {
   return `A alíquota ${nome} está fora de 0 a ${TETO_ALIQUOTA_IMPOSTO} %. Volte a esse regime e corrija-a para poder salvar.`;
 }
 
-/**
- * Colunas de `estudos` que o PATCH devolveu, para a tela do estudo atualizar o
- * seu `estudo` (eventos `viab:premissas-change`/`-salvas`). Sem isso, a aba
- * Viabilidade › Financeiro guardava o `imposto_percentual` antigo e o
- * regravava no próximo Salvar dela.
- */
-export function dadosEstudoDoImpostoSalvo(res: any): {
-  considerar_ret: boolean; ret_pct: number; imposto_percentual: number | null;
-} {
-  return {
-    considerar_ret: res?.considerar_ret === true,
-    ret_pct: Number(res?.ret_pct),
-    imposto_percentual: res?.imposto_percentual === null || res?.imposto_percentual === undefined
-      ? null : Number(res.imposto_percentual),
-  };
-}
-
-/**
- * O corpo do `PATCH /estudos/:id/avancado/parametros`. Grava as duas
- * alíquotas sempre: quem troca de regime e volta encontra o valor que deixou.
- */
+/** O editor nas colunas de `PATCH /estudos/:id/avancado/parametros`. */
 export function patchImpostoAvancado(form: FormImposto): {
-  considerar_ret: boolean; ret_pct: number; imposto_percentual: number;
+  considerar_ret: boolean; ret_pct: number | null; imposto_percentual: number | null;
 } {
   return {
     considerar_ret: form.regime === 'ret',
@@ -117,7 +89,26 @@ export function patchImpostoAvancado(form: FormImposto): {
   };
 }
 
-/** Rascunho diferente do salvo? (habilita o Salvar) */
+/** Como o aviso de falha chama cada campo do imposto. */
+export const ROTULO_CAMPO_IMPOSTO: Record<string, string> = {
+  considerar_ret: 'Regime do imposto',
+  ret_pct: rotuloAliquotaImposto('ret'),
+  imposto_percentual: rotuloAliquotaImposto('padrao'),
+};
+
+/**
+ * O editor com o que foi digitado por cima do salvo. Alíquota apagada fica `null`
+ * no campo (e é recusada ao salvar): não vira zero nem o valor antigo.
+ */
+export function formImpostoComRascunho(salvo: FormImposto, dados: Record<string, any>): FormImposto {
+  return {
+    regime: 'considerar_ret' in dados ? (dados.considerar_ret ? 'ret' : 'padrao') : salvo.regime,
+    retPct: 'ret_pct' in dados ? dados.ret_pct : salvo.retPct,
+    padraoPct: 'imposto_percentual' in dados ? dados.imposto_percentual : salvo.padraoPct,
+  };
+}
+
+/** Os dois diferem? */
 export function formImpostoAlterado(a: FormImposto, b: FormImposto): boolean {
   return a.regime !== b.regime || a.retPct !== b.retPct || a.padraoPct !== b.padraoPct;
 }

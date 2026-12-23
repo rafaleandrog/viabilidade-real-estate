@@ -15,6 +15,7 @@
 
 import '../../tela-estudo.js';
 import { ESTUDO, PRODUTOS } from './dados.js';
+import { botaoSalvar } from './salvar-apoio.js';
 import { cascaDe, esperarAte, lerFaixa, medirPaginas, montarEstudo, pausa } from './faixa-apoio.js';
 
 let el: any;
@@ -48,7 +49,7 @@ export const caso = {
     await pausa(60);
     const digitado = ler();
     const rascunhoChegou = Number(el.estudo.custo_construcao_m2) === 5_000;
-    await premissas()._salvar();
+    botaoSalvar(el).click();
     await esperarAte(() => ler().valores.resultado !== antes.valores.resultado);
     const salvo = ler();
 

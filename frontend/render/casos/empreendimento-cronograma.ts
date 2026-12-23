@@ -6,6 +6,7 @@
 import '../../tela-avancado.js';
 import { ESTUDO, CRONO, DATA_INICIO } from './dados.js';
 import { comFaixa } from './faixa-apoio.js';
+import { digitarNumero } from './salvar-apoio.js';
 
 export const caso = {
   nome: 'empreendimento-cronograma',
@@ -16,14 +17,12 @@ export const caso = {
     'urbi-abas.abas',
     'urbi-abas.ativa',
     'urbi-botao.icone',
-    'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
     'urbi-grid.min',
     'urbi-input-data.label',
     'urbi-input-data.obrigatorio',
     'urbi-input.placeholder',
-    'urbi-banner.variante',
   ]),
   async montar(raiz: HTMLElement): Promise<void> {
     const crono = CRONO.map((e) => ({ ...e, travado_inicio: false, travado_duracao: false }));
@@ -58,18 +57,18 @@ export const caso = {
     const marca = (n: Element): string =>
       n.matches('.params') ? 'params'
         : n.matches('.gantt-wrap') ? 'gantt'
-          : n.matches('.acoes-cronograma') ? 'acoes'
-            : n.matches('.tabela-wrap') ? 'fases'
-              : n.matches('.acoes-fase') ? 'adicionar' : '';
+          : n.matches('.tabela-wrap') ? 'fases'
+            : n.matches('.acoes-fase') ? 'adicionar' : '';
     const ordem = Array.from(card?.children ?? []).map(marca).filter(Boolean);
     const gantt = () => sr?.querySelector('.gantt-wrap svg')?.innerHTML ?? '';
     const antes = gantt();
-    // Muda a duração da Obra só no rascunho (o que o campo faz ao digitar).
-    c._rascunharEvento('obra', { duracao_meses: 48 });
+    // Muda a duração da Obra só no rascunho, digitando no campo.
+    const campo = (rotulo: string) => sr?.querySelector(`viab-num[rotulo-acessivel="${rotulo}"]`);
+    await digitarNumero(av, campo('Duração de Obra'), '48');
     await c.updateComplete;
     const depois = gantt();
-    // E a duração de uma fase CUSTOMIZADA, que vem de `draftFases` e não de `draftCrono`.
-    c._rascunharFase({ id: 1 }, { duracao_meses: 60 });
+    // E a duração de uma fase CUSTOMIZADA, que é outro registro do rascunho.
+    await digitarNumero(av, campo('Duração de Comercialização'), '60');
     await c.updateComplete;
     const depoisFase = gantt();
     return {

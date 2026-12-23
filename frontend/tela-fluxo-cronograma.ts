@@ -8,11 +8,12 @@ import {
 } from './fluxo-shared.js';
 import {
   urbiVerso,
-  buscarParametrosAvancado, atualizarParametrosAvancado,
-  buscarCronogramaAvancado, atualizarCronogramaLote,
-  listarFasesAvancado, criarFaseAvancado, atualizarFaseAvancado, removerFaseAvancado,
+  buscarParametrosAvancado, buscarCronogramaAvancado,
+  listarFasesAvancado, criarFaseAvancado, removerFaseAvancado,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { RascunhoEstudo, REGISTRO_UNICO, type EventoRascunho } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
 import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
 
@@ -33,29 +34,32 @@ const COLUNAS: TipoColuna[] = ['nome', 'mesCalendario', 'mesCalendario', 'period
 // #42 — CRUD de fases extras posicionadas no gantt.
 // #43 — estrela sobre o evento Lançamento (sempre 1 mês); chave ao fim da barra de Obra.
 
+interface LinhaCrono {
+  l: any;
+  campoInicio: number | null;
+  campoDuracao: number | null;
+  inicio: number;
+  duracao: number;
+}
+
 @customElement('viab-fluxo-cronograma')
 export class ViabFluxoCronograma extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
 
-  @state() private paramsForm: Record<string, any> = {};
-  @state() private salvandoParams = false;
+  // Editar um campo não grava: a mudança vai para o rascunho do estudo, e quem
+  // grava é o "Salvar alterações" do cabeçalho. Aqui ficam só as linhas SALVAS.
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
+
+  @state() private params: Record<string, any> = {};
   @state() private crono: any[] = [];
   @state() private fases: any[] = [];
   @state() private cronoCarregando = false;
-  private cronoCarregado = false;
-
-  // #252: rascunho local, tela inteira — nenhum campo (eventos fixos OU fases
-  // customizadas) dispara PATCH nem toast por tecla. Tudo acumula aqui até o
-  // clique em "Salvar cronograma": os eventos vão numa ÚNICA chamada em lote
-  // (endpoint novo, backend/rotas/avancado.ts) — validação de todo o lote
-  // antes de qualquer escrita, uma reancoragem só, um só toast. As fases são
-  // uma entidade separada sem endpoint em lote (o PATCH do cronograma é atômico
-  // no servidor, mas não alcança as fases, que ficam numa chamada à parte) —
-  // continuam salvando uma PATCH por fase, mas só no clique, nunca por tecla.
-  @state() private draftCrono: Record<string, { inicio_mes?: number; duracao_meses?: number }> = {};
-  @state() private draftFases: Record<number, { nome?: string; inicio_mes?: number; duracao_meses?: number }> = {};
-  @state() private salvandoCronograma = false;
+  /** O estudo que está na tela: outro estudo relê do zero. */
+  private _idCarregado: number | null = null;
+  /** Ordena as leituras do cronograma: a resposta mais velha não vence a mais nova. */
+  private _seqCrono = 0;
 
   static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .params { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
@@ -116,7 +120,6 @@ export class ViabFluxoCronograma extends LitElement {
       padding: 14px 10px 6px; border-bottom: 1px solid var(--cor-borda);
     }
     .acoes-fase { margin-top: 12px; }
-    .acoes-cronograma { display: flex; gap: 8px; margin-bottom: 8px; }
 
     /* #245: a tabela rola de lado, dentro do contêiner, e não a página. */
     .tabela-wrap { overflow-x: auto; }
@@ -126,28 +129,125 @@ export class ViabFluxoCronograma extends LitElement {
   `];
 
   updated() {
-    if (this.estudo?.nivel_analise === 'avancado' && !this.cronoCarregado) {
-      this.cronoCarregado = true;
-      this._carregarCronograma();
-    }
+    const id = this.estudo?.id ?? null;
+    if (this.estudo?.nivel_analise !== 'avancado' || id === null || id === this._idCarregado) return;
+    this._idCarregado = id;
+    this.params = {};
+    this.crono = [];
+    this.fases = [];
+    this._carregarCronograma();
   }
 
   private async _carregarCronograma() {
-    if (!this.estudo?.id) return;
+    const id = this.estudo.id;
+    const seq = ++this._seqCrono;
+    const rascunho = this.rascunho;
+    const desde = rascunho.versao;
     this.cronoCarregando = true;
     try {
       const [params, crono, fasesRes] = await Promise.all([
-        buscarParametrosAvancado(this.estudo.id),
-        buscarCronogramaAvancado(this.estudo.id),
-        listarFasesAvancado(this.estudo.id, 'cronograma'),
+        buscarParametrosAvancado(id),
+        buscarCronogramaAvancado(id),
+        listarFasesAvancado(id, 'cronograma'),
       ]);
-      if (!params?.erro) this.paramsForm = { ...params };
-      if (!crono?.erro) this.crono = crono.dados || [];
+      if (this._idCarregado !== id) return;
+      if (!params?.erro) this.params = { ...params };
+      if (!crono?.erro && seq === this._seqCrono) this._receberCrono(crono.dados || []);
       if (!fasesRes?.erro) this.fases = fasesRes.dados || [];
+      // O que foi gravado enquanto a leitura viajava pode não estar nela.
+      rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+      rascunho.conciliar('parametros', this.params);
+      if (!fasesRes?.erro) {
+        const perdidas = rascunho.conciliarLista('fase', this.fases);
+        if (perdidas.length > 0) {
+          urbiVerso.notificar(`${perdidas.join(', ')}: a fase foi removida, e a mudança nela foi descartada.`, 'alerta');
+        }
+      }
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao carregar o cronograma', 'erro');
+      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar o cronograma', 'erro');
     }
-    this.cronoCarregando = false;
+    if (this._idCarregado === id) this.cronoCarregando = false;
+  }
+
+  /** O cronograma como está gravado. Campo que passou a ser calculado sai do rascunho. */
+  private _receberCrono(linhas: any[]) {
+    this.crono = linhas;
+    const salvo: Record<string, any> = {};
+    const calculados: string[] = [];
+    for (const ev of linhas) {
+      salvo[`${ev.evento}.inicio_mes`] = Number(ev.inicio_mes);
+      salvo[`${ev.evento}.duracao_meses`] = Number(ev.duracao_meses);
+      if (ev.travado_inicio) calculados.push(`${ev.evento}.inicio_mes`);
+      if (ev.travado_duracao) calculados.push(`${ev.evento}.duracao_meses`);
+    }
+    this.rascunho.descartar('cronograma', REGISTRO_UNICO, calculados);
+    this.rascunho.conciliar('cronograma', salvo);
+  }
+
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    if (e.tipo !== 'gravado') return;
+    if (e.registro.tipo === 'parametros') {
+      this.params = { ...this.params, ...e.dados, ...e.resposta };
+      // #330: ligar ou desligar o Pré-lançamento muda quais eventos existem.
+      if ('tem_pre_lancamento' in e.dados) void this._relerCrono();
+    } else if (e.registro.tipo === 'cronograma') {
+      this._seqCrono += 1;
+      this._receberCrono(e.resposta?.dados || this.crono);
+    } else if (e.registro.tipo === 'fase') {
+      this.fases = this.fases.map((f) => (Number(f.id) === e.registro.id ? { ...f, ...e.dados } : f));
+    }
+  }
+
+  private async _relerCrono() {
+    const id = this._idCarregado;
+    const seq = ++this._seqCrono;
+    try {
+      const crono = await buscarCronogramaAvancado(id!);
+      if (this._idCarregado !== id || seq !== this._seqCrono) return;
+      if (crono?.erro) urbiVerso.notificar(crono.mensagem || 'Erro ao reler o cronograma', 'erro');
+      else this._receberCrono(crono.dados || []);
+    } catch (e: any) {
+      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao reler o cronograma', 'erro');
+    }
+  }
+
+  private _mudarParametro(campo: string, rotulo: string, valor: any, salvo: any) {
+    this.rascunho.mudar({ tipo: 'parametros', id: REGISTRO_UNICO, rotulo }, campo, valor, salvo);
+  }
+
+  private _mudarEvento(ev: any, campo: 'inicio_mes' | 'duracao_meses', valor: number | null) {
+    this.rascunho.mudar(
+      { tipo: 'cronograma', id: REGISTRO_UNICO, rotulo: EVENTO_LABEL[ev.evento] || ev.evento },
+      `${ev.evento}.${campo}`, valor, Number(ev[campo]));
+  }
+
+  private _mudarFase(f: any, campo: 'nome' | 'inicio_mes' | 'duracao_meses', valor: any) {
+    this.rascunho.mudar({ tipo: 'fase', id: Number(f.id), rotulo: f.nome || 'Fase' }, campo, valor, f[campo]);
+  }
+
+  /**
+   * As linhas como estão na tela. `inicio`/`duracao` alimentam o Gantt e o Período
+   * e só aceitam mês válido: com o campo apagado ou incompleto, vale o salvo.
+   * `campoInicio`/`campoDuracao` são o que está escrito no campo.
+   */
+  private _linhasNaTela(): { eventos: LinhaCrono[]; fases: LinhaCrono[] } {
+    const digitado = this.rascunho.dados('cronograma');
+    const linha = (l: any, inicio: any, duracao: any, inicioSalvo: number, duracaoSalva: number): LinhaCrono => ({
+      l,
+      campoInicio: inicio === undefined ? inicioSalvo : inicio,
+      campoDuracao: duracao === undefined ? duracaoSalva : duracao,
+      inicio: typeof inicio === 'number' && inicio >= 0 ? inicio : inicioSalvo,
+      duracao: typeof duracao === 'number' && duracao >= 0 ? duracao : duracaoSalva,
+    });
+    return {
+      eventos: this.crono.map((ev) => linha(ev, digitado[`${ev.evento}.inicio_mes`], digitado[`${ev.evento}.duracao_meses`],
+        Number(ev.inicio_mes), Number(ev.duracao_meses))),
+      fases: this.fases.map((f) => {
+        const d = this.rascunho.dados('fase', Number(f.id));
+        return linha({ ...f, nome: 'nome' in d ? d.nome : f.nome }, d.inicio_mes, d.duracao_meses,
+          Number(f.inicio_mes ?? 0), Number(f.duracao_meses ?? 12));
+      }),
+    };
   }
 
   render(): TemplateResult {
@@ -155,10 +255,13 @@ export class ViabFluxoCronograma extends LitElement {
     if (this.cronoCarregando && this.crono.length === 0) {
       return html`<urbi-loading mensagem="Carregando cronograma..."></urbi-loading>`;
     }
-    const dataInicio = this.paramsForm.data_inicio_projeto ?? null;
+    const params = this.rascunho.aplicar('parametros', this.params);
+    const linhas = this._linhasNaTela();
+    const dataInicio = params.data_inicio_projeto ?? null;
     const dis = !this.editavel;
     // #225: Lançamento que alcança o fim da Obra deixa "Durante a obra" vazia.
-    const probObra = this.crono.length > 0 ? problemaJanelaDuranteObra(this.crono) : null;
+    const probObra = this.crono.length > 0 ? problemaJanelaDuranteObra(
+      linhas.eventos.map(({ l, inicio, duracao }) => ({ ...l, inicio_mes: inicio, duracao_meses: duracao }))) : null;
     return html`
       <urbi-card titulo="Cronograma do empreendimento">
         <div class="params">
@@ -167,13 +270,14 @@ export class ViabFluxoCronograma extends LitElement {
               label="Data de início do projeto"
               obrigatorio
               ?desabilitado=${dis}
-              .valor=${mesAnoParaISO(this.paramsForm.data_inicio_projeto)}
+              .valor=${mesAnoParaISO(params.data_inicio_projeto)}
               @urbi:input-data-change=${(e: CustomEvent) => {
                 // BUG7-19: urbi-input-data não tem modo mês/ano — o seletor nativo
                 // sempre mostra um dia, mas ele é descartado aqui: o formato
                 // persistido continua "mmm/AAAA" (contrato do motor, mês 0
                 // relativo), como se o dia fosse sempre 1º.
-                this.paramsForm = { ...this.paramsForm, data_inicio_projeto: isoParaMesAno(e.detail.valor) };
+                this._mudarParametro('data_inicio_projeto', 'Data de início do projeto',
+                  isoParaMesAno(e.detail.valor) || null, this.params.data_inicio_projeto);
               }}
             ></urbi-input-data>
             <!-- #493 etapa 1: sem granularidade de mês no primitivo (pedido à
@@ -183,16 +287,14 @@ export class ViabFluxoCronograma extends LitElement {
           <urbi-checkbox
             label="Este empreendimento tem Pré-lançamento"
             ?desabilitado=${dis}
-            ?marcado=${this.paramsForm.tem_pre_lancamento !== false}
+            ?marcado=${params.tem_pre_lancamento !== false}
             @urbi:checkbox-change=${(e: CustomEvent) => {
               // #330: quando o autor desmarca, o Lançamento passa a ancorar
               // direto no fim do Planejamento (recalcularTravados, backend).
-              this.paramsForm = { ...this.paramsForm, tem_pre_lancamento: e.detail.marcado };
+              this._mudarParametro('tem_pre_lancamento', 'Pré-lançamento',
+                e.detail.marcado, this.params.tem_pre_lancamento !== false);
             }}
           ></urbi-checkbox>
-          ${!dis ? html`
-            <urbi-botao variante="secundario" ?carregando=${this.salvandoParams}
-              @click=${this._salvarParametros}>Salvar</urbi-botao>` : nothing}
         </div>
         ${dataInicio && !parseMesAno(dataInicio) ? html`
           <urbi-banner variante="erro">Data de início inválida — use o formato mmm/AAAA (ex.: jan/2027).</urbi-banner>` : nothing}
@@ -200,23 +302,10 @@ export class ViabFluxoCronograma extends LitElement {
           <urbi-banner variante="alerta">Defina a data de início do projeto — ela ancora o mês 0 de todo o fluxo.</urbi-banner>` : nothing}
         ${probObra ? html`
           <urbi-banner variante="alerta">${probObra}</urbi-banner>` : nothing}
-        ${!dis && this._sujo ? html`
-          <urbi-banner variante="alerta">
-            Alterações não salvas — clique em "Salvar cronograma" antes de sair desta página.
-          </urbi-banner>` : nothing}
-
         <!-- Rodada 18, fase 7: o Gantt vem logo depois da data de início, do
              Pré-lançamento e dos avisos, e antes das fases; ele acompanha o
              rascunho (a mesma conta da coluna Período). -->
-        ${this._renderGantt(dataInicio)}
-
-        ${!dis ? html`
-          <div class="acoes-cronograma">
-            <urbi-botao variante="primario" ?carregando=${this.salvandoCronograma}
-              ?desabilitado=${!this._sujo} @click=${this._salvarCronograma}>Salvar cronograma</urbi-botao>
-            <urbi-botao variante="fantasma" ?desabilitado=${!this._sujo || this.salvandoCronograma}
-              @click=${this._cancelarCronograma}>Cancelar</urbi-botao>
-          </div>` : nothing}
+        ${this._renderGantt(dataInicio, linhas)}
 
         <div class="tabela-wrap">
         <table class="crono">
@@ -232,10 +321,10 @@ export class ViabFluxoCronograma extends LitElement {
           </thead>
           <tbody>
             <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases fixas</td></tr>
-            ${this.crono.map((ev) => this._linhaEvento(ev, dataInicio, dis))}
+            ${linhas.eventos.map((l) => this._linhaEvento(l, dataInicio, dis))}
             ${this.fases.length > 0 ? html`
               <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases customizadas</td></tr>
-              ${this.fases.map((f, i) => this._linhaFase(f, i, dataInicio, dis))}
+              ${linhas.fases.map((l, i) => this._linhaFase(l, i, dataInicio, dis))}
             ` : nothing}
           </tbody>
         </table>
@@ -251,7 +340,8 @@ export class ViabFluxoCronograma extends LitElement {
     `;
   }
 
-  private _linhaEvento(ev: any, dataInicio: string | null, dis: boolean): TemplateResult {
+  private _linhaEvento(linha: LinhaCrono, dataInicio: string | null, dis: boolean): TemplateResult {
+    const { l: ev, inicio, duracao } = linha;
     // #165/#166: os overrides por nome de evento que existiam aqui (pre_lancamento
     // sempre travado, lancamento sempre destravado) tratavam só o SINTOMA — o
     // backend (recalcularTravados, avancado.ts) é quem decide travado_inicio/
@@ -261,14 +351,6 @@ export class ViabFluxoCronograma extends LitElement {
     const travadoIni = Boolean(ev.travado_inicio);
     const travadoDur = Boolean(ev.travado_duracao);
     const cor = EVENTO_COR[ev.evento] || 'var(--cor-texto-sec)';
-    // #252: enquanto houver rascunho, a tela exibe o valor DIGITADO (não o
-    // persistido) — inclusive no Período, para o usuário ver o efeito antes de
-    // salvar. Nada é enviado ao backend até o clique em "Salvar".
-    const draft = this.draftCrono[ev.evento];
-    const inicioExibido = draft?.inicio_mes ?? Number(ev.inicio_mes);
-    const duracaoExibida = draft?.duracao_meses ?? Number(ev.duracao_meses);
-    const temRascunho = draft !== undefined;
-    const bloqueado = dis || this.salvandoCronograma;
     return html`
       <tr style="border-left: 3px solid ${cor}">
         <td class="evento">
@@ -285,10 +367,10 @@ export class ViabFluxoCronograma extends LitElement {
           <span class="campo-mes">
             <viab-num casas-decimais="0" sufixo="º mês" passo="1"
               rotulo-acessivel="Início de ${EVENTO_LABEL[ev.evento] || ev.evento}"
-              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicioExibido) : ''}
-              ?desabilitado=${bloqueado || travadoIni}
-              .valor=${inicioExibido}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._rascunharEvento(ev.evento, { inicio_mes: e.detail.valor })}
+              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicio) : ''}
+              ?desabilitado=${dis || travadoIni}
+              .valor=${linha.campoInicio}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarEvento(ev, 'inicio_mes', e.detail.valor)}
             ></viab-num>
             ${travadoIni ? html`<urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Calculado automaticamente"></urbi-icone>` : nothing}
           </span>
@@ -297,122 +379,36 @@ export class ViabFluxoCronograma extends LitElement {
           <span class="campo-mes">
             <viab-num casas-decimais="0" sufixo="meses" passo="1"
               rotulo-acessivel="Duração de ${EVENTO_LABEL[ev.evento] || ev.evento}"
-              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicioExibido + duracaoExibida - 1) : ''}
-              ?desabilitado=${bloqueado || travadoDur}
-              .valor=${duracaoExibida}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._rascunharEvento(ev.evento, { duracao_meses: e.detail.valor })}
+              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicio + duracao - 1) : ''}
+              ?desabilitado=${dis || travadoDur}
+              .valor=${linha.campoDuracao}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarEvento(ev, 'duracao_meses', e.detail.valor)}
             ></viab-num>
             ${travadoDur ? html`<urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Duração fixa"></urbi-icone>` : nothing}
           </span>
         </td>
-        <td class="periodo">${rotuloPeriodo(dataInicio, inicioExibido, duracaoExibida)}</td>
-        ${!dis ? html`
-          <td>
-            ${temRascunho ? html`
-              <urbi-botao variante="fantasma" pequeno ?desabilitado=${this.salvandoCronograma}
-                @click=${() => this._descartarRascunhoEvento(ev.evento)}>Descartar</urbi-botao>
-            ` : nothing}
-          </td>` : nothing}
+        <td class="periodo">${rotuloPeriodo(dataInicio, inicio, duracao)}</td>
+        ${!dis ? html`<td></td>` : nothing}
       </tr>
     `;
   }
 
-  // #252: acumula a edição no rascunho local — nenhuma chamada de rede aqui.
-  private _rascunharEvento(evento: string, campo: Record<string, any>) {
-    const valor = Object.values(campo)[0];
-    if (valor === null || valor === undefined || Number(valor) < 0) return;
-    this.draftCrono = { ...this.draftCrono, [evento]: { ...this.draftCrono[evento], ...campo } };
-  }
-
-  private _descartarRascunhoEvento(evento: string) {
-    const { [evento]: _descartado, ...resto } = this.draftCrono;
-    this.draftCrono = resto;
-  }
-
-  private _rascunharFase(f: any, campo: Record<string, any>) {
-    const valor = Object.values(campo)[0];
-    // `nome` pode ser string vazia legitimamente enquanto o usuário digita —
-    // só início/duração negativos são recusados, como nos eventos fixos.
-    if (typeof valor === 'number' && valor < 0) return;
-    this.draftFases = { ...this.draftFases, [f.id]: { ...this.draftFases[f.id], ...campo } };
-  }
-
-  private _descartarRascunhoFase(id: number) {
-    const { [id]: _descartado, ...resto } = this.draftFases;
-    this.draftFases = resto;
-  }
-
-  private get _sujo(): boolean {
-    return Object.keys(this.draftCrono).length > 0 || Object.keys(this.draftFases).length > 0;
-  }
-
-  private _cancelarCronograma() {
-    this.draftCrono = {};
-    this.draftFases = {};
-  }
-
-  // #252: um clique salva TUDO. Eventos fixos vão numa única chamada em lote
-  // (endpoint novo) — o backend valida o lote inteiro antes de escrever
-  // qualquer coisa, então uma falha aqui não persiste nada e preserva o
-  // rascunho. Fases são uma tabela separada sem endpoint em lote (o PATCH
-  // do cronograma já é atômico no servidor, mas as fases ficam fora dele, em
-  // chamada própria) — continuam uma PATCH por fase, mas só agora, não mais por
-  // tecla; uma falha de fase não desfaz os eventos já salvos com sucesso.
-  private async _salvarCronograma() {
-    if (!this._sujo || this.salvandoCronograma) return;
-    this.salvandoCronograma = true;
-    try {
-      if (Object.keys(this.draftCrono).length > 0) {
-        const res = avisarSeGravou(this, ['cronograma'], await atualizarCronogramaLote(this.estudo.id, this.draftCrono));
-        if (res?.erro) {
-          urbiVerso.notificar(res.mensagem || 'Erro ao salvar o cronograma — nada foi alterado.', 'erro');
-          return;
-        }
-        this.crono = res.dados || this.crono;
-        this.draftCrono = {};
-      }
-
-      let falhaFase = false;
-      for (const [idStr, dados] of Object.entries(this.draftFases)) {
-        const id = Number(idStr);
-        const res = avisarSeGravou(this, ['cronograma'], await atualizarFaseAvancado(this.estudo.id, id, dados));
-        if (res?.erro) { falhaFase = true; continue; }
-        this.fases = this.fases.map((x) => (x.id === id ? { ...x, ...dados } : x));
-        this._descartarRascunhoFase(id);
-      }
-
-      if (falhaFase) {
-        urbiVerso.notificar('O cronograma foi salvo, mas alguma fase falhou — o rascunho dela continua pendente.', 'erro');
-      } else {
-        urbiVerso.notificar('Cronograma salvo.', 'sucesso');
-      }
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar o cronograma', 'erro');
-    } finally {
-      this.salvandoCronograma = false;
-    }
-  }
-
-  private _linhaFase(f: any, idx: number, dataInicio: string | null, dis: boolean): TemplateResult {
+  private _linhaFase(linha: LinhaCrono, idx: number, dataInicio: string | null, dis: boolean): TemplateResult {
     const cor = corFaseExtra(idx);
-    // #252: mesmo padrão dos eventos fixos — enquanto houver rascunho, exibe
-    // o valor digitado; nada vai ao backend até "Salvar cronograma".
-    const draft = this.draftFases[f.id];
-    const nomeExibido = draft?.nome ?? (f.nome || '');
+    const { l: f, inicio, duracao } = linha;
+    // A linha SALVA é a referência de cada edição; `f` já traz o nome digitado.
+    const salva = this.fases[idx];
+    const nomeExibido = f.nome || '';
     // #908: nome acessível dos steppers — aparado, com ordem da fase quando vazio (nomes iguais não se repetem).
     const nomeAcessivel = String(nomeExibido).trim() || `Fase ${idx + 1}`;
-    const inicioExibido = draft?.inicio_mes ?? Number(f.inicio_mes ?? 0);
-    const duracaoExibida = draft?.duracao_meses ?? Number(f.duracao_meses ?? 12);
-    const temRascunho = draft !== undefined;
-    const bloqueado = dis || this.salvandoCronograma;
     return html`
       <tr style="border-left: 3px solid ${cor}">
         <td class="evento" title=${nomeExibido || nothing}>
           <span class="evento-label">
             <span class="ponto-cor" style="background:${cor}"></span>
-            ${dis ? html`<span class="nome-fase">${f.nome || 'Fase'}</span>` : html`
-              <urbi-input .valor=${nomeExibido} placeholder="Nome da fase" ?desabilitado=${bloqueado}
-                @urbi:input-change=${(e: CustomEvent) => this._rascunharFase(f, { nome: e.detail.valor })}
+            ${dis ? html`<span class="nome-fase">${nomeExibido || 'Fase'}</span>` : html`
+              <urbi-input .valor=${nomeExibido} placeholder="Nome da fase"
+                @urbi:input-change=${(e: CustomEvent) => this._mudarFase(salva, 'nome', e.detail.valor)}
               ></urbi-input>`}
           </span>
         </td>
@@ -420,10 +416,10 @@ export class ViabFluxoCronograma extends LitElement {
           <span class="campo-mes">
             <viab-num casas-decimais="0" sufixo="º mês" passo="1"
               rotulo-acessivel="Início de ${nomeAcessivel}"
-              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicioExibido) : ''}
-              ?desabilitado=${bloqueado}
-              .valor=${inicioExibido}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._rascunharFase(f, { inicio_mes: e.detail.valor })}
+              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicio) : ''}
+              ?desabilitado=${dis}
+              .valor=${linha.campoInicio}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarFase(salva, 'inicio_mes', e.detail.valor)}
             ></viab-num>
           </span>
         </td>
@@ -431,56 +427,22 @@ export class ViabFluxoCronograma extends LitElement {
           <span class="campo-mes">
             <viab-num casas-decimais="0" sufixo="meses" passo="1"
               rotulo-acessivel="Duração de ${nomeAcessivel}"
-              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicioExibido + duracaoExibida - 1) : ''}
-              ?desabilitado=${bloqueado}
-              .valor=${duracaoExibida}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._rascunharFase(f, { duracao_meses: e.detail.valor })}
+              sufixo-mes=${dataInicio ? rotuloMesRelativo(dataInicio, inicio + duracao - 1) : ''}
+              ?desabilitado=${dis}
+              .valor=${linha.campoDuracao}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudarFase(salva, 'duracao_meses', e.detail.valor)}
             ></viab-num>
           </span>
         </td>
-        <td class="periodo">${rotuloPeriodo(dataInicio, inicioExibido, duracaoExibida)}</td>
+        <td class="periodo">${rotuloPeriodo(dataInicio, inicio, duracao)}</td>
         ${!dis ? html`
           <td>
-            ${temRascunho ? html`
-              <urbi-botao variante="fantasma" pequeno ?desabilitado=${this.salvandoCronograma}
-                @click=${() => this._descartarRascunhoFase(f.id)}>Descartar</urbi-botao>
-            ` : nothing}
             <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" title="Remover fase"
               .ariaLabel=${'Remover fase'}
-              ?desabilitado=${this.salvandoCronograma}
               @click=${() => this._removerFase(f)}></urbi-botao>
           </td>` : nothing}
       </tr>
     `;
-  }
-
-  private async _salvarParametros() {
-    const data = String(this.paramsForm.data_inicio_projeto || '').trim().toLowerCase();
-    if (data && !parseMesAno(data)) {
-      urbiVerso.notificar('Data de início inválida — use mmm/AAAA (ex.: jan/2027).', 'erro');
-      return;
-    }
-    this.salvandoParams = true;
-    try {
-      const res = avisarSeGravou(this, ['parametros', 'cronograma'], await atualizarParametrosAvancado(this.estudo.id, {
-        data_inicio_projeto: data || null,
-        taxa_desconto_aa: this.paramsForm.taxa_desconto_aa ?? 12,
-        tem_pre_lancamento: this.paramsForm.tem_pre_lancamento !== false,
-      }));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      this.paramsForm = { ...res };
-      // #330: ligar/desligar o Pré-lançamento muda quais eventos existem no
-      // cronograma (lerCronograma, backend) — recarrega para refletir na hora,
-      // sem exigir navegação.
-      this.draftCrono = {};
-      const crono = await buscarCronogramaAvancado(this.estudo.id);
-      if (!crono?.erro) this.crono = crono.dados || [];
-      urbiVerso.notificar('Parâmetros do fluxo salvos.', 'sucesso');
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-    } finally {
-      this.salvandoParams = false;
-    }
   }
 
   private _adicionarFase = async () => {
@@ -494,6 +456,7 @@ export class ViabFluxoCronograma extends LitElement {
       }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar fase', 'erro'); return; }
       this.fases = [...this.fases, res];
+      urbiVerso.notificar('Fase adicionada.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar fase', 'erro');
     }
@@ -504,7 +467,8 @@ export class ViabFluxoCronograma extends LitElement {
       const res = avisarSeGravou(this, ['cronograma'], await removerFaseAvancado(this.estudo.id, f.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover fase', 'erro'); return; }
       this.fases = this.fases.filter((x) => x.id !== f.id);
-      this._descartarRascunhoFase(f.id); // #252: remoção esvazia o rascunho pendente dela.
+      this.rascunho.esquecer('fase', Number(f.id));
+      urbiVerso.notificar('Fase removida.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao remover fase', 'erro');
     }
@@ -513,20 +477,20 @@ export class ViabFluxoCronograma extends LitElement {
   // Gantt em SVG puro: eventos fixos (barras) + fases extras (tracejadas).
   // #43 — estrela sobre o evento Lançamento (1 mês); chave ao fim da barra de Obra.
   // Os dois são `urbi-icone` num foreignObject: a tela não desenha emoji.
-  private _renderGantt(dataInicio: string | null): TemplateResult {
+  private _renderGantt(dataInicio: string | null, linhas: { eventos: LinhaCrono[]; fases: LinhaCrono[] }): TemplateResult {
     const todasLinhas: Array<{ label: string; inicio: number; duracao: number; cor: string; tracejado: boolean; marcador?: 'estrela' | 'chave' }> = [
-      ...this.crono.map((ev) => ({
+      ...linhas.eventos.map(({ l: ev, inicio, duracao }) => ({
         label: EVENTO_LABEL[ev.evento] || ev.evento,
-        inicio: this.draftCrono[ev.evento]?.inicio_mes ?? Number(ev.inicio_mes),
-        duracao: this.draftCrono[ev.evento]?.duracao_meses ?? Number(ev.duracao_meses),
+        inicio,
+        duracao,
         cor: EVENTO_COR[ev.evento] || 'var(--cor-texto-sec)',
         tracejado: false,
         marcador: ev.evento === 'lancamento' ? 'estrela' as const : ev.evento === 'obra' ? 'chave' as const : undefined,
       })),
-      ...this.fases.map((f, i) => ({
-        label: this.draftFases[f.id]?.nome ?? (f.nome || `Fase ${i + 1}`),
-        inicio: this.draftFases[f.id]?.inicio_mes ?? Number(f.inicio_mes ?? 0),
-        duracao: this.draftFases[f.id]?.duracao_meses ?? Number(f.duracao_meses ?? 12),
+      ...linhas.fases.map(({ l: f, inicio, duracao }, i) => ({
+        label: f.nome || `Fase ${i + 1}`,
+        inicio,
+        duracao,
         cor: corFaseExtra(i),
         tracejado: true,
         marcador: undefined,

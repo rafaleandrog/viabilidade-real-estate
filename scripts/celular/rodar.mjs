@@ -31,7 +31,7 @@
 //   pnpm build
 //   node scripts/celular/rodar.mjs https://<sua-instancia> [--larguras 1360,900,390,360]
 //     [--tema escuro|claro|escuro,claro] [--rotas /,/detalhe/{av}/mercado] [--fotos <pasta>]
-//     [--so <trecho da rota>] [--altura 900] [--rolado]
+//     [--so <trecho da rota>] [--altura 900] [--rolado] [--roteiro <arquivo.mjs>]
 //
 // `--larguras`: padrão 1360,900,390,360. Até 480px o contexto é de celular
 // (toque, viewport móvel, 844px de altura); acima, de desktop (900px de altura,
@@ -39,6 +39,8 @@
 // `--rolado`: com `--fotos`, cada rota sai em duas fotos do tamanho da janela, uma no
 // topo (`-topo`) e outra depois de rolar 1.000px (`-rolado`), em vez da foto da tela
 // inteira. É o par que mostra se a faixa de indicadores ficou no lugar.
+// `--roteiro`: conduz a página passo a passo em vez de medir as rotas; os que existem estão
+// em `scripts/celular/roteiros/`.
 // `--tema`: padrão os dois esquemas. Aplica no `<html>` o que a página-base da
 // instância aplica: `data-theme="urbiverso"` (o tema da plataforma) e
 // `data-esquema="escuro"|"claro"`. É `data-esquema`, e não `data-theme`, que
@@ -74,7 +76,7 @@ const temas = (opcao('--tema') ?? 'escuro,claro').split(',');
 const alturaDesktop = Number(opcao('--altura') ?? 900);
 if (!Number.isInteger(alturaDesktop) || alturaDesktop < 400) { console.error(`--altura inválido: ${opcao('--altura')}`); process.exit(2); }
 if (!instancia) {
-  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--so <trecho da rota>] [--altura 900] [--rolado]');
+  console.error('uso: node scripts/celular/rodar.mjs https://<instancia> [--larguras 1360,900,390,360] [--tema escuro,claro] [--rotas /,/detalhe/1/...] [--fotos <pasta>] [--so <trecho da rota>] [--altura 900] [--rolado] [--roteiro <arquivo.mjs>]');
   process.exit(2);
 }
 if (larguras.some((l) => !Number.isInteger(l) || l < 200)) { console.error(`--larguras inválido: ${opcao('--larguras')}`); process.exit(2); }
@@ -205,6 +207,15 @@ async function semear() {
     { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000, taxa_anual: 12.5, exposicao_minima: 20, percentual_financiavel: 80, amortizar_com_caixa_disponivel: true },
     { tipo: 'antecipacao_recebiveis', nome: 'Cessão de recebíveis', inicio_mes: 40, pct_carteira_cedida: 30, taxa_anual: 18 },
   ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
+  // Três cenários salvos, um deles com prejuízo: sem eles a tabela de cenários da aba
+  // Cenários só teria o real e a simulação, e a coluna de ações não seria medida.
+  for (const [ordem, c] of [
+    ['Otimista', 10, -8, 15], ['Pessimista', -8, 6, -15], ['Estresse de preço e obra', -45, 30, -50],
+  ].entries()) {
+    await j('POST', `/estudos/${av.id}/avancado/cenarios`, {
+      nome: c[0], preco_venda_pct: c[1], custo_obra_pct: c[2], velocidade_vendas_pct: c[3], ordem,
+    });
+  }
   // Permuta física (Terreno › Preço › Permuta física) de 3 unidades da primeira
   // tipologia: sem ela, o rodapé de permuta da aba Receitas e a tabela "Permuta
   // física" do Fluxo de Caixa nunca eram medidos — e a tabela saía cortada a 360px.
@@ -352,7 +363,7 @@ function rotasPadrao({ inc, lot, av }) {
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/operacoes/vazio',
     'funding/operacoes/nove-digitos', 'funding/linha-operacao', 'funding/linha-financiamento', 'funding/janela',
-    'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
+    'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -440,6 +451,25 @@ function sonda(largura) {
   visitar(document, '');
   // Só os mais externos: filho de um nó já cortado é o mesmo defeito.
   return cortados.filter((c, i) => !cortados.slice(0, i).some((p) => c.startsWith(p.split(' (')[0] + ' >')));
+}
+
+/** Roda no navegador: o vão entre os blocos da aba Cenários, os dois cartões do alto e quanto a tabela rola. */
+function medirCenarios() {
+  const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+  const sr = achar(document).shadowRoot;
+  const cx = (el) => el.getBoundingClientRect();
+  const blocos = [...sr.querySelector('.topo').parentElement.children].map(cx).filter((r) => r.height > 0);
+  const [controles, grafico] = [...sr.querySelectorAll('.topo > urbi-card')];
+  const fim = Math.max(...[...controles.querySelectorAll('urbi-slider, urbi-botao, urbi-input')].map((e) => cx(e).bottom));
+  const sliders = [...controles.querySelectorAll('urbi-slider')].map(cx);
+  const tabela = sr.querySelector('urbi-tabela.cen');
+  let rola = 0;
+  for (const el of [tabela, ...tabela.shadowRoot.querySelectorAll('*')]) if (/auto|scroll/.test(getComputedStyle(el).overflowX)) rola = Math.max(rola, el.scrollWidth - el.clientWidth);
+  return {
+    vaos: blocos.slice(1).map((r, i) => Math.round(r.top - blocos[i].bottom)),
+    topos: [controles, grafico].map((e) => Math.round(cx(e).top)), alturas: [controles, grafico].map((e) => Math.round(cx(e).height)),
+    entreControles: Math.round(sliders[1].top - sliders[0].bottom), sobraNoCartao: Math.round(cx(controles).bottom - fim), tabelaRola: rola,
+  };
 }
 
 /** Roda no navegador: cor dos endereços, alinhamento das ações e lugar de "Adicionar" no Data room. */
@@ -539,7 +569,39 @@ try {
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
   const fotos = opcao('--fotos');
-  for (const tema of temas) for (const largura of larguras) {
+  // --roteiro <arquivo.mjs>: em vez de medir as rotas, conduz a página passo a passo (digitar, clicar,
+  // esperar o aviso) e fotografa. Lança se algo não for como o roteiro espera.
+  const roteiro = opcao('--roteiro');
+  if (roteiro) {
+    const { default: conduzir } = await import(resolve(roteiro));
+    for (const tema of temas) for (const largura of larguras) {
+      const celular = largura <= 480;
+      const ctx = await nav.newContext({ viewport: { width: largura, height: celular ? 844 : alturaDesktop }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 2 });
+      const pag = await ctx.newPage();
+      const excecoes = [];
+      pag.on('pageerror', (e) => excecoes.push(e.message));
+      const nome = `${largura}px ${tema}`;
+      await conduzir({
+        pag, ids, nome,
+        abrir: async (rota, { recarregar = true } = {}) => {
+          if (recarregar) {
+            await pag.goto('about:blank');
+            await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);
+            await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
+          } else await pag.evaluate((r) => window.urbiVerso.navegarSub(r), rota);
+          await esperarConteudo(pag, rota);
+        },
+        foto: async (passo) => {
+          if (!fotos) return;
+          mkdirSync(fotos, { recursive: true });
+          await pag.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
+        },
+      });
+      if (excecoes.length) throw new Error(`${nome}: exceção na página: ${excecoes.join('; ')}`);
+      console.log(`✓ roteiro ${nome}`);
+      await ctx.close();
+    }
+  } else for (const tema of temas) for (const largura of larguras) {
     const celular = largura <= 480;
     const altura = celular ? 844 : alturaDesktop;
     const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular, deviceScaleFactor: 1 });
@@ -619,6 +681,32 @@ try {
           return jan?.shadowRoot?.querySelector('urbi-modal') ? '' : 'a janela não abriu';
         });
         if (aberta) throw new Error(`${aberta} em ${rota}`);
+      }
+      // `cenarios/simulado` move os três controles (preço −8%, obra +6%, vendas −15%): a
+      // linha "Simulação atual" ganha a diferença contra o real, e o gráfico, a segunda curva.
+      if (/\/cenarios\/simulado$/.test(rota)) {
+        const erroSimulado = await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const tela = achar(document);
+          if (!tela) return 'a aba Cenários não está na página';
+          [...tela.shadowRoot.querySelectorAll('urbi-slider')].forEach((s, i) => s.dispatchEvent(new CustomEvent('urbi:slider-input', { detail: { valor: [-8, 6, -15][i] } })));
+          await new Promise((r) => setTimeout(r, 600));
+          const selos = tela.shadowRoot.querySelector('urbi-tabela.cen').shadowRoot.querySelectorAll('urbi-badge[data-dif]');
+          return selos.length ? '' : 'a simulação não mostrou a diferença contra o real';
+        });
+        if (erroSimulado) throw new Error(`${erroSimulado} em ${rota}`);
+      }
+      if (/\/cenarios\/fluxo$/.test(rota)) await pag.evaluate(async () => {
+        const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+        achar(document).shadowRoot.querySelector('urbi-botao.fluxo-alternar').click();
+        await new Promise((r) => setTimeout(r, 600));
+      });
+      if (/\/cenarios(\/(simulado|fluxo))?$/.test(rota) && !rota.includes('/proforma/')) {
+        const m = await pag.evaluate(medirCenarios);
+        console.log(`  ${largura}px ${tema} cenários: ${JSON.stringify(m)}`);
+        if (new Set(m.vaos).size !== 1) problemas.push(`vãos diferentes entre os blocos: ${m.vaos.join(', ')}`);
+        if (largura > 900 && (m.topos[0] !== m.topos[1] || m.alturas[0] !== m.alturas[1])) problemas.push('controles e gráfico com topo ou altura diferente');
+        if (largura >= 1360 && m.tabelaRola > 0) problemas.push(`a tabela de cenários rola ${m.tabelaRola}px`);
       }
       // O que só o primitivo real mostra no Data room: a cor de "Abrir" e "Baixar", a coluna
       // de cada ação entre as linhas e "Adicionar" na linha do título.
@@ -760,5 +848,6 @@ try {
 } finally {
   servidor.close();
 }
-console.log(falhas ? `\n${falhas} defeito(s): conteúdo cortado sem rolagem, ou o que está marcado ERRADO.` : '\nNenhum conteúdo cortado sem rolagem.');
+if (opcao('--roteiro')) console.log('\nRoteiro concluído.');
+else console.log(falhas ? `\n${falhas} defeito(s): conteúdo cortado sem rolagem, ou o que está marcado ERRADO.` : '\nNenhum conteúdo cortado sem rolagem.');
 process.exit(falhas ? 1 : 0);
