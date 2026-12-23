@@ -23,15 +23,15 @@ async function medir(caso: string) {
   return x;
 }
 
-function conferir(x: any, aposFunding: boolean) {
-  assert.equal(x.resumo.aposFunding, aposFunding, 'a fixture não exercitou o caminho pedido');
+function conferir(x: any, comFunding: boolean) {
+  assert.equal(x.operacoes > 0, comFunding, 'a fixture não exercitou o caminho pedido');
   assert.deepEqual(x.motivos, []);
   // Igualdade EXATA dos números, campo a campo (deepEqual compara com Object.is).
   assert.deepEqual(x.aoVivo, x.resumo);
   // Os números comparados são os que o Resumo desenhou nestes cards.
   // Rodada 18, fase 6: o selo do Resultado leva a margem no rótulo
-  // ("Resultado · margem de caixa 20,8%").
-  for (const r of ['VPL', 'TIR', 'Exposição máxima', 'VGV potencial', 'Resultado', 'Margem de caixa']) {
+  // ("Resultado · margem 15,6%").
+  for (const r of ['VPL', 'TIR', 'Exposição máxima', 'VGV potencial', 'Resultado', 'Margem']) {
     assert.ok(x.rotulos.some((y: string) => y === r || y.startsWith(`${r} · `)), `o Resumo não desenhou o KPI "${r}"`);
   }
 }

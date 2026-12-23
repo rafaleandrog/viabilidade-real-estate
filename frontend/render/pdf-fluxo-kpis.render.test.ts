@@ -1,5 +1,5 @@
 // Render dos cartões de KPI do PDF do Fluxo de Caixa (#1060): com os rótulos
-// "(após funding)" eles continuam cabendo na largura útil de uma folha A4 em
+// "(depois do funding)" eles continuam cabendo na largura útil de uma folha A4 em
 // paisagem, sem cartão fora da faixa, sem texto fora do cartão e sem faixa
 // mais alta que a do PDF sem funding. Ver o topo de `casos/pdf-fluxo-kpis.ts`.
 //
@@ -17,7 +17,7 @@ const pular = await motivoParaPular();
 const naFaixa = (a: Achados) => Object.values(a.larguras).flatMap((m) =>
   [...m.transbordoDeCaixa, ...m.transbordoDeTexto, ...m.corte].filter((x) => x.onde.includes('div.kpis')));
 
-test('PDF do Fluxo de Caixa: os cartões de KPI "(após funding)" cabem na folha A4 em paisagem', { skip: pular ?? false }, async () => {
+test('PDF do Fluxo de Caixa: os cartões de KPI "(depois do funding)" cabem na folha A4 em paisagem', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'pdf-fluxo-kpis', larguras: [1280] });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
@@ -27,8 +27,8 @@ test('PDF do Fluxo de Caixa: os cartões de KPI "(após funding)" cabem na folha
   const x = a.extra?.['1280'] as any;
   assert.ok(x?.livre && x?.funding, '`medir()` não devolveu as duas folhas' + relato(a));
   assert.deepEqual(x.funding.rotulos.slice(0, 4),
-    ['TIR (após funding)', 'VPL (após funding)', 'Payback (após funding)', 'Exposição Máx. (após funding)'],
-    'o PDF com funding não publica os KPIs após funding');
+    ['TIR (depois do funding)', 'VPL (depois do funding)', 'Payback (depois do funding)', 'Exposição Máx. (depois do funding)'],
+    'o PDF com funding não publica os KPIs depois do funding');
   assert.deepEqual(x.livre.rotulos.slice(0, 4), ['TIR', 'VPL', 'Payback', 'Exposição Máx.']);
   for (const chave of ['livre', 'funding']) {
     const f = x[chave];

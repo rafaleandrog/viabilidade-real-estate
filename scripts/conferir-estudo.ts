@@ -25,10 +25,10 @@
  * (`referencia/inteligencia-evi-incorporacao.md:1584-1594`). Cada
  * consumidor remonta à mão e pode divergir (R-A36); fonte única foi
  * CONSIDERADA E RECUSADA pelo autor — ver
- * `referencia/fluxo-investidor-formulas.md` §9. Os outros seis:
- * frontend/tela-fluxo-ver.ts:435 · frontend/tela-funding.ts:366 ·
- * frontend/tela-cenarios.ts:311 · frontend/tela-resumo.ts ·
- * frontend/tela-dashboard.ts · frontend/indicadores-ao-vivo.ts.
+ * `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco:
+ * frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
+ * frontend/tela-cenarios.ts · frontend/tela-resumo.ts ·
+ * frontend/indicadores-ao-vivo.ts.
  */
 
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from '../frontend/fluxo-caixa-motor.js';

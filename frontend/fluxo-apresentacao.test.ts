@@ -268,7 +268,7 @@ test('#592 com funding: as duas pontas saem do meio e a tabela fecha em Livre �
 
   // #592 (O4) — A IDENTIDADE, mês a mês. É a afirmação central da tabela nova.
   const livre = nome('Fluxo de Caixa Livre Mensal');
-  const fluxo = nome('Fluxo de Caixa Mensal');
+  const fluxo = nome('Fluxo de Caixa Mensal (depois do funding)');
   assert.deepEqual(livre.mensal, c.fluxoMensal, 'o Livre é o desalavancado do motor, sem retoque');
   for (let m = 0; m < c.prazo; m++) {
     assert.ok(Math.abs((livre.mensal[m] + capital.mensal[m] - servico.mensal[m]) - fluxo.mensal[m]) <= 0.01,
@@ -320,21 +320,21 @@ test('#472 com financiamento à produção: sem bloco de detalhamento na tabela,
     'Fluxo de Caixa Livre Acumulado',
     'Funding — Capital (entradas)',
     'Funding — Serviço (saídas)',
-    'Fluxo de Caixa Mensal',
-    'Fluxo de Caixa Acumulado',
+    'Fluxo de Caixa Mensal (depois do funding)',
+    'Fluxo de Caixa Acumulado (depois do funding)',
   ]);
 
   // Critério 4: Fluxo de Caixa Acumulado continua — regressão do endereço
   // errado (a redação anterior da issue mandava apagar :610, que hoje é
   // exatamente esta linha).
-  assert.ok(linhas.find((l) => l.nome === 'Fluxo de Caixa Acumulado'));
+  assert.ok(linhas.find((l) => l.nome === 'Fluxo de Caixa Acumulado (depois do funding)'));
 
   // Critério 5: totais/VPL do rodapé (Mensal e Acumulado) idênticos ao que
   // seriam sem o bloco de detalhamento — comparado contra um `linhasFluxo`
   // calculado sem funding algum, que nunca teve o bloco para começar.
   const semFunding = linhasFluxo(c, null);
   const mensalSemFunding = semFunding.find((l) => l.nome === 'Fluxo de Caixa Mensal')!;
-  const mensalComFunding = linhas.find((l) => l.nome === 'Fluxo de Caixa Mensal')!;
+  const mensalComFunding = linhas.find((l) => l.nome === 'Fluxo de Caixa Mensal (depois do funding)')!;
   // O bloco removido tinha total/VPL zerados: a diferença entre os dois
   // rodapés é só o efeito do funding em si (entradas − saídas), não um
   // resíduo do bloco de auditoria.

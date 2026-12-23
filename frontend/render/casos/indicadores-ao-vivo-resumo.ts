@@ -5,7 +5,7 @@
 // sozinho), o `_aplicar` dele sobre as leituras do contexto, os KPIs dele na
 // tela — e `indicadoresAoVivo` roda sobre as MESMAS respostas
 // (`frontend/fixtures/estudo-avancado-respostas.ts`). A sonda devolve os dois
-// lados: os números de que o Resumo tira os KPIs (o `calc` depois do funding
+// lados: os números de que o Resumo tira os KPIs (o `calc` antes do funding
 // e `_kpisAvancado`, que é o que `_renderKpis` formata) e os números do
 // módulo. O teste exige igualdade exata. Não se compara o texto formatado: o
 // formatador dos cards (`fmtR$Kpi`) é a exceção de exibição inventariada e
@@ -72,14 +72,16 @@ export function casoParidade(nome: string, comFunding: boolean) {
         resumo: {
           vgv: kp.vgv, resultado: kp.resultado, margemPct: kp.margemLiquidaPct,
           tir: c.tir, vpl: c.vpl, exposicaoMaxima: c.exposicaoMaxima, paybackMes: c.paybackMes,
-          acumulado: [...c.fluxoAcumulado], aposFunding: el.aposFunding,
+          acumulado: [...c.fluxoAcumulado],
         },
         aoVivo: {
           vgv: k.vgv, resultado: k.resultado, margemPct: k.margemPct,
           tir: k.tir, vpl: k.vpl, exposicaoMaxima: k.exposicaoMaxima, paybackMes: k.paybackMes,
-          acumulado: k.acumulado, aposFunding: k.aposFunding,
+          acumulado: k.acumulado,
         },
         motivos: k.motivos,
+        // O cartão "Funding" do Resumo conta as operações: é o que prova que a fixture tem (ou não) funding.
+        operacoes: el.leitura.funding.fontes,
         // Os KPIs que o Resumo desenhou a partir desses números.
         rotulos,
       };

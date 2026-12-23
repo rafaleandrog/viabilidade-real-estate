@@ -1,5 +1,5 @@
 // Render do Resumo do Avançado (Rodada 18, fase 6): a ordem dos blocos, os
-// KPIs de antes com o mesmo valor, o cartão "O que falta" com as oito etapas e
+// KPIs antes do funding, o cartão "O que falta" com as oito etapas e
 // o total da barra, os cliques e o recálculo. Ver o topo de
 // `casos/resumo-blocos.ts`.
 
@@ -24,33 +24,23 @@ async function medir(caso: string) {
 }
 
 /**
- * O que o Resumo mostrava ANTES desta fase, na mesma fixture
- * (`frontend/fixtures/estudo-avancado-respostas.ts`): rótulo, valor e variante
- * de cada `urbi-kpi`, lidos da tela antiga em Chromium antes da mudança.
- * Critério de aceite: todo KPI de hoje continua na tela, com o mesmo valor.
+ * Os KPIs do Resumo na fixture (`frontend/fixtures/estudo-avancado-respostas.ts`):
+ * rótulo, valor e variante. São ANTES do funding, então valem com e sem as
+ * operações — é o que os dois testes abaixo provam.
  */
-const ANTES_COM_FUNDING = [
-  ['VPL', 'R$ 6.663.172', 'sucesso'],
-  ['TIR', '2.558,6% a.a.', 'sucesso'],
-  ['Exposição máxima', 'R$ 4.288.228', 'erro'],
-  ['VGV potencial', 'R$ 54.560.000', ''],
-  ['Resultado', 'R$ 10.497.556', 'sucesso'],
-  ['Margem de caixa', '20,8%', 'sucesso'],
-  ['ROI sobre custo total', '25,9%', 'sucesso'],
-];
-const ANTES_LIVRE = [
+const KPIS_ESPERADOS = [
   ['VPL', 'R$ 131.629', 'sucesso'],
   ['TIR', '12,3% a.a.', 'sucesso'],
   ['Exposição máxima', 'R$ 22.789.034', 'erro'],
   ['VGV potencial', 'R$ 54.560.000', ''],
   ['Resultado', 'R$ 7.869.280', 'sucesso'],
-  ['Margem de caixa', '15,6%', 'sucesso'],
+  ['Margem', '15,6%', 'sucesso'],
   ['ROI sobre custo total', '19,4%', 'sucesso'],
 ];
 
-function conferirAntesDepois(kpis: string[][], antes: string[][]) {
-  assert.equal(kpis.length, antes.length, `o Resumo mostra ${kpis.length} KPIs, antes eram ${antes.length}: ${JSON.stringify(kpis)}`);
-  for (const [rotulo, valor, variante] of antes) {
+function conferirKpis(kpis: string[][], esperados: string[][]) {
+  assert.equal(kpis.length, esperados.length, `o Resumo mostra ${kpis.length} KPIs, o esperado são ${esperados.length}: ${JSON.stringify(kpis)}`);
+  for (const [rotulo, valor, variante] of esperados) {
     // O selo do Resultado leva a margem no rótulo; o resto mantém o rótulo.
     const achado = kpis.find(([r]) => r === rotulo || r.startsWith(`${rotulo} · `));
     assert.ok(achado, `o KPI "${rotulo}" saiu do Resumo: ${JSON.stringify(kpis)}`);
@@ -68,20 +58,19 @@ const ORDEM_ESPERADA = [
 
 const ETAPAS = ['resumo', 'empreendimento', 'custos', 'viabilidade', 'funding', 'resultados', 'cenarios', 'mercado'];
 
-test('Resumo: os seis blocos na ordem, os KPIs de antes com o mesmo valor (com funding)', { skip: pular ?? false }, async () => {
+test('Resumo: os seis blocos na ordem, os KPIs antes do funding (com operações)', { skip: pular ?? false }, async () => {
   const m = await medir('resumo-blocos');
-  assert.deepEqual(m.ordem, ['nota', ...ORDEM_ESPERADA]);
-  conferirAntesDepois(m.kpis, ANTES_COM_FUNDING);
+  assert.deepEqual(m.ordem, ORDEM_ESPERADA);
+  conferirKpis(m.kpis, KPIS_ESPERADOS);
   // Selos: VGV potencial · Resultado (com a margem) · TIR · Exposição máxima.
   assert.deepEqual(m.kpis.slice(0, 4).map((k: string[]) => k[0]),
-    ['VGV potencial', 'Resultado · margem de caixa 20,8%', 'TIR', 'Exposição máxima']);
+    ['VGV potencial', 'Resultado · margem 15,6%', 'TIR', 'Exposição máxima']);
 });
 
-test('Resumo: os KPIs de antes com o mesmo valor, sem funding (Fluxo de Caixa Livre)', { skip: pular ?? false }, async () => {
+test('Resumo: os mesmos KPIs sem operação nenhuma', { skip: pular ?? false }, async () => {
   const m = await medir('resumo-blocos-livre');
-  // Sem funding efetivo, sem a nota "após funding".
   assert.deepEqual(m.ordem, ORDEM_ESPERADA);
-  conferirAntesDepois(m.kpis, ANTES_LIVRE);
+  conferirKpis(m.kpis, KPIS_ESPERADOS);
 });
 
 test('Resumo: os quatro cartões de leitura, clicáveis, levam à etapa de cada um', { skip: pular ?? false }, async () => {
@@ -142,7 +131,7 @@ test('Resumo: clicar na pendência de Viabilidade abre Viabilidade na sub-aba da
 
 test('Resumo: voltar ao Resumo depois de uma gravação mostra o número novo', { skip: pular ?? false }, async () => {
   const m = await medir('resumo-blocos');
-  assert.equal(m.resultadoAntes, 'R$ 10.497.556');
+  assert.equal(m.resultadoAntes, 'R$ 7.869.280');
   assert.ok(m.resultadoDepois && m.resultadoDepois !== m.resultadoAntes,
     `o Resultado não mudou depois de a obra custar R$ 1 mi a mais: ${m.resultadoAntes} → ${m.resultadoDepois}`);
 });

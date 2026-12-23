@@ -4,6 +4,19 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Uma base só para Resultado e Margem, antes do funding (issues 1163 e 1146)
+
+O mesmo estudo mostrava Resultado e Margem diferentes conforme a tela, porque cada uma escolhia o fluxo e o divisor.
+Agora a definição é uma: Resultado, Margem e ROI são os da Proforma (Margem = Resultado ÷ Receita bruta), antes do funding.
+
+- Resumo, painel ao vivo, Painel, Cenários (KPIs, gráfico, salvos) e dossiê leem o fluxo antes do funding.
+- Fluxo de Caixa, Análise Financeira, Funding e as exportações seguem depois do funding, com "(depois do funding)" em cada
+  rótulo e "Saldo devedor em aberto" onde a operação termina devendo. Cenário salvo que dava zero mostra o prejuízo.
+- O Painel deixou de chamar `fundingDoEstudo`, mas ainda lê as operações: elas esticam o prazo do fluxo.
+- `frontend/base-unica.test.ts` monta cada tela e exige o mesmo número, com e sem funding e com juros de clientes e desconto
+  (sem eles as duas bases da margem coincidem).
+
+Só fiação e rótulos: motor, `schema.json`, migração e `versao` intactos.
 ## 2026-12-23 — Terreno: falha de leitura não grava área parcial (issue 1180)
 
 Sem mudança em `schema.json`, migração, `versao` ou campo novo.
