@@ -105,11 +105,20 @@ export class ViabEmpreendimentoInfo extends LitElement {
     // Resposta com `erro` é falha, como a exceção: nunca vira lista vazia.
     const [docs, apelo, tipologias, crono, parametros] = pedidos.map((p) =>
       (p.status === 'fulfilled' && p.value && !p.value.erro ? p.value : null));
-    this.anexos = { docs: docs ? docs.dados || [] : null, apelo: apelo ? apelo.documentos || [] : null };
+    const anexosDoServidor = pedidos[0];
+    if (!docs) {
+      const falha: any = anexosDoServidor.status === 'fulfilled' ? anexosDoServidor.value : anexosDoServidor.reason;
+      urbiVerso.notificar(falha?.mensagem || falha?.message || 'Erro ao carregar anexos', 'erro');
+    }
+    // Releitura que falha deixa na tela o que já tinha sido lido.
+    this.anexos = {
+      docs: docs ? docs.dados || [] : this.anexos?.docs ?? null,
+      apelo: apelo ? apelo.documentos || [] : this.anexos?.apelo ?? null,
+    };
     this.lido = {
-      tipologias: tipologias ? tipologias.dados || [] : null,
-      cronograma: crono ? crono.dados || [] : null,
-      parametros,
+      tipologias: tipologias ? tipologias.dados || [] : this.lido.tipologias ?? null,
+      cronograma: crono ? crono.dados || [] : this.lido.cronograma ?? null,
+      parametros: parametros ?? this.lido.parametros ?? null,
     };
     // Endereço novo pode carregar: o que falhou antes tenta de novo.
     this.falhas = new Set();

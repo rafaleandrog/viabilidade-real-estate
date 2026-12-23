@@ -1,6 +1,7 @@
-// Caso de render: a imagem principal (`viab-imagem-principal`) e os Anexos de Informações
-// gravando em `estudo_documentos`, a mesma lista do Data room. Prova a FIAÇÃO: o que cada
-// botão manda ao servidor, no Avançado (que tem Data room) e no Preliminar (que não tem).
+// Caso de render: a imagem principal (`viab-imagem-principal`) gravando em
+// `estudo_documentos`, a mesma lista do Data room, e o que Informações mostra dessa lista.
+// Prova a FIAÇÃO: o que cada botão manda ao servidor, no Avançado (que tem Data room) e no
+// Preliminar (que não tem).
 
 import '../../viab-imagem-principal.js';
 import '../../tela-empreendimento-info.js';
@@ -87,10 +88,12 @@ export const caso = {
     await assentar(el);
     saida.gravouDepoisDeTrocar = { imagem: imagemDe(el), carregando: !!el.shadowRoot.querySelector('urbi-loading') };
     const info = await montarEm(caixa, 'viab-empreendimento-info', 'avancado');
-    const texto = info.shadowRoot.textContent;
-    saida.infoMostra = { planta: texto.includes('Planta tipo'), link: texto.includes('Mapa') };
-    const seletores = [...info.shadowRoot.querySelectorAll('urbi-seletor-arquivo')] as Element[];
-    saida.anexo = await subir(info, seletores[0], 'render.png');
+    const sr = info.shadowRoot as ShadowRoot;
+    saida.infoMostra = {
+      imagens: [...sr.querySelectorAll('.fileira .legenda')].map((l: any) => l.textContent.trim()),
+      arquivos: ((sr.querySelector('.projetos urbi-tabela') as any)?.linhas ?? []).map((i: any) => i.nome),
+      envio: sr.querySelectorAll('urbi-seletor-arquivo, input[type="file"]').length,
+    };
     caixa.remove();
     return saida;
   },

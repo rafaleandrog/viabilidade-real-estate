@@ -90,8 +90,9 @@ test('data de início e Pré-lançamento só gravam no botão, num pedido só', 
 });
 
 test('a releitura dos anexos que falha avisa', opcoes, async () => {
-  // Dois: Informações e o Data room ficam montados juntos, e cada um relê e avisa.
-  assert.equal((await medir(AVANCADO)).anexosFalha, 2);
+  // Um: Informações relê os anexos ao voltar a ser a sub-aba visível (antes eram dois, um
+  // dela e um do cartão de imagem principal, que saiu da página).
+  assert.equal((await medir(AVANCADO)).anexosFalha, 1);
 });
 
 test('exportar por um botão de dentro da página pergunta', opcoes, async () => {
@@ -114,7 +115,7 @@ test('remover a linha descarta a mudança nela, por aqui ou por outra pessoa', o
 test('trocar de estudo sem recarregar: o rascunho de um não aparece nem grava no outro', opcoes, async () => {
   const x = await medir(AVANCADO);
   assert.deepEqual(x.noB, {
-    matricula: '99.001', coef: 2, botao: 'desligado',
+    matricula: '99.001', coef: '2', botao: 'desligado',
     anexosNoA: 'Planta do estudo 4242', anexos: 'Planta do estudo 4243',
   });
   assert.deepEqual(x.deVolta, { matricula: '45.299', botao: 'ligado' });

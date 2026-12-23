@@ -114,9 +114,9 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
   });
 
   await t.test('voltar a Informações mostra a imagem e os anexos que o Data room mudou', () => {
-    assert.deepEqual(p.informacoesOculta, { imagem: '/u/1?token=t', planta: false }, 'oculta, ela não relê');
-    assert.deepEqual(p.informacoesVisivel, { imagem: '/u/5?token=t', planta: true });
-    assert.deepEqual(p.informacoesSemImagem, { imagem: null, planta: true });
+    assert.deepEqual(p.informacoesOculta, ['capa.png (principal)', 'Fachada'], 'oculta, ela não relê');
+    assert.deepEqual(p.informacoesVisivel, ['Fachada (principal)', 'capa.png']);
+    assert.deepEqual(p.informacoesSemImagem, ['capa.png'], 'removida lá, some daqui, e nenhuma fica marcada');
   });
 
   await t.test('leitor e estudo Aprovado: sem Adicionar nem ação que grava, com abrir e baixar', () => {
