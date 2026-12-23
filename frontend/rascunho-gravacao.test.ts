@@ -296,6 +296,77 @@ test('Receitas: alocação recusada por saldo é tentada de novo só enquanto ou
   assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
 });
 
+/** Recusa como `urbiVerso.api` a entrega: erro lançado, com o código do servidor em `codigo`. */
+const recusa = (codigo: string, mensagem: string) => Object.assign(new Error(mensagem), { status: 422, codigo });
+
+test('Receitas: levar unidades de um grupo a outro grava nas duas ordens, com a recusa lançada', async () => {
+  for (const [ganha, perde] of [[1, 2], [2, 1]]) {
+    pedidos = [];
+    const r = new RascunhoEstudo(7);
+    const unidades: Record<number, number> = { [ganha]: 40, [perde]: 60 };
+    r.mudar(alocacao(ganha, 9), 'unidades', 70, 40);
+    r.mudar(alocacao(perde, 8), 'unidades', 30, 60);
+    responder = (p) => {
+      const id = Number(p.rota.split('/').at(-1));
+      const outra = id === ganha ? unidades[perde] : unidades[ganha];
+      if (outra + p.corpo.unidades > 100) throw recusa('SALDO_EXCEDIDO', 'Saldo insuficiente.');
+      unidades[id] = p.corpo.unidades;
+      return { id, ...p.corpo };
+    };
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.deepEqual([res.gravados, res.falhas, r.pendente], [2, [], false], `ganha ${ganha}`);
+    assert.deepEqual(unidades, { [ganha]: 70, [perde]: 30 });
+    assert.equal(escritas().length, ganha === 1 ? 3 : 2);
+  }
+});
+
+test('Receitas: as duas recusadas de verdade falham com o motivo, com duas tentativas no máximo e sem laço', async () => {
+  for (const codigo of ['SALDO_ESGOTADO', 'SALDO_EXCEDIDO', 'PERMUTA_EXCEDE_ALOCADO']) {
+    pedidos = [];
+    const r = new RascunhoEstudo(7);
+    r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+    r.mudar(alocacao(2, 8), 'unidades', 80, 40);
+    responder = () => { throw recusa(codigo, 'Saldo insuficiente.'); };
+    const res = await gravarRascunho(r, AVANCADO);
+    // Nada foi gravado depois da recusa, então não há segundo pedido.
+    assert.equal(escritas().length, 2, codigo);
+    assert.deepEqual(res.falhas.map((f) => f.motivo), ['Saldo insuficiente.', 'Saldo insuficiente.']);
+    assert.equal(res.gravados, 0);
+    assert.deepEqual(r.pendentes().map((p) => p.id), [1, 2]);
+  }
+});
+
+test('Receitas: outro erro lançado falha na hora, sem segunda tentativa', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+  r.mudar(alocacao(2, 8), 'unidades', 30, 40);
+  responder = (p) => { if (p.rota.endsWith('/1')) throw recusa('DADOS_INVALIDOS', 'Dado inválido.'); return {}; };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => p.rota.split('/').at(-1)), ['1', '2']);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 1', motivo: 'Dado inválido.' }]);
+});
+
+test('Receitas: na troca de tipologia o preço digitado vai no pedido mesmo igual ao salvo', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'tipologia_id', 3, 1);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, true);
+  r.conciliar('alocacao', { id: 1, tipologia_id: 1, preco_m2: '8000.00' }, 1);
+  assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 3, preco_m2: 8_000 }, 'reler não tira o preço');
+  responder = () => { throw recusa('DADOS_INVALIDOS', 'Dado inválido.'); };
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 3, preco_m2: 8_000 }, 'falhar também não');
+  pedidos = []; responder = () => ({});
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas()[0].corpo, { tipologia_id: 3, preco_m2: 8_000 });
+  assert.equal(r.pendente, false);
+  // De volta à tipologia salva, nada fica pendente.
+  r.mudar(alocacao(1, 9), 'tipologia_id', 1, 3);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, true);
+  r.mudar(alocacao(1, 9), 'tipologia_id', 3, 3);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000);
+  assert.equal(r.pendente, false);
+});
+
 test('Receitas: alocação removida sai do rascunho com aviso; tipologia removida não leva a alocação', async () => {
   const r = new RascunhoEstudo(7);
   r.mudar(alocacao(1, 9), 'unidades', 5, 4);
@@ -317,5 +388,15 @@ test('Receitas: unidade quebrada, negativa ou vazia e preço vazio não saem; o 
     assert.deepEqual(escritas().map((p) => p.corpo), [{ preco_m2: 9_000 }]);
     assert.equal(res.falhas.length, 1);
     assert.deepEqual(r.dados('alocacao', 1), { unidades: ruim });
+  }
+  for (const ruim of [-1, null, Number.NaN]) {
+    const r = new RascunhoEstudo(7);
+    pedidos = [];
+    r.mudar(alocacao(1, 9), 'unidades', 5, 4);
+    r.mudar(alocacao(1, 9), 'preco_m2', ruim, 8_000);
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.deepEqual(escritas().map((p) => p.corpo), [{ unidades: 5 }], `preço ${ruim}`);
+    assert.equal(res.falhas.length, 1);
+    assert.deepEqual(r.dados('alocacao', 1), { preco_m2: ruim });
   }
 });

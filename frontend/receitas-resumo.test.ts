@@ -3,7 +3,7 @@
 // `calcularFluxo`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularFluxo, recebidoPorForma, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { calcularFluxo, formaPrazoFixo, recebidoPorForma, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { linhasReceitaDosGrupos } from './receitas-permuta.js';
 import { fluxoPagamentoParaSalvar, formularioPagamento } from './fluxo-pagamento-editor.js';
 import { repartirExato, resumoVendas } from './receitas-resumo.js';
@@ -154,4 +154,27 @@ test('forma de recebimento: entrada, parcelas, reforços e repasse, iguais no pl
 test('os juros de tabela entram no recebido', () => {
   const f = [grupo(1, 100, { absorcao: absorcao(0, 100, 0), fluxo_pagamento: plano(PLANO, CRONO, 12) })];
   assert.ok(resumoVendas(f, CATALOGO, [], CRONO, null, 12).recebido > resumoVendas(f, CATALOGO, [], CRONO, null, 0).recebido);
+});
+
+test('a forma vem dos campos do componente, e não do texto do rótulo', () => {
+  assert.equal(formaPrazoFixo({ defasagemMeses: 0 }), 'sinal');
+  assert.equal(formaPrazoFixo({ defasagemMeses: 0, rotulo: 'Parcelamento trimestral' }), 'sinal');
+  assert.equal(formaPrazoFixo({ defasagemMeses: 1, rotulo: 'Entrada em 3 vezes' }), 'parcelas');
+  assert.equal(formaPrazoFixo({ defasagemMeses: 1, rotulo: 'parcelamento anual (legado)' }), 'parcelas');
+  for (const defasagemMeses of [3, 6, 12]) {
+    // O rótulo pode ter vindo de outra linha do plano: ele só diz que foi o app que gravou.
+    assert.equal(formaPrazoFixo({ defasagemMeses, rotulo: 'parcelamento mensal (legado)' }), 'reforcos');
+    assert.equal(formaPrazoFixo({ defasagemMeses, rotulo: 'carência negociada' }), 'parcelas');
+    assert.equal(formaPrazoFixo({ defasagemMeses }), 'parcelas');
+  }
+});
+
+test('trocar as linhas do plano pela janela não muda a forma de recebimento de nenhuma', () => {
+  const antes = plano({ entrada: [{ pct: 10, parcelas: 4 }], parcelas: [{ pct: 30, parcelas: 8, periodicidade: 'trimestral' }] });
+  // A trimestral sai e entra uma mensal: ela herda o rótulo da que saiu.
+  const depois = plano({ ...antes, parcelas: [{ pct: 40, parcelas: 20, periodicidade: 'mensal' }] });
+  const linha = { ...linhasReceitaDosGrupos([grupo(1, 100)], CATALOGO)[0], absorcao: absorcao(0, 100, 0), fluxo_pagamento: depois };
+  const r = recebidoPorForma(linha, CRONO, 12);
+  assert.equal(r.reforcos, 0);
+  assert.ok(r.parcelas > 0 && r.sinal > 0 && r.repasse > 0);
 });

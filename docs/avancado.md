@@ -274,7 +274,7 @@ reconciliação.
 
 Cada **Grupo** é um cartão com o nome, as unidades alocadas, o VGV e a tabela de tipologias. O nome e as
 alocações (tipologia, unidades e preço) são gravados em **Salvar alterações**; criar e remover grupo ou
-tipologia grava na hora. Trocar a tipologia de uma linha traz o preço por m² da tipologia escolhida.
+tipologia grava na hora. Trocar a tipologia de uma linha traz o preço por m² da tipologia escolhida, e o preço digitado depois da troca vale.
 Levar unidades de um Grupo para outro pode ser salvo de uma vez, em qualquer ordem.
 
 No topo do cartão ficam dois botões, cada um com uma bolinha: **vermelha** enquanto a janela nunca foi
@@ -287,10 +287,10 @@ lê o estudo as abre sem poder aplicar.
   aplicada, quando as vendas são distribuídas por igual em toda a janela, quando o Grupo tem uma curva
   própria que a janela não sabe desenhar e quando há percentual de Pré-lançamento gravado sem essa fase no
   Cronograma (ele não entra nas vendas).
-- **Fluxo de Pagamento** — em **Plano gravado**, a divisão do preço em **Entrada**, **Parcelamento**,
-  **Ao longo da obra** e **Saldo de chaves**, com o que cada parte carrega (número de parcelas, sinal,
-  desconto, juros de tabela do estudo, repasse bancário ou carteira própria com a carência); abaixo, os
-  campos para mudá-la. Ela avisa quando o plano ainda não foi aplicado ou está num formato antigo.
+- **Fluxo de Pagamento** — os campos da entrada, do parcelamento e do saldo de chaves, com os juros de tabela
+  do estudo. Ela avisa quando o plano ainda não foi aplicado ou está num formato antigo. Quando o plano tem
+  algo que esses campos não mostram, a janela abre com **Plano gravado**: a divisão do preço e o que cada
+  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais.
 
 Um Grupo sem absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade. Até lá
 ele entra no cálculo com os valores iniciais: vendas por igual em toda a janela e o plano com que nasceu.
@@ -302,8 +302,8 @@ salvo (a faixa de indicadores mostra o salvo):
   Pós-obra, os 12 meses depois da entrega —, em quantidade e percentual, o total vendido e, se houver, as
   unidades do catálogo **Sem alocar**. Unidade em permuta física não conta como vendida;
 - como os compradores pagam, em R$ e percentual do total recebido, juros incluídos: **Sinal e entrada**,
-  **Parcelas** (com as da carteira própria), **Reforços** (parcelas trimestrais, semestrais ou anuais, que só
-  existem em planos no formato antigo) e **Repasse**;
+  **Parcelas** (com as da carteira própria), **Reforços** (parcelas trimestrais, semestrais ou anuais, que a
+  janela não cria e só existem em planos gravados assim) e **Repasse**;
 - o gráfico das unidades vendidas acumuladas, mês a mês, que termina no total vendido.
 
 As unidades de cada período são arredondadas para inteiros de modo que a soma feche com o total.

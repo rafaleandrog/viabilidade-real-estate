@@ -79,9 +79,21 @@ test('trocar a tipologia leva o preço dela; se ela sai do catálogo, a troca sa
     aviso: { mensagem: 'Tipo 90: a tipologia escolhida foi removida, e a troca foi descartada.', tipo: 'alerta' },
     preco: 14_000, botao: 'desligado', linhas: true,
   });
+  assert.equal(t.destino, 11_000);
+  assert.deepEqual(t.precoIgual, {
+    aviso: 'sucesso: Alterações salvas.', escritas: [['/71/alocacoes/702', { tipologia_id: 1, preco_m2: 14_000 }]],
+    preco: 14_000, botao: 'desligado', servidor: 14_000,
+  });
 });
 
 test('remover um grupo com mudança pendente leva a mudança junto', opcoes, async () => {
   const { remocao } = await medir();
   assert.deepEqual(remocao, { pendente: 'ligado', botao: 'desligado', escritas: [['/72/remover', undefined]], vendido: 63 });
+});
+
+test('Receitas: com saldo livre só no digitado, adicionar tipologia pede para salvar antes', opcoes, async () => {
+  const { adicionar } = await medir();
+  assert.match(adicionar.aviso, /Salve as alterações antes/);
+  assert.deepEqual(adicionar.escritas, []);
+  assert.deepEqual(adicionar.depois, [['/71/alocacoes', { tipologia_id: 1, unidades: 0 }]]);
 });

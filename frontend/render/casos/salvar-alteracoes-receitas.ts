@@ -73,7 +73,7 @@ export const caso = {
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.desabilitado',
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grafico-linha.categorias',
     'urbi-grafico-linha.formato', 'urbi-grafico-linha.legenda', 'urbi-grafico-linha.minY', 'urbi-grafico-linha.series',
-    'urbi-grafico-linha.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-input.placeholder', 'urbi-kpi.formato', 'urbi-kpi.variante',
+    'urbi-grafico-linha.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-input.placeholder', 'urbi-kpi.formato', 'urbi-kpi.variante',
     'urbi-prosa.papel', 'urbi-select.opcoes', 'urbi-shell-page.subtitulo', 'urbi-shell-page.titulo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -167,7 +167,15 @@ export const caso = {
     await abrir(el, 'empreendimento', 'cronograma');
     await receitas();
     r.tipologia.removida = { aviso: s.avisos.at(-1), preco: preco(71, 1)?.valor, botao: estadoDoBotao(el), linhas: !!linha(71, 1) };
+    // O preço digitado depois da troca vale, mesmo igual ao que estava salvo na linha.
     novas();
+    await emitir(el, tipologia(71, 1), 'urbi:select-change', { valor: '1' });
+    r.tipologia.destino = preco(71, 1)?.valor;
+    await digitarNumero(el, preco(71, 1), '14000');
+    r.tipologia.precoIgual = {
+      aviso: await clicarSalvar(el, s), escritas: novas(), preco: preco(71, 1)?.valor, botao: estadoDoBotao(el),
+      servidor: servidorA.receitas.dados[0].alocacoes[1].preco_m2,
+    };
 
     // 8. Remover um grupo com mudança pendente leva a mudança junto.
     await digitarNumero(el, unidades(72, 0), '20');
@@ -179,6 +187,21 @@ export const caso = {
     await esperarAte(() => !nome(72));
     await assentar(el);
     r.remocao = { pendente, botao: estadoDoBotao(el), escritas: novas(), vendido: vendido() };
+
+    // 9. Saldo livre só no digitado: a linha nova espera o salvamento, porque o servidor a recusaria.
+    const usadas = Number(unidades(71, 0).valor) + Number(unidades(71, 1).valor);
+    tela().tipologias = tela().tipologias.map((t: any) => ({ ...t, quantidade: Number(t.id) === 1 ? usadas : 0 }));
+    await digitarNumero(el, unidades(71, 0), '40');
+    const adicionar = () => ([...tela().shadowRoot.querySelectorAll('urbi-card[data-grupo="71"] urbi-botao')]
+      .find((b: any) => /Adicionar tipologia/.test(b.textContent)) as any).click();
+    adicionar();
+    await assentar(el);
+    r.adicionar = { aviso: s.avisos.at(-1)?.mensagem, escritas: novas() };
+    await clicarSalvar(el, s);
+    novas();
+    adicionar();
+    await esperarAte(() => !!linha(71, 2));
+    r.adicionar.depois = novas();
     repintarAbas(el.shadowRoot);
     return r;
   },

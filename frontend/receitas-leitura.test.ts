@@ -175,10 +175,22 @@ test('Pagamento: componentes vazios aplicados dão "definido" sem partes; juros 
   assert.equal(l.partes[0].detalhes.some((d) => d.startsWith('juros')), false);
 });
 
-test('Pagamento: só o rótulo "entrada (legado)" faz um prazo_fixo virar Entrada', () => {
+test('Pagamento: a primeira parcela no mês da venda faz um prazo_fixo virar Entrada, seja qual for o rótulo', () => {
   const l = leituraPagamento(plano([
-    { tipo: 'prazo_fixo', participacaoPct: 10, prazoMeses: 3, rotulo: 'entrada (legado)' },
-    { tipo: 'prazo_fixo', participacaoPct: 90, prazoMeses: 24, rotulo: 'parcelas' },
+    { tipo: 'prazo_fixo', participacaoPct: 10, prazoMeses: 3, defasagemMeses: 0, rotulo: 'ato' },
+    { tipo: 'prazo_fixo', participacaoPct: 90, prazoMeses: 24, defasagemMeses: 1, rotulo: 'entrada (legado)' },
   ]), 0);
   assert.deepEqual(l.partes.map((p) => [p.chave, p.pct]), [['entrada', 10], ['parcelas', 90]]);
+});
+
+test('Pagamento: parcela que não é mensal é dita, com ou sem componentes gravados', () => {
+  const parcelas = [
+    { pct: 10, periodicidade: 'mensal', parcelas: 6 }, { pct: 12.5, periodicidade: 'trimestral', parcelas: 4 },
+    { pct: 20, periodicidade: 'semestral', parcelas: 0, ao_longo_obra: true }, { pct: 5 },
+  ];
+  const esperado = ['12,5% em parcelas gravadas como trimestrais', '20% em parcelas gravadas como semestrais, ao longo da obra'];
+  for (const fp of [plano(COMPONENTES, { parcelas }), plano(undefined, { parcelas }), { aplicado: false, parcelas }]) {
+    assert.deepEqual(leituraPagamento(fp, 0).foraDosCampos, esperado);
+  }
+  assert.deepEqual(leituraPagamento(plano(COMPONENTES), 0).foraDosCampos, []);
 });

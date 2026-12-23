@@ -138,6 +138,9 @@ function gravar(s: Servidor, { metodo, rota, corpo }: Escrita): any {
   return {};
 }
 
+/** Recusa como a plataforma a entrega: erro LANÇADO, com o código do servidor em `codigo`. */
+const recusado = (codigo: string, mensagem: string): Error => Object.assign(new Error(mensagem), { status: 422, codigo });
+
 /** Grupo de receita e alocação, com a conferência de saldo do backend: é ela que recusa a ordem errada. */
 function gravarReceita(e: any, grupo: any, resto: string, aid: number | null, remover: boolean, corpo: any): any {
   const grupos = e.dados.receitas.dados as any[];
@@ -151,16 +154,18 @@ function gravarReceita(e: any, grupo: any, resto: string, aid: number | null, re
     return nova;
   }
   const a = grupo.alocacoes.find((x: any) => x.id === aid);
-  if (!a) return { erro: 'ALOCACAO_NAO_ENCONTRADA', mensagem: 'Alocação não encontrada' };
+  if (!a) throw recusado('ALOCACAO_NAO_ENCONTRADA', 'Alocação não encontrada');
   if (remover) { grupo.alocacoes = grupo.alocacoes.filter((x: any) => x !== a); return { ok: true }; }
   const depois = { ...a, ...corpo };
   const t = e.dados.tipologias.dados.find((x: any) => x.id === depois.tipologia_id);
-  if (!t) return { erro: 'TIPOLOGIA_NAO_ENCONTRADA', mensagem: 'Tipologia não encontrada neste estudo' };
+  if (!t) throw recusado('TIPOLOGIA_NAO_ENCONTRADA', 'Tipologia não encontrada neste estudo');
   const outras = grupos.flatMap((g) => g.alocacoes).filter((x: any) => x !== a && x.tipologia_id === t.id)
     .reduce((soma: number, x: any) => soma + Number(x.unidades), 0);
   if (corpo.unidades !== undefined && outras + depois.unidades > t.quantidade) {
-    return { erro: 'SALDO_EXCEDIDO', mensagem: `Só restam ${t.quantidade - outras} unidades de ${t.nome}` };
+    throw recusado('SALDO_EXCEDIDO', `Só restam ${t.quantidade - outras} unidades de ${t.nome}`);
   }
+  // Como a rota: troca de tipologia sem preço no pedido leva o preço da tipologia nova.
+  if (corpo.tipologia_id !== undefined && corpo.preco_m2 === undefined) a.preco_m2 = t.preco_m2;
   return Object.assign(a, corpo);
 }
 

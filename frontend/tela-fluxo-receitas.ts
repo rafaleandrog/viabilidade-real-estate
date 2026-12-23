@@ -477,7 +477,7 @@ export class ViabFluxoReceitas extends LitElement {
     const semAplicar = fases.filter((f) => !this._aplicado(f, 'absorcao') || !this._aplicado(f, 'fluxo')).length;
     return html`
       <urbi-card class="resumo-vendas" titulo="Resumo das vendas">
-        <urbi-stack>
+        <urbi-grid sem-expandir min="100%" gap="16px" class="resumo-secoes">
           <urbi-prosa papel="dica">Soma de todos os Grupos, já com o que está digitado e ainda não foi salvo.${r.permutadas > 0
             ? ` Fora das vendas: ${nome(r.permutadas)} em permuta física.` : ''}${semAplicar > 0
             ? ` ${semAplicar === 1 ? 'Um Grupo entra' : `${semAplicar} Grupos entram`} com os valores iniciais de absorção ou pagamento, ainda não aplicados.` : ''}</urbi-prosa>
@@ -504,7 +504,7 @@ export class ViabFluxoReceitas extends LitElement {
             formato="numero" legenda="nunca" altura="320px" min-y="0"
             .categorias=${r.acumulado.map((p) => p.rotulo)}
             .series=${[{ rotulo: lote ? 'Lotes vendidos' : 'Unidades vendidas', valores: r.acumulado.map((p) => p.unidades) }]}></urbi-grafico-linha>`}
-        </urbi-stack>
+        </urbi-grid>
       </urbi-card>`;
   }
 
@@ -629,10 +629,12 @@ export class ViabFluxoReceitas extends LitElement {
   private _mudarAlocacao(f: any, a: any, campo: 'tipologia_id' | 'unidades' | 'preco_m2', valor: any): void {
     const salva = this._faseSalva(f.id)?.alocacoes?.find((x: any) => x.id === a.id);
     const oQue = { tipologia_id: 'Tipologia', unidades: 'Unidades', preco_m2: 'Preço' }[campo];
+    // Trocada a tipologia, o pedido sem preço faria o servidor gravar o do catálogo.
+    const manter = campo === 'preco_m2' && this.rascunho.dados('alocacao', Number(a.id)).tipologia_id !== undefined;
     this.rascunho.mudar({
       tipo: 'alocacao', id: Number(a.id), pai: Number(f.id),
       rotulo: `${oQue} de ${this._tip(salva?.tipologia_id)?.nome || 'tipologia'} em ${f.nome || 'grupo sem nome'}`,
-    }, campo, valor, salva?.[campo] ?? null);
+    }, campo, valor, salva?.[campo] ?? null, manter);
   }
 
   /** A troca leva o preço/m² do destino, como o servidor faria; voltar à tipologia salva devolve o preço salvo. */
@@ -1101,6 +1103,8 @@ export class ViabFluxoReceitas extends LitElement {
     // autor, e esta em issue propria.
     const planoLegado = !Array.isArray(this.modalPag?.fluxo_pagamento?.componentes);
     const gravado = leituraPagamento(this.modalPag?.fluxo_pagamento, jurosEstudoAA);
+    // Os campos abaixo já mostram o plano; a leitura dele só entra quando diz algo que eles não dizem.
+    const mostraGravado = gravado.foraDosCampos.length > 0 || (gravado.partes.length > 0 && soCanonico);
     return html`
       <urbi-modal title="Fluxo de pagamento" maxWidth="860px" @urbi-modal:close=${() => this.modalPag = null}>
         <div class="pag-grid">
@@ -1124,11 +1128,12 @@ export class ViabFluxoReceitas extends LitElement {
               <urbi-banner variante="alerta" class="nao-aplicado">${this.editavel
                 ? 'O plano de pagamento deste Grupo ainda não foi aplicado: confira as condições e clique em Aplicar.'
                 : 'O plano de pagamento deste Grupo ainda não foi aplicado.'}</urbi-banner>` : nothing}
-            ${gravado.estado === 'definido' ? html`
+            ${mostraGravado ? html`
               <div class="pag-secao plano-gravado">
                 <h4>Plano gravado</h4>
                 ${gravado.partes.map((p) => html`
                   <p class="sec"><strong>${p.rotulo} ${fmtPct(p.pct)}</strong>: ${p.detalhes.join(' · ')}</p>`)}
+                ${gravado.foraDosCampos.map((texto) => html`<p class="sec fora-dos-campos">${texto}</p>`)}
               </div>` : nothing}
             <div class="pag-secao">
               <h4>Condições de entrada</h4>

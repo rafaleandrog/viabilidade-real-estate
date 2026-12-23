@@ -2,10 +2,10 @@
 // do que está gravado nele, e o Resumo das vendas depois do último grupo.
 //
 // Quatro grupos de propósito: a ausência é tão parte do contrato quanto a presença.
-//  1. Torre A: absorção 10/25/45 e plano com entrada, parcelas, obra e saldo;
-//  2. Lojas: outra absorção (0/15/45) e outro plano;
+//  1. Torre A: absorção 10/25/45 e plano gravado só como componentes, que os campos da janela não mostram;
+//  2. Lojas: outra absorção (0/15/45) e um plano que os campos mostram inteiro;
 //  3. Sem nada aplicado: duas bolinhas vermelhas;
-//  4. Plano antigo: absorção aplicada, plano sem `componentes`.
+//  4. Plano antigo: absorção aplicada, plano sem `componentes` e com parcelas trimestrais.
 
 import '../../tela-fluxo-receitas.js';
 import { CRONO, DATA_INICIO, forcarEstado } from './dados.js';
@@ -36,6 +36,7 @@ export const FASES = [
     id: 2, nome: 'Lojas — comercial', alocacoes: ALOC, absorcao: abs(0, 15, 45),
     fluxo_pagamento: {
       aplicado: true,
+      entrada: [{ pct: 20, parcelas: 1, descontoPct: 0 }], parcelas: [], repasse: { apos_entrega_meses: 0 },
       componentes: [
         { tipo: 'imediato', participacaoPct: 20, descontoPct: 0 },
         { tipo: 'concentrado', participacaoPct: 80, mesPagamento: 37, taxaMensal: 0 },
@@ -51,7 +52,10 @@ export const FASES = [
     fluxo_pagamento: {
       aplicado: true,
       entrada: [{ pct: 20, parcelas: 3, descontoPct: 0 }],
-      parcelas: [{ pct: 80, parcelas: 0, periodicidade: 'mensal', ao_longo_obra: true }],
+      parcelas: [
+        { pct: 50, parcelas: 0, periodicidade: 'mensal', ao_longo_obra: true },
+        { pct: 30, parcelas: 4, periodicidade: 'trimestral', ao_longo_obra: false },
+      ],
       repasse: { apos_entrega_meses: 0 },
     },
   },
@@ -100,7 +104,7 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-badge.cor', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
     'urbi-grafico-linha.categorias', 'urbi-grafico-linha.formato', 'urbi-grafico-linha.legenda', 'urbi-grafico-linha.minY',
-    'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo', 'urbi-grid.min', 'urbi-input.placeholder', 'urbi-kpi.formato',
+    'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-input.placeholder', 'urbi-kpi.formato',
     'urbi-kpi.variante', 'urbi-prosa.papel', 'urbi-select.opcoes',
   ],
   async montar(raiz: HTMLElement): Promise<void> {

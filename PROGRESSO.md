@@ -14,7 +14,11 @@ forma cada real é recebido (`recebidoPorForma`, em `frontend/fluxo-caixa-motor.
 - **Resumo das vendas**, depois do último Grupo (`frontend/receitas-resumo.ts`): unidades por período, formas de pagamento e a linha
   acumulada. Segue o digitado; a faixa de indicadores segue o salvo. As partes são repartidas para fechar com o total e com 100%.
 - Nome do Grupo e alocações entraram no "Salvar alterações": tipo de registro `alocacao`, com `pai` (o Grupo). Alocação recusada por
-  falta de saldo volta para o fim da fila, porque a que libera as unidades pode estar depois dela.
+  falta de saldo volta para o fim da fila, porque a que libera as unidades pode estar depois dela. A plataforma lança a recusa, com
+  o código em `codigo`, e a fila trata as duas formas.
+- Na troca de tipologia o preço vai sempre no pedido (`manter`, em `mudar`): sem ele o servidor grava o preço do catálogo.
+- A forma de recebimento vem dos campos do componente (`formaPrazoFixo`), porque o rótulo é texto livre na API.
+- "Plano gravado", na janela de pagamento, só aparece quando diz algo que os campos não dizem.
 - Criar, remover e aplicar as janelas gravam na hora e não tocam no que está pendente.
 - **Reforços** são as parcelas trimestrais, semestrais e anuais, que a janela de hoje não cria: plano novo mostra zero.
 - Total e Saldo com separador de milhar; o campo do nome do Grupo usa a largura do cartão.

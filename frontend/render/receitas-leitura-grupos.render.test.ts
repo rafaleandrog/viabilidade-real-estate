@@ -49,11 +49,19 @@ test('o que os blocos do grupo mostravam está nas janelas dele', opcoes, async 
   assert.match(torre.absorcao.texto, /Vendas a partir de \S+, por \d+ meses/);
   assert.ok(torre.absorcao.grafico > 12, 'o gráfico de vendas por mês');
   assert.match(torre.pagamento.texto, /Plano gravado Entrada 10,0%.*Parcelamento 30,0%.*18 parcelas.*juros de tabela 12% a\.a\..*Ao longo da obra 20,0%.*Saldo de chaves 40,0%/);
-  assert.match(lojas.pagamento.texto, /Plano gravado Entrada 20,0%.*Saldo de chaves 80,0%/);
   assert.match(vazio.absorcao.texto, /ainda não foi aplicada/);
   assert.match(vazio.pagamento.texto, /ainda não foi aplicado/);
   assert.doesNotMatch(torre.absorcao.texto + torre.pagamento.texto, /ainda não foi/);
-  assert.doesNotMatch(antigo.pagamento.texto, /Plano gravado/, 'o plano antigo tem o aviso dele');
+});
+
+test('a leitura do plano gravado só aparece quando diz o que os campos não dizem', opcoes, async () => {
+  const x = (await medir()).extra['1280'];
+  for (const [torre, lojas, vazio, antigo] of [x.grupos, x.leitura]) {
+    assert.match(torre.pagamento.texto, /Plano gravado/, 'gravado só como componentes: os campos não o mostram');
+    assert.doesNotMatch(lojas.pagamento.texto, /Plano gravado/, 'os campos já mostram o plano inteiro');
+    assert.doesNotMatch(vazio.pagamento.texto, /Plano gravado/);
+    assert.match(antigo.pagamento.texto, /Plano gravado 30% em parcelas gravadas como trimestrais/);
+  }
 });
 
 test('quem só lê abre as duas janelas, sem Aplicar e sem gravar', opcoes, async () => {

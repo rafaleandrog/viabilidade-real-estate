@@ -29,7 +29,7 @@ export const caso = {
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
     'urbi-grafico-linha.categorias', 'urbi-grafico-linha.formato', 'urbi-grafico-linha.legenda',
     'urbi-grafico-linha.minY', 'urbi-grafico-linha.series', 'urbi-grafico-linha.titulo',
-    'urbi-grid.min', 'urbi-input.placeholder', 'urbi-prosa.papel', 'urbi-select.opcoes',
+    'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-input.placeholder', 'urbi-prosa.papel', 'urbi-select.opcoes',
   ]),
   chamadas: [] as { metodo: string; rota: string; corpo?: any }[],
   async montar(raiz: HTMLElement): Promise<void> {

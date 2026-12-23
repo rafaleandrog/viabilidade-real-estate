@@ -205,7 +205,7 @@ export const caso = {
     'urbi-grafico-linha.minY',
     'urbi-grafico-linha.series',
     'urbi-grafico-linha.titulo',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir',
     'urbi-icone.classe',
     'urbi-input-data.desabilitado',
     'urbi-input-data.label',

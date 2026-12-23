@@ -1797,13 +1797,23 @@ export type FormaRecebimento = 'sinal' | 'parcelas' | 'reforcos' | 'repasse';
 export type RecebidoPorForma = Record<FormaRecebimento, number>;
 const recebidoZerado = (): RecebidoPorForma => ({ sinal: 0, parcelas: 0, reforcos: 0, repasse: 0 });
 
-/** Só a origem no espelho diz a periodicidade: o componente a guarda no rótulo (`componentesDoLegado`). */
+/**
+ * A forma de um `prazo_fixo`, pelos CAMPOS dele: o rótulo é texto livre, que a API aceita
+ * como vier. Primeira parcela no mês da venda é entrada dividida. Reforço é a parcela
+ * trimestral, semestral ou anual, que `componentesDoLegado` grava com defasagem de 3, 6 ou
+ * 12 meses; como uma carência escrita pela API teria a mesma defasagem, exige também a
+ * marca "(legado)" que o app põe no rótulo. O que não casa é `parcelas`.
+ */
+export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }): 'sinal' | 'parcelas' | 'reforcos' {
+  if (c.defasagemMeses === 0) return 'sinal';
+  const doApp = typeof c.rotulo === 'string' && c.rotulo.endsWith('(legado)');
+  return doApp && [3, 6, 12].includes(Number(c.defasagemMeses)) ? 'reforcos' : 'parcelas';
+}
+
 function formaDoPagamento(c: ComponentePagamento, tipo: PagamentoSafra['tipo'], antecipado: boolean): FormaRecebimento {
   if (tipo === 'sinal' || c.tipo === 'imediato' || antecipado) return 'sinal';
   if (c.tipo === 'concentrado') return 'repasse';
-  if (c.tipo === 'prazo_fixo' && /^entrada/i.test(c.rotulo ?? '')) return 'sinal';
-  if (c.tipo === 'prazo_fixo' && /^parcelamento (trimestral|semestral|anual)/i.test(c.rotulo ?? '')) return 'reforcos';
-  return 'parcelas';
+  return c.tipo === 'prazo_fixo' ? formaPrazoFixo(c) : 'parcelas';
 }
 
 /**

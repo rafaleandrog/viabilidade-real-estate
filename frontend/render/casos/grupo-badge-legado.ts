@@ -56,7 +56,7 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-badge.cor',
     'urbi-card.titulo',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-grafico-linha.categorias',
     'urbi-grafico-linha.formato',

@@ -16,7 +16,7 @@ const TELAS: Record<string, number[]> = {
   resumo: [4, 4, 3, 4, 2, 2], // a primeira é a faixa de indicadores do estudo
   funding: [4, 3, 2, 2, 2, 3, 3],
   custos: [1, 2, 1, 1, 1],
-  receitas: [6, 4],
+  receitas: [1, 6, 4], // a primeira empilha as seções do Resumo das vendas
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
   empreendimento: [4, 2], // idem

@@ -235,6 +235,11 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
 
   const fila = [...pendentes];
   const adiados = new Map<RegistroPendente, { gravados: number; motivo: string; campos: string[] }>();
+  /** Recusada por saldo: vai para o fim da fila, e só é tentada de novo se outra coisa for gravada até lá. */
+  const adiar = (r: RegistroPendente, motivo: string, campos: string[]) => {
+    adiados.set(r, { gravados: res.gravados, motivo, campos });
+    fila.push(r);
+  };
   for (const r of fila) {
     // Removido ou descartado durante a gravação: não há o que mandar.
     if (!rascunho.tem(r.tipo, r.id)) continue;
@@ -257,10 +262,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         const resposta = await pedido.enviar(corpo);
         if (resposta?.erro) {
           if (sumiu(r.tipo, resposta.erro)) removido(r);
-          else if (faltouSaldo(r.tipo, resposta.erro)) {
-            adiados.set(r, { gravados: res.gravados, motivo: resposta.mensagem || 'erro ao salvar', campos: Object.keys(pedido.dados) });
-            fila.push(r);
-          }
+          else if (faltouSaldo(r.tipo, resposta.erro)) adiar(r, resposta.mensagem || 'erro ao salvar', Object.keys(pedido.dados));
           else falhar(r, resposta.mensagem || 'erro ao salvar', {}, Object.keys(pedido.dados));
           continue;
         }
@@ -269,6 +271,8 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         res.gravados += 1;
         res.partes = [...new Set([...res.partes, ...PARTES[r.tipo]])];
       } catch (e: any) {
+        // `urbiVerso.api` lança na resposta de erro, com o código do servidor em `codigo`.
+        if (faltouSaldo(r.tipo, e?.codigo)) { adiar(r, e?.message || 'erro ao salvar', Object.keys(pedido.dados)); continue; }
         falhar(r, e?.message || 'erro ao salvar', {}, Object.keys(pedido.dados));
         continue;
       }
