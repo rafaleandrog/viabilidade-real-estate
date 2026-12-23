@@ -506,7 +506,7 @@ export class ViabTelaEstudo extends LitElement {
             }}
           ></urbi-input>
           <div class="apoio-nome">
-            O estudo aparece só com este nome, sem o tipo nem a UF.
+            É assim que o estudo aparece nas telas e nas exportações.
           </div>
 
           ${this.editarErro ? html`<urbi-banner variante="erro">${this.editarErro}</urbi-banner>` : nothing}

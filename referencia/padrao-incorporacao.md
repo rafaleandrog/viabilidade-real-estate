@@ -377,7 +377,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > quando `criado.nivel_analise === 'avancado'` (`:828`). Nenhuma rota promove.
 >
 > Quem preserva o nível na duplicação é `CAMPOS_NAO_COPIAVEIS` (`:286-290`) **não** listar
-> `nivel_analise`, mais `montarCopiaEstudo` (`:356-364`). O `if` de `:909` apenas **consome** o nível
+> `nivel_analise`, mais `montarCopiaEstudo` (`:301-309`). O `if` de `:828` apenas **consome** o nível
 > já preservado, para decidir se copia as tabelas do Avançado.
 >
 > Isso responde a pergunta que a #486 fazia sobre a permuta física dos estudos de Pinguim, e a

@@ -188,7 +188,7 @@ export function nomeArquivoDoEstudo(estudo: { nome?: unknown } | null | undefine
     .replace(/\s+/g, ' ')
     .replace(/^[. ]+/, '');
   // O limite do sistema de arquivos é em bytes (255, com o sufixo). Corta entre
-  // caracteres: cortar no meio partiria um emoji.
+  // caracteres Unicode, sem deixar metade de um.
   let nome = '';
   let bytes = 0;
   for (const c of limpo) {
