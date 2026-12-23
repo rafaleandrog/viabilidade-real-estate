@@ -114,6 +114,12 @@ baixo:
 O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
 números novos, sem recarregar.
 
+Nas tabelas de preenchimento (Tipologias, Cronograma, Custos e Receitas), número e título aparecem
+sempre inteiros, e a tabela ocupa a largura do cartão: a coluna do nome fica com o espaço que sobra.
+Um nome muito longo pode aparecer em parte no campo; o nome inteiro surge ao parar o cursor sobre ele.
+Em tela estreita a coluna do nome encolhe primeiro, e só depois a tabela rola de lado, dentro do
+cartão.
+
 ### Empreendimento
 
 | Sub-aba | O que se informa |

@@ -305,13 +305,15 @@ export function inventarioDeReproducao() {
  */
 const COMPORTAMENTOS = { 'urbi-toggle': 'interruptor' };
 
-function gerarPrimitivos() {
+function gerarPrimitivos(semStubDe = []) {
   if (!existsSync(ESPELHO_PRIMITIVOS)) {
     throw new Error(`referencia/ui-urbiverso/primitivos.json não existe — rode scripts/sincronizar-referencia-ui.mjs.`);
   }
   const { carimbo, primitivos } = JSON.parse(readFileSync(ESPELHO_PRIMITIVOS, 'utf8'));
   const defs = [];
   for (const [tag, p] of Object.entries(primitivos)) {
+    // O caso define este primitivo por conta própria (ver `semStubDe`).
+    if (semStubDe.includes(tag)) continue;
     // As declarações `:host` saem na ordem da linhagem (o espelho já as entrega
     // assim), agrupadas por seletor — `:host` e `:host([expandir])` são regras
     // diferentes e não podem ser fundidas.
@@ -1079,6 +1081,8 @@ export async function verificarRender(opcoes) {
     const argsEsbuild = [
       entrada, '--bundle', '--format=esm', `--outfile=${join(dir, 'caso.js')}`,
       '--target=es2022', `--tsconfig=${join(RAIZ, 'tsconfig.json')}`, '--external:@urbiverso/ui',
+      // Fonte real para os casos que medem largura de texto (larguras-colunas).
+      '--loader:.woff2=dataurl',
     ];
     // ⚠️ `bin/esbuild` é DUAS COISAS DIFERENTES conforme quem instalou, e chamá-lo
     // sempre por `node` funcionava só numa delas:
@@ -1103,7 +1107,7 @@ export async function verificarRender(opcoes) {
     if (ehNativo) execFileSync(esbuild, argsEsbuild, { stdio: 'pipe' });
     else execFileSync('node', [esbuild, ...argsEsbuild], { stdio: 'pipe' });
 
-    writeFileSync(join(dir, 'primitivos.js'), gerarPrimitivos());
+    writeFileSync(join(dir, 'primitivos.js'), gerarPrimitivos(opcoes.semStubDe));
     writeFileSync(join(dir, 'sondas.js'), gerarSondasCompartilhadas());
     const temas = gerarTemas();
     writeFileSync(join(dir, 'temas.css'), temas.css);
