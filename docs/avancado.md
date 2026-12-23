@@ -119,7 +119,7 @@ baixo:
    sobre custo total e Custo obras / VGV, este também sobre o VGV do incorporador). Os medidores
    somem quando nenhum benchmark se aplica.
 5. **Imagem principal** do estudo, quando o data room tem uma (só leitura; ela se troca em
-   Empreendimento › Informações).
+   Empreendimento › Informações ou no Data room).
 
 O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
 números novos, sem recarregar.
@@ -128,33 +128,46 @@ números novos, sem recarregar.
 
 | Sub-aba | O que se informa |
 |---|---|
-| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação; com o terreno do Núcleo, a lista de imóveis vinculados e a soma das áreas, com o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar)) e **Anexos** (renders e plantas). Ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
+| **Informações** | Quatro cartões — **Informações do empreendimento** (matrícula e descrição), **Imagem principal**, **Dados do terreno** (nome e área do terreno, e os coeficientes mínimo e máximo na Incorporação; com o terreno do Núcleo, a lista de imóveis vinculados e a soma das áreas, com o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar)) e **Anexos** (renders e plantas; os demais arquivos e os links ficam no Data room). Trocar ou remover a imagem principal aqui só muda a marca: o arquivo continua no Data room. Os cartões ficam em duas colunas na tela larga e em uma no celular. Matrícula e descrição se salvam sozinhas ao digitar; o botão **Salvar informações**, depois dos cartões, grava também os dados do terreno. |
 | **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**, gravadas pelo botão **Salvar** ao lado delas; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; **Salvar cronograma** grava de uma vez os inícios, as durações e as fases alteradas e **Cancelar** descarta o rascunho. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Data room
 
-A sub-aba **Data room** reúne, num só lugar, os documentos já anexados ao estudo, agrupados em seis
-categorias, na ordem **Terreno**, **Jurídico**, **Projeto**, **Comercial**, **Financeiro** e
-**Outros**. Cada documento aparece com o nome e o tipo. Os anexos de Informações trazem o link
-**Abrir**. As fontes comerciais que o estudo tiver guardadas aparecem pelo nome, sem link; as que
-são só texto mostram apenas o texto. Ao voltar à sub-aba, a lista é recarregada e
-mostra o que foi anexado nesse intervalo. Se os documentos de Informações não carregarem, o
-checklist de Projeto aparece como "não verificado", e não como pendente. Se uma das fontes não
-carregar, as categorias que recebem dela, Outros inclusive, avisam que podem estar incompletas.
+A sub-aba **Data room** guarda os documentos do estudo em cinco seções: **Terreno**, **Jurídico**,
+**Projeto**, **Comercial** e **Financeiro**. Em cada uma você põe quantos arquivos e links quiser, cada
+um com o seu nome.
 
-O mapa das categorias é fixo: imagem principal, render e planta (de Informações) entram em
-**Projeto**; as fontes comerciais de anúncios, população e mercado entram em **Comercial**; a fonte
-comercial do tipo outro, ou sem tipo, entra em **Outros**. Nenhum documento fica de fora: o que
-não casa com nenhuma regra cai em Outros. **Terreno**, **Jurídico** e **Financeiro** aparecem vazias,
-avisando que ainda não há tipo de documento para elas.
+- **Adicionar** abre uma janela com a escolha entre **Arquivo** e **Link**. O arquivo pode ser PDF,
+  imagem (PNG, JPG ou WebP), Word, Excel ou PowerPoint, com até 25 MB; o nome vem do arquivo e você
+  pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`. O nome é
+  obrigatório e vai até 120 caracteres.
+- Cada item mostra o ícone do tipo, o nome, o tipo e a data em que entrou. PDF, imagem e link têm
+  **Abrir**, em outra aba do navegador; todo arquivo tem **Baixar**.
+- O lápis muda o **nome** e a **seção**. Para trocar o arquivo ou o endereço, remova o item e adicione
+  outro. A lixeira **remove**, depois de confirmar.
+- A estrela marca uma imagem como a **imagem principal** do estudo, que aparece no Resumo, em Informações
+  e no Painel. Só existe uma: marcar outra desmarca a anterior, que continua no Data room.
 
-**Projeto** mostra um **checklist** do que já foi anexado (✓) e do que ainda está pendente.
-**Comercial** não tem checklist aqui: as fontes comerciais (Anúncios, População e Mercado) se anexam em
-**Análise de mercado › Fontes do apelo**, e é lá que a etapa cobra as que faltam.
+Tudo isso grava na hora, com um aviso. Se a gravação falhar, a janela continua aberta, com o motivo e o
+que você preencheu.
 
-O Data room **só lê**: imagem principal, renders e plantas se anexam e removem em
-**Empreendimento › Informações**, e a própria sub-aba traz o atalho para lá. O acesso do Data room para avaliadores externos ainda não existe.
+Os anexos de **Informações** (imagem principal, renders e plantas) aparecem aqui também. Documento
+guardado sem seção fica em **Projeto**, com o nome do arquivo. As fontes do Apelo Comercial aparecem em
+**Comercial**, ou em **Outros** quando não têm tipo, só para leitura: elas se anexam e removem em
+**Análise de mercado › Fontes do apelo**. A seção Outros só aparece quando há alguma.
+
+**Projeto** mostra o que a etapa Empreendimento cobra: a **imagem principal**, em qualquer seção, e um
+**documento de projeto**, que é qualquer outro arquivo ou link da seção Projeto. As demais seções não
+cobram nada.
+
+Um arquivo pode deixar de estar disponível, porque a plataforma apaga os anexos depois do prazo definido
+pelo administrador. O item continua na lista, com o aviso **Arquivo indisponível**, até alguém o
+remover. Links não vencem.
+
+Adicionar, editar e remover seguem a permissão de editar o estudo. Quem só lê vê a lista, abre e baixa.
+Se uma das fontes não carregar, a tela avisa que pode faltar documento, e o que depende dela aparece
+como "não verificado", e não como pendente. O acesso do Data room para avaliadores externos ainda não existe.
 
 #### Loteamento no Avançado
 
@@ -466,7 +479,7 @@ usuário do app, escrita e `semear` só para o `admin` do app.
 | Funding | `GET`/`POST /estudos/:id/avancado/funding` · `PATCH /estudos/:id/avancado/funding/:oid` · `PATCH …/:oid/remover` |
 | Cenários | `GET`/`POST /estudos/:id/avancado/cenarios` · `PATCH /estudos/:id/avancado/cenarios/:cid` · `PATCH …/:cid/remover` |
 | Curvas (catálogo do app) | `GET`/`POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` |
-| Anexos do empreendimento | `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId/remover` |
+| Data room e anexos do empreendimento | `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId` · `PATCH …/documentos/:docId/remover` |
 
 O `POST /estudos/:id/avancado/custos` com `"semeadura": true` no corpo é idempotente para as três
 linhas semeadas: com `categoria` `Preço` em `terreno`, `Construção` em `obra` ou `Corretagem de

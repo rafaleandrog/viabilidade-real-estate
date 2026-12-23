@@ -1,0 +1,80 @@
+// Caso de render: a imagem principal (`viab-imagem-principal`) e os Anexos de Informações
+// gravando em `estudo_documentos`, a mesma lista do Data room. Prova a FIAÇÃO: o que cada
+// botão manda ao servidor, no Avançado (que tem Data room) e no Preliminar (que não tem).
+
+import '../../viab-imagem-principal.js';
+import '../../tela-empreendimento-info.js';
+import { ESTUDO } from './dados.js';
+
+const G = globalThis as any;
+let docs: any[] = [];
+let escritas: string[] = [];
+
+function instalarApi() {
+  docs = [
+    { id: 1, categoria: 'imagem_principal', nome_arquivo: 'capa.png', documento: 11, url: '/u/1', principal: true },
+    { id: 2, categoria: null, secao: 'terreno', nome: 'Mapa', link: 'https://exemplo.com/mapa.png', documento: null, url: null, principal: false },
+    { id: 3, categoria: 'planta', nome: 'Planta tipo', nome_arquivo: 'p.pdf', documento: 13, url: '/u/3', principal: false },
+  ];
+  escritas = [];
+  G.urbiVerso.notificar = () => {};
+  G.urbiVerso.confirmar = async () => true;
+  G.fetch = async () => ({ json: async () => ({ upload_id: 900 }) });
+  G.urbiVerso.api = async (rota: string, opts?: any) => {
+    const metodo = opts?.method ?? 'GET';
+    if (metodo === 'GET') return rota.includes('/documentos') ? { dados: docs } : { dados: [] };
+    escritas.push([metodo, rota.replace(/^.*documentos/, ''), opts.body ?? ''].join(' ').trim());
+    return metodo === 'POST' ? { ...JSON.parse(opts.body), id: 99, url: '/u/99', principal: true } : { ok: true };
+  };
+}
+
+async function assentar(el: any) {
+  for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 0)); await el.updateComplete; }
+}
+
+async function montarEm(raiz: HTMLElement, tag: string, nivel: string): Promise<any> {
+  instalarApi();
+  const el = document.createElement(tag) as any;
+  Object.assign(el, { estudo: { ...ESTUDO, id: 1, nivel_analise: nivel }, editavel: true, podeEditar: true });
+  raiz.appendChild(el);
+  await assentar(el);
+  return el;
+}
+
+async function subir(el: any, seletor: Element, nome: string): Promise<string[]> {
+  seletor.dispatchEvent(new CustomEvent('urbi:seletor-arquivo-change', { detail: { arquivo: new File(['x'], nome) }, bubbles: true, composed: true }));
+  await assentar(el);
+  return escritas;
+}
+
+export const caso = {
+  nome: 'imagem-principal',
+  exigir: [{ seletor: 'img', minimo: 1 }],
+  aceitaNaoReproduzido: [
+    'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
+    'urbi-seletor-arquivo.accept', 'urbi-seletor-arquivo.texto',
+  ],
+  async montar(raiz: HTMLElement): Promise<void> { await montarEm(raiz, 'viab-imagem-principal', 'avancado'); },
+  async medir(raiz: HTMLElement): Promise<Record<string, any>> {
+    const saida: Record<string, any> = {
+      imagem: (raiz.querySelector('viab-imagem-principal') as any).shadowRoot.querySelector('img')?.getAttribute('src'),
+    };
+    const caixa = document.createElement('div');
+    raiz.appendChild(caixa);
+    for (const nivel of ['avancado', 'preliminar']) {
+      let el = await montarEm(caixa, 'viab-imagem-principal', nivel);
+      saida[`${nivel}-trocar`] = await subir(el, el.shadowRoot.querySelector('urbi-seletor-arquivo'), 'nova.png');
+      el = await montarEm(caixa, 'viab-imagem-principal', nivel);
+      (el.shadowRoot.querySelector('urbi-botao') as HTMLElement).click();
+      await assentar(el);
+      saida[`${nivel}-remover`] = escritas;
+    }
+    const info = await montarEm(caixa, 'viab-empreendimento-info', 'avancado');
+    const texto = info.shadowRoot.textContent;
+    saida.infoMostra = { planta: texto.includes('Planta tipo'), link: texto.includes('Mapa') };
+    const seletores = [...info.shadowRoot.querySelectorAll('urbi-seletor-arquivo')] as Element[];
+    saida.anexo = await subir(info, seletores[0], 'render.png');
+    caixa.remove();
+    return saida;
+  },
+};

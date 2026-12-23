@@ -563,7 +563,7 @@ export function planejarDerivacao(
     item('Cascata de áreas do Loteamento', 'Avançado', 'não levada',
       'O Avançado parte das tipologias; a cascata de áreas continua só no Preliminar.');
   }
-  item('Documentos do estudo', 'Avançado', 'não levados', 'Os arquivos anexados ao Preliminar continuam só nele.');
+  item('Documentos do estudo', 'Avançado', 'não levados', 'Os arquivos e links do Preliminar continuam só nele.');
   item('Membros do estudo', 'Avançado', 'não levados', 'Você entra como editor; adicione os demais membros no novo estudo.');
   item('Cenários de sensibilidade', 'Avançado', 'não levados', 'A sensibilidade do Preliminar não existe no Avançado.');
 

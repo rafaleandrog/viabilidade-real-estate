@@ -21,6 +21,7 @@ export const caso = {
     'urbi-grid.min',
     'urbi-card.titulo',
     'urbi-banner.variante',
+    'urbi-botao.ariaLabel',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-linha.justificar',

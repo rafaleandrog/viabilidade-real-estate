@@ -242,7 +242,7 @@ test('#435 as duas somas são independentes — bases diferentes não competem',
 });
 
 test('#435 operação gravada SEM modo_retorno conta como permuta_financeira (default)', () => {
-  // O default vive no banco (`schema.json:413`) e no motor; sem aplicá-lo aqui,
+  // O default vive no banco (`schema.json:421`) e no motor; sem aplicá-lo aqui,
   // a linha escaparia das DUAS somas.
   const existentes = [{ id: 1, tipo: 'equity', pct_retorno: 90 }];
   assert.match(

@@ -32,6 +32,8 @@
 // A fonte das duas é o código do resolver no monorepo, NÃO o bundle do SDK que esta
 // app fixa: `SEGMENTOS_CROSS_APP` não aparece em lugar nenhum do bundle.
 
+import type { SecaoDataRoom } from './documento-regras.js';
+
 interface UrbiVersoApi {
   api(url: string, opts?: RequestInit): Promise<any>;
   usuario(): { id: number; nome: string; email: string; tipo: string; avatar_url: string };
@@ -453,7 +455,7 @@ export function analisarApelo(estudoId: number): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/apelo-comercial`, { method: 'POST' });
 }
 
-// ── Empreendimento → Informações: anexos (imagem principal, renders, plantas) ──
+// ── Documentos do estudo: itens do Data room (arquivo ou link) e imagem principal ──
 export function listarDocumentosEmpreendimento(estudoId: number): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos`);
 }
@@ -465,8 +467,16 @@ export async function uploadDocumentoEmpreendimento(file: File): Promise<{ uploa
   });
   return res.json();
 }
-export function anexarDocumentoEmpreendimento(estudoId: number, dados: { upload_id: number; categoria?: string; nome_arquivo?: string }): Promise<any> {
+/** Cria um item do Data room: arquivo (`upload_id`) ou link, um dos dois. */
+export function anexarDocumentoEmpreendimento(estudoId: number, dados: {
+  secao: SecaoDataRoom; nome: string; upload_id?: number; link?: string; categoria?: string; nome_arquivo?: string;
+}): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos`, { method: 'POST', body: JSON.stringify(dados) });
+}
+export function editarDocumentoEmpreendimento(estudoId: number, docId: number, dados: {
+  nome?: string; secao?: SecaoDataRoom; imagem_principal?: boolean;
+}): Promise<any> {
+  return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos/${docId}`, { method: 'PATCH', body: JSON.stringify(dados) });
 }
 export function removerDocumentoEmpreendimento(estudoId: number, docId: number): Promise<any> {
   return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos/${docId}/remover`, { method: 'PATCH' });

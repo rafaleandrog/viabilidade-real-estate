@@ -16,7 +16,8 @@
 //   2. sobe o backend do app (`backend/rotas.js`, do `pnpm build`) sobre um
 //      `req.dados` em memória, e serve o frontend (`frontend/index.js`);
 //   3. cria pela API um Preliminar de Incorporação, um de Loteamento e um
-//      Avançado derivado, com três operações de Funding e uma permuta física;
+//      Avançado derivado, com três operações de Funding, uma permuta física e
+//      itens no Data room (o framework de arquivos é simulado em memória);
 //   4. abre cada rota num Chromium, em cada largura e em cada esquema, e marca
 //      todo elemento que passa da borda: "rola" (há um ancestral com rolagem
 //      lateral) ou "CORTADO" (inalcançável). O veredito vale em TODAS as
@@ -108,11 +109,28 @@ async function subirServidor() {
   const { rotas } = await import(join(RAIZ, 'backend/rotas.js'));
   const dados = criarDados();
   const parametros = { async obter(s) { return ({ aliquota_ret_pct: 4, prazo_arquivamento_dias: 30 })[s] ?? null; } };
+  // O framework de arquivos, simulado em memória: o envio, os metadados e o endereço. Todo
+  // arquivo devolve a mesma imagem de exemplo.
+  const arquivos = new Map();
+  const guardar = (nome, mime) => { const id = arquivos.size + 1; arquivos.set(id, { id, nome, mime, tamanho: 1024 }); return id; };
+  const reqArquivos = {
+    lerMetadados: async (id) => arquivos.get(Number(id)) ?? null,
+    url: async (id) => `/arquivo-smoke/${id}?token=smoke`,
+  };
   const app = express();
   app.use(express.json({ limit: '10mb' }));
+  app.post('/api/dados/viabilidade/estudo_documentos/__upload', express.raw({ type: () => true, limit: '30mb' }), (req, res) => {
+    const texto = req.body.toString('utf8');
+    const nome = /filename="([^"]+)"/.exec(texto)?.[1];
+    if (!nome) return res.status(400).json({ erro: 'smoke: envio sem arquivo' });
+    return res.json({ upload_id: guardar(nome, /Content-Type: (\S+)/i.exec(texto)?.[1] ?? '') });
+  });
+  app.get('/arquivo-smoke/:id', (_q, r) => r.type('image/svg+xml').send(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#456"/><path d="M20 80V40h30v40M60 80V20h40v60M110 80V50h30v30" fill="#9ab"/></svg>'));
   app.use('/api/viabilidade', (req, _res, next) => {
     req.dados = dados;
     req.parametros = parametros;
+    req.arquivos = reqArquivos;
     req.contexto = { usuario: { id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin' }, nivel: 'admin', nivelApp: 'admin', roles: ['admin'] };
     // Eventos e notificações não fazem parte do que o smoke mede.
     req.eventos = new Proxy({}, { get: () => async () => {} });
@@ -143,7 +161,7 @@ async function subirServidor() {
   app.get('/', (_q, r) => r.sendFile(join(AQUI, 'pagina.html')));
   app.use('/.shell', express.static(SHELL));
   app.use('/frontend', express.static(join(RAIZ, 'frontend')));
-  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(Object.assign(s, { dados }))); });
+  return new Promise((ok) => { const s = app.listen(PORTA, '127.0.0.1', () => ok(Object.assign(s, { dados, guardar }))); });
 }
 
 // ── 3. dados ────────────────────────────────────────────────────────────────
@@ -273,6 +291,22 @@ async function semear() {
         titulo: `Item recente ${n}`, url: '', data_coleta: new Date(Date.now() - (n % 8) * 3 * 86_400_000).toISOString().slice(0, 10) });
     }
   }
+  // Data room do Avançado: um documento anterior às seções (sem seção nem nome), a imagem
+  // principal, um arquivo de cada tipo, um link e um arquivo que venceu.
+  {
+    const docs = `/estudos/${av.id}/empreendimento/documentos`;
+    const pdf = 'application/pdf';
+    const ooxml = 'application/vnd.openxmlformats-officedocument';
+    await servidor.dados.criar('estudo_documentos', { estudo_id: av.id, categoria: 'planta', nome_arquivo: 'planta-tipo-torre-norte.pdf', documento: servidor.guardar('planta.pdf', pdf), ordem: 0 });
+    const enviar = (secao, nome, arquivo, mime, extra = {}) => j('POST', docs, { secao, nome, nome_arquivo: arquivo, upload_id: servidor.guardar(arquivo, mime), ...extra });
+    await enviar('projeto', 'Perspectiva da fachada', 'fachada.png', 'image/png', { categoria: 'imagem_principal' });
+    await enviar('projeto', 'Apresentação do projeto ao comitê de investimento', 'apresentacao.pptx', `${ooxml}.presentationml.presentation`);
+    await enviar('terreno', 'Levantamento topográfico', 'topografia.pdf', pdf);
+    await enviar('juridico', 'Minuta do contrato de permuta', 'minuta.docx', `${ooxml}.wordprocessingml.document`);
+    await j('POST', docs, { secao: 'juridico', nome: 'Processo de licenciamento', link: 'https://exemplo.test/processo/12345' });
+    await enviar('financeiro', 'Fluxo de caixa do investidor', 'fluxo.xlsx', `${ooxml}.spreadsheetml.sheet`);
+    await servidor.dados.criar('estudo_documentos', { estudo_id: av.id, secao: 'financeiro', nome: 'Balanço do exercício anterior', nome_arquivo: 'balanco.pdf', documento: null, ordem: 9 });
+  }
   // Terrenos: o vínculo entra direto no banco em memória, porque `POST /imoveis` confere o
   // imóvel no módulo, que o smoke só simula no navegador (`pagina.html`). Sem ele, o detalhe
   // do terreno nunca mostraria a lista de estudos.
@@ -289,7 +323,8 @@ function rotasPadrao({ inc, lot, av }) {
   const pre = (id) => ['premissas/terreno', 'premissas/custos', 'premissas/permutas', 'premissas/produtos',
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
   const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
-    'empreendimento/data-room', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
+    'empreendimento/data-room', 'empreendimento/data-room/arquivo', 'empreendimento/data-room/link',
+    'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
     'funding/linha-financiamento', 'funding/janela', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
@@ -456,6 +491,39 @@ try {
         });
         if (aberta) throw new Error(`${aberta} em ${rota}`);
       }
+      // `data-room/arquivo` e `data-room/link` abrem a janela pelo botão "Adicionar" do
+      // Jurídico; `leitor` mostra o que vê quem não edita, e `vazio`, o estudo sem documento.
+      const estadoDataRoom = /\/empreendimento\/data-room\/(arquivo|link|leitor|vazio)$/.exec(rota)?.[1];
+      if (estadoDataRoom) {
+        const erroDataRoom = await pag.evaluate(async (estado) => {
+          const achar = (no, tag) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === tag) return el; if (el.shadowRoot) { const f = achar(el.shadowRoot, tag); if (f) return f; } } return null; };
+          const folga = () => new Promise((r) => setTimeout(r, 600));
+          const painel = achar(document, 'VIAB-DATA-ROOM');
+          if (!painel) return 'o Data room não está na página';
+          const adicionar = () => [...painel.shadowRoot.querySelectorAll('urbi-botao')].filter((b) => b.textContent.trim() === 'Adicionar');
+          if (estado === 'leitor') {
+            Object.assign(achar(document, 'VIAB-TELA-AVANCADO'), { podeEditar: false, podeAprovar: false });
+            await folga();
+            return adicionar().length ? 'quem só lê vê o botão Adicionar' : '';
+          }
+          if (estado === 'vazio') {
+            painel.docsEmpreendimento = []; painel.docsApelo = [];
+            await folga();
+            return painel.shadowRoot.querySelectorAll('p.vazio').length === 5 ? '' : 'as cinco seções deviam estar vazias';
+          }
+          adicionar()[1]?.click();
+          await folga();
+          const janela = painel.shadowRoot.querySelector('viab-data-room-janela');
+          if (!janela) return 'a janela não abriu';
+          if (estado === 'link') {
+            janela.shadowRoot.querySelector('urbi-select').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'link' }, bubbles: true, composed: true }));
+            await folga();
+            return janela.shadowRoot.querySelector('urbi-input[label=Endereço]') ? '' : 'a janela não mostrou o endereço';
+          }
+          return janela.shadowRoot.querySelector('urbi-seletor-arquivo') ? '' : 'a janela não mostrou o arquivo';
+        }, estadoDataRoom);
+        if (erroDataRoom) throw new Error(`${erroDataRoom} em ${rota}`);
+      }
       // Rodada 18, fase 14.1: `/terrenos/detalhe` seleciona o primeiro lote da tabela
       // (o detalhe não tem endereço próprio) e a sonda mede os três blocos dele,
       // com a lista de estudos preenchida pelo vínculo da semeadura.
@@ -530,7 +598,7 @@ try {
       if (fotos) {
         mkdirSync(fotos, { recursive: true });
         // A janela aberta é fixa na tela: esticada, ela iria parar milhares de px abaixo.
-        const TETO = /\/funding\/janela$/.test(rota) ? altura : 8000;
+        const TETO = /\/(funding\/janela|data-room\/(arquivo|link))$/.test(rota) ? altura : 8000;
         await pag.setViewportSize({ width: largura, height: TETO });
         await pag.waitForTimeout(300);
         const fundo = Math.max(await pag.evaluate(fundoDoConteudo), altura);

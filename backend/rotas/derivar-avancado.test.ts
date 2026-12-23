@@ -611,6 +611,8 @@ function semearPreliminar(mem: Mem, extra: Record<string, any> = {}): number {
 test('rota: 201 com estudo e relatório, o Preliminar intacto e tudo aceito pelo validador do shell', async () => {
   const mem = new Mem();
   const id = semearPreliminar(mem);
+  mem.semear('estudo_documentos', { estudo_id: id, categoria: 'render', documento: 5, nome_arquivo: 'r.png', ordem: 0 });
+  mem.semear('estudo_documentos', { estudo_id: id, categoria: null, secao: 'terreno', nome: 'Mapa', link: 'https://exemplo.com/', ordem: 1 });
   const doPreliminar = () => JSON.stringify(['estudos', 'preliminar_produtos', 'estudo_imoveis'].map((t) =>
     [t, mem.linhas(t).filter((l) => l.estudo_id === id || (t === 'estudos' && l.id === id))]));
   const antes = doPreliminar();
@@ -627,6 +629,9 @@ test('rota: 201 com estudo e relatório, o Preliminar intacto e tudo aceito pelo
     assert.equal(mem.linhas('avancado_tipologias').filter((t) => t.estudo_id === corpo.estudo.id).length, 3);
     const origem = mem.linhas('estudos').find((e) => e.id === id);
     assert.equal(origem.nivel_analise, 'preliminar', 'o Preliminar não muda de nível');
+    // Arquivo e link ficam só no Preliminar, e o relatório diz.
+    assert.deepEqual(mem.linhas('estudo_documentos').map((d) => d.estudo_id), [id, id]);
+    assert.ok(corpo.relatorio.some((r: any) => r.origem === 'Documentos do estudo' && r.regra === 'não levados' && /links/.test(r.nota)));
     // O Preliminar segue como estava: nenhuma tabela ganhou ou perdeu linha com o id dele.
     assert.equal(doPreliminar(), antes);
   });

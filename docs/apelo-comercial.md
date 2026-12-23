@@ -16,7 +16,7 @@ tem página própria dele: nos estudos **Preliminar** (aba **Análise de Mercado
 essencial dele mora dentro da página **Análise de mercado** (ver [Análise de Mercado](analise-mercado)), nos cards **Apelo
 comercial** (a nota geral e a de cada fator, com **Recalcular**) e **Fontes do apelo** (as fontes
 anexadas, com **Adicionar fonte**). As duas telas usam as mesmas rotas e as mesmas tabelas, e o que
-uma grava a outra lê. As fontes anexadas também aparecem no Data room.
+uma grava a outra lê. As fontes anexadas também aparecem no Data room, só para leitura.
 
 ## Para usuários
 

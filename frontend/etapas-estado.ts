@@ -298,7 +298,7 @@ function situacao(aFazer: boolean, pendencias: Pendencia[], tudoLido: boolean): 
 
 /**
  * Os itens do checklist do data room de uma origem. Decisão do dono
- * (2026-12-19): os itens do Empreendimento (Imagem principal, Render, Planta)
+ * (2026-12-19): os itens do Empreendimento (Imagem principal, Documento de projeto)
  * contam em Empreendimento; os do Apelo (Anúncios, População, Mercado), em
  * Análise de mercado, onde ficam as fontes do apelo. A origem vem de
  * `CHECKLIST_DATA_ROOM`, pela posição: `checklistDataRoom` devolve, por

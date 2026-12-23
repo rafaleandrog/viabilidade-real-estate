@@ -7,6 +7,7 @@ import {
   anexarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
@@ -155,7 +156,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
   }
 
   private _renderCategoria(cat: { id: string; rotulo: string; accept: string; dica: string }, dis: boolean): TemplateResult {
-    const docs = this.documentos.filter((d) => (d.categoria || 'render') === cat.id);
+    const docs = this.documentos.filter((d) => d.categoria === cat.id);
     return html`
       <div class="cat">
         <h4>${cat.rotulo}</h4>
@@ -164,7 +165,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
           <div class="docs">
             ${docs.map((d) => html`
               <div class="doc">
-                <span><strong>${d.nome_arquivo || 'arquivo'}</strong></span>
+                <span><strong>${d.nome || d.nome_arquivo || 'arquivo'}</strong></span>
                 ${!dis ? html`
                   <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover arquivo'} title="Remover arquivo"
                     @click=${() => this._remover(d.id)}></urbi-botao>` : nothing}
@@ -288,7 +289,9 @@ export class ViabEmpreendimentoInfo extends LitElement {
     try {
       const up = await uploadDocumentoEmpreendimento(file);
       if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, { upload_id: up.upload_id, categoria, nome_arquivo: file.name });
+      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, {
+        upload_id: up.upload_id, categoria, secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name), nome_arquivo: file.name,
+      });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
       urbiVerso.notificar('Arquivo anexado.', 'sucesso');
       this._carregarDocumentos();

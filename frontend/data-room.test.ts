@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   agruparDataRoom,
-  categoriaSemTipo,
+  categoriaVisivel,
   CATEGORIAS_DATA_ROOM,
   checklistDataRoom,
   checklistDoPainel,
@@ -18,7 +18,10 @@ const total = (g: Record<CategoriaDataRoom, unknown[]>) =>
   Object.values(g).reduce((s, l) => s + l.length, 0);
 
 const emp = (id: number, categoria: string, nome = `a${id}.png`) => ({
-  id, categoria, nome_arquivo: nome, documento: `d${id}`, url: `/u/${id}`, ordem: id,
+  id, categoria, nome_arquivo: nome, documento: id, url: `/u/${id}`, ordem: id, principal: categoria === 'imagem_principal',
+});
+const novo = (id: number, extra: Record<string, unknown>) => ({
+  id, categoria: null, documento: null, nome_arquivo: null, url: null, ordem: id, principal: false, ...extra,
 });
 const apelo = (id: number, tipo_dado: string | null, extra: Record<string, unknown> = {}) => ({
   id, tipo_dado, nome_arquivo: `p${id}.pdf`, documento: `d${id}`, texto_adicional: null, ...extra,
@@ -39,8 +42,9 @@ test('mapa de cada tipo e conservação da contagem', () => {
   assert.equal(g.comercial.length, 3);
   assert.equal(g.outros.length, 1);
   assert.equal(total(g), e.length + a.length);
-  assert.deepEqual(g.projeto.map((i) => i.rotuloTipo), ['Imagem principal', 'Render', 'Planta']);
-  assert.deepEqual(g.comercial.map((i) => i.rotuloTipo), ['Anúncios', 'População', 'Mercado']);
+  assert.deepEqual(g.projeto.map((i) => i.rotuloTipo), ['Imagem', 'Imagem', 'Imagem']);
+  assert.deepEqual(g.comercial.map((i) => i.rotuloTipo),
+    ['Apelo Comercial · Anúncios', 'Apelo Comercial · População', 'Apelo Comercial · Mercado']);
   assert.equal(g.projeto[0].origem, 'empreendimento');
   assert.equal(g.projeto[0].url, '/u/1');
 });
@@ -52,13 +56,32 @@ test('todas as 6 chaves presentes mesmo vazio', () => {
   assert.equal(total(g), 0);
 });
 
-test('desconhecido, nulo ou herdado de Object vai para outros e nunca some', () => {
-  const g = agruparDataRoom(
-    [emp(1, 'categoria_nova'), emp(2, 'constructor')],
-    [apelo(1, null), apelo(2, 'coisa'), apelo(3, 'toString')],
-  );
-  assert.equal(g.outros.length, 5);
-  assert.equal(total(g), 5);
+test('fonte do Apelo com tipo desconhecido, nulo ou herdado de Object vai para outros e nunca some', () => {
+  const g = agruparDataRoom([], [apelo(1, null), apelo(2, 'coisa'), apelo(3, 'toString')]);
+  assert.equal(g.outros.length, 3);
+  assert.equal(total(g), 3);
+});
+
+test('documento antigo, sem seção nem nome: Projeto, com o nome do arquivo', () => {
+  const g = agruparDataRoom([
+    emp(1, 'render'), novo(2, { nome_arquivo: 'sem-categoria.pdf', documento: 2 }),
+    novo(3, { secao: 'constructor', nome: 'seção estranha', documento: 3 }),
+  ], []);
+  assert.deepEqual(g.projeto.map((i) => i.nome), ['a1.png', 'sem-categoria.pdf', 'seção estranha']);
+  assert.equal(total(g), 3);
+});
+
+test('item novo: seção, nome e tipo; link nunca tem endereço de arquivo', () => {
+  const g = agruparDataRoom([
+    novo(1, { secao: 'juridico', nome: 'Contrato', nome_arquivo: 'c.docx', documento: 9, url: '/u/9', criado_em: '2026-12-01' }),
+    novo(2, { secao: 'juridico', nome: 'Processo', link: 'https://a.com/x.png', url: '/u/errado' }),
+    novo(3, { secao: 'terreno', nome: 'Vencido', nome_arquivo: 'v.png' }),
+  ], []);
+  assert.deepEqual(g.juridico.map((i) => [i.nome, i.familia, i.url, i.link, i.disponivel]), [
+    ['Contrato', 'word', '/u/9', null, true],
+    ['Processo', 'link', null, 'https://a.com/x.png', true],
+  ]);
+  assert.equal(g.terreno[0].disponivel, false);
 });
 
 test('fonte só de texto', () => {
@@ -76,16 +99,23 @@ test('fonte só de texto', () => {
 });
 
 test('checklist com presente e ausente', () => {
-  const g = agruparDataRoom([emp(1, 'render')], [apelo(1, 'mercado')]);
-  const c = checklistDataRoom(g);
+  const c = checklistDataRoom(agruparDataRoom([emp(1, 'render')], [apelo(1, 'mercado')]));
   assert.deepEqual(c.projeto, [
     { rotulo: 'Imagem principal', presente: false, estado: 'pendente' },
-    { rotulo: 'Render', presente: true, estado: 'presente' },
-    { rotulo: 'Planta', presente: false, estado: 'pendente' },
+    { rotulo: 'Documento de projeto', presente: true, estado: 'presente' },
   ]);
   assert.deepEqual(c.comercial.map((x) => x.presente), [false, false, true]);
   assert.deepEqual(c.terreno, []);
   assert.deepEqual(c.outros, []);
+});
+
+test('checklist olha o Data room novo: principal em qualquer seção, link conta, vencido e a própria principal não', () => {
+  const projeto = (docs: any[]) => checklistDataRoom(agruparDataRoom(docs, [])).projeto.map((x) => x.presente);
+  assert.deepEqual(projeto([novo(1, { secao: 'comercial', nome_arquivo: 'c.png', documento: 1, principal: true })]), [true, false]);
+  assert.deepEqual(projeto([emp(1, 'imagem_principal')]), [true, false], 'a principal não vale também como documento');
+  assert.deepEqual(projeto([novo(1, { secao: 'projeto', nome: 'l', link: 'https://a.com/' })]), [false, true]);
+  assert.deepEqual(projeto([novo(1, { secao: 'juridico', nome: 'l', link: 'https://a.com/' })]), [false, false]);
+  assert.deepEqual(projeto([novo(1, { secao: 'projeto', nome: 'vencido' })]), [false, false]);
 });
 
 test('checklist não confunde origem: tipo do apelo não marca empreendimento', () => {
@@ -97,11 +127,11 @@ test('checklist não confunde origem: tipo do apelo não marca empreendimento', 
 test('checklist: fonte indisponível vira "indisponivel", nunca "pendente"', () => {
   const g = agruparDataRoom([emp(1, 'render')], null);
   const c = checklistDataRoom(g, { apelo: true });
-  assert.deepEqual(c.projeto.map((x) => x.estado), ['pendente', 'presente', 'pendente']);
+  assert.deepEqual(c.projeto.map((x) => x.estado), ['pendente', 'presente']);
   assert.deepEqual(c.comercial.map((x) => x.estado), ['indisponivel', 'indisponivel', 'indisponivel']);
   assert.ok(c.comercial.every((x) => !x.presente));
   const d = checklistDataRoom(agruparDataRoom(null, [apelo(1, 'mercado')]), { empreendimento: true });
-  assert.deepEqual(d.projeto.map((x) => x.estado), ['indisponivel', 'indisponivel', 'indisponivel']);
+  assert.deepEqual(d.projeto.map((x) => x.estado), ['indisponivel', 'indisponivel']);
   assert.deepEqual(d.comercial.map((x) => x.estado), ['pendente', 'pendente', 'presente']);
   // sem o argumento, nada é indisponível
   assert.ok(checklistDataRoom(g).comercial.every((x) => x.estado === 'pendente'));
@@ -118,7 +148,7 @@ test('painel do Avançado: Comercial não cobra checklist, mas o modelo e as fon
   assert.deepEqual(painel.projeto, checklistDataRoom(g).projeto);
   const semEmp = agruparDataRoom(null, null);
   assert.deepEqual(checklistDoPainel(semEmp, { empreendimento: true, apelo: true }).projeto.map((x) => x.estado),
-    ['indisponivel', 'indisponivel', 'indisponivel']);
+    ['indisponivel', 'indisponivel']);
   assert.deepEqual(checklistDoPainel(semEmp, { apelo: true }).comercial, []);
 });
 
@@ -136,13 +166,11 @@ test('não muta as entradas', () => {
   assert.equal(JSON.stringify([e, a]), antes);
 });
 
-test('categoriaSemTipo', () => {
-  assert.equal(categoriaSemTipo('terreno'), true);
-  assert.equal(categoriaSemTipo('juridico'), true);
-  assert.equal(categoriaSemTipo('financeiro'), true);
-  assert.equal(categoriaSemTipo('projeto'), false);
-  assert.equal(categoriaSemTipo('comercial'), false);
-  assert.equal(categoriaSemTipo('outros'), false);
+test('categoriaVisivel: Outros só com fonte do Apelo dentro, ou se ela não carregou', () => {
+  assert.equal(categoriaVisivel('terreno', [], {}), true);
+  assert.equal(categoriaVisivel('outros', [], {}), false);
+  assert.equal(categoriaVisivel('outros', [], { apelo: true }), true);
+  assert.equal(categoriaVisivel('outros', agruparDataRoom([], [apelo(1, 'outro')]).outros, {}), true);
 });
 
 test('deveRecarregarDataRoom: só na volta (inativa -> ativa) com carga prévia', () => {
@@ -160,12 +188,9 @@ test('respostaDaCargaVale: só a carga mais recente do estudo atual atualiza a t
   assert.equal(respostaDaCargaVale(1, 2, 7, 8), false);
 });
 
-test('categoriaIncompleta: Outros depende das duas fontes; Projeto só do Empreendimento; Comercial só do Apelo', () => {
-  const apeloFora = { apelo: true };
-  assert.equal(categoriaIncompleta('outros', apeloFora), true);
-  assert.equal(categoriaIncompleta('comercial', apeloFora), true);
-  assert.equal(categoriaIncompleta('projeto', apeloFora), false);
-  assert.equal(categoriaIncompleta('outros', { empreendimento: true }), true);
-  assert.equal(categoriaIncompleta('terreno', { empreendimento: true, apelo: true }), false);
+test('categoriaIncompleta: Comercial depende das duas fontes; Outros só do Apelo; as demais só dos documentos do estudo', () => {
+  assert.deepEqual(CATEGORIAS_DATA_ROOM.map((c) => c.id).filter((c) => categoriaIncompleta(c, { apelo: true })), ['comercial', 'outros']);
+  assert.deepEqual(CATEGORIAS_DATA_ROOM.map((c) => c.id).filter((c) => categoriaIncompleta(c, { empreendimento: true })),
+    ['terreno', 'juridico', 'projeto', 'comercial', 'financeiro']);
   assert.equal(categoriaIncompleta('outros', {}), false);
 });

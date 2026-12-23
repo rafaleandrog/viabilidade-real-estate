@@ -4,6 +4,24 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Data room: arquivos e links em cada seção (issue 1172)
+
+Três colunas novas e nulas em `estudo_documentos` (`secao`, `nome`, `link`) e os tipos Word, Excel e PowerPoint. Sem migração e
+sem mudar a `versao`: a linha antiga é resolvida na leitura (sem seção = Projeto; sem nome = nome do arquivo).
+
+- As regras de seção, nome, link e tipo moram em `frontend/documento-regras.ts`, usado pelo servidor e pela tela.
+- `POST …/empreendimento/documentos` cria arquivo ou link; `PATCH …/documentos/:docId` é rota nova (nome, seção, imagem
+  principal). A imagem principal é única: a troca é feita numa transação com a linha do estudo travada.
+- Upload que não vira linha fica provisório e a plataforma o apaga; linha recusada desfaz a transação.
+- **Decisão que o dono pode vetar:** a lista de pendências de Projeto pede "Imagem principal" (em qualquer seção) e "Documento de
+  projeto" (outro arquivo ou link de Projeto), no lugar de Render e Planta, que só existem para quem anexa por Informações.
+- **Para o dono saber:** a plataforma apaga anexos depois de um prazo (90 dias por padrão; Admin → Instaláveis → Apps →
+  Arquivos). Já valia para os anexos de hoje, e pesa mais num Data room. O item fica com "Arquivo indisponível".
+- Duplicar e derivar não levam arquivos nem links, como já era com os anexos.
+- O smoke (`scripts/celular/rodar.mjs`) simula o framework de arquivos e mede o Data room com itens, vazio, com a janela aberta e
+  como leitor. Capturas em `historico/rodada-19/data-room/`.
+- Falta conferir na instância: subir e baixar arquivo de verdade, e a sincronização das colunas novas.
+
 ## 2026-12-23 — Rodada 19: plano na `main`
 
 Só documentação. A lista do que o dono pediu está em `historico/rodada-19/pedidos.md`; o plano, com ordem, decisões e o que a

@@ -15,6 +15,7 @@ export const caso = {
   aceitaNaoReproduzido: comPainelNaCasca([
     'urbi-abas.abas',
     'urbi-abas.ativa',
+    'urbi-botao.ariaLabel',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',

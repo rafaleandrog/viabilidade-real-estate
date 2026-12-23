@@ -174,7 +174,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Avançado — cronograma e fases | `GET`/`PATCH /estudos/:id/avancado/cronograma` · `GET`/`POST /estudos/:id/avancado/fases` · `PATCH /estudos/:id/avancado/fases/:fid` · `PATCH …/fases/:fid/remover` · `POST /estudos/:id/avancado/fases/:fid/alocacoes` · `PATCH …/alocacoes/:aid` · `PATCH …/alocacoes/:aid/remover` |
 | Avançado — tipologias, receitas, custos | `GET`/`POST /estudos/:id/avancado/tipologias` · `PATCH …/tipologias/:tid` · `PATCH …/tipologias/:tid/remover` · `GET /estudos/:id/avancado/receitas` · `GET`/`POST /estudos/:id/avancado/custos` · `PATCH …/custos/:cid` · `PATCH …/custos/:cid/remover` |
 | Avançado — parâmetros, funding, cenários | `GET`/`PATCH /estudos/:id/avancado/parametros` · `GET`/`POST /estudos/:id/avancado/funding` · `PATCH …/funding/:oid` · `PATCH …/funding/:oid/remover` · `GET`/`POST /estudos/:id/avancado/cenarios` · `PATCH …/cenarios/:cid` · `PATCH …/cenarios/:cid/remover` |
-| Avançado — curvas e anexos | `GET`/`POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` · `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId/remover` |
+| Avançado — curvas e anexos | `GET`/`POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` · `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId` · `PATCH …/documentos/:docId/remover` |
 
 As rotas do Avançado estão descritas por página em [Estudo Avançado](avancado); as regras de
 cálculo por trás delas, em [Funding](funding) e em [Fórmulas da Proforma](formulas). As transições de status são validadas no servidor: uma transição inválida
