@@ -1,0 +1,107 @@
+// Roteiro de Empreendimento › Informações com os primitivos REAIS da plataforma:
+//
+//   node scripts/celular/rodar.mjs https://<sua-instancia> --roteiro scripts/celular/roteiros/informacoes.mjs --fotos <pasta>
+//
+// Fotografa a página com 8 imagens, com uma imagem ampliada, com mudança por salvar, sem imagem e
+// num estudo vazio. Confere o que o harness de render não alcança: a faixa rola de lado sem a
+// página rolar, e a imagem se amplia pelo teclado.
+
+const conferir = (ok, mensagem) => { if (!ok) throw new Error(mensagem); };
+const NOMES = ['Fachada norte', 'Fachada sul', 'Área de lazer', 'Hall de entrada', 'Planta tipo humanizada', 'Vista aérea', 'Varanda gourmet'];
+const CORES = ['#3b5b7a', '#7a5b3b', '#3b7a5b', '#6a3b7a', '#7a3b4b', '#4b6a2f', '#2f6a6a', '#555a80'];
+
+export default async function roteiro({ pag, ids, abrir, foto, nome }) {
+  const largura = pag.viewportSize().width;
+  const alturaOriginal = pag.viewportSize().height;
+  // Cada arquivo com a sua cor, para as oito não parecerem a mesma imagem.
+  await pag.route('**/arquivo-smoke/*', (r) => {
+    const id = Number(/arquivo-smoke\/(\d+)/.exec(r.request().url())?.[1] ?? 0);
+    return r.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 160 90"><rect width="160" height="90" fill="${CORES[id % CORES.length]}"/><path d="M20 80V40h30v40M60 80V20h40v60M110 80V50h30v30" fill="#dde"/></svg>` });
+  });
+
+  const pagina = () => pag.locator('viab-empreendimento-info');
+  /** Foto com a janela esticada até o fim do conteúdo, que rola por dentro dos primitivos. */
+  const inteira = async (passo, altura = 2000) => {
+    await pag.setViewportSize({ width: largura, height: altura });
+    await pag.waitForTimeout(400);
+    await foto(passo);
+    await pag.setViewportSize({ width: largura, height: alturaOriginal });
+    await pag.waitForTimeout(150);
+  };
+  const semRolagemDaPagina = async () => {
+    const sobra = await pag.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    conferir(sobra <= 1, `${nome}: a página rola de lado (${sobra}px)`);
+  };
+
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+  // Volta a oito imagens: a largura anterior terminou removendo todas.
+  await pag.evaluate(async ([id, nomes]) => {
+    const base = `/api/viabilidade/estudos/${id}/empreendimento/documentos`;
+    const ehImagem = (d) => d.documento && /\.(png|jpe?g|webp)$/i.test(d.nome_arquivo ?? '');
+    const atuais = (await (await fetch(base)).json()).dados.filter(ehImagem);
+    for (let i = atuais.length; i < 8; i++) {
+      const corpo = new FormData();
+      corpo.append('arquivo', new Blob(['x'], { type: 'image/png' }), `imagem-${i}.png`);
+      const { upload_id } = await (await fetch('/api/dados/viabilidade/estudo_documentos/__upload', { method: 'POST', body: corpo })).json();
+      // A primeira que entra depois de tudo removido é a principal.
+      const principal = i === 0 ? { categoria: 'imagem_principal', secao: 'projeto', nome: 'Perspectiva da fachada' } : {};
+      await fetch(base, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secao: 'comercial', nome: nomes[(i - 1 + nomes.length) % nomes.length], nome_arquivo: `imagem-${i}.png`, upload_id, ...principal }) });
+    }
+  }, [ids.av, NOMES]);
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+  await pagina().locator('.imagem').nth(7).waitFor();
+  const fileira = await pagina().locator('.fileira').evaluate((f) => ({ total: f.scrollWidth, visivel: f.clientWidth }));
+  conferir(fileira.total > fileira.visivel, `${nome}: a faixa devia rolar de lado (${fileira.total} ≤ ${fileira.visivel})`);
+  await semRolagemDaPagina();
+  await pagina().locator('.fileira').evaluate((f) => { f.scrollLeft = 400; });
+  conferir(await pagina().locator('.fileira').evaluate((f) => f.scrollLeft) > 0, `${nome}: a faixa não rolou`);
+  await pagina().locator('.fileira').evaluate((f) => { f.scrollLeft = 0; });
+  await inteira('1-oito-imagens');
+
+  // Ampliar pelo teclado, e fechar com Esc.
+  const primeira = pagina().locator('.imagem urbi-botao').first();
+  await primeira.locator('button').focus();
+  await pag.keyboard.press('Enter');
+  await pagina().locator('urbi-modal img').waitFor();
+  await pag.waitForTimeout(400);
+  await foto('2-ampliada');
+  await pag.keyboard.press('Escape');
+  await pagina().locator('urbi-modal img').waitFor({ state: 'detached' });
+
+  // Mudança por salvar.
+  const matricula = pagina().locator('.campo.matricula input');
+  await matricula.fill('Matrícula 45.210 — 2º Ofício de Registro de Imóveis');
+  await pagina().locator('.campo.cidade input').fill('Brasília');
+  await pagina().locator('textarea').first().fill('Duas torres residenciais com lojas no térreo, a 300 m da estação.');
+  await pag.locator('urbi-botao.salvar-alteracoes').waitFor();
+  await inteira('3-pendente');
+  // Desfaz sem gravar: o banco é o mesmo para a próxima largura.
+  await pag.evaluate(() => window.location.reload());
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+
+  // Sem imagem: tira todas no Data room e volta.
+  await pag.evaluate(async (id) => {
+    const base = `/api/viabilidade/estudos/${id}/empreendimento/documentos`;
+    for (const d of (await (await fetch(base)).json()).dados) {
+      if (d.documento && /\.(png|jpe?g|webp)$/i.test(d.nome_arquivo ?? '')) await fetch(`${base}/${d.id}/remover`, { method: 'PATCH' });
+    }
+  }, ids.av);
+  await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
+  await pagina().locator('.atalho').first().waitFor();
+  await semRolagemDaPagina();
+  await inteira('4-sem-imagem', 1600);
+
+  // Estudo vazio: nada preenchido.
+  const vazio = await pag.evaluate(async () => {
+    const nomeDoEstudo = 'Estudo sem nada preenchido';
+    const lista = await (await fetch('/api/viabilidade/estudos')).json();
+    const achado = (lista.dados ?? lista).find((e) => e.nome === nomeDoEstudo);
+    if (achado) return achado.id;
+    const r = await fetch('/api/viabilidade/estudos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: nomeDoEstudo, tipo_empreendimento: 'incorporacao', nivel_analise: 'avancado' }) });
+    return (await r.json()).id;
+  });
+  await abrir(`/detalhe/${vazio}/empreendimento/informacoes`);
+  await pagina().locator('.atalho').first().waitFor();
+  await semRolagemDaPagina();
+  await inteira('5-vazio', 1600);
+}

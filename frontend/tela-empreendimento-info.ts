@@ -60,7 +60,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     .legenda { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); overflow-wrap: anywhere; text-align: center; }
     .ampliada { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
     .dados { display: flex; flex-wrap: wrap; gap: 16px 32px; }
-    .dado { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+    .dado { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
     .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
     .valor { font-size: var(--texto-corpo, 0.8125rem); overflow-wrap: anywhere; }
     .campos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-bottom: 16px; }
