@@ -22,6 +22,19 @@ Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. N
 
 Falta na plataforma, para ficar igual ao desenho: abas no meio do cabeçalho do `urbi-shell-page` e um papel de `urbi-prosa` de 16 px
 com peso forte. Capturas em `historico/rodada-19/estudos/`.
+## 2026-12-23 — Cenários: gráfico ao lado dos controles e indicadores só na tabela (issue 1175)
+
+Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota.
+
+- Os cartões de indicador saíram. A tabela ganhou as linhas **Cenário real** (mesma função da faixa do topo) e **Simulação
+  atual**, com Resultado, Margem, TIR, VPL, Exposição e Payback; a simulação mostra a diferença contra o real.
+- Controles e gráfico lado a lado (a partir de 901px), com a mesma altura; no `urbi-card` real isso depende de `expandir`.
+- No Preliminar, controles e resultado da sensibilidade ficaram em dois cartões lado a lado. Uma regra antiga de margem entre
+  cartões empurrava o segundo 16px para baixo; a grade compartilhada a zera.
+- Decisões que o dono pode vetar: o VGV deixou de aparecer (a lista de colunas da issue não o inclui); o aviso de saldo devedor
+  em aberto ficou dentro do cartão do fluxo; a variação segue relativa (%), e a do payback é em meses.
+- A 900px a tabela rola na horizontal (o modo em bloco do `urbi-tabela` só vale até 600px).
+- Capturas em `historico/rodada-19/cenarios/`.
 
 ## 2026-12-23 — Data room: arquivos e links em cada seção (issue 1172)
 

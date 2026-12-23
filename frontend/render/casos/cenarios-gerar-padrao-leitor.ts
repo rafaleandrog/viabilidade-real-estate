@@ -13,9 +13,6 @@ export const caso = {
     { seletor: 'urbi-slider', minimo: 3 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-grid.min',
-    'urbi-kpi.formato',
-    'urbi-kpi.variante',
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',

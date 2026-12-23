@@ -40,10 +40,7 @@ export const caso = {
     { seletor: 'tr[data-linha="funding-saidas"] ~ tr[data-linha="fc-mensal"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    // Fase 11: os controles, os seis KPIs e a tabela de cenários salvos (primitivos que o stub não reproduz).
-    'urbi-grid.min',
-    'urbi-kpi.formato',
-    'urbi-kpi.variante',
+    // Os controles e a tabela de cenários salvos (primitivos que o stub não reproduz).
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',

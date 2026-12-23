@@ -30,7 +30,6 @@ export const caso = {
   ],
   aceitaNaoReproduzido: [
     // Fase 15: os `urbi-slider` de variação do estresse em Cenários.
-    'urbi-grid.min',
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',

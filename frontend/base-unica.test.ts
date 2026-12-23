@@ -19,9 +19,10 @@ import { fluxoCalcAposFunding, saldoDevedorEmAberto } from './fluxo-real.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import { impostoDoEstudoAvancado, mesRepasse } from './fluxo-shared.js';
 import { indicadoresAoVivo, type DadosEstudoAvancado } from './indicadores-ao-vivo.js';
-import { kpisDoCenario } from './cenarios-kpis.js';
+import { indicadoresDaLinha, diferencasDaSimulacao } from './cenarios-kpis.js';
+import { kpisFaixaAvancado } from './faixa-indicadores.js';
 import { dossieAvancado } from './dossie-montar.js';
-import { fmtR$, fmtPct, fmtPctOuIndef } from './viab-format.js';
+import { fmtR$, fmtPct, fmtPctOuIndef, fmtR$Kpi } from './viab-format.js';
 import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
 
 // O shell é um dublê: responde às leituras do Painel com a fixture do caso.
@@ -141,16 +142,19 @@ for (const [nome, montar] of CASOS) {
     assert.deepEqual([resumo.tir, resumo.vpl, resumo.payback, resumo.exposicao], [c.tir, c.vpl, c.paybackMes, c.exposicaoMaxima]);
     assert.deepEqual([vivo.tir, vivo.vpl, vivo.paybackMes, vivo.exposicaoMaxima], [c.tir, c.vpl, c.paybackMes, c.exposicaoMaxima]);
 
-    // Cenários: os sete KPIs que a tela desenha são os do fluxo antes do funding, na ordem.
-    const naTela = valores(telaCenarios(d).render());
-    for (const k of kpisDoCenario(c, null)) assert.ok(naTela.includes(k.valor), `Cenários não desenhou ${k.chave} = ${k.valor}`);
-    const kc = Object.fromEntries(kpisDoCenario(c, null).map((k) => [k.chave, k.valor]));
-    assert.equal(kc.margem, fmtPctOuIndef(p.margemPct));
+    // Cenários: a linha "Cenário real" é a faixa do topo, texto por texto; as salvas, antes do funding.
     const salvos = telaCenarios(d);
-    const [real, pessimista] = salvos._linhasSalvos(salvos._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }));
+    const base = salvos._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 });
+    const [real, simulacao, pessimista] = salvos._linhasSalvos(base, base);
+    const faixa = Object.fromEntries(kpisFaixaAvancado(vivo).map((k) => [k.chave, k.valor]));
+    for (const chave of ['resultado', 'margem', 'tir', 'exposicao']) {
+      assert.equal(real.ind[chave].valor, faixa[chave], `Cenário real × faixa — ${chave}`);
+      assert.equal(simulacao.ind[chave].valor, faixa[chave], `Simulação em 0% × faixa — ${chave}`);
+    }
+    assert.equal(real.ind.margem.valor, fmtPctOuIndef(p.margemPct));
+    assert.equal(real.ind.resultado.valor, fmtR$Kpi(p.resultado));
     const cp = calcularFluxo(aplicarCenario(configDe(d), { precoVendaPct: -10, custoObraPct: 10, velocidadeVendasPct: -30 }));
-    assert.deepEqual([real.resultado, real.tir], [fmtR$(p.resultado), fmtPct(c.tir!)]);
-    assert.equal(pessimista.resultado, fmtR$(proformaAvancado(cp, 1).resultado));
+    assert.equal(pessimista.ind.resultado.valor, fmtR$Kpi(proformaAvancado(cp, 1).resultado));
 
     // Dossiê: indicadores e a tabela de cenários.
     const ds = doDossie(d);
@@ -159,7 +163,7 @@ for (const [nome, montar] of CASOS) {
     assert.equal(ds.kpis['VPL'], fmtR$(c.vpl));
     const colResultado = ds.cenarios.colunas.indexOf('Resultado');
     assert.equal(ds.cenarios.linhas[0][colResultado], fmtR$(p.resultado));
-    assert.equal(ds.cenarios.linhas[1][colResultado], pessimista.resultado);
+    assert.equal(ds.cenarios.linhas[1][colResultado], fmtR$(proformaAvancado(cp, 1).resultado));
   });
 }
 
@@ -168,9 +172,9 @@ test('base única: as alavancas dos Cenários também saem antes do funding (gr�
   const el = telaCenarios(d, { precoPct: 5 });
   const cenario = calcularFluxo(aplicarCenario(configDe(d), { precoVendaPct: 5, custoObraPct: 0, velocidadeVendasPct: 0 }));
   const base = calcularFluxo(configDe(d));
-  const naTela = valores(el.render());
-  const kpis = kpisDoCenario(cenario, base);
-  for (const k of kpis) assert.ok(naTela.includes(k.valor), `${k.chave} = ${k.valor}`);
+  const [, simulacao] = el._linhasSalvos(el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }), el._calc({ precoVendaPct: 5, custoObraPct: 0, velocidadeVendasPct: 0 }));
+  assert.deepEqual(simulacao.ind, indicadoresDaLinha(cenario));
+  assert.deepEqual(simulacao.dif, diferencasDaSimulacao(cenario, base));
   const milhoes = (c: FluxoCalc) => c.fluxoAcumulado.at(-1)! / 1e6;
   // As séries do gráfico chegam por `.series`: o último ponto de cada uma é o acumulado livre.
   const finais = valores(el.render()).filter((v: any) => v && typeof v === 'object' && Array.isArray(v.valores))
@@ -201,16 +205,16 @@ test('cenário salvo que dava zero depois do funding mostra o prejuízo, e o car
   const depois = fluxoCalcAposFunding(c, funding.noFluxo, null);
   assert.equal(depois.fluxoAcumulado.at(-1), 0, 'a fixture precisa ser o caso que dá zero depois do funding');
   assert.ok(proformaAvancado(c, 1).resultado < 0, 'e prejuízo antes dele');
-  const linha = el._linhasSalvos(el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }))[1];
-  assert.equal(linha.resultado, fmtR$(proformaAvancado(c, 1).resultado));
-  assert.ok(linha.resultado.startsWith('-') || linha.resultado.includes('('), linha.resultado);
+  const zero = el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 });
+  const linha = el._linhasSalvos(zero, zero)[2];
+  assert.equal(linha.ind.resultado.valor, fmtR$Kpi(proformaAvancado(c, 1).resultado));
+  assert.ok(/[-(]/.test(linha.ind.resultado.valor), linha.ind.resultado.valor);
 
-  // Com o cartão do fluxo aberto, o depois do funding vem com o rótulo e o saldo.
+  // Com o cartão do fluxo aberto, o saldo que o funding deixa em aberto é avisado.
   const aberto = valores(telaCenarios(d, { precoPct: -45, custoPct: 15, velPct: -50, fluxoAberto: true }).render());
   const saldo = saldoDevedorEmAberto(funding);
   assert.ok(saldo > 1, 'a operação precisa terminar devendo');
   assert.ok(aberto.includes(fmtR$(saldo)), 'o saldo devedor em aberto não aparece no cartão do fluxo');
-  assert.ok(aberto.filter((v) => String(v).trim() === '(depois do funding)').length >= 5);
 });
 
 test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no rótulo e o saldo devedor em aberto ao lado', () => {

@@ -65,19 +65,16 @@ test('#910 n/d fiação: o card de exposição comparado a uma base sem exposiç
   assert.ok(!textosDoTemplate(kpisFluxo(comExposicao)).includes(TEXTO_VARIACAO_SEM_BASE));
 });
 
-test('#910 n/d fiação: o KPI de exposição da aba Cenários publica "n/d" com base sem exposição', async () => {
-  // A tabela de cenários salvos não carrega mais variação (Rodada 18, fase 11):
-  // o "n/d" mora no `urbi-kpi` de Exposição máxima, montado por `kpisDoCenario`.
-  const { kpisDoCenario } = await import('./cenarios-kpis.js');
+test('#910 n/d fiação: a diferença de exposição na aba Cenários publica "n/d" com base sem exposição', async () => {
+  const { diferencasDaSimulacao } = await import('./cenarios-kpis.js');
   const semExp = calcularFluxo(cfg([receita(12)], [custo(1_000_000, 50, 3)]));
   const cenarioComExp = calcularFluxo(cfg([receita(12)], [custo(1_000_000, 0, 3)]));
   assert.ok(Object.is(semExp.exposicaoMaxima, 0));
   assert.ok(cenarioComExp.exposicaoMaxima < 0, 'o cenário tem de ter exposição');
-  const exp = (c: any, b: any) => kpisDoCenario(c, b).find((k) => k.chave === 'exposicao')!;
-  const comBaseZero = exp(cenarioComExp, semExp);
-  assert.ok(comBaseZero.rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
-  assert.ok(comBaseZero.titulo.length > 0);
-  // Base com exposição: variação normal, sem "n/d". Sem base: nem variação nem "n/d".
-  assert.ok(!exp(semExp, cenarioComExp).rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
-  assert.ok(!exp(cenarioComExp, null).rotulo.includes(TEXTO_VARIACAO_SEM_BASE));
+  const comBaseZero = diferencasDaSimulacao(cenarioComExp, semExp).exposicao!;
+  assert.equal(comBaseZero.texto, TEXTO_VARIACAO_SEM_BASE);
+  assert.ok(comBaseZero.motivo!.length > 0);
+  // Base com exposição: variação normal, sem "n/d". Base e simulação sem exposição: nada.
+  assert.notEqual(diferencasDaSimulacao(semExp, cenarioComExp).exposicao?.texto, TEXTO_VARIACAO_SEM_BASE);
+  assert.equal(diferencasDaSimulacao(semExp, semExp).exposicao, undefined);
 });

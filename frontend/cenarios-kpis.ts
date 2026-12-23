@@ -1,90 +1,114 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Os sete números da coluna de efeito da aba Cenários (Rodada 18, fase 11):
-// VGV, Resultado, Margem, TIR, VPL, Exposição máxima e Payback do cenário simulado,
-// cada um com a variação contra o cenário real.
+// Os indicadores das linhas da tabela de cenários da aba Cenários: Resultado,
+// Margem, TIR, VPL, Exposição máxima e Payback de um cenário, e a diferença da
+// "Simulação atual" contra o "Cenário real". Tudo ANTES do funding.
 //
-// Módulo PURO (sem Lit): o sentido da variação — custo subindo é ruim,
-// exposição subindo é ruim — é decidido aqui, com `maiorMelhor` EXPLÍCITO em
-// cada chamada de `calcularVariacao` (regra do app, #491), e por isso é
-// testável por KPI. A tela só desenha `urbi-kpi` com o que sai daqui.
+// Resultado, Margem, TIR e Exposição saem de `kpisFaixaAvancado`, a função da
+// faixa fixa do topo: o texto, o "—" e o motivo do "Cenário real" são os dela.
 //
-// `urbi-kpi` declara só `rotulo`, `valor`, `variante` e `formato`: a variação
-// vai no rótulo e a cor, no valor inteiro (a leitura aprovada na Fase 0, P5).
+// Módulo PURO (sem Lit): o sentido da diferença — exposição subindo é ruim,
+// payback mais tarde é ruim — é decidido aqui, com `maiorMelhor` EXPLÍCITO em
+// cada chamada de `calcularVariacao`.
 // ─────────────────────────────────────────────────────────────────────────
 
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 import { indicadoresCenario } from './cenarios-padrao.js';
 import {
-  calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE, type Variacao,
+  calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE,
 } from './cenario-variacao.js';
-import { fmtR$Kpi, fmtPct } from './viab-format.js';
+import { kpisFaixaAvancado } from './faixa-indicadores.js';
+import { MOTIVO_FUNDING_ILEGIVEL } from './indicadores-ao-vivo.js';
+import { fmtR$Kpi } from './viab-format.js';
 
-export type VarianteKpi = '' | 'sucesso' | 'erro';
+export const COLUNAS_INDICADOR = ['resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback'] as const;
+export type ChaveIndicador = (typeof COLUNAS_INDICADOR)[number];
 
-export interface KpiCenario {
-  /** Chave estável, usada pelos testes e como `data-kpi`. */
-  chave: 'vgv' | 'resultado' | 'margem' | 'tir' | 'vpl' | 'exposicao' | 'payback';
-  /** Rótulo já com a variação ("Resultado · +5,0% vs. base"). */
-  rotulo: string;
+/** Uma célula de indicador: o texto e, quando o número não existe, o motivo. */
+export interface CelulaIndicador {
   valor: string;
-  variante: VarianteKpi;
-  /** A variação, quando há base e ela é significativa — o que os testes conferem. */
-  variacao: Variacao | null;
-  /** Texto que explica o "n/d" da exposição sem base; vazio nos demais. */
-  titulo: string;
+  motivo?: string;
 }
 
-const VS_BASE = 'vs. base';
+/** A diferença de uma célula da simulação contra o cenário real. */
+export interface DiferencaIndicador {
+  texto: string;
+  /** `null` = não há base para comparar (o "n/d"). */
+  melhor: boolean | null;
+  motivo?: string;
+}
 
-/** Variante pelo SINAL do valor — o que o card mostra quando não há variação a destacar. */
-const pelaSinal = (v: number | null): VarianteKpi => (v === null ? '' : v >= 0 ? 'sucesso' : 'erro');
+export const MOTIVO_SEM_PAYBACK = 'O fluxo acumulado não volta a zero dentro do prazo.';
 
-function montar(
-  chave: KpiCenario['chave'], nome: string, valor: string, variacao: Variacao | null, semVariacao: VarianteKpi,
-  extra = '',
-): KpiCenario {
-  const variante: VarianteKpi = variacao ? (variacao.melhor ? 'sucesso' : 'erro') : semVariacao;
-  const rotulo = extra ? `${nome} · ${extra}` : variacao ? `${nome} · ${variacao.texto} ${VS_BASE}` : nome;
-  return { chave, rotulo, valor, variante, variacao, titulo: '' };
+/** O mês do payback: a data, ou só o mês relativo no estudo sem data de início. */
+export function textoPayback(c: FluxoCalc): string | null {
+  if (c.paybackMes === null) return null;
+  return c.paybackData ?? `M+${c.paybackMes}`;
 }
 
 /**
- * @param cenario fluxo do cenário em exibição, ANTES do funding
- * @param base    fluxo do cenário real, também antes do funding, ou `null` quando os controles
- *                estão em 0% (o cenário É a base: nada a comparar)
+ * Os seis indicadores de um cenário. Com as operações de Funding ilegíveis o
+ * prazo do fluxo pode estar errado, e todos saem "—" com o motivo, como na faixa.
  */
-export function kpisDoCenario(cenario: FluxoCalc, base: FluxoCalc | null): KpiCenario[] {
+export function indicadoresDaLinha(c: FluxoCalc, fundingIlegivel = false): Record<ChaveIndicador, CelulaIndicador> {
+  const i = indicadoresCenario(c);
+  const faixa = kpisFaixaAvancado({
+    vgv: i.vgv,
+    resultado: fundingIlegivel ? null : i.resultado,
+    margemPct: fundingIlegivel ? null : i.margemPct,
+    tir: fundingIlegivel ? null : c.tir,
+    vpl: null,
+    paybackMes: null,
+    exposicaoMaxima: fundingIlegivel ? null : c.exposicaoMaxima,
+    acumulado: [],
+    motivos: fundingIlegivel ? [MOTIVO_FUNDING_ILEGIVEL] : [],
+  });
+  const daFaixa = (chave: string): CelulaIndicador => {
+    const k = faixa.find((x) => x.chave === chave)!;
+    return { valor: k.valor, motivo: k.title };
+  };
+  const proprio = (valor: string | null, semValor: string): CelulaIndicador => {
+    if (fundingIlegivel) return { valor: '—', motivo: MOTIVO_FUNDING_ILEGIVEL };
+    return valor === null ? { valor: '—', motivo: semValor } : { valor };
+  };
+  return {
+    resultado: daFaixa('resultado'),
+    margem: daFaixa('margem'),
+    tir: daFaixa('tir'),
+    vpl: proprio(fmtR$Kpi(i.vpl), ''),
+    exposicao: daFaixa('exposicao'),
+    payback: proprio(textoPayback(c), MOTIVO_SEM_PAYBACK),
+  };
+}
+
+/** O que muda da simulação para o cenário real, só nas colunas em que há o que dizer. */
+export function diferencasDaSimulacao(
+  cenario: FluxoCalc, base: FluxoCalc, fundingIlegivel = false,
+): Partial<Record<ChaveIndicador, DiferencaIndicador>> {
+  const saida: Partial<Record<ChaveIndicador, DiferencaIndicador>> = {};
+  if (fundingIlegivel) return saida;
   const i = indicadoresCenario(cenario);
-  const b = base ? indicadoresCenario(base) : null;
-  const expMag = Math.abs(cenario.exposicaoMaxima);
-  const expBase = base ? Math.abs(base.exposicaoMaxima) : null;
-
-  const exposicaoSem = base !== null && exposicaoSemBase(base.exposicaoMaxima);
-  const exposicao = montar(
-    'exposicao', 'Exposição máxima', fmtR$Kpi(expMag),
-    // Exposição é lida por MAGNITUDE: crescer em módulo é pior (maiorMelhor = false).
-    exposicaoSem || expBase === null ? null : calcularVariacao(expMag, expBase, false),
-    cenario.exposicaoMaxima < 0 ? 'erro' : '',
-    exposicaoSem ? `${TEXTO_VARIACAO_SEM_BASE} ${VS_BASE}` : '',
-  );
-  if (exposicaoSem) exposicao.titulo = MOTIVO_SEM_BASE;
-
-  // Payback é uma data, não um escalar comparável: sem variação percentual.
-  // Alterado o cenário, o rótulo diz de quando era na base.
-  const pbBase = base?.paybackData ?? null;
-  const pbNovo = cenario.paybackData ?? null;
-  const payback = montar(
-    'payback', 'Payback', pbNovo ?? '—', null, '',
-    base && pbBase !== pbNovo ? `base: ${pbBase ?? '—'}` : '',
-  );
-
-  return [
-    montar('vgv', 'VGV', fmtR$Kpi(i.vgv), b ? calcularVariacao(i.vgv, b.vgv, true) : null, ''),
-    montar('resultado', 'Resultado', fmtR$Kpi(i.resultado), b ? calcularVariacao(i.resultado, b.resultado, true) : null, pelaSinal(i.resultado)),
-    montar('margem', 'Margem', i.margemPct === null ? '—' : fmtPct(i.margemPct), b ? calcularVariacao(i.margemPct, b.margemPct, true) : null, pelaSinal(i.margemPct)),
-    montar('tir', 'TIR', cenario.tir === null ? '—' : `${fmtPct(cenario.tir)} a.a.`, b ? calcularVariacao(i.tir, b.tir, true) : null, pelaSinal(cenario.tir)),
-    montar('vpl', 'VPL', fmtR$Kpi(i.vpl), b ? calcularVariacao(i.vpl, b.vpl, true) : null, pelaSinal(i.vpl)),
-    exposicao,
-    payback,
-  ];
+  const b = indicadoresCenario(base);
+  const por = (chave: ChaveIndicador, v: { texto: string; melhor: boolean } | null) => {
+    if (v) saida[chave] = { texto: v.texto, melhor: v.melhor };
+  };
+  por('resultado', calcularVariacao(i.resultado, b.resultado, true));
+  por('margem', calcularVariacao(i.margemPct, b.margemPct, true));
+  por('tir', calcularVariacao(i.tir, b.tir, true));
+  por('vpl', calcularVariacao(i.vpl, b.vpl, true));
+  // Exposição é lida por MAGNITUDE: crescer em módulo é pior. Sem exposição no
+  // cenário real não há base, e a célula diz "n/d" quando a simulação passa a ter.
+  if (exposicaoSemBase(base.exposicaoMaxima)) {
+    if (!exposicaoSemBase(cenario.exposicaoMaxima)) {
+      saida.exposicao = { texto: TEXTO_VARIACAO_SEM_BASE, melhor: null, motivo: MOTIVO_SEM_BASE };
+    }
+  } else {
+    por('exposicao', calcularVariacao(Math.abs(cenario.exposicaoMaxima), Math.abs(base.exposicaoMaxima), false));
+  }
+  // Payback é um mês, não um valor: a diferença é em meses, e mais tarde é pior.
+  if (cenario.paybackMes !== null && base.paybackMes !== null && cenario.paybackMes !== base.paybackMes) {
+    const meses = cenario.paybackMes - base.paybackMes;
+    const n = Math.abs(meses);
+    saida.payback = { texto: `${meses > 0 ? '+' : '-'}${n} ${n === 1 ? 'mês' : 'meses'}`, melhor: meses < 0 };
+  }
+  return saida;
 }

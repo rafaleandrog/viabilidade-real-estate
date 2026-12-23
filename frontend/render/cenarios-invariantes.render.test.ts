@@ -24,7 +24,7 @@ test('#730: Cenários com permuta financeira — 4 linhas visíveis, 4 recolhida
 
   const g = a.extra?.['900'] as {
     resumo: string; visiveis: string[]; recolhidas: string[]; recolhidasVisiveisAoAbrir: number;
-    fechadoAoMontar: boolean; cabecalhoBear: string; deltas: string[];
+    fechadoAoMontar: boolean; cabecalhoBear: string; tituloBear: string; deltas: string[];
   } | undefined;
   assert.ok(g, 'o caso não devolveu a medida extra — medir() não rodou' + relato(a));
   assert.equal(g!.fechadoAoMontar, true, 'o grupo de invariantes tem que nascer RECOLHIDO' + relato(a));
@@ -32,7 +32,8 @@ test('#730: Cenários com permuta financeira — 4 linhas visíveis, 4 recolhida
   assert.deepEqual(g!.visiveis, ['Deduções sobre VGV', 'Receita líquida', 'Receita operacional', 'Resultado'], 'as linhas visíveis não são as que se movem' + relato(a));
   assert.deepEqual(g!.recolhidas, ['VGV', 'Receita bruta', 'Custo direto total', 'Custo indireto total'], 'o grupo recolhido não tem as linhas invariantes' + relato(a));
   assert.equal(g!.resumo, '4 linhas não afetadas por esta variável', 'o rótulo do grupo recolhido não traz a contagem certa' + relato(a));
-  assert.match(g!.cabecalhoBear, /Bear \+10% Permuta financeira/, 'o cabeçalho do Bear não declara o estresse aplicado' + relato(a));
+  assert.match(g!.cabecalhoBear, /^Bear\s*\+10%$/, 'o cabeçalho do Bear não declara o percentual aplicado' + relato(a));
+  assert.equal(g!.tituloBear, 'Bear +10% Permuta financeira', 'o título da coluna do Bear não declara o estresse inteiro' + relato(a));
   // Δ% em toda linha visível, dos dois lados, com sinal explícito.
   assert.equal(g!.deltas.length, 8, 'faltou célula de Δ%' + relato(a));
   assert.deepEqual(g!.deltas.filter((d) => !/^[+-]\d+,\d%$/.test(d)), [], 'Δ% fora do formato' + relato(a));

@@ -204,6 +204,15 @@ async function semear() {
     { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000 },
     { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000 },
   ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
+  // Três cenários salvos, um deles com prejuízo: sem eles a tabela de cenários da aba
+  // Cenários só teria o real e a simulação, e a coluna de ações não seria medida.
+  for (const [ordem, c] of [
+    ['Otimista', 10, -8, 15], ['Pessimista', -8, 6, -15], ['Estresse de preço e obra', -45, 30, -50],
+  ].entries()) {
+    await j('POST', `/estudos/${av.id}/avancado/cenarios`, {
+      nome: c[0], preco_venda_pct: c[1], custo_obra_pct: c[2], velocidade_vendas_pct: c[3], ordem,
+    });
+  }
   // Permuta física (Terreno › Preço › Permuta física) de 3 unidades da primeira
   // tipologia: sem ela, o rodapé de permuta da aba Receitas e a tabela "Permuta
   // física" do Fluxo de Caixa nunca eram medidos — e a tabela saía cortada a 360px.

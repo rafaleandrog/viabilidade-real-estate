@@ -116,7 +116,7 @@ test('#889 fiação: a aba Cenários usa a régua, os padrões e os indicadores 
   assert.match(tela, /velocidadeVendasPct: n\(c\.velocidade_vendas_pct\)/);
   assert.match(tela, /velocidade_vendas_pct: this\.velPct,/);
   assert.match(tela, /this\._slider\('Velocidade de vendas', this\.velPct, this\.faixaVelocidade,/);
-  assert.match(tela, /indicadoresCenario\(calc\)/);
+  assert.match(tela, /indicadoresDaLinha\(calc, this\.fundingIlegivel\)/);
   // Régua única de `ordem` para as duas gravações, que só cresce (lista velha não repete ordem).
   assert.match(tela, /gravarCenariosPadrao\(rascunho, this\._reservarOrdens\(rascunho\.length\),/);
   assert.match(tela, /ordem: this\._reservarOrdens\(1\),/);

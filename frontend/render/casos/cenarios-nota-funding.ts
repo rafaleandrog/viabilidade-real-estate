@@ -1,24 +1,26 @@
-// Caso de render: a nota "depois do funding" do cartão do fluxo, na aba Cenários (#1060).
-//
-// Cenários decide a nota pelo funding do cenário (`_fundingCalcDe(cenario) !== null`):
-// só operação EFETIVA conta. Este caso monta a aba com dívida, equity e um
-// Financiamento à produção ligado — a nota tem de aparecer. O irmão
+// Caso de render: o fluxo do cenário, na aba Cenários, com funding efetivo. Só
+// operação EFETIVA conta: a tabela monta as seções de funding. O irmão
 // `cenarios-fap-desligado` monta só um Financiamento à produção `ativo: false`
-// (o que o app cria sozinho) — a nota tem de sumir, porque o fluxo real é o
-// próprio Livre. Trocar isso por `this.operacoes.length > 0` deixa o
-// irmão vermelho; apagar o argumento deixa este vermelho.
+// (o que o app cria sozinho), e as seções têm de sumir. O cartão não tem cartões
+// de indicador, só a tabela.
 
 import { caso as base } from './tabela-fluxo-cenarios.js';
-import { medirNotaKpis } from './kpis-fluxo-apos-funding.js';
+
+/** O que o cartão do fluxo publica, lido do shadow root da aba. */
+export function medirCartaoDoFluxo(raiz: HTMLElement) {
+  const sr = (raiz.querySelector('viab-tela-cenarios') as any).shadowRoot as ShadowRoot;
+  return {
+    cartoes: sr.querySelectorAll('div.fx-kpis, p.fx-kpis-nota, urbi-kpi').length,
+    linhasFunding: sr.querySelectorAll('tr[data-linha="funding-entradas"], tr[data-linha="funding-saidas"]').length,
+    tabelas: sr.querySelectorAll('table.fx').length,
+  };
+}
 
 export const caso = {
   ...base,
   nome: 'cenarios-nota-funding',
-  exigir: [
-    { seletor: 'div.fx-kpis', minimo: 1 },
-    { seletor: 'p.fx-kpis-nota', minimo: 1 },
-  ],
+  exigir: [{ seletor: 'table.fx', minimo: 1 }],
   async medir(raiz: HTMLElement) {
-    return medirNotaKpis((raiz.querySelector('viab-tela-cenarios') as any).shadowRoot);
+    return medirCartaoDoFluxo(raiz);
   },
 };

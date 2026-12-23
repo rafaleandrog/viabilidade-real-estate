@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calcularFluxo, aplicarCenario, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { kpisDoCenario } from './cenarios-kpis.js';
+import {
+  indicadoresDaLinha, diferencasDaSimulacao, COLUNAS_INDICADOR, MOTIVO_SEM_PAYBACK,
+} from './cenarios-kpis.js';
+import { MOTIVO_FUNDING_ILEGIVEL } from './indicadores-ao-vivo.js';
 
-// Rodada 18, fase 11 — a coluna de efeito da aba Cenários: sete `urbi-kpi`, cada
-// um com a variação contra o cenário real e o SENTIDO certo (custo subindo é
-// ruim; exposição subindo é ruim). Estes testes ficam na função pura; a fiação
-// da tela (que ela chama `kpisDoCenario` e desenha `urbi-slider`) é o último
+// Os indicadores da tabela de cenários e a diferença da simulação contra o real,
+// com o SENTIDO certo (custo subindo é ruim; exposição subindo é ruim). Estes testes ficam na função pura; a fiação
+// da tela (que ela chama `cenarios-kpis` e desenha `urbi-slider`) é o último
 // bloco e o caso de render `cenarios-efeito`.
 
 const CRONO = [
@@ -35,55 +37,60 @@ const CFG = {
 const calc = (p: number, c: number, v: number) =>
   calcularFluxo(aplicarCenario(CFG, { precoVendaPct: p, custoObraPct: c, velocidadeVendasPct: v }));
 const base = calc(0, 0, 0);
-const kpi = (cenario: ReturnType<typeof calc>, chave: string) =>
-  kpisDoCenario(cenario, base).find((k) => k.chave === chave)!;
 
-test('fase 11: sem alteração (base = null) os sete KPIs saem sem variação', () => {
-  const ks = kpisDoCenario(base, null);
-  assert.deepEqual(ks.map((k) => k.chave), ['vgv', 'resultado', 'margem', 'tir', 'vpl', 'exposicao', 'payback']);
-  for (const k of ks) assert.equal(k.variacao, null, k.chave);
-  assert.equal(ks[1].rotulo, 'Resultado');
+test('sem alteração nenhuma coluna tem diferença', () => {
+  assert.deepEqual(diferencasDaSimulacao(base, base), {});
 });
 
-test('fase 11: preço subindo melhora VGV, Resultado, Margem, TIR e VPL — cada um com variação positiva e verde', () => {
-  const c = calc(10, 0, 0);
-  for (const chave of ['vgv', 'resultado', 'margem', 'tir', 'vpl']) {
-    const k = kpi(c, chave);
-    assert.ok(k.variacao && k.variacao.pct > 0, `${chave}: a variação devia ser positiva`);
-    assert.equal(k.variacao!.melhor, true, chave);
-    assert.equal(k.variante, 'sucesso', chave);
-    assert.match(k.rotulo, /vs\. base$/, chave);
+test('preço subindo melhora Resultado, Margem, TIR e VPL: diferença positiva e melhor', () => {
+  const d = diferencasDaSimulacao(calc(10, 0, 0), base);
+  for (const chave of ['resultado', 'margem', 'tir', 'vpl'] as const) {
+    assert.match(d[chave]!.texto, /^\+\d/, chave);
+    assert.equal(d[chave]!.melhor, true, chave);
   }
 });
 
-test('fase 11: o VGV não varia com o custo de obra',() => { assert.equal(kpi(calc(0, 10, 0), 'vgv').variacao, null); });
-
-test('fase 11: custo de obra subindo é RUIM (e o VGV não se mexe) — Resultado, Margem, TIR e VPL caem e ficam vermelhos', () => {
-  const c = calc(0, 10, 0);
-  for (const chave of ['resultado', 'margem', 'tir', 'vpl']) {
-    const k = kpi(c, chave);
-    assert.ok(k.variacao && k.variacao.pct < 0, `${chave}: a variação devia ser negativa`);
-    assert.equal(k.variacao!.melhor, false, chave);
-    assert.equal(k.variante, 'erro', chave);
+test('custo de obra subindo é RUIM: Resultado, Margem, TIR e VPL caem', () => {
+  const d = diferencasDaSimulacao(calc(0, 10, 0), base);
+  for (const chave of ['resultado', 'margem', 'tir', 'vpl'] as const) {
+    assert.match(d[chave]!.texto, /^-\d/, chave);
+    assert.equal(d[chave]!.melhor, false, chave);
   }
 });
 
-test('fase 11: Exposição máxima é lida por magnitude — crescer é ruim (maiorMelhor = false)', () => {
+test('Exposição máxima é lida por magnitude: crescer é ruim (maiorMelhor = false)', () => {
   const cara = calc(0, 30, 0);
   assert.ok(Math.abs(cara.exposicaoMaxima) > Math.abs(base.exposicaoMaxima), 'precondição: obra mais cara expõe mais');
-  const k = kpi(cara, 'exposicao');
-  assert.ok(k.variacao && k.variacao.pct > 0, 'a magnitude da exposição cresceu');
-  assert.equal(k.variacao!.melhor, false, 'exposição crescendo é pior, mesmo com sinal numérico "mais negativo"');
-  assert.equal(k.variante, 'erro');
-  const barata = calc(0, -30, 0);
-  assert.equal(kpi(barata, 'exposicao').variacao?.melhor ?? true, true);
+  const d = diferencasDaSimulacao(cara, base).exposicao!;
+  assert.match(d.texto, /^\+/);
+  assert.equal(d.melhor, false, 'exposição crescendo é pior, mesmo com sinal numérico "mais negativo"');
+  assert.equal(diferencasDaSimulacao(calc(0, -30, 0), base).exposicao?.melhor ?? true, true);
 });
 
-test('fase 11: Payback não tem variação percentual — o rótulo diz a data da base quando muda', () => {
-  const k = kpi(calc(-15, 0, 0), 'payback');
-  assert.equal(k.variacao, null);
-  assert.equal(k.variante, '');
-  if (k.valor !== (base.paybackData ?? '—')) assert.equal(k.rotulo, `Payback · base: ${base.paybackData ?? '—'}`);
+test('Payback: a diferença é em meses, mais tarde é pior, e sem um dos dois não há diferença', () => {
+  const com = (paybackMes: number | null) => ({ ...base, paybackMes });
+  assert.deepEqual(diferencasDaSimulacao(com(23), com(20)).payback, { texto: '+3 meses', melhor: false });
+  assert.deepEqual(diferencasDaSimulacao(com(19), com(20)).payback, { texto: '-1 mês', melhor: true });
+  assert.equal(diferencasDaSimulacao(com(20), com(20)).payback, undefined);
+  assert.equal(diferencasDaSimulacao(com(null), com(20)).payback, undefined);
+  assert.equal(diferencasDaSimulacao(com(20), com(null)).payback, undefined);
+});
+
+test('Payback sem data de início é o mês relativo, nunca "null"; sem payback, "—" com o motivo', () => {
+  const semData = calcularFluxo(aplicarCenario({ ...CFG, dataInicio: null } as FluxoConfig, { precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }));
+  assert.ok(semData.paybackMes !== null && semData.paybackData === null, 'precondição');
+  assert.equal(indicadoresDaLinha(semData).payback.valor, `M+${semData.paybackMes}`);
+  const prejuizo = calc(0, 300, 0);
+  assert.equal(prejuizo.paybackMes, null, 'precondição: não paga');
+  assert.deepEqual(indicadoresDaLinha(prejuizo).payback, { valor: '—', motivo: MOTIVO_SEM_PAYBACK });
+});
+
+test('operações de Funding ilegíveis: os seis indicadores saem "—" com o motivo, sem diferença', () => {
+  const ind = indicadoresDaLinha(base, true);
+  for (const chave of COLUNAS_INDICADOR) {
+    assert.deepEqual([ind[chave].valor, ind[chave].motivo], ['—', MOTIVO_FUNDING_ILEGIVEL], chave);
+  }
+  assert.deepEqual(diferencasDaSimulacao(calc(10, 0, 0), base, true), {});
 });
 
 test('fase 11: mesmo ajuste, mesmo número — preço +5%, obra −3%, velocidade +10% não mudou o motor', () => {
@@ -101,12 +108,13 @@ const GOLDEN = { resultado: 6_620_000, vpl: 4_119_147, exposicao: 3_880_000 };
 const tela = readFileSync(new URL('./tela-cenarios.ts', import.meta.url), 'utf8')
   .replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('fase 11 fiação: a tela desenha os controles em urbi-slider, sem input range, e os KPIs vêm de kpisDoCenario', () => {
+test('fiação: controles em urbi-slider, sem input range; a tabela lê cenarios-kpis e a aba não tem cartão de KPI', () => {
   assert.ok(!/type="range"/.test(tela), 'sobrou <input type="range">');
   assert.equal((tela.match(/this\._slider\(/g) ?? []).length, 3, 'os três controles passam por _slider');
   assert.match(tela, /<urbi-slider /);
-  assert.match(tela, /kpisDoCenario\(cenario, alterado \? base : null\)/);
-  assert.match(tela, /<urbi-kpi data-kpi=/);
+  assert.match(tela, /indicadoresDaLinha\(calc, this\.fundingIlegivel\)/);
+  assert.match(tela, /diferencasDaSimulacao\(cenario, base, this\.fundingIlegivel\)/);
+  assert.ok(!/urbi-kpi|kpisFluxo/.test(tela), 'indicador repetido fora da tabela');
 });
 
 
@@ -119,9 +127,11 @@ test('fase 11: Carregar leva os três ajustes do cenário salvo para os controle
     cenarios: [{ id: 7, nome: 'Pessimista', preco_venda_pct: -8, custo_obra_pct: 6, velocidade_vendas_pct: -15 }],
     precoPct: 0, custoPct: 0, velPct: 0,
   });
-  const linhas = el._linhasSalvos(el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 }));
+  const real = el._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 });
+  const linhas = el._linhasSalvos(real, real);
   assert.deepEqual(linhas.map((l: any) => [l.id, l.nome, l.preco, l.custo, l.velocidade]), [
     [null, 'Cenário real', '—', '—', '—'],
+    [null, 'Simulação atual', '0%', '0%', '0%'],
     [7, 'Pessimista', '-8%', '+6%', '-15%'],
   ]);
   el._carregarCenario(7);

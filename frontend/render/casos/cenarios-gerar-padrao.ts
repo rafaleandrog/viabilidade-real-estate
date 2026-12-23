@@ -82,10 +82,7 @@ export const caso = {
     { seletor: 'urbi-botao.gerar-padrao', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    // Fase 11: os controles, os seis KPIs e a tabela de cenários salvos (primitivos que o stub não reproduz).
-    'urbi-grid.min',
-    'urbi-kpi.formato',
-    'urbi-kpi.variante',
+    // Os controles e a tabela de cenários salvos (primitivos que o stub não reproduz).
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',

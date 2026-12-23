@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
-import { estiloConteudo } from './estilos.js';
+import { estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, negativoContabil, inteiroExibido, semZeroNegativo } from './viab-format.js';
 import { exportarDossiePDF } from './dossie.js';
@@ -78,7 +78,6 @@ type VarSens = VariavelSensibilidade;
 // no lugar do par `tipo`/`natureza` da tabela principal.
 export type { NaturezaSensibilidade } from './sensibilidade-tabela.js';
 import type { NaturezaSensibilidade } from './sensibilidade-tabela.js';
-import { minDaFileira } from './grade-fileira.js';
 
 /**
  * #568 — célula monetária da tabela de CENÁRIOS.
@@ -284,7 +283,7 @@ export class ViabTelaProforma extends LitElement {
   @state() private produtos: any[] = [];
   @state() private produtosIlegiveis = false;
 
-  static styles = [estiloConteudo, css`
+  static styles = [estiloConteudo, estiloControlesAoLado, css`
     /* BUG7-09: com o KPI de Preço médio/unid. removido, sobram 3-5 cards —
        minmax(180px, 1fr) os esticava até preencher a linha toda numa tela
        larga. Teto: cada card fica compacto e o espaço sobrando após o
@@ -375,7 +374,6 @@ export class ViabTelaProforma extends LitElement {
     /* #1033: a fórmula da linha (memo) também sai, escondida, embaixo do nome —
        só aparece no celular, onde a coluna de descrição some. */
     .pf .memo-inline { display: none; }
-    .pf.sens .rot-curto { display: none; }
     /* #34: indicadores da sensibilidade numa tabela separada com espaçamento. */
     .sens-indicadores { margin-top: 20px; }
     /* #731 — as faixas bear–base–bull dos indicadores, abaixo da tabela. */
@@ -454,7 +452,6 @@ export class ViabTelaProforma extends LitElement {
       .pf.sens col { width: auto !important; }
       .pf.sens td, .pf.sens th { font-size: 0.75rem; }
       .pf.sens .rot-longo { display: none; }
-      .pf.sens .rot-curto { display: inline; }
       .pf.sens th.delta, .pf.sens td.delta, .pf.sens th.amplitude, .pf.sens td.amplitude { display: none; }
     }
     /* #11 — os NÚMEROS na cor do cenário. #568: por classe, e não mais por
@@ -915,10 +912,12 @@ export class ViabTelaProforma extends LitElement {
         <col style="width: 8%" />
         <col style="width: 17%" />
       </colgroup>`;
-    // #1033: no celular o cabeçalho de cada cenário mostra só o nome — o estresse
-    // aplicado ("−10% Preço de venda") já está no seletor logo acima da tabela.
-    const ROTULO_CURTO_CENARIO = { bear: 'Bear', base: 'Base', bull: 'Bull' } as const;
-    const thCenario = (c: typeof cenarios[0]) => html`<th class="num"><div class="sens-cab"><urbi-badge cor=${COR_BADGE[c.id]}><urbi-icone class="icone-cen" classe=${ICONE_CENARIO[c.id]}></urbi-icone><span class="rot-longo">${c.rot}</span><span class="rot-curto">${ROTULO_CURTO_CENARIO[c.id]}</span></urbi-badge></div></th>`;
+    // O selo leva só o nome do cenário e o percentual aplicado vai embaixo: com
+    // o estresse inteiro no selo, os de Base e Bull se sobrepunham. A variável
+    // está no seletor ao lado e no `title` da coluna. No celular o percentual
+    // some (#1033).
+    const NOME_CENARIO = { bear: 'Bear', base: 'Base', bull: 'Bull' } as const;
+    const thCenario = (c: typeof cenarios[0]) => html`<th class="num" title=${c.rot}><div class="sens-cab"><urbi-badge cor=${COR_BADGE[c.id]}><urbi-icone class="icone-cen" classe=${ICONE_CENARIO[c.id]}></urbi-icone>${NOME_CENARIO[c.id]}</urbi-badge></div><span class="rot-longo">${c.rot.split(' ')[1] ?? ''}</span></th>`;
     // O cabeçalho é uma função porque só a tabela MONETÁRIA ordena: o `th`
     // continua `columnheader` (é onde `aria-sort` vale) e o controle é um
     // `<button>` dentro dele; nas outras duas tabelas a coluna é só rótulo.
@@ -976,7 +975,8 @@ export class ViabTelaProforma extends LitElement {
         <td class="num amplitude">${x.amplitudePct === null ? '—' : fmtVariacao(x.amplitudePct)}</td>
       </tr>`;
     return html`
-      <urbi-card titulo="Análise de sensibilidade">
+      <div class="topo">
+      <urbi-card class="sens-parametros" titulo="Parâmetros da sensibilidade">
         <urbi-stack class="sens-controles">
           <urbi-select
             label="Variável estressada (−${varNeg}% / +${varPos}%)"
@@ -988,15 +988,15 @@ export class ViabTelaProforma extends LitElement {
               this._varPosAjustada = null;
             }}
           ></urbi-select>
-          <urbi-grid min=${minDaFileira('220px', 2)}>
             <urbi-slider label="Variação do cenário Bear" sufixo="%" step="1" min="0" .max=${Math.max(50, varNegBase)} .valor=${varNeg}
               @urbi:slider-input=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}
               @urbi:slider-change=${(e: CustomEvent) => { this._varNegAjustada = Number(e.detail?.valor); }}></urbi-slider>
             <urbi-slider label="Variação do cenário Bull" sufixo="%" step="1" min="0" .max=${Math.max(50, varPosBase)} .valor=${varPos}
               @urbi:slider-input=${(e: CustomEvent) => { this._varPosAjustada = Number(e.detail?.valor); }}
               @urbi:slider-change=${(e: CustomEvent) => { this._varPosAjustada = Number(e.detail?.valor); }}></urbi-slider>
-          </urbi-grid>
         </urbi-stack>
+      </urbi-card>
+      <urbi-card class="sens-resultado" titulo="Análise de sensibilidade">
         <div class="pf-wrap">
           <table class="pf sens">
             ${colgroup}
@@ -1016,7 +1016,8 @@ export class ViabTelaProforma extends LitElement {
             </div>
           </details>` : nothing}
         ${this._renderIndicadoresCenarios(indicadores, colgroup, cabecalho(false), renderLinha)}
-      </urbi-card>`;
+      </urbi-card>
+      </div>`;
   }
 
   private _exportar(formato: string) {

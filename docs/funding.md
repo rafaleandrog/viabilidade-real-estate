@@ -328,7 +328,8 @@ O texto de apoio, abaixo da tabela, lembra como ler o bloco:
 - **Resultados → Proforma**: não recebe funding — é a proforma desalavancada. O deságio de uma
   antecipação, portanto, não aparece como despesa financeira na Proforma: ele está no fluxo
   alavancado e no Resultado da antecipação.
-- **Cenários**: comparam o cenário simulado com o real já com o funding.
+- **Cenários**: o gráfico e a tabela de cenários são antes do funding; o cartão do fluxo de caixa do
+  cenário, no fim da página, é depois.
 
 Para cada dívida e cada equity o app calcula, na visão do investidor: investimento total, retorno
 total, juros pagos, lucro, VPL (à taxa de desconto do estudo), TIR mensal e anual, MOIC e payback (o

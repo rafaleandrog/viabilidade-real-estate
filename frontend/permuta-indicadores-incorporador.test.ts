@@ -29,16 +29,13 @@ test('Resumo: VGV potencial no card, Margem da Proforma e Custo obras / VGV sobr
   assert.match(f, /custoObrasVgvPct: vgvIncorporador > 0 \? \(custoObras \/ vgvIncorporador\)/);
 });
 
-test('Cenários: KPIs, gráfico, marcos e cenários salvos antes do funding; o cartão do fluxo, depois (fiação)', () => {
+test('Cenários: gráfico e tabela de cenários antes do funding; o cartão do fluxo, depois (fiação)', () => {
   const f = fonte('./tela-cenarios.ts');
-  assert.match(f, /kpisDoCenario\(cenario, alterado \? base : null\)/);
-  assert.match(f, /this\._renderMarcos\(cenario\)/);
-  assert.match(f, /this\._renderCenariosSalvos\(base\)/);
+  assert.match(f, /this\._renderMarcos\(\)/);
+  assert.match(f, /this\._renderCenariosSalvos\(base, cenario\)/);
   assert.match(f, /const calc = this\._calc\(\{/);
   assert.match(f, /cantos\.map\(\(c\) => this\._calc\(c\)\)/);
-  // O cartão do fluxo lê a última linha da tabela, com o saldo em aberto do cenário.
-  assert.match(f, /fluxoCalcAposFunding\(calc, this\._fundingCalcDe\(calc\)\?\.noFluxo \?\? null, this\.dataInicio\)/);
-  assert.match(f, /this\._kpisDoFluxo\(cenario, alterado \? base : null\)/);
-  // "depois do funding" só com funding EFETIVO (operações inativas dão `null`).
-  assert.match(f, /kpisFluxo\(this\._real\(cenario\), base \? this\._real\(base\) : null, funding !== null, saldoDevedorEmAberto\(funding\)\)/);
+  // O cartão do fluxo é só a tabela, com o aviso do saldo que o funding deixa em aberto.
+  assert.match(f, /this\._renderSaldoEmAberto\(cenario\)/);
+  assert.match(f, /tabelaFluxo\(exibCenario, .*this\._fundingDe\(cenario, periodosCenario\)\)/);
 });
