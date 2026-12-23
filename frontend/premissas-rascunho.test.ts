@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   RascunhoEstudo, algumRascunhoPendente, avisarSaidaSeNaoSalvo, mesmoValor, rascunhoDoEstudo, type EventoRascunho,
 } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 
 // O rascunho do estudo, sem DOM. A prova de que as telas o usam são os casos de
 // render `salvar-alteracoes-*`; a da gravação, `rascunho-gravacao.test.ts`.
@@ -191,4 +192,30 @@ test('avisarSaidaSeNaoSalvo: cancela a saída só com rascunho', () => {
   assert.equal(avisarSaidaSeNaoSalvo(sem, false), false);
   assert.equal(sem.prevenido, false);
   assert.equal(sem.returnValue, undefined);
+});
+
+test('aplicarLista: cada linha recebe o digitado dela, e a lista sem mudança volta como veio', () => {
+  const r = new RascunhoEstudo(7);
+  const salvas = [{ id: 1, nome: 'A', meses: 3 }, { id: 2, nome: 'B', meses: 4 }];
+  assert.equal(r.aplicarLista('fase', salvas), salvas);
+  r.mudar(fase(2), 'meses', 9, 4);
+  assert.deepEqual(r.aplicarLista('fase', salvas), [{ id: 1, nome: 'A', meses: 3 }, { id: 2, nome: 'B', meses: 9 }]);
+  assert.equal(salvas[1].meses, 4, 'a linha salva não é tocada');
+});
+
+test('LigacaoRascunho: trocado o estudo, o evento do anterior não chega à tela nem antes de ela redesenhar', () => {
+  const a = new RascunhoEstudo(1);
+  const b = new RascunhoEstudo(2);
+  let atual = a;
+  const vistos: string[] = [];
+  const host = { addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) };
+  const l = new LigacaoRascunho(host, () => atual, (e) => vistos.push(e.tipo));
+  l.hostConnected();
+  a.mudar(ESTUDO, 'x', 1, 0);
+  atual = b;
+  a.confirmar('estudo', 0, { x: 1 });
+  assert.deepEqual(vistos, ['mudou']);
+  l.hostUpdate();
+  b.mudar(ESTUDO, 'x', 1, 0);
+  assert.deepEqual(vistos, ['mudou', 'mudou']);
 });

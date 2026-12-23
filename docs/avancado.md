@@ -36,8 +36,8 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 ### Salvar alterações
 
 Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Financeiro e no imposto de Custos,
-de todas as páginas de uma vez. Ele fica desligado quando não há nada por salvar; mudar um campo o liga, e
-voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
+de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
   que falhou continua por salvar e o aviso diz qual é e por quê.

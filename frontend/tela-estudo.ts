@@ -201,18 +201,25 @@ export class ViabTelaEstudo extends LitElement {
   private async _perguntar(texto: string, rotuloSeguir: string): Promise<'limpo' | RespostaPergunta> {
     if (!this._rascunho?.pendente) return 'limpo';
     this.cancelarPergunta();
-    const resposta = await new Promise<RespostaPergunta>((responder) => { this._pergunta = { texto, rotuloSeguir, responder }; });
-    this._pergunta = null;
+    let minha: Pergunta | null = null;
+    const resposta = await new Promise<RespostaPergunta>((responder) => { this._pergunta = minha = { texto, rotuloSeguir, responder }; });
+    // Cancelada por outra pergunta, a janela que está na tela já é a da outra.
+    if (this._pergunta === minha) this._pergunta = null;
     return resposta;
   }
 
   /** Fecha a pergunta aberta como se a pessoa tivesse cancelado. */
   cancelarPergunta(): void { this._pergunta?.responder('cancelar'); }
 
+  /** Esc, X e clique fora. Com a gravação em andamento, a ação pedida espera por ela. */
+  private _fecharPergunta = () => { if (!this._salvandoPergunta) this.cancelarPergunta(); };
+
   private _responderSalvar = async () => {
     const pergunta = this._pergunta;
     if (!pergunta || this._salvandoPergunta) return;
     this._salvandoPergunta = true;
+    // Uma gravação já em curso não leva o que foi digitado depois dela: espera e grava o resto.
+    if (this._rascunho) await gravacaoEmCurso(this._rascunho);
     const tudoSalvo = await this._salvarAlteracoes();
     this._salvandoPergunta = false;
     // Falhou algum item: o aviso já disse qual, e a ação não segue.
@@ -253,7 +260,7 @@ export class ViabTelaEstudo extends LitElement {
   private _renderPergunta(): TemplateResult {
     const p = this._pergunta!;
     return html`
-      <urbi-modal title="Há alterações não salvas" maxWidth="520px" @urbi-modal:close=${() => this.cancelarPergunta()}>
+      <urbi-modal title="Há alterações não salvas" maxWidth="520px" @urbi-modal:close=${this._fecharPergunta}>
         <p>${p.texto}</p>
         <div class="form-acoes">
           <urbi-botao variante="fantasma" ?desabilitado=${this._salvandoPergunta}
@@ -408,10 +415,12 @@ export class ViabTelaEstudo extends LitElement {
   // estudo Avançado" ficavam fora da tela, inalcançáveis.
   private _renderAcoesStatus(p: any, st: string, funcaoEfetiva: string): TemplateResult {
     const gravando = !!this._rascunho && !!gravacaoEmCurso(this._rascunho);
+    // Desligado, o primário só clareia e ainda parece ligado: sem mudança, o botão é secundário.
+    const destacar = gravando || !!this._rascunho?.pendente;
     return html`
       ${this._podeSalvar
-        ? html`<urbi-botao slot="actions" pequeno variante="primario" icone="fa-solid fa-floppy-disk" class="salvar-alteracoes"
-            ?carregando=${gravando} ?desabilitado=${!gravando && !this._rascunho?.pendente}
+        ? html`<urbi-botao slot="actions" pequeno variante=${destacar ? 'primario' : 'secundario'} icone="fa-solid fa-floppy-disk" class="salvar-alteracoes"
+            ?carregando=${gravando} ?desabilitado=${!destacar}
             @click=${this._salvarAlteracoes}>Salvar alterações</urbi-botao>`
         : nothing}
       ${p.podeEditar && st === 'rascunho'

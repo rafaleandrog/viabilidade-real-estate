@@ -148,6 +148,18 @@ test('cada saída com mudança pendente pergunta, e cancelar não faz nada', opc
   assert.deepEqual(x.decidir, { Aprovar: decidir, Reprovar: decidir });
 });
 
+test('duas saídas seguidas: a segunda pergunta fica na tela, e cancelar repõe a URL uma vez', opcoes, async () => {
+  assert.deepEqual((await medir(SAIDAS)).duasVezes, {
+    pergunta: 3, navegou: ['/detalhe/4242/empreendimento/informacoes'], pergunta2: 0, valor: '45.300',
+  });
+});
+
+test('"Salvar e continuar" com gravação em curso espera, grava o que foi digitado depois e sai', opcoes, async () => {
+  assert.deepEqual((await medir(SAIDAS)).salvarComGravacao, {
+    noMeio: { pergunta: 3, escritas: 1 }, saiu: true, corpos: [{ matricula: '46.001' }, { matricula: '46.002' }],
+  });
+});
+
 test('salvar antes de seguir: com falha não sai; sem falha grava e só então segue', opcoes, async () => {
   const x = await medir(SAIDAS);
   assert.deepEqual(x.salvarFalhou, { ficou: true, botao: 'ligado' });

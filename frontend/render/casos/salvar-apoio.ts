@@ -151,12 +151,13 @@ export function achar(raiz: ParentNode | null | undefined, seletor: string): any
 }
 
 export const botaoSalvar = (el: any): any => el.shadowRoot.querySelector('.salvar-alteracoes');
-/** O botão como a pessoa o vê: ausente, desligado, ligado ou gravando. */
-export function estadoDoBotao(el: any): 'ausente' | 'desligado' | 'ligado' | 'gravando' {
+/** O botão como a pessoa o vê: ausente, desligado, ligado ou gravando. A cor faz parte: só o desligado é secundário. */
+export function estadoDoBotao(el: any): string {
   const b = botaoSalvar(el);
   if (!b) return 'ausente';
-  if (b.hasAttribute('carregando')) return 'gravando';
-  return b.hasAttribute('desabilitado') ? 'desligado' : 'ligado';
+  const estado = b.hasAttribute('carregando') ? 'gravando' : b.hasAttribute('desabilitado') ? 'desligado' : 'ligado';
+  const variante = b.getAttribute('variante');
+  return variante === (estado === 'desligado' ? 'secundario' : 'primario') ? estado : `${estado}, ${variante}`;
 }
 
 export async function assentar(el: any, voltas = 6): Promise<void> {

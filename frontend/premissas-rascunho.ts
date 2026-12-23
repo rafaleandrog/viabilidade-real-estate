@@ -7,14 +7,31 @@
 //
 // CONTRATO, para a tela que adota:
 //
-//  1. a tela guarda só o que está SALVO (a resposta do servidor) e desenha
-//     `rascunho.aplicar(tipo, linhaSalva)`, o salvo com o digitado por cima;
-//  2. cada edição chama `mudar(ref, campo, valor, valorSalvo)`. Só o campo mudado
-//     entra. Voltar ao valor salvo tira o campo, e o botão desliga;
-//  3. quem grava é a tela do estudo (`rascunho-gravacao.ts`). A tela que edita
-//     nunca chama a API para gravar campo. Ela é avisada por `assinar`, com o
-//     evento `gravado`, e atualiza a sua cópia do salvo;
-//  4. criar e remover linha seguem gravando na hora; remover chama `esquecer`.
+//  1. LIGAR. Receba `rascunho` por propriedade, da tela do estudo, e crie
+//     `new LigacaoRascunho(this, () => this.rascunho, aoEvento)`. Ela redesenha a
+//     cada mudança e troca de inscrição quando o estudo muda.
+//  2. DESENHAR. Guarde só o que está SALVO (a resposta do servidor) e desenhe
+//     `aplicar(tipo, linhaSalva, id)` ou `aplicarLista(tipo, linhasSalvas)`, o salvo
+//     com o digitado por cima. O digitado nunca fica na tela.
+//  3. EDITAR. Cada edição chama `mudar({ tipo, id, rotulo }, campo, valor, valorSalvo)`.
+//     Só o campo mudado entra; voltar ao valor salvo o tira, e o botão desliga.
+//     `valorSalvo` é o da linha salva, nunca o da linha desenhada. Campo apagado é
+//     `null`, e não zero. `rotulo` é o nome que o aviso de falha mostra.
+//  4. GRAVAR. A tela nunca chama a API para gravar campo. Acrescente o gravador do
+//     tipo em `GRAVADORES` (`rascunho-gravacao.ts`), com a conferência dos campos; a
+//     ordem está em `ORDEM_GRAVACAO` e o que cada tipo muda no cálculo, em `PARTES`.
+//  5. OUVIR. No evento `gravado` do seu tipo, junte `dados` e a `resposta` do servidor
+//     à cópia salva. No `falhou`, `campos` traz o motivo por campo.
+//  6. LER. Guarde `versao` antes de pedir a leitura. Na resposta, nesta ordem: monte a
+//     cópia salva, reaplique nela `gravadosDesde(versao)`, porque a leitura pode ter
+//     saído antes de uma gravação terminar, e chame `conciliarLista` (ou `conciliar`,
+//     no registro único). `conciliarLista` só com a lista inteira e lida sem erro: a
+//     linha que não veio é dada como removida, e o rótulo volta para a tela avisar.
+//  7. CRIAR E REMOVER linha gravam na hora, com aviso. Depois de remover, `esquecer`.
+//  8. Se a página tem leitura própria que depende do que OUTRA grava, ela entra em
+//     `PAGINAS_QUE_RELEEM` (`tela-avancado.ts`), que refaz `_carregar` depois de salvar.
+//     Botão que exporta de dentro da página pergunta antes por `podeExportar`
+//     (`exportacao-pergunta.ts`).
 //
 // O valor é guardado como a tela o entregou (número do `viab-num`, texto do
 // `urbi-input`); a conversão para o corpo do pedido é do gravador.

@@ -24,7 +24,14 @@ export class LigacaoRascunho implements ReactiveController {
     if (r === this._atual) return;
     this._desligar();
     this._atual = r;
-    if (r) this._cancelar = r.assinar((e) => { this.aoEvento?.(e); this.host.requestUpdate(); });
+    if (r) {
+      this._cancelar = r.assinar((e) => {
+        // A tela já recebeu outro estudo e ainda não redesenhou: o evento não é dela.
+        if (this.obter() !== r) return;
+        this.aoEvento?.(e);
+        this.host.requestUpdate();
+      });
+    }
   }
 
   private _desligar(): void {

@@ -8,7 +8,7 @@
 import '../../index.js';
 import { esperarAte, pausa } from './faixa-apoio.js';
 import {
-  achar, assentar, digitarNumero, emitir, estadoDoBotao, estudoAvancado, estudoPreliminar, patches, pergunta, repintarAbas,
+  achar, assentar, botaoSalvar, digitarNumero, emitir, estadoDoBotao, estudoAvancado, estudoPreliminar, patches, pergunta, repintarAbas,
   responder, servidor, type Servidor,
 } from './salvar-apoio.js';
 
@@ -87,6 +87,17 @@ export const caso = {
     const paraOutro = pergunta(tela()).length;
     await responder(tela(), 'Cancelar');
 
+    // Voltar duas vezes: a segunda pergunta fica na tela e responde.
+    s.navegou = [];
+    mudarRota('/');
+    await pausa(30);
+    mudarRota(`/detalhe/${P}`);
+    await pausa(30);
+    const duasVezes: Record<string, unknown> = { pergunta: pergunta(tela()).length };
+    if (duasVezes.pergunta) await responder(tela(), 'Cancelar');
+    await pausa(30);
+    Object.assign(duasVezes, { navegou: [...s.navegou], pergunta2: pergunta(tela()).length, valor: matricula().valor });
+
     // "Salvar e continuar" com falha não sai; sem falha sai com tudo gravado.
     s.recusar = () => ({ erro: 'ERRO_INTERNO', mensagem: 'Erro interno' });
     mudarRota('/');
@@ -158,6 +169,27 @@ export const caso = {
     await assentar(tela());
     const reaberto = { valor: matricula().valor === salvoAgora, botao: estadoDoBotao(tela()) };
 
+    // Digitar com a gravação em curso e sair por "Salvar e continuar": o Esc não
+    // desiste no meio, e o que foi digitado depois do clique também é gravado.
+    let soltar = () => {};
+    const porta = new Promise<void>((ok) => { soltar = ok; });
+    s.segurar = (metodo) => (metodo === 'PATCH' ? porta : undefined);
+    const marcaVoo = s.escritas.length;
+    await sujar('46.001');
+    botaoSalvar(tela()).click();
+    await assentar(tela());
+    await sujar('46.002');
+    mudarRota('/');
+    await pausa(30);
+    await responder(tela(), rotuloSalvar);
+    [...tela().shadowRoot.querySelectorAll('urbi-modal')].at(-1)!.dispatchEvent(new CustomEvent('urbi-modal:close', { bubbles: true, composed: true }));
+    await assentar(tela());
+    const noMeio = { pergunta: pergunta(tela()).length, escritas: s.escritas.length - marcaVoo };
+    soltar();
+    await esperarAte(() => !tela());
+    s.segurar = () => undefined;
+    const salvarComGravacao = { noMeio, saiu: !tela(), corpos: s.escritas.slice(marcaVoo).map((e) => e.corpo) };
+
     // Preliminar: criar o Avançado também pergunta.
     mudarRota(`/detalhe/${P}/premissas/custos`);
     await esperarAte(() => !!achar(tela()?.shadowRoot, 'viab-tela-premissas'));
@@ -175,7 +207,7 @@ export const caso = {
     repintarAbas(app.renderRoot);
 
     return {
-      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, salvarFalhou, submeteu, aprovado, papeis, decidir,
+      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, duasVezes, salvarFalhou, salvarComGravacao, submeteu, aprovado, papeis, decidir,
       saiuSemSalvar, reaberto, semMudanca, sujoNoPreliminar, derivar, derivarFechado,
     };
   },
