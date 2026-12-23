@@ -6,9 +6,10 @@
 //
 // Geometria só com primitivos, sem CSS da tela: o `urbi-grid` de fora tem duas
 // células (identidade | números) e o de dentro, quatro colunas iguais (VGV,
-// Margem, ROI, status). Nada na linha tem largura que dependa do conteúdo — o
-// status é uma célula, e o "⋯" e a seta aparecem sempre —, então toda coluna cai
-// na mesma posição em todos os cartões. Botão que some em alguns cartões
+// Margem, ROI, status). Na lista estreita os números descem para baixo do nome:
+// três colunas iguais à esquerda (VGV, Margem, ROI), e depois o status. Nada na
+// linha tem largura que dependa do conteúdo — o status é uma célula, e o "⋯" e a
+// seta aparecem sempre —, então toda coluna cai na mesma posição em todos os cartões. Botão que some em alguns cartões
 // desalinharia as colunas deles.
 
 import { html, type TemplateResult } from 'lit';
@@ -75,7 +76,7 @@ export function numerosDoCartao(estudo: any, r: ResumoDoCartao, falhou: boolean)
   ];
 }
 
-/** Área do terreno: mesma escolha por origem que o motor faz (`proforma.ts`). */
+/** Área do terreno: a digitada no estudo; sem ela, a do terreno vinculado. Não olha a origem, ao contrário do `proforma.ts`. */
 export function areaDoTerreno(estudo: any): number | null {
   const v = Number(estudo?.terreno_manual_area) || Number(estudo?.area_terreno_nucleo) || 0;
   return v > 0 ? v : null;
@@ -145,18 +146,50 @@ export function totalDoFiltro(resumos: readonly ResumoDoCartao[]): { texto: stri
 
 export interface AcoesDoCartao { abrir: () => void; menu: (gatilho: HTMLElement) => void }
 
+/** Largura mínima de cada metade do cartão (identidade e números) para ficarem lado a lado. */
+const MEIO_CARTAO = 470;
+
+/**
+ * Abaixo desta largura da lista os números descem para baixo do nome: duas metades,
+ * o espaço de 12 px entre elas e o respiro com a borda do `urbi-card` (34 px).
+ */
+export const LARGURA_LADO_A_LADO = 2 * MEIO_CARTAO + 12 + 34;
+
 /**
  * O cartão. O clique em qualquer ponto abre o estudo (`urbi:card-click`); no
  * teclado, quem abre é a seta, que é um botão de verdade: Enter e Espaço são
  * nativos e o foco é visível. O cartão não é botão, então não há botão dentro de
  * botão. Os dois botões param o clique para o cartão não agir junto.
+ *
+ * `empilhado` é a lista estreita: VGV, Margem e ROI ficam numa fileira só, à
+ * esquerda, na linha vertical da foto; o status e os botões vêm ao lado ou, no
+ * celular, embaixo.
  */
-export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, acoes: AcoesDoCartao): TemplateResult {
+export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, acoes: AcoesDoCartao, empilhado: boolean): TemplateResult {
   const nome = nomeDoEstudo(estudo);
   const parar = (fn: (e: Event) => void) => (e: Event) => { e.stopPropagation(); fn(e); };
+  const lado = empilhado ? 'inicio' : 'fim';
+  const numeros = numerosDoCartao(estudo, r, falhou).map((n) => html`
+    <div data-numero=${n.chave} title=${n.title}>
+      <urbi-linha justificar=${lado}><urbi-prosa><strong>${n.valor}</strong></urbi-prosa></urbi-linha>
+      <urbi-linha justificar=${lado}><urbi-prosa papel="fraco">${n.rotulo}</urbi-prosa></urbi-linha>
+    </div>`);
+  const status = html`
+    <urbi-linha expandir justificar=${lado} data-numero="status">
+      <urbi-badge cor=${COR_STATUS[estudo.status] ?? 'padrao'}>${STATUS_LABEL[estudo.status] || estudo.status}</urbi-badge>
+    </urbi-linha>`;
+  const botoes = html`
+    <urbi-linha gap="0">
+      <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
+        title="Mais ações" .ariaLabel=${`Mais ações de ${nome}`}
+        @click=${parar((e) => acoes.menu(e.currentTarget as HTMLElement))}></urbi-botao>
+      <urbi-botao class="cartao-abrir" variante="fantasma" pequeno icone="fa-solid fa-arrow-right"
+        title="Abrir estudo" .ariaLabel=${`Abrir ${nome}`}
+        @click=${parar(acoes.abrir)}></urbi-botao>
+    </urbi-linha>`;
   return html`
     <urbi-card clicavel role="listitem" data-estudo=${estudo.id} @urbi:card-click=${acoes.abrir}>
-      <urbi-grid min=${minDaFileira('470px', 2)} gap="12px">
+      <urbi-grid min=${empilhado ? '100%' : minDaFileira(`${MEIO_CARTAO}px`, 2)} gap="12px">
         <urbi-linha expandir gap="16px">
           <urbi-avatar tamanho="40" nome=${nome} foto=${estudo.imagem_principal_url || ''}
             icone=${estudo.imagem_principal_url ? '' : iconeDoTipo(estudo.tipo_empreendimento)}></urbi-avatar>
@@ -165,26 +198,15 @@ export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, ac
             <urbi-prosa papel="dica" data-campo="detalhes">${detalhesDoCartao(estudo, r).map((d, i) => html`${i ? `${NBSP}· ` : ''}<span data-detalhe=${d.chave} title=${d.title}>${d.texto}</span>`)}</urbi-prosa>
           </div>
         </urbi-linha>
-        <urbi-linha expandir gap="12px">
-          <urbi-grid expandir min=${minDaFileira('80px', 4)} gap="8px">
-            ${numerosDoCartao(estudo, r, falhou).map((n) => html`
-              <div data-numero=${n.chave} title=${n.title}>
-                <urbi-linha justificar="fim"><urbi-prosa><strong>${n.valor}</strong></urbi-prosa></urbi-linha>
-                <urbi-linha justificar="fim"><urbi-prosa papel="fraco">${n.rotulo}</urbi-prosa></urbi-linha>
-              </div>`)}
-            <urbi-linha expandir justificar="fim" data-numero="status">
-              <urbi-badge cor=${COR_STATUS[estudo.status] ?? 'padrao'}>${STATUS_LABEL[estudo.status] || estudo.status}</urbi-badge>
-            </urbi-linha>
-          </urbi-grid>
-          <urbi-linha gap="0">
-            <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
-              title="Mais ações" .ariaLabel=${`Mais ações de ${nome}`}
-              @click=${parar((e) => acoes.menu(e.currentTarget as HTMLElement))}></urbi-botao>
-            <urbi-botao class="cartao-abrir" variante="fantasma" pequeno icone="fa-solid fa-arrow-right"
-              title="Abrir estudo" .ariaLabel=${`Abrir ${nome}`}
-              @click=${parar(acoes.abrir)}></urbi-botao>
-          </urbi-linha>
-        </urbi-linha>
+        ${empilhado ? html`
+          <urbi-grid min=${minDaFileira('300px', 2)} gap="12px">
+            <urbi-grid min=${minDaFileira('80px', 3)} gap="8px">${numeros}</urbi-grid>
+            <urbi-linha expandir gap="12px">${status}${botoes}</urbi-linha>
+          </urbi-grid>` : html`
+          <urbi-linha expandir gap="12px">
+            <urbi-grid expandir min=${minDaFileira('80px', 4)} gap="8px">${numeros}${status}</urbi-grid>
+            ${botoes}
+          </urbi-linha>`}
       </urbi-grid>
     </urbi-card>`;
 }

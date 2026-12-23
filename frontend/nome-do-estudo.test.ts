@@ -132,7 +132,7 @@ function valorDe(t: any, prop: string): any {
 test('Painel: lista, estudos do terreno e confirmação de remover mostram só o nome', () => {
   const tela = new ViabTelaDashboard() as any;
   const semNome = { ...ANTIGO, id: 8, nome: null };
-  const cartao = (l: any) => textoDe(cartaoEstudo(l, null, false, { abrir() {}, menu() {} }));
+  const cartao = (l: any) => textoDe(cartaoEstudo(l, null, false, { abrir() {}, menu() {} }, false));
   const remover = (l: any) => { tela.removerAlvo = l; return textoDe(tela._renderConfirmRemover()); };
   const terreno = (l: any) => {
     tela.estudosTerreno = [{ ...l, imoveis: [{ imovel_nucleo_id: 3, tipo_imovel: 'gleba' }] }];

@@ -21,12 +21,13 @@ const ESTUDOS = [
   estudo(5, 'Calculando', 'avancado', { status: 'aprovado' }),
 ];
 const CALCULOS = {
-  1: { vgv: 12_345_678_900, resultado: -1, margemPct: -132.6, roiPct: -1129.2, areaLiquidaVenda: 1_184_000 },
+  1: { vgv: 1_234_567_890, resultado: -1, margemPct: -132.6, roiPct: -1129.2, areaLiquidaVenda: 1_184_000 },
   2: { vgv: 48_000, resultado: 1, margemPct: 0.2, roiPct: null, areaLiquidaVenda: 90 },
   4: 'indisponivel',
 };
 
 const esperar = () => new Promise((r) => setTimeout(r, 0));
+const quadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 const tela = () => document.querySelector('viab-tela-dashboard') as any;
 
 export const caso = {
@@ -56,7 +57,8 @@ export const caso = {
     raiz.appendChild(el);
     await el.updateComplete; await esperar(); await el.updateComplete;
     el.calculosAvancado = CALCULOS;
-    await el.updateComplete;
+    // A tela mede a lista e escolhe o arranjo do cartão; a geometria vem depois disso.
+    await quadro(); await el.updateComplete;
     aplicarGeometria(el.shadowRoot);
   },
   async medir(): Promise<Record<string, unknown>> {
@@ -68,6 +70,17 @@ export const caso = {
       const alvo = n.querySelector('strong');
       return [n.getAttribute('data-numero'), alvo ? direita(alvo) : Math.round(n.querySelector('urbi-badge')!.getBoundingClientRect().right * 10) / 10];
     })));
+    // A caixa do TEXTO de cada número: borda esquerda, topo e número de linhas.
+    const caixa = (n: Element) => { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { x: Math.round(b.left * 10) / 10, dir: b.right, y: Math.round(b.top), linhas: r.getClientRects().length }; };
+    const fileiras = cartoes.map((c) => {
+      const s = c.querySelector('[data-numero="status"] urbi-badge')!.getBoundingClientRect();
+      return {
+        foto: Math.round(c.querySelector('urbi-avatar')!.getBoundingClientRect().left * 10) / 10,
+        numeros: ['vgv', 'margem', 'roi'].map((k) => caixa(c.querySelector(`[data-numero="${k}"] strong`)!)),
+        rotulos: ['vgv', 'margem', 'roi'].map((k) => caixa(c.querySelector(`[data-numero="${k}"] [papel="fraco"]`)!).x),
+        status: { x: Math.round(s.left * 10) / 10, y: Math.round(s.top) },
+      };
+    });
     const topos = cartoes.map((c) => ({
       nome: c.querySelector('[data-campo="nome"]')!.getBoundingClientRect().top - c.getBoundingClientRect().top,
       vgv: c.querySelector('[data-numero="vgv"]')!.getBoundingClientRect().top - c.getBoundingClientRect().top,
@@ -129,7 +142,7 @@ export const caso = {
     await escolher('');
     aplicarGeometria(raiz);
     return {
-      colunas, topos, valores, dicas, longo, cortadas, totalCalculando, peloCartao, pelaSeta, setaChegouAoCartao, peloMenu, doLeitor,
+      colunas, fileiras, topos, valores, dicas, longo, cortadas, totalCalculando, peloCartao, pelaSeta, setaChegouAoCartao, peloMenu, doLeitor,
       leitorNaoDuplica, abrirPeloMenu, confirmar, mudouStatus, totalTodos, filtrado, aninhado,
     };
   },

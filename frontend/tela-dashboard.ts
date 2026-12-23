@@ -10,7 +10,7 @@ import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } fro
 import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import { podeCriarEstudo, nomeDoEstudo } from './estudo-status.js';
-import { cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
+import { LARGURA_LADO_A_LADO, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
@@ -189,6 +189,13 @@ export class ViabTelaDashboard extends LitElement {
   @state() private salvando = false;
   /** O que fazer com o item escolhido no menu aberto (há um só `urbi-menu-contexto` na tela). */
   private _aoEscolher: ((id: string) => void) | null = null;
+  /** A leitura de `/estudos` mais recente: a resposta de uma anterior, da lista ou de um cálculo, é descartada. */
+  private _carga = 0;
+  /** Lista estreita: os números de cada cartão ficam abaixo do nome. */
+  @state() private empilhado = false;
+  /** Mede a linha de filtros, que tem a largura da lista e cuja altura não depende dos cartões. */
+  private _medidor: ResizeObserver | null = null;
+  private _medida: Element | null = null;
   @state() private formErro = '';
   @state() private removerAlvo: any = null;
   @state() private terrenos: any[] = [];
@@ -248,7 +255,27 @@ export class ViabTelaDashboard extends LitElement {
     if (this.hasUpdated && this.aba === 'estudos') this._carregar();
   }
 
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._medidor?.disconnect();
+    this._medida = null;
+  }
+
+  /** Passa a medir a linha de filtros que está na tela (ela some e volta com a aba). */
+  private _medirLista() {
+    const linha = this.renderRoot.querySelector('[data-campo="filtros"]');
+    if (linha === this._medida) return;
+    this._medidor ??= new ResizeObserver(([m]) => {
+      const largura = m.contentRect.width;
+      if (largura > 0) this.empilhado = largura < LARGURA_LADO_A_LADO;
+    });
+    this._medidor.disconnect();
+    this._medida = linha;
+    if (linha) this._medidor.observe(linha);
+  }
+
   updated(changed: Map<string, unknown>) {
+    this._medirLista();
     if (changed.has('aba') && this.aba === 'estudos') this._carregar();
     // Não recarrega com o PUT do modal em voo: o recarregamento zeraria `terrenoAberto` e o cache sob ele.
     // De volta à aba, os estudos do terreno selecionado são relidos: um vínculo pode ter mudado lá fora.
@@ -432,19 +459,22 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private async _carregar() {
+    const carga = ++this._carga;
     this.carregando = true;
     this.calculosAvancado = {};
     this.estudosIlegiveis = false;
     try {
       const res = await listarEstudos({});
+      if (carga !== this._carga) return;
       this.estudosIlegiveis = algumaFalhou(res);
       this.estudos = res?.dados || [];
     } catch (e) {
+      if (carga !== this._carga) return;
       this.estudosIlegiveis = true;
       console.error('Erro ao listar estudos:', e);
     }
     this.carregando = false;
-    this._calcularAvancados();
+    this._calcularAvancados(carga);
   }
 
   /**
@@ -453,12 +483,12 @@ export class ViabTelaDashboard extends LitElement {
    * GLOBAL (não por estudo), então é buscada UMA vez aqui e compartilhada
    * entre todas as linhas, em vez de N vezes dentro de cada uma.
    */
-  private async _calcularAvancados() {
+  private async _calcularAvancados(carga: number) {
     const avancados = this.estudos.filter((e) => e.nivel_analise === 'avancado');
     if (avancados.length === 0) return;
     const curvasRes = await listarCurvas().catch(() => null);
     const curvas = curvasRes?.erro ? [] : (curvasRes?.dados || []);
-    await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas)));
+    await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas, carga)));
   }
 
   /**
@@ -472,7 +502,7 @@ export class ViabTelaDashboard extends LitElement {
    * lidas porque definem o PRAZO do fluxo (`operacoesFunding` do config), como
    * nas outras telas; nenhum valor delas entra nas colunas.
    */
-  private async _calcularUmAvancado(estudo: any, curvas: any[]) {
+  private async _calcularUmAvancado(estudo: any, curvas: any[], carga: number) {
     try {
       const [receitas, custos, crono, params, operacoes] = await Promise.all([
         listarReceitasAvancado(estudo.id),
@@ -481,6 +511,7 @@ export class ViabTelaDashboard extends LitElement {
         buscarParametrosAvancado(estudo.id),
         listarFundingOperacoes(estudo.id),
       ]);
+      if (carga !== this._carga) return;
       // Falha na leitura das operações NÃO é "estudo sem funding": o prazo do
       // fluxo poderia sair mais curto que o da tela do estudo. Vira erro, e o
       // estudo cai no estado `indisponivel` do catch abaixo.
@@ -547,6 +578,7 @@ export class ViabTelaDashboard extends LitElement {
         },
       };
     } catch (e) {
+      if (carga !== this._carga) return;
       console.error(`Erro ao calcular VGV/Resultado/Margem do estudo ${estudo.id}:`, e);
       this.calculosAvancado = { ...this.calculosAvancado, [estudo.id]: 'indisponivel' };
     }
@@ -711,7 +743,7 @@ export class ViabTelaDashboard extends LitElement {
     const total = totalDoFiltro(linhas.map((x) => x.r));
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
-      <urbi-linha quebrar justificar="entre" gap="12px">
+      <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
         <urbi-linha quebrar gap="12px">
           <urbi-input
             icone="fa-solid fa-magnifying-glass"
@@ -737,7 +769,7 @@ export class ViabTelaDashboard extends LitElement {
             ${repeat(linhas, ({ l }) => l.id, ({ l, r }) => cartaoEstudo(l, r, this.calculosAvancado[l.id] === 'indisponivel', {
               abrir: () => this._abrirEstudo(l),
               menu: (gatilho) => this._menuDoEstudo(gatilho, l),
-            }))}
+            }, this.empilhado))}
           </urbi-stack>`
         : buscando ? html`<urbi-estado-vazio icone="fa-solid fa-magnifying-glass"
             mensagem="Nenhum estudo encontrado"

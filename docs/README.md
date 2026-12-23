@@ -36,8 +36,8 @@ monitoradas**. A aba **Estudos** mostra um cartão por estudo ao qual você tem 
 foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, criador, área do terreno, área
 líquida de venda e data da última atualização; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
 sai em R$ milhões, com uma casa; passar o ponteiro mostra o valor exato e a definição usada. Um "—" quer
-dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. No
-celular os números ficam abaixo do nome.
+dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. Em
+tela estreita os números ficam abaixo do nome, à esquerda.
 
 Acima dos cartões há uma **busca por nome** (sem acento e sem maiúscula: "agua" acha "Água Branca") e
 os filtros **Tipo** e **Status**, que combinam com ela. À direita, a contagem e o VGV somado dos estudos

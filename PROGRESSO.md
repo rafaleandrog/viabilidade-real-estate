@@ -10,6 +10,9 @@ Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. N
 
 - A tabela virou um cartão por estudo (`frontend/estudo-cartao.ts`, só primitivos, sem CSS da tela): foto ou ícone do tipo, nome,
   segunda linha com tipo, nível, criador, áreas e data; VGV, Margem, ROI e status em quatro colunas iguais; menu "⋯" e seta.
+- Lista estreita (menos de 986 px): VGV, Margem e ROI ficam numa fileira só abaixo do nome, à esquerda, na linha vertical da foto; no
+  celular o status vem embaixo. A tela mede a lista (`ResizeObserver`) e escolhe o arranjo; continua sem CSS próprio.
+- Reler a lista com a leitura anterior em voo descarta a resposta atrasada, da lista e de cada cálculo do Avançado.
 - As ações da antiga coluna estão no menu (`urbi-menu-contexto`), pela mesma `acoesDoEstudo`. Tipo e Status são botões que abrem o
   mesmo menu; mostrar ou ocultar arquivados mora no de Status.
 - O total do filtro soma o VGV do que está na tela, só depois de tudo calculado, e diz quantos estudos ficaram fora da soma.

@@ -1,13 +1,17 @@
 # Tela de Estudos — capturas
 
 Rodada 19, issue 1174, em 2026-12-23. Primitivos reais da instância de teste, leitura de `/estudos` simulada com dados sintéticos e os
-números do Avançado fixados. Nome do arquivo: `<largura>-<tema>-<caso>.png`, em 1360×760, 900×760 e 390×844 px, tema claro e escuro.
+números do Avançado fixados. Nome do arquivo: `<largura>-<tema>-<caso>.png`, em 1360×760, 900×760 e 390×844 px, tema claro e escuro;
+as `estreito` saem na altura da página inteira.
 
-- `seis`: os seis estudos da referência (`historico/rodada-18/proposta/G-Estudos.png`). Margem e ROI dos três Preliminares saem do
+- `estreito`: 900 e 390 px, com cinco estudos (um de nome longo e números extremos, um cujo cálculo falhou). VGV, Margem e ROI ficam numa
+  fileira só, à esquerda, na linha vertical da foto; em 390 px o status vem embaixo.
+- `seis`, em 1360 px: os seis estudos da referência (`historico/rodada-18/proposta/G-Estudos.png`). Margem e ROI dos três Preliminares saem do
   motor, com custos aproximados, e por isso não coincidem com os da imagem.
 - `vazio`: nenhum estudo.
-- `menu`: o menu "⋯" do terceiro cartão aberto; no celular ele é uma folha embaixo.
-- `extremos`: nome de 62 caracteres, valores longos e negativos, estudo sem receita e estudo cujo cálculo falhou.
+- `menu`: o menu "⋯" do terceiro cartão aberto; no celular ele é uma folha embaixo (em 390 px o cartão atrás dela é o de antes do
+  arranjo de `estreito`).
+- `extremos`, em 1360 px: nome de 62 caracteres, valores longos e negativos, estudo sem receita e estudo cujo cálculo falhou.
 
 A tela antes desta mudança: `historico/rodada-18/final/Estudos.png`.
 
