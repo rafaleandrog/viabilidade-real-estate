@@ -38,4 +38,17 @@ export const caso = {
     });
     await el.updateComplete;
   },
+  /** Roda no navegador: os títulos da tabela, as células por linha e a largura dela. */
+  async medir(raiz: HTMLElement): Promise<{ titulos: string[]; colunas: number; celulas: number[]; largura: number; valores: unknown[][] }> {
+    const sr = (raiz.querySelector('viab-empreendimento-tipologias') as any).shadowRoot as ShadowRoot;
+    const tabela = sr.querySelector('table.tip') as HTMLTableElement;
+    const linhas = [...tabela.querySelectorAll('tbody tr')] as HTMLTableRowElement[];
+    return {
+      titulos: [...tabela.querySelectorAll('thead th')].map((e) => (e.textContent || '').trim()),
+      colunas: tabela.querySelectorAll('col').length,
+      celulas: linhas.map((l) => l.cells.length),
+      largura: Math.round(tabela.getBoundingClientRect().width),
+      valores: linhas.map((l) => [...l.querySelectorAll('viab-num')].map((c: any) => c.valor)),
+    };
+  },
 };

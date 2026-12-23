@@ -59,7 +59,6 @@ export function linhasReceitaDosGrupos(fases: any[], tipologias: any[]): any[] {
         id: a.id,
         tipologia_id: a.tipologia_id,
         area_privativa_m2: t?.area_privativa_m2 ?? 0,
-        area_privativa_aberta_m2: t?.area_privativa_aberta_m2 ?? 0,
         quantidade: a.unidades,
         preco_m2: a.preco_m2,
       };

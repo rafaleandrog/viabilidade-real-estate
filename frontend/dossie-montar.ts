@@ -255,7 +255,7 @@ function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | nul
       colunas: ['Tipologia', 'Dorm.', 'Vagas', 'Área privativa (m²)', 'Unidades no catálogo', 'Preço (R$/m²)'],
       linhas: tipologias.map((t: any) => [
         texto(t.nome) || 'Tipologia', fmtNum(n(t.dormitorios)), fmtNum(n(t.vagas)),
-        fmtNum(n(t.area_privativa_m2) + n(t.area_privativa_aberta_m2), 2), fmtNum(n(t.quantidade)), fmtR$(n(t.preco_m2)),
+        fmtNum(n(t.area_privativa_m2), 2), fmtNum(n(t.quantidade)), fmtR$(n(t.preco_m2)),
       ]),
     }],
     paragrafos: texto(estudo?.descricao) ? [texto(estudo.descricao)] : [],
@@ -421,7 +421,7 @@ function secaoMercado(e: EntradaDossieAvancado): DossieSecao | null {
   const m = e.mercado?.analise ?? null;
   if (!m) return null;
   const receitas = e.dados.receitas;
-  // Mesma base de área da tela de Análise de Mercado: só a parte fechada × quantidade.
+  // Mesma base de área da tela de Análise de Mercado: área privativa × quantidade.
   const areaPriv = receitas.reduce((s: number, l: any) => s + (l.tipologias ?? []).reduce(
     (si: number, t: any) => si + n(t.area_privativa_m2) * n(t.quantidade), 0), 0);
   const projetoPreco = precoMedioM2Projeto(receitas);

@@ -44,9 +44,9 @@ import './viabilidade-config-mercado.js';
  *     vendável"): no Loteamento, a ALV da cascata (`proforma.ts`); na
  *     Incorporação Preliminar, `area_pvt_r_fechada + area_pvt_nr_fechada`
  *     (exclui as parcelas abertas); no Avançado, o helper irmão
- *     `areaVendavelTotalLinhas` (`fluxo-shared.ts`) — só a parte fechada das
- *     tipologias, nunca `areaPrivativaTotalLinhas` (que inclui a aberta e é
- *     base de custo, intocada por esta issue).
+ *     `areaVendavelTotalLinhas` (`fluxo-shared.ts`), que tira as unidades da
+ *     permuta física — `areaPrivativaTotalLinhas` as mantém, por ser base de
+ *     custo.
  *   - `roiPct` = resultado / (custo direto + indireto) × 100 — a fórmula do
  *     Preliminar, aplicada às séries do Avançado.
  */
@@ -527,10 +527,8 @@ export class ViabTelaDashboard extends LitElement {
       const c = calcularFluxo(config);
 
       const p = proformaAvancado(c, areaPrivativaTotalLinhas(linhasReceita));
-      // #677: área VENDÁVEL do Avançado — só a parte fechada das tipologias
-      // (`areaVendavelTotalLinhas`), NUNCA `areaPrivativaTotalLinhas` (usada
-      // acima só para `proformaAvancado`/custo, inclui a aberta de propósito
-      // — Decisão 1 da #462 — e não muda com esta issue).
+      // #677: área VENDÁVEL do Avançado (`areaVendavelTotalLinhas`), NUNCA
+      // `areaPrivativaTotalLinhas` (usada acima só para `proformaAvancado`/custo).
       // Sem as unidades da permuta física (reservadas pelos Custos, como no
       // motor): a área líquida de venda é a do incorporador.
       const areaVendavel = areaVendavelTotalLinhas(linhasReceitaComPermutaReservada(linhasReceita, linhasCusto));

@@ -41,6 +41,9 @@ falha HTTP em alguma chamada, conversão do pagamento que falhou, divergência n
 Região de mercado, apelo comercial (texto e tipo), imagem principal e vínculo com imóvel do Núcleo (a origem do terreno tem de ser `manual`).
 Esses vão pela tela.
 
+Formulário Avançado preenchido antes da retirada da área aberta das tipologias: o valor dela sai na lista de não enviados. O preço/m²
+passou a valer só sobre a área privativa; se o da planilha foi pensado sobre privativa + aberta, ajuste-o antes de importar.
+
 ## Saldo de chaves e antecipação de recebíveis (formulário Avançado)
 
 - **Seção 6, por grupo:** `grupos[n].repasse_banco_pct` (% do saldo de chaves pago pelo banco; vazio = 100%, como

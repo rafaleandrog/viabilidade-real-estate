@@ -180,19 +180,11 @@ test('#642 caminho B: `deflator_area_aberta_pct` só sobrevive na migração que
 // o identificador não pode reaparecer em canto nenhum do código de produção —
 // nem como parâmetro opcional com default, que é a armadilha nomeada pela issue.
 //
-// A conta é por CONTAGEM EXATA por arquivo, não por ausência: o único
-// sobrevivente legítimo é o ORÁCULO da fórmula antiga, e ele precisa continuar
-// existindo (é o que prova o critério 3). Chavear por presença deixaria um
-// consumidor novo entrar de carona nessa exceção; chavear o arquivo inteiro
-// como dispensado cegaria a conferência dele para sempre.
+// A conta é por CONTAGEM EXATA por arquivo, não por ausência. O único
+// sobrevivente legítimo era o oráculo da fórmula antiga; a #984 tirou a área
+// aberta do cálculo e o aposentou, então hoje nenhum arquivo tem crédito.
 const IDENTIFICADORES: { alvo: string; esperado: Record<string, number>; motivo: string }[] = [
-  {
-    alvo: 'deflatorPct',
-    esperado: { 'frontend/fluxo-shared.test.ts': 2 },
-    motivo: 'o oráculo `antiga(t, deflatorPct)` do teste `#584 critério 3` — transcrição literal '
-      + 'da fórmula da #462, que é contra o que a fórmula nova é conferida. Sem ele o critério 3 '
-      + 'volta a ser uma fixture só. Duas ocorrências: o parâmetro e a leitura dele.',
-  },
+  { alvo: 'deflatorPct', esperado: {}, motivo: 'parâmetro da fórmula da #462 — extinto (#984 aposentou o oráculo)' },
   { alvo: 'deflatorAreaAbertaPct', esperado: {}, motivo: 'campo de FluxoConfig/ContextoCusto — extinto' },
   { alvo: 'draftDeflator', esperado: {}, motivo: 'estado da UI de Receitas — extinto' },
   { alvo: 'salvandoDeflator', esperado: {}, motivo: 'estado da UI de Receitas — extinto' },
@@ -202,24 +194,16 @@ test('#584 critério 2: nenhum identificador de deflator sobrou no código de pr
   for (const { alvo, esperado, motivo } of IDENTIFICADORES) {
     assert.deepEqual(inventario(alvo), esperado, `"${alvo}" divergiu do inventário — ${motivo}`);
   }
-  // O oráculo do critério 3 tem de continuar EXISTINDO: se ele sumir, o
-  // critério 3 perde a única prova de que nenhum número mudou.
-  assert.ok(
-    IDENTIFICADORES[0].esperado['frontend/fluxo-shared.test.ts'] > 0,
-    'o oráculo da fórmula antiga foi removido do inventário',
-  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. A ARITMÉTICA: área aberta a preço CHEIO, e o degrau tem número.
+// 3. A ARITMÉTICA: desde a #984 a área aberta não vale nada, com ou sem deflator.
 // ─────────────────────────────────────────────────────────────────────────────
-test('#584: a área aberta entra a preço cheio — o degrau contra a #462 é medido, não presumido', () => {
-  // 10 unidades × (100 m² fechada + 20 m² aberta) × R$ 10.000/m².
+test('#984: a área aberta não entra no VGV — nem a preço cheio (#584), nem com deflator (#462)', () => {
+  // 10 unidades × 100 m² × R$ 10.000/m². Os 20 m² abertos dariam 12.000.000 pela
+  // #584 e 11.000.000 pelo deflator de 50% da #462.
   const t = { quantidade: 10, area_privativa_m2: 100, area_privativa_aberta_m2: 20, preco_m2: 10_000 };
-  assert.equal(vgvTipologia(t), 12_000_000);          // preço cheio (#584)
-  // Com o deflator de 50% da #462 seriam 11.000.000; com 100%, 10.000.000.
-  // Nenhum dos dois é mais alcançável — não há por onde passar um deflator.
-  assert.notEqual(vgvTipologia(t), 11_000_000);
-  assert.equal(vgvLinha([t]), 12_000_000);
-  assert.equal(vgvVendavelLinha([t]), 12_000_000);    // sem permuta física
+  assert.equal(vgvTipologia(t), 10_000_000);
+  assert.equal(vgvLinha([t]), 10_000_000);
+  assert.equal(vgvVendavelLinha([t]), 10_000_000);    // sem permuta física
 });

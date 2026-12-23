@@ -17,6 +17,19 @@ Agora a definição é uma: Resultado, Margem e ROI são os da Proforma (Margem 
   (sem eles as duas bases da margem coincidem).
 
 Só fiação e rótulos: motor, `schema.json`, migração e `versao` intactos.
+## 2026-12-23 — Área aberta da tipologia fora da tela e do cálculo (issue 984)
+
+Decisão do dono de 2026-12-23, opção (b). Sem mudança em `schema.json`, migração, `versao` ou manifesto.
+
+- A tipologia do Avançado vale quantidade × área privativa × preço por m². A área aberta saiu do VGV, da área privativa total,
+  do custo em R$/m² privativo, da permuta, do dossiê, da conferência (`scripts/conferir-vgv.ts`) e das linhas de receita do servidor.
+- A coluna saiu de Empreendimento › Tipologias. Capturas de antes e depois em `historico/rodada-19/area-aberta/`.
+- O valor já gravado fica no banco. O servidor ignora o campo no POST e no PATCH e grava o resto; PATCH que só traz esse campo
+  responde `400 NENHUM_CAMPO`. Duplicar um estudo leva o valor guardado para a cópia.
+- Nos sete estudos Avançados visíveis na instância de teste, só o 88 muda: VGV de R$ 160.187.002,16 para R$ 150.231.568,44. Os
+  outros seis saem idênticos em `scripts/conferir-estudo.ts`.
+- Os formulários do Avançado foram gerados de novo sem o campo, e o importador avisa quando recebe um formulário antigo com ele.
+- A área privativa aberta do **Preliminar** (Terreno & Áreas) é outra informação e não mudou.
 
 ---
 

@@ -256,12 +256,6 @@ export class ViabFluxoReceitas extends LitElement {
     return this.tipologias.find((t) => Number(t.id) === Number(id));
   }
 
-  // #584: o campo "Deflator de preço da área aberta" (#462) foi RETIRADO da
-  // tela por decisão do autor — não há mais `_deflatorPct()`,
-  // `_renderDeflatorAreaAberta()` nem `_salvarDeflatorAreaAberta`. A área
-  // aberta passa a valer preço cheio em toda a cadeia de VGV
-  // (`frontend/fluxo-shared.ts`, `vgvUnitarioTipologia`).
-
   /**
    * Saldo global de unidades: quantidade do catálogo − Σ de todas as alocações
    * (todas as fases). Usado para checar disponibilidade ao adicionar/trocar tipologia.
@@ -287,9 +281,8 @@ export class ViabFluxoReceitas extends LitElement {
   private _vgvFase(fase: any): number {
     return (fase.alocacoes || []).reduce((s: number, a: any) => {
       const tip = this._tip(a.tipologia_id);
-      // Preço PRÓPRIO da alocação (`a.preco_m2`), área da tipologia (fechada +
-      // aberta, as duas a preço cheio desde a #584) — reusa a fórmula canônica
-      // de `vgvTipologia` em vez de duplicá-la.
+      // Preço PRÓPRIO da alocação (`a.preco_m2`), área privativa da tipologia —
+      // reusa a fórmula canônica de `vgvTipologia` em vez de duplicá-la.
       return s + vgvTipologia({ ...tip, preco_m2: a.preco_m2, quantidade: a.unidades });
     }, 0);
   }
@@ -568,10 +561,8 @@ export class ViabFluxoReceitas extends LitElement {
   private _renderAlocacao(f: any, a: any, dis: boolean): TemplateResult {
     const tip = this._tip(a.tipologia_id);
     const area = n(tip?.area_privativa_m2);
-    // Preço PRÓPRIO da alocação (`a.preco_m2`) sobre a área fechada + aberta,
-    // as duas a preço cheio (#584) — reusa `vgvTipologia` em vez de duplicar a
-    // fórmula. `area` (fechada, sozinha) segue sendo o que a coluna de m²
-    // exibe — não muda de significado.
+    // Preço PRÓPRIO da alocação (`a.preco_m2`) sobre a área privativa — reusa
+    // `vgvTipologia` em vez de duplicar a fórmula.
     const precoUnit = vgvTipologia({ ...tip, preco_m2: a.preco_m2, quantidade: 1 });
     const precoTotal = vgvTipologia({ ...tip, preco_m2: a.preco_m2, quantidade: n(a.unidades) });
     // #170: as unidades da tipologia cascateiam pelas fases. "Total" é o que

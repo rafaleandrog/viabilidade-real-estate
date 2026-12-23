@@ -408,3 +408,16 @@ test('Avançado: a seção de funding diz "(depois do funding)" e o saldo devedo
   const comSaldo = dossieAvancado({ ...entrada, fundingCalc: { ...fundingCalc!, operacoes: [devendo, ...resto] } });
   assert.deepEqual(tabela(comSaldo, 'funding', 'Fluxo de Caixa Livre × Fluxo de Caixa')!.linhas[3], ['Saldo devedor em aberto', fmtR$(1234.56)]);
 });
+
+test('#984 Avançado: o catálogo de tipologias e a área nas receitas não somam a área aberta guardada', () => {
+  const { entrada } = montarAvancado([]);
+  const comAberta = (t: any) => ({ ...t, area_privativa_aberta_m2: '11.80' });
+  const guardada = { ...entrada, dados: {
+    ...entrada.dados,
+    tipologias: entrada.dados.tipologias.map(comAberta),
+    receitas: entrada.dados.receitas.map((l: any) => ({ ...l, tipologias: l.tipologias.map(comAberta) })),
+  } };
+  const t = tabela(dossieAvancado(guardada), 'identificacao')!;
+  assert.equal(t.linhas[0][3], fmtNum(Number(entrada.dados.tipologias[0].area_privativa_m2), 2));
+  assert.deepEqual(dossieAvancado(guardada), dossieAvancado(entrada));
+});
