@@ -118,7 +118,7 @@ Nas tabelas de preenchimento (Tipologias, Cronograma, Custos e Receitas), númer
 sempre inteiros, e a tabela ocupa a largura do cartão: a coluna do nome fica com o espaço que sobra.
 Um nome muito longo pode aparecer em parte no campo; o nome inteiro surge ao parar o cursor sobre ele.
 Em tela estreita a coluna do nome encolhe primeiro, e só depois a tabela rola de lado, dentro do
-cartão. Em Custos, uma tipologia de nome longo na permuta física ainda pode levar a essa rolagem.
+cartão.
 
 ### Empreendimento
 

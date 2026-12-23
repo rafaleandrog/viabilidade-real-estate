@@ -26,7 +26,7 @@ import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
 import { CHAVES_NAO_ENVIADAS, campoMudou, dadosPropagaveis, premissasNaoSalvas, rebasearRascunho, retratoAposSalvar, retratoSalvo } from './premissas-rascunho.js';
-import { COL, type TipoColuna, LARGURA, colgroup, estiloColunas, larguraMinima } from './larguras-coluna.js';
+import { COL, type TipoColuna, LARGURA, colgroup, estiloColunas, larguraMinima, tipoMoeda } from './larguras-coluna.js';
 
 const COLUNAS_AREAS_LOT: TipoColuna[] = ['descricao', 'areaSeletor', 'areaCascata', 'calculado', 'calculado', 'calculado'];
 const COLUNAS_AREAS_INC: TipoColuna[] = ['descricao', 'areaCascata', 'areaCascata', 'calculado', 'calculado', 'calculado'];
@@ -184,7 +184,7 @@ export interface ColunaProduto { chave: string; rotulo: string; classe: string; 
 export function colunasProduto(lot: boolean): ColunaProduto[] {
   return [
     { chave: 'nome', rotulo: 'Nome', classe: 'p-nome', tipo: 'nome' },
-    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: 'tipoProduto' },
+    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: lot ? 'tipoProdutoLote' : 'tipoProduto' },
     { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', tipo: 'percentual', num: true },
     { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', tipo: 'inteiro', num: true },
     { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', tipo: 'inteiroPermuta', num: true },
@@ -543,8 +543,11 @@ export class ViabTelaPremissas extends LitElement {
     /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
        fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
-    /* Dez colunas: a tabela avança sobre o respiro lateral da faixa para caber em 1360px. */
-    @media (min-width: 600px) { .prod-rolagem { margin-inline: -14px; } }
+    /* Dez colunas: a faixa avança sobre o respiro do cartão, e a tabela sobre o da faixa, para o Nome ter espaço em 1360px. */
+    @media (min-width: 600px) {
+      .grupo-produtos { margin-inline: -24px; }
+      .prod-rolagem { margin-inline: -14px; }
+    }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }
@@ -961,7 +964,7 @@ export class ViabTelaPremissas extends LitElement {
         <urbi-card titulo="Produtos" data-recolhivel="premissas-produtos"
           @click=${(e: Event) => aoClicarCartao(e, 'premissas-produtos')}>
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
-          <div class="secao grupo grupo-a">
+          <div class="secao grupo grupo-a grupo-produtos">
             <h4>Produtos</h4>
             ${this._renderTabelaProdutos(dis, lot)}
           </div>
@@ -1125,7 +1128,8 @@ export class ViabTelaPremissas extends LitElement {
     const efetivos = produtosDoEstudo(this._entradaProforma());
     const { vgv, unidades } = totalProdutos(efetivos);
     // Uma lista só governa colgroup, cabeçalho, corpo e total — ver `colunasProduto`.
-    const colunas = colunasProduto(lot);
+    // De um bilhão em diante o VGV pede mais espaço, que sai do Nome.
+    const colunas = colunasProduto(lot).map((c) => (c.tipo === 'moedaTotal' ? { ...c, tipo: tipoMoeda('moedaTotal', [vgv]) } : c));
     const somaPct = somaPctAlv(this.produtos, alv);
     const areaTotal = this.produtos.reduce((t, x) => t + areaTotalDaLinha(x, alv), 0);
     const totalPorColuna = (chave: string, rotulo: string): TemplateResult => {

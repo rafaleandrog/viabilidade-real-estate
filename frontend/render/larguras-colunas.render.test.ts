@@ -19,16 +19,22 @@ const TABELAS: Record<string, number> = {
   'tipologias-loteamento.tip': 5,
   'cronograma.crono': 5,
   'custos-terreno': 9,
+  'custos-terreno-leitura': 8,
+  'custos-terreno-bilhao': 9,
   'custos-obra': 8,
   'custos-diretos': 8,
   'custos-indireto': 8,
   'custos-financeiro': 8,
   'receitas.aloc': 9,
   'receitas.abs': 2,
+  'receitas-leitura.aloc': 8,
+  'receitas-bilhao.aloc': 9,
   'terreno-incorporacao.areas': 6,
   'produtos-incorporacao.prod': 10,
   'terreno-loteamento.areas': 6,
   'produtos-loteamento.prod': 10,
+  'produtos-bilhao.prod': 10,
+  'produtos-leitura.prod': 9,
 };
 
 /**
@@ -88,11 +94,18 @@ test('tabelas de edição: nada cortado e a tabela inteira na tela em 1360, 1440
       porColuna(tabelas.filter((t) => NOME_INTEIRO.includes(t.tabela)), (c) => c.parciais.map((p) => p.texto)), [],
       `nome de 40 caracteres cortado em ${l}px`,
     );
-    // Nos Custos, só o nome de curva muito longo fica parcial; os comuns cabem.
+    // Em Custos e Produtos, só o nome muito longo fica parcial; os comuns cabem.
     assert.deepEqual(
-      porColuna(tabelas.filter((t) => t.tabela.startsWith('custos-')), (c) => c.parciais.filter((p) => p.texto.length < 40).map((p) => p.texto)), [],
-      `nome de curva comum cortado em ${l}px`,
+      porColuna(tabelas.filter((t) => /^(custos|produtos)-/.test(t.tabela)), (c) => c.parciais.filter((p) => p.texto.length < 40).map((p) => p.texto)), [],
+      `nome comum cortado em ${l}px`,
     );
+    // No loteamento o Tipo é mais curto, e a diferença vai para o Nome.
+    for (const [nome, minimo] of [['produtos-incorporacao.prod', 200], ['produtos-loteamento.prod', 230]] as const) {
+      const c = tabelas.find((t) => t.tabela === nome)!.colunas[0];
+      assert.ok(c.largura >= minimo, `${nome} em ${l}px: Nome com ${c.largura}px`);
+    }
+    assert.deepEqual(x.permuta, { linhas: 1, sobrepoe: false }, `Receitas: a nota "em permuta" em ${l}px`);
+    assert.equal(x.focoMantido, true, `a célula de seletor derrubou o foco do campo em ${l}px`);
 
     // Início e Duração: a mesma largura na linha digitada e na derivada (cada
     // grupo é uma tabela; Obra é a derivada), com o título em uma linha.
@@ -104,6 +117,24 @@ test('tabelas de edição: nada cortado e a tabela inteira na tela em 1360, 1440
       }
     }
   }
+});
+
+// Entre o celular e 1360px a tabela pode rolar; com todas as colunas no mínimo,
+// é aqui que se vê se o mínimo de cada tipo segura o conteúdo sem cortar.
+test('tabelas de edição em 900px: pode rolar, não pode cortar', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'larguras-colunas', larguras: [900], semStubDe: TAGS_FIEIS });
+  const tabelas = (a.extra?.['900'] as any).tabelas as Tabela[];
+  assert.ok(tabelas.some((t) => t.largura > t.conteiner), 'nenhuma tabela no mínimo: a medida perdeu o sentido');
+  assert.deepEqual(porColuna(tabelas, (c) => c.problemas), [], 'corte em 900px');
+  // O Nome é flexível e pode ficar parcial: ali a folga é acaso, não garantia.
+  assert.deepEqual(
+    porColuna(tabelas, (c) => (c.titulo !== 'Nome' && c.folga < FOLGA_MINIMA ? [`folga ${c.folga} "${c.maisApertado}"`] : [])), [],
+    'coluna sem folga em 900px',
+  );
+  assert.deepEqual(
+    porColuna(tabelas, (c) => c.parciais.filter((p) => p.title !== p.texto).map((p) => `sem title "${p.texto}"`)), [],
+    'nome parcial sem title em 900px',
+  );
 });
 
 test('tabelas de edição no celular: o Nome deixa ver a coluna seguinte', { skip: pular ?? false }, async () => {
@@ -119,13 +150,15 @@ test('tabelas de edição no celular: o Nome deixa ver a coluna seguinte', { ski
       const visivel = Math.min(seguinte.largura, de(nome).conteiner - col.largura) / seguinte.largura;
       assert.ok(visivel >= 0.7, `${nome} em ${l}px: Nome com ${col.largura}px, ${Math.round(visivel * 100)}% da coluna seguinte à vista`);
     }
+    // Custos vira bloco por linha no `urbi-tabela` real, que o primitivo fiel não
+    // imita: dali só conta o nome longo, que é parcial em qualquer largura.
     assert.deepEqual(
-      porColuna(tabelas, (c) => c.parciais.filter((p) => p.title !== p.texto).map((p) => `sem title "${p.texto}"`)), [],
+      porColuna(tabelas, (c, t) => c.parciais.filter((p) => p.title !== p.texto && (p.texto.length >= 40 || !t.tabela.startsWith('custos-'))).map((p) => `sem title "${p.texto}"`)), [],
       `nome parcial sem title em ${l}px`,
     );
     // Áreas e Produtos viram bloco por linha: sem rolagem e sem corte.
     const blocos = tabelas.filter((t) => /^(terreno|produtos)-/.test(t.tabela));
-    assert.equal(blocos.length, 4);
+    assert.equal(blocos.length, 6);
     assert.deepEqual(blocos.filter((t) => t.largura > t.conteiner).map((t) => `${t.tabela}: ${t.largura} > ${t.conteiner}`), [], `bloco que rola em ${l}px`);
     assert.deepEqual(porColuna(blocos, (c) => c.problemas.filter((p) => /^(campo|seletor) corta/.test(p))), [], `campo cortado em ${l}px`);
   }

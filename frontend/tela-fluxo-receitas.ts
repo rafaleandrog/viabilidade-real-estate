@@ -33,7 +33,7 @@ import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
-import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
+import { colgroup, estiloColunas, larguraMinima, tipoMoeda, type TipoColuna } from './larguras-coluna.js';
 
 const COLUNAS_ALOCACAO: TipoColuna[] = [
   'nome', 'm2UnidadeCalculada', 'inteiroCalculado', 'inteiro', 'inteiroCalculado', 'precoM2', 'moedaUnitaria', 'moeda', 'acoes',
@@ -144,7 +144,8 @@ export class ViabFluxoReceitas extends LitElement {
     .rodape-tip .espaco { flex: 1; }
     .total-rotulo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-right: 6px; }
     .total-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+    /* Uma linha só: avança sob a coluna Total, cujo número fica ao meio da linha, acima deste texto. */
+    .em-permuta { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); margin-top: 2px; margin-inline-start: -32px; white-space: nowrap; line-height: 1.2; }
     .add-linha { margin-top: 16px; }
     .nota-regime-comercial { display: block; margin-top: 6px; font-size: var(--texto-rotulo, 0.75rem); max-width: 60ch; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
@@ -515,11 +516,13 @@ export class ViabFluxoReceitas extends LitElement {
       return html`<p class="sec">Nenhuma alocação — adicione a primeira.</p>`;
     }
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
+    const vgvs = alocacoes.map((a: any) => vgvTipologia({ ...this._tip(a.tipologia_id), preco_m2: a.preco_m2, quantidade: n(a.unidades) }));
+    const colunas = COLUNAS_ALOCACAO.map((t) => (t === 'moeda' ? tipoMoeda('moeda', vgvs) : t));
     // #1030: wrapper com rolagem lateral — sem ele o card do Grupo cortava colunas.
     return html`
       <div class="aloc-rolagem">
       <table class="aloc">
-        ${colgroup(COLUNAS_ALOCACAO, dis)}
+        ${colgroup(colunas, dis)}
         <thead>
           <tr>
             <th>${lote ? 'Lote' : 'Tipologia'}</th>

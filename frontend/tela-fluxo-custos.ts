@@ -1092,11 +1092,15 @@ export class ViabFluxoCustos extends LitElement {
       if (!tipo) continue;
       if (tipo === 'mes' || tipo === 'resultado' || tipo === 'acoes') col.largura = larguraNaTabela(tipo);
       const render = col.render;
-      // Permuta física: o Orçamento é o seletor da tipologia, e o nome não pode cortar.
-      const doTipo = (c: any): TipoColuna => (tipo === 'orcamento' && ePermutaFisica(c) ? 'seletor' : tipo);
-      const dica = (c: any) => (col.id === 'distribuicao' ? this._nomeCurva(c) || nothing : nothing);
-      col.render = (c: any) => html`<viab-celula tipo=${doTipo(c)} title=${dica(c)}
-        .texto=${doTipo(c) === 'seletor' ? this._opcaoEscolhida(col.id, c) : ''}>${render(c)}</viab-celula>`;
+      // Tipologia da permuta física, fase do Cronograma e subcategoria livre são
+      // nomes digitados: o campo pode mostrá-los em parte, inteiros no `title`.
+      const doTipo = (c: any): TipoColuna => (
+        (col.id === 'subcategoria' && c.categoria === 'Outro') || (col.id === 'orcamento' && ePermutaFisica(c))
+          || (col.id === 'cronograma' && this._faseDaLinha(c)) ? 'seletorNome'
+          : tipo === 'orcamento' && Math.abs(Number(this._valorExibido(c))) >= 1e9 ? 'orcamentoBilhao'
+            : tipo === 'resultado' && Math.abs(resolverCustoTotal(c, this._ctx())) >= 1e9 ? 'resultadoBilhao' : tipo);
+      col.render = (c: any) => html`<viab-celula tipo=${doTipo(c)} title=${this._nomeInteiro(col.id, c) || nothing}
+        .texto=${doTipo(c).startsWith('seletor') ? this._opcaoEscolhida(col.id, c) : ''}>${render(c)}</viab-celula>`;
     }
     // #173: Subcategoria só existe de fato em Terreno (Preço tem uma lista real
     // de subs); nos demais grupos a coluna ficava com "—" ou um campo de texto
@@ -1107,19 +1111,29 @@ export class ViabFluxoCustos extends LitElement {
   /** Texto da opção escolhida no seletor da coluna: dá a largura dela (`viab-celula`, #1165). */
   private _opcaoEscolhida(coluna: string, c: any): string {
     if (coluna === 'categoria') return c.categoria || 'Selecione…';
+    // Texto livre: sem régua, para a coluna não mudar de largura a cada tecla.
     if (coluna === 'subcategoria') return c.categoria === 'Outro' ? '' : c.subcategoria || '';
     if (coluna === 'orcamento') {
       const t = this.tipologiasCatalogo.find((x) => Number(x.id) === Number(c.permuta_tipologia_id));
       return t ? t.nome || `Tipologia ${t.id}` : 'Tipologia…';
     }
     if (regimeCronogramaLinha(c) === 'sem_cronograma' || regimeCronogramaLinha(c) === 'fixo_obra') return '';
-    if (c.fase_ancora_id) return this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id))?.nome || 'Fase';
+    if (c.fase_ancora_id) return this._faseDaLinha(c)?.nome || 'Fase';
     return EVENTOS_ANCORA.find((ev) => ev.valor === (c.cronograma_evento || 'customizado'))?.rotulo ?? '';
   }
 
-  /** Nome inteiro da curva escolhida: no campo fechado, um nome longo fica parcial (#1165). */
-  private _nomeCurva(c: any): string {
-    return c.curva_id ? this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '' : '';
+  private _faseDaLinha(c: any): any {
+    if (!c.fase_ancora_id || ['sem_cronograma', 'fixo_obra'].includes(regimeCronogramaLinha(c))) return undefined;
+    return this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id));
+  }
+
+  /** Nome digitado que o campo pode mostrar em parte: vai inteiro no `title` (#1165). */
+  private _nomeInteiro(coluna: string, c: any): string {
+    if (coluna === 'subcategoria') return c.categoria === 'Outro' ? c.subcategoria || '' : '';
+    if (coluna === 'orcamento') return ePermutaFisica(c) && c.permuta_tipologia_id ? this._opcaoEscolhida(coluna, c) : '';
+    if (coluna === 'cronograma') return this._faseDaLinha(c)?.nome || '';
+    if (coluna !== 'distribuicao' || !c.curva_id) return '';
+    return this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '';
   }
 
   // Alinha a linha Construção ao cronograma do empreendimento: fixa o evento em

@@ -9,9 +9,9 @@
 // a geometria. Quem usa passa `semStubDe: TAGS_FIEIS` ao `verificarRender`.
 
 import { LitElement, css, html, nothing } from 'lit';
-import w400 from '../fontes/montserrat-latin-400-normal.woff2';
-import w600 from '../fontes/montserrat-latin-600-normal.woff2';
-import w700 from '../fontes/montserrat-latin-700-normal.woff2';
+import w400 from '../../../scripts/render-fontes/montserrat-latin-400-normal.woff2';
+import w600 from '../../../scripts/render-fontes/montserrat-latin-600-normal.woff2';
+import w700 from '../../../scripts/render-fontes/montserrat-latin-700-normal.woff2';
 
 export const TAGS_FIEIS = ['urbi-tabela', 'urbi-input', 'urbi-select', 'urbi-botao', 'urbi-badge', 'urbi-icone'];
 
