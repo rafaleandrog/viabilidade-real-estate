@@ -6,6 +6,224 @@
   "sdk_min": 103,
   "descricao": "Análise econômico-financeira de empreendimentos imobiliários (Loteamento e Incorporação) — proforma automática, comparação de cenários, sensibilidade e análise de mercado do imóvel por IA.",
   "rotas_publicas": [],
+  "rotas": {
+    "estudo_criar": {"rota": "POST /estudos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_listar": {
+      "rota": "GET /estudos",
+      "descricao": "Lista os estudos de viabilidade que o usuário pode ver, do mais recente ao mais antigo, com status, tipo, nível de análise, produtos e imóveis vinculados. Quem não é administrador do app só vê estudos de que participa.",
+      "campos": {
+        "tipo_empreendimento": {"tipo": "texto", "descricao": "Filtra por tipo: loteamento ou incorporacao."},
+        "status": {"tipo": "texto", "descricao": "Filtra por status: rascunho, em_analise, aprovado, reprovado ou arquivado."}
+      }
+    },
+    "estudo_ler": {
+      "rota": "GET /estudos/:id",
+      "descricao": "Lê um estudo de viabilidade inteiro: premissas de área, preço, custo e imposto, status, membros, imóveis vinculados e o que o usuário pode fazer nele. Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "estudo_editar": {"rota": "PATCH /estudos/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_remover": {"rota": "PATCH /estudos/:id/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_excluir": {"rota": "DELETE /estudos/:id", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "estudo_duplicar": {"rota": "POST /estudos/:id/duplicar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_status_mudar": {"rota": "POST /estudos/:id/status", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_avancado_derivar": {"rota": "POST /estudos/:id/derivar-avancado", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_membro_listar": {"rota": "GET /estudos/:id/membros", "classe": "coberta_por", "ferramenta": "estudo_ler", "motivo": "Os membros já vêm na leitura do estudo."},
+    "estudo_membro_adicionar": {"rota": "POST /estudos/:id/membros", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_membro_editar": {"rota": "PATCH /estudos/:id/membros/:usuarioId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_membro_remover": {"rota": "PATCH /estudos/:id/membros/:usuarioId/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_imovel_listar": {"rota": "GET /estudos/:id/imoveis", "classe": "coberta_por", "ferramenta": "estudo_ler", "motivo": "Os imóveis vinculados já vêm na leitura do estudo."},
+    "estudo_imovel_vincular": {"rota": "POST /estudos/:id/imoveis", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_imovel_remover": {"rota": "PATCH /estudos/:id/imoveis/:vinculoId/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_imovel_excluir": {"rota": "DELETE /estudos/:id/imoveis/:vinculoId", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "benchmark_listar": {
+      "rota": "GET /benchmarks",
+      "descricao": "Lista os valores de referência usados para avaliar os indicadores dos estudos, com a regra de comparação e as faixas de cada um.",
+      "campos": {
+        "tipo_empreendimento": {"tipo": "texto", "descricao": "Filtra por tipo: loteamento ou incorporacao. Outro valor é recusado (400)."}
+      }
+    },
+    "benchmark_criar": {"rota": "POST /benchmarks", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "benchmark_editar": {"rota": "PATCH /benchmarks/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "benchmark_excluir": {"rota": "DELETE /benchmarks/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "benchmark_semear": {"rota": "POST /benchmarks/semear", "classe": "auxiliar_de_tela", "motivo": "Semeadura dos benchmarks padrão, chamada pela tela de configuração. A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "tela_parametros_ler": {"rota": "GET /config", "classe": "auxiliar_de_tela", "motivo": "Entrega à tela os valores padrão do app; o administrador os lê na Configuração do app."},
+    "estudo_apelo_comercial_ler": {
+      "rota": "GET /estudos/:id/apelo-comercial",
+      "descricao": "Lê a avaliação de apelo comercial do estudo: notas e justificativas por fator, nota geral e a relação dos documentos usados. Sem avaliação feita, `apelo` vem nulo. Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "apelo_documento_adicionar": {"rota": "POST /estudos/:id/apelo-comercial/documentos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "apelo_documento_remover": {"rota": "PATCH /estudos/:id/apelo-comercial/documentos/:docId/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "apelo_documento_excluir": {"rota": "DELETE /estudos/:id/apelo-comercial/documentos/:docId", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "apelo_gerar": {"rota": "POST /estudos/:id/apelo-comercial", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_documento_listar": {"rota": "GET /estudos/:id/empreendimento/documentos", "classe": "auxiliar_de_tela", "motivo": "Entrega endereços temporários das imagens e dos anexos, para a tela exibir."},
+    "estudo_documento_adicionar": {"rota": "POST /estudos/:id/empreendimento/documentos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_documento_remover": {"rota": "PATCH /estudos/:id/empreendimento/documentos/:docId/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_documento_excluir": {"rota": "DELETE /estudos/:id/empreendimento/documentos/:docId", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "preliminar_produto_listar": {
+      "rota": "GET /estudos/:id/preliminar/produtos",
+      "descricao": "Lista os produtos do estudo Preliminar, com percentual da área, área média, preço por m², unidades e unidades permutadas de cada um. Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "preliminar_produto_criar": {"rota": "POST /estudos/:id/preliminar/produtos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "preliminar_produto_editar": {"rota": "PATCH /estudos/:id/preliminar/produtos/:pid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "preliminar_produto_remover": {"rota": "PATCH /estudos/:id/preliminar/produtos/:pid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "preliminar_produto_excluir": {"rota": "DELETE /estudos/:id/preliminar/produtos/:pid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "manutencao_inativos_arquivar": {"rota": "POST /manutencao/arquivar-inativos", "classe": "auxiliar_de_tela", "motivo": "Manutenção do administrador: arquiva em lote os estudos parados. A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_parametros_ler": {
+      "rota": "GET /estudos/:id/avancado/parametros",
+      "descricao": "Lê os parâmetros gerais do estudo Avançado: data de início, taxa de desconto anual, pré-lançamento, RET e imposto. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_parametros_editar": {"rota": "PATCH /estudos/:id/avancado/parametros", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_cronograma_ler": {
+      "rota": "GET /estudos/:id/avancado/cronograma",
+      "descricao": "Lê as etapas do cronograma do estudo Avançado, com o mês de início e a duração de cada uma. Etapa nunca salva vem com o valor padrão. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_cronograma_editar": {"rota": "PATCH /estudos/:id/avancado/cronograma", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "curva_listar": {"rota": "GET /avancado/curvas", "classe": "auxiliar_de_tela", "motivo": "Catálogo para os seletores de curva da tela; a primeira leitura também cria a Curva S padrão."},
+    "curva_semear": {"rota": "POST /avancado/curvas/semear", "classe": "auxiliar_de_tela", "motivo": "Semeadura das curvas padrão, chamada pela tela de configuração. A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "curva_criar": {"rota": "POST /avancado/curvas", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "curva_editar": {"rota": "PATCH /avancado/curvas/:cid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "curva_excluir": {"rota": "DELETE /avancado/curvas/:cid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_tipologia_listar": {
+      "rota": "GET /estudos/:id/avancado/tipologias",
+      "descricao": "Lista as tipologias de unidade do estudo Avançado, com área privativa, quantidade, unidades permutadas, preço por m², dormitórios e vagas. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_tipologia_criar": {"rota": "POST /estudos/:id/avancado/tipologias", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_tipologia_editar": {"rota": "PATCH /estudos/:id/avancado/tipologias/:tid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_tipologia_remover": {"rota": "PATCH /estudos/:id/avancado/tipologias/:tid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_tipologia_excluir": {"rota": "DELETE /estudos/:id/avancado/tipologias/:tid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "avancado_fase_listar": {
+      "rota": "GET /estudos/:id/avancado/fases",
+      "descricao": "Lista as fases do cronograma e os grupos de receita do estudo Avançado, cada um com as unidades alocadas por tipologia. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."},
+        "tipo": {"tipo": "texto", "descricao": "Filtra por tipo: cronograma ou receita. Sem o campo, vêm os dois."}
+      }
+    },
+    "avancado_fase_criar": {"rota": "POST /estudos/:id/avancado/fases", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_fase_editar": {"rota": "PATCH /estudos/:id/avancado/fases/:fid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_fase_remover": {"rota": "PATCH /estudos/:id/avancado/fases/:fid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_fase_excluir": {"rota": "DELETE /estudos/:id/avancado/fases/:fid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "avancado_alocacao_criar": {"rota": "POST /estudos/:id/avancado/fases/:fid/alocacoes", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_alocacao_editar": {"rota": "PATCH /estudos/:id/avancado/fases/:fid/alocacoes/:aid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_alocacao_remover": {"rota": "PATCH /estudos/:id/avancado/fases/:fid/alocacoes/:aid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_alocacao_excluir": {"rota": "DELETE /estudos/:id/avancado/fases/:fid/alocacoes/:aid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "avancado_receita_listar": {
+      "rota": "GET /estudos/:id/avancado/receitas",
+      "descricao": "Lista os grupos de receita do estudo Avançado com as tipologias vendidas, preço por m², absorção e fluxo de pagamento de cada um. São premissas, não o fluxo de caixa calculado. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_custo_listar": {
+      "rota": "GET /estudos/:id/avancado/custos",
+      "descricao": "Lista as linhas de custo do estudo Avançado, com grupo, categoria, orçamento, unidade do orçamento e a distribuição no tempo. São premissas, não o fluxo de caixa calculado. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_custo_criar": {"rota": "POST /estudos/:id/avancado/custos", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_custo_editar": {"rota": "PATCH /estudos/:id/avancado/custos/:cid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_custo_remover": {"rota": "PATCH /estudos/:id/avancado/custos/:cid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_custo_excluir": {"rota": "DELETE /estudos/:id/avancado/custos/:cid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "avancado_cenario_listar": {
+      "rota": "GET /estudos/:id/avancado/cenarios",
+      "descricao": "Lista os cenários do estudo Avançado, com a variação percentual de preço de venda, custo de obra e velocidade de vendas de cada um. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_cenario_criar": {"rota": "POST /estudos/:id/avancado/cenarios", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_cenario_editar": {"rota": "PATCH /estudos/:id/avancado/cenarios/:cid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_cenario_remover": {"rota": "PATCH /estudos/:id/avancado/cenarios/:cid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_cenario_excluir": {"rota": "DELETE /estudos/:id/avancado/cenarios/:cid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "estudo_analise_mercado_ler": {
+      "rota": "GET /estudos/:id/analise-mercado",
+      "descricao": "Lê a última análise de mercado do estudo, a região monitorada dele, as coletas recentes e a faixa de preço por m² dos últimos 12 meses. Sem análise feita, `analise` vem nula. Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "estudo_analise_mercado_regiao_editar": {"rota": "PATCH /estudos/:id/analise-mercado/regiao", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_analise_mercado_gerar": {"rota": "POST /estudos/:id/analise-mercado", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "estudo_analise_mercado_coletar": {"rota": "POST /estudos/:id/analise-mercado/coletar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "mercado_regiao_listar": {
+      "rota": "GET /mercado/regioes",
+      "descricao": "Lista as regiões monitoradas pela coleta diária de mercado, com UF, palavras-chave, se está ativa e o resultado da última coleta.",
+      "campos": {}
+    },
+    "mercado_regiao_criar": {"rota": "POST /mercado/regioes", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "mercado_regiao_editar": {"rota": "PATCH /mercado/regioes/:rid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "mercado_regiao_excluir": {"rota": "DELETE /mercado/regioes/:rid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "mercado_regiao_coleta_listar": {
+      "rota": "GET /mercado/regioes/:rid/coletas",
+      "descricao": "Lista até 50 notícias e anúncios coletados para uma região monitorada, do mais recente ao mais antigo, com resumo, fonte, relevância e preço por m² quando houver.",
+      "campos": {
+        "rid": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número da região monitorada."}
+      }
+    },
+    "mercado_coleta_recente_resumir": {"rota": "GET /mercado/coletas-recentes", "classe": "auxiliar_de_tela", "motivo": "Contagem por região para os cartões da tela; as coletas em si são mercado_regiao_coleta_listar."},
+    "avancado_funding_listar": {
+      "rota": "GET /estudos/:id/avancado/funding",
+      "descricao": "Lista as operações de funding do estudo Avançado (dívida, equity e financiamento à produção), com valor, taxa, carência, amortização e retorno. Só vale para estudo Avançado (422 nos demais). Recusa estudo inexistente (404) e estudo de que o usuário não participa (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do estudo."}
+      }
+    },
+    "avancado_funding_criar": {"rota": "POST /estudos/:id/avancado/funding", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_funding_editar": {"rota": "PATCH /estudos/:id/avancado/funding/:oid", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_funding_remover": {"rota": "PATCH /estudos/:id/avancado/funding/:oid/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "avancado_funding_excluir": {"rota": "DELETE /estudos/:id/avancado/funding/:oid", "classe": "auxiliar_de_tela", "motivo": "Forma antiga da exclusão, restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "lote_parametro_listar": {
+      "rota": "GET /lote-parametros",
+      "descricao": "Lista os parâmetros urbanísticos cadastrados no app por lote do módulo imobiliário: coeficiente mínimo e máximo, gabarito, uso e endereço do lote.",
+      "campos": {}
+    },
+    "lote_parametro_salvar": {"rota": "PUT /lote-parametros/:imovelId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "lote_parametro_importar": {"rota": "POST /lote-parametros/importar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "terreno_gleba_listar": {
+      "rota": "GET /terrenos/glebas",
+      "descricao": "Lista as glebas do cadastro imobiliário da instância, em páginas. Recusa com 403 quando o administrador não liberou a leitura de imóveis ao app.",
+      "campos": {
+        "busca": {"tipo": "texto", "descricao": "Texto procurado pelo módulo imobiliário no cadastro."},
+        "pagina": {"tipo": "inteiro", "descricao": "Página, a partir de 1."},
+        "por_pagina": {"tipo": "inteiro", "descricao": "Itens por página; o módulo limita o máximo."}
+      }
+    },
+    "terreno_lote_listar": {
+      "rota": "GET /terrenos/lotes",
+      "descricao": "Lista os lotes do cadastro imobiliário da instância, em páginas, com o parcelamento de cada um. Não separa os lotes de regularização fundiária. Recusa com 403 quando o administrador não liberou a leitura de imóveis ao app.",
+      "campos": {
+        "busca": {"tipo": "texto", "descricao": "Texto procurado pelo módulo imobiliário no cadastro."},
+        "pagina": {"tipo": "inteiro", "descricao": "Página, a partir de 1."},
+        "por_pagina": {"tipo": "inteiro", "descricao": "Itens por página; o módulo limita o máximo."}
+      }
+    },
+    "terreno_parcelamento_listar": {"rota": "GET /terrenos/parcelamentos", "classe": "auxiliar_de_tela", "motivo": "A tela usa a lista só para esconder os lotes de regularização fundiária ou de setor habitacional."},
+    "terreno_imovel_ler": {
+      "rota": "GET /terrenos/imoveis/:id",
+      "descricao": "Lê um imóvel do cadastro imobiliário (gleba ou lote) pelo número, com a área que os estudos usam. Recusa imóvel inexistente (404) e leitura não liberada pelo administrador (403).",
+      "campos": {
+        "id": {"tipo": "inteiro", "obrigatorio": true, "descricao": "Número do imóvel."}
+      }
+    }
+  },
   "dependencias": {
     "urbiverso/modulos-urbiverso::imobiliario": {
       "versao_min": "1.0.0",
