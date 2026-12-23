@@ -67,6 +67,7 @@ test('Custos e Tipologias gravam pelo "Salvar alterações"', { skip: pular ?? f
       assert.deepEqual(x.custo, { antes: 'ligado', depois: 'desligado', naTela: false, escritas: ['/estudos/4242/avancado/custos/8/remover'] });
       assert.deepEqual(x.tipologia, { botao: 'desligado', linhas: 1 });
       assert.deepEqual(x.avisos, ['sucesso: Custo removido.', 'sucesso: Tipologia removida.']);
+      assert.deepEqual(x.jaRemovida, { naTela: false, aviso: 'sucesso: Custo removido.' });
     },
     removidaPorOutraPessoa(x) {
       const perdida = ': a linha foi removida, e a mudança nela foi descartada.';
@@ -89,6 +90,9 @@ test('Custos e Tipologias gravam pelo "Salvar alterações"', { skip: pular ?? f
       assert.deepEqual(x.depois, { salvoNaTela: 6, naTela: 9, botao: 'ligado' });
       assert.deepEqual(x.segundo.gravados, ['custos/7 {"inicio_mes":9}']);
       assert.equal(x.botao, 'desligado');
+    },
+    semReleitura(x) {
+      assert.deepEqual(x, { custos: ['fev/28 24 meses', 'desligado'], tipologias: [91, 'desligado'] });
     },
     criadaDuranteALeitura(x) {
       assert.deepEqual(x, { naTela: true, pendente: { orcamento_valor: 5, orcamento_valor_canonico: 5 }, avisos: ['sucesso: Custo adicionado.'] });

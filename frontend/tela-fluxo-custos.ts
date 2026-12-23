@@ -17,6 +17,7 @@ import {
   listarFasesAvancado, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { sumiu } from './rascunho-gravacao.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
   OPCOES_REGIME_IMPOSTO, ROTULO_CAMPO_IMPOSTO, aliquotaDoRegime, avisoRegimeOculto, erroAliquotaImposto,
@@ -390,10 +391,9 @@ export class ViabFluxoCustos extends LitElement {
 
   // Total do grupo Obra excluindo linhas com pct_obra (base para % Obra).
   // `excluirId`: durante a CONVERSÃO de uma linha PARA pct_obra ela ainda está
-  // com a unidade ANTIGA em `this.custos` no momento do cálculo (o estado só
-  // atualiza depois que o PATCH volta) — sem excluí-la explicitamente por id,
-  // ela entraria na própria base, e o % gravado divergiria do que a tela
-  // mostra assim que a resposta chega e o filtro por unidade passa a excluí-la
+  // com a unidade ANTIGA em `this.custos` no momento do cálculo — sem excluí-la
+  // explicitamente por id, ela entraria na própria base, e o % gravado divergiria
+  // do que a tela mostra assim que o filtro por unidade passa a excluí-la
   // (achado de revisão do PR #643, #514/#590).
   private _totalObra(excluirId?: number): number {
     return this.custos
@@ -1269,7 +1269,7 @@ export class ViabFluxoCustos extends LitElement {
   // entre si (#118). Sem receita definida, cai no VGV (fallback do motor).
   // `excluirId`: passe o id da linha sendo lida/convertida — sem isso, converter
   // ESSA MESMA linha PARA `pct_obra` a conta na própria base (ela só some do
-  // filtro por unidade depois que o PATCH volta), e o % gravado diverge do que
+  // filtro por unidade depois de trocada), e o % gravado diverge do que
   // a tela mostra a seguir. Todo chamador abaixo tem a linha `c` em mãos, então
   // passa `c.id` sempre — não há caso de conversão sem uma linha de origem.
   private _ctxConversao(excluirId?: number): CtxConversao {
@@ -1404,12 +1404,13 @@ export class ViabFluxoCustos extends LitElement {
     try {
       const res = avisarSeGravou(this, ['custos'], await removerCustoAvancado(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this._removidas.add(Number(c.id));
-      this.custosSalvos = this.custosSalvos.filter((x) => x.id !== c.id);
-      this.rascunho.esquecer('custo', Number(c.id));
-      urbiVerso.notificar('Custo removido.', 'sucesso');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
+      // Outra pessoa já tinha removido: a linha sai daqui também.
+      if (!sumiu('custo', e?.codigo)) { urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro'); return; }
     }
+    this._removidas.add(Number(c.id));
+    this.custosSalvos = this.custosSalvos.filter((x) => x.id !== c.id);
+    this.rascunho.esquecer('custo', Number(c.id));
+    urbiVerso.notificar('Custo removido.', 'sucesso');
   };
 }

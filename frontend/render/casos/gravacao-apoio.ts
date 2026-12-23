@@ -103,9 +103,11 @@ export function servidorGravacao(custos: any[] = LINHAS, tipologias: any[] = TIP
     s.pedidos.push(p);
     if (p.metodo === 'GET') { const lido = structuredClone(responder(p)); await s.segurar(p); return lido; }
     await s.segurar(p);
-    const recusa = s.recusar(p);
-    if (recusa instanceof Error) throw recusa;
-    return structuredClone(recusa ?? responder(p));
+    const r = s.recusar(p) ?? responder(p);
+    if (r instanceof Error) throw r;
+    // Como o shell: resposta de erro é exceção, com o código do servidor em `codigo`.
+    if (r?.erro) throw Object.assign(new Error(r.mensagem), { status: 422, codigo: r.erro });
+    return structuredClone(r);
   };
   return s;
 }

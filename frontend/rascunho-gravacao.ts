@@ -171,7 +171,7 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
 };
 
 /** A linha que a mudança editava foi removida (o estudo não: esse é falha). */
-const sumiu = (tipo: TipoRegistro, codigo: unknown): boolean =>
+export const sumiu = (tipo: TipoRegistro, codigo: unknown): boolean =>
   tipo !== 'estudo' && tipo !== 'parametros' && tipo !== 'cronograma'
   && typeof codigo === 'string' && codigo !== 'ESTUDO_NAO_ENCONTRADO' && /_NAO_ENCONTRAD[AO]$/.test(codigo);
 
@@ -249,6 +249,8 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         res.gravados += 1;
         res.partes = [...new Set([...res.partes, ...PARTES[r.tipo]])];
       } catch (e: any) {
+        // `urbiVerso.api` lança em resposta de erro, com o código do servidor em `codigo`.
+        if (sumiu(r.tipo, e?.codigo)) { removido(r); continue; }
         falhar(r, e?.message || 'erro ao salvar', {}, Object.keys(pedido.dados));
         continue;
       }

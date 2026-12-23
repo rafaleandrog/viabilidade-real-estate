@@ -119,7 +119,12 @@ const CENARIOS: Record<string, (raiz: HTMLElement) => Promise<any>> = {
     const t = await p.ir('tipologias');
     await digitar(t, tip(t, 1, 3), '70');
     await remover(t, async () => t.shadowRoot.querySelectorAll('urbi-botao[title="Remover tipologia"]')[1]);
-    return { custo, tipologia: { botao: p.botao(), linhas: t.shadowRoot.querySelectorAll('td.nome').length }, avisos: p.s.avisos };
+    const saida = { custo, tipologia: { botao: p.botao(), linhas: t.shadowRoot.querySelectorAll('td.nome').length }, avisos: [...p.s.avisos] };
+    // Remover o que outra pessoa já removeu: a linha sai da tela do mesmo jeito.
+    const terreno2 = await p.ir('custos', 'terreno');
+    p.s.custos = p.s.custos.filter((c) => c.id !== 1);
+    await remover(terreno2, async () => (await celula(terreno2, 1, 'acoes')).querySelector('urbi-botao'));
+    return { ...saida, jaRemovida: { naTela: !!linhaNaTela(terreno2, 1), aviso: p.s.avisos.at(-1) } };
   },
 
   async removidaPorOutraPessoa(raiz) {
@@ -182,6 +187,28 @@ const CENARIOS: Record<string, (raiz: HTMLElement) => Promise<any>> = {
     await assentar(indireto);
     const depois = { salvoNaTela: indireto.custosSalvos.find((c: any) => c.id === 7).inicio_mes, naTela: await valorNaCelula(indireto, 7, 'inicio'), botao: p.botao() };
     return { primeiro, depois, segundo: await p.salvar(), botao: p.botao() };
+  },
+
+  /** Salvou e a releitura não chegou: a tela já mostra o que foi gravado, e não o valor antigo. */
+  async semReleitura(raiz) {
+    const p = await abrirEstudo(raiz);
+    const ler = async (aba: 'custos' | 'tipologias', editar: (t: any) => Promise<void>, valor: (t: any) => Promise<unknown>) => {
+      const t = await p.ir(aba, 'indireto');
+      await editar(t);
+      let soltar = () => {};
+      const porta = new Promise<void>((ok) => { soltar = ok; });
+      p.s.segurar = (x) => (x.metodo === 'GET' ? porta : undefined);
+      await p.salvar();
+      const visto = [await valor(t), p.botao()];
+      p.s.segurar = () => undefined;
+      soltar();
+      await pausa(30);
+      return visto;
+    };
+    return {
+      custos: await ler('custos', (t) => escolher(t, 7, 'cronograma', 'obra'), async (t) => [await valorNaCelula(t, 7, 'inicio'), await valorNaCelula(t, 7, 'duracao')].join(' ')),
+      tipologias: await ler('tipologias', (t) => digitar(t, tip(t, 1, 3), '91'), async (t) => tip(t, 1, 3).valor),
+    };
   },
 
   async criadaDuranteALeitura(raiz) {

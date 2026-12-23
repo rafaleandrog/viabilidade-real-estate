@@ -9,6 +9,7 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
+import { sumiu } from './rascunho-gravacao.js';
 import { RascunhoEstudo, type EventoRascunho } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
@@ -310,12 +311,13 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     try {
       const res = avisarSeGravou(this, ['tipologias'], await removerTipologia(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this._removidas.add(Number(c.id));
-      this.tipologiasSalvas = this.tipologiasSalvas.filter((y) => y.id !== c.id);
-      this.rascunho.esquecer('tipologia', Number(c.id));
-      urbiVerso.notificar('Tipologia removida.', 'sucesso');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
+      // Outra pessoa já tinha removido: a linha sai daqui também.
+      if (!sumiu('tipologia', e?.codigo)) { urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro'); return; }
     }
+    this._removidas.add(Number(c.id));
+    this.tipologiasSalvas = this.tipologiasSalvas.filter((y) => y.id !== c.id);
+    this.rascunho.esquecer('tipologia', Number(c.id));
+    urbiVerso.notificar('Tipologia removida.', 'sucesso');
   };
 }

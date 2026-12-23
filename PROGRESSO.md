@@ -4,6 +4,26 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — "Salvar alterações" em Tipologias e Custos, e Custos que não grava ao abrir (issues 1167 e 1157)
+
+Sem mudança em motor, rota, `schema.json`, migração, `versao` ou manifesto.
+
+- Tipologias e as linhas de Custos adotaram o rascunho do estudo (`tela-empreendimento-tipologias.ts`, `tela-fluxo-custos.ts`,
+  gravadores `tipologia` e `custo` em `rascunho-gravacao.ts`). O botão "Salvar nome" saiu. Criar e remover linha gravam na hora.
+- **Regra que muda vários campos vai inteira**, num pedido só (categoria e evento, unidade e valor). O corpo de cada gesto foi medido
+  na tela antiga e é comparado em `render/custos-gravacao.render.test.ts`; a única diferença é que campo igual ao salvo não vai.
+- Somas, totais, consolidado e R$/m² seguem o digitado, inclusive o imposto; a faixa mostra o salvo.
+- **Abrir Custos não grava mais nada em estudo que já tem linhas.** Antes a tela regravava a Construção sem âncora e criava a linha
+  padrão que faltasse, e a TIR mudava só de abrir. As três linhas padrão continuam nascendo no estudo sem nenhuma linha de custo.
+- **O prazo mostrado é o do cálculo:** Construção sem âncora na Obra aparece como Customizado, editável, com o início e a duração
+  gravados; a linha presa a uma fase mostra a fase, também na Construção (`regimeCronogramaLinha`, `fluxo-shared.ts`).
+- Linha removida por outra pessoa: o aviso diz qual era, a mudança sai do rascunho e a página relê. **Conserto na base, vale também
+  para fases e produtos:** `urbiVerso.api` LANÇA em resposta de erro, com o código em `codigo`, e a gravação só reconhecia a linha
+  removida na resposta devolvida; na instância a mudança ficaria presa. Os simuladores devolviam o erro em vez de lançar.
+- `scripts/celular/roteiros/custos-tipologias.mjs` digita nas seis páginas com os primitivos reais. Capturas em
+  `historico/rodada-19/tipologias-custos/`.
+- **Para o dono saber:** estudo antigo em que a linha padrão tinha sido removida não a recebe de volta ao abrir.
+
 ## 2026-12-23 — "Salvar alterações": um botão só no cabeçalho do estudo (issue 1166)
 
 Sem mudança em motor, rota, `schema.json`, migração, `versao` ou manifesto.
