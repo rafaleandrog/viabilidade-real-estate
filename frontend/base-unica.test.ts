@@ -223,7 +223,7 @@ test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no r�
     const saldo = saldoDevedorEmAberto(f);
     assert.equal(saldo > 1, deve, 'a fixture não é o caso pedido');
     const ver = Object.assign(new ViabFluxoVer(), {
-      calc: c, calcProjeto: c, fundingCalc: f, fundingProjeto: f, funding: f.noFluxo, operacoes: d.operacoesFunding.dados, visao: 'mensal',
+      calc: c, calcProjeto: c, fundingCalc: f, fundingCalcProjeto: f, funding: f.noFluxo, operacoes: d.operacoesFunding.dados, visao: 'mensal',
       dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: [], tipologias: [], crono: d.cronograma.dados, dataInicio: 'jan/2027', taxa: 12 },
     });
     const est = Object.assign(new ViabFunding(), { funding: f });
