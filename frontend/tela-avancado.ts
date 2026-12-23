@@ -474,7 +474,7 @@ export class ViabTelaAvancado extends LitElement {
           return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':
         default:
-          return html`<viab-empreendimento-info .estudo=${this.estudo} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar}></viab-empreendimento-info>`;
+          return html`<viab-empreendimento-info .estudo=${this.estudo} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
       }
     }
     if (topo === 'viabilidade') {

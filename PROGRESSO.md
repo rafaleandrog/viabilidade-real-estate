@@ -14,7 +14,8 @@ sem mudar a `versao`: a linha antiga é resolvida na leitura (sem seção = Proj
   principal). A imagem principal é única: a troca é feita numa transação com a linha do estudo travada.
   No Avançado a anterior continua no Data room; no Preliminar, que não tem Data room, o servidor a apaga na mesma transação.
 - "Abrir" e "Baixar" são botões de texto do app, com a cor de link do tema: a célula é desenhada dentro da `urbi-tabela`, onde o
-  estilo do app não alcança um `<a>`. Editar e remover ficam na ponta direita de toda linha, e o "+" na linha do título da seção.
+  estilo do app não alcança um `<a>`. Editar e remover ficam na ponta direita das linhas que a pessoa pode alterar, e o "+" na linha do título da seção.
+- Informações e Data room ficam montadas ao mesmo tempo e gravam na mesma lista: voltar a uma delas relê os documentos.
 - Upload que não vira linha fica provisório e a plataforma o apaga; linha recusada desfaz a transação.
 - **Decisão que o dono pode vetar:** a lista de pendências de Projeto pede "Imagem principal" (em qualquer seção) e "Documento de
   projeto" (outro arquivo ou link de Projeto), no lugar de Render e Planta, que só existem para quem anexa por Informações.

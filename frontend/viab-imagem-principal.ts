@@ -7,6 +7,7 @@ import {
   anexarDocumentoEmpreendimento, editarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
 import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
+import { deveRecarregarDataRoom } from './data-room.js';
 
 // Imagem principal (capa) do estudo — Preliminar e Avançado (S7 · #89).
 //
@@ -49,11 +50,16 @@ export function respostaAindaVale(idDaChamada: number | undefined, idAtual: numb
 export class ViabImagemPrincipal extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
+  /** Quem a hospeda numa sub-aba avisa quando ela fica visível: o Data room troca a imagem. */
+  @property({ type: Boolean }) ativa = true;
 
   @state() private doc: any = null;
   @state() private carregando = true;
   @state() private enviando = false;
   private idCarregado: number | null = null;
+  private ativaAntes = true;
+  /** Só a leitura mais recente desenha; trocar ou remover também invalida as que estão em voo. */
+  private seqCarga = 0;
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
     .previa {
@@ -69,8 +75,14 @@ export class ViabImagemPrincipal extends LitElement {
   `];
 
   updated() {
+    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, this.idCarregado != null);
+    this.ativaAntes = this.ativa;
     if (precisaCarregar(this.estudo?.id, this.idCarregado)) {
       this.idCarregado = this.estudo.id;
+      this.carregando = true;
+      this.doc = null; // a do estudo anterior não fica na tela se a leitura falhar
+      this._carregar();
+    } else if (voltou && this.estudo?.id != null) {
       this._carregar();
     }
   }
@@ -92,14 +104,16 @@ export class ViabImagemPrincipal extends LitElement {
    */
   private async _carregar() {
     const id = this.estudo?.id;
-    this.carregando = true;
+    const seq = ++this.seqCarga;
     try {
       const res = await listarDocumentosEmpreendimento(id);
       if (!respostaAindaVale(id, this.estudo?.id)) return; // estudo mudou de novo enquanto isto estava em voo
-      const docs: any[] = res?.dados || [];
-      this.doc = docs.find((d) => d.principal) || null;
+      if (seq !== this.seqCarga) return;
+      // O wrapper devolve `{ erro }` em vez de lançar: falha ao ler não é "sem imagem".
+      if (res?.erro) urbiVerso.notificar(res.mensagem || 'Erro ao carregar imagem', 'erro');
+      else this.doc = (res?.dados || []).find((d: any) => d.principal) || null;
     } catch (e: any) {
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
+      if (!respostaAindaVale(id, this.estudo?.id) || seq !== this.seqCarga) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar imagem', 'erro');
     }
     if (respostaAindaVale(id, this.estudo?.id)) this.carregando = false;
@@ -134,15 +148,16 @@ export class ViabImagemPrincipal extends LitElement {
     const file: File | null = e.detail?.arquivo ?? (e.detail?.arquivos?.[0] ?? null);
     if (!file) return;
     this.enviando = true;
+    const id = this.estudo.id;
     try {
       const up = await uploadDocumentoEmpreendimento(file);
       if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, {
+      const doc = await anexarDocumentoEmpreendimento(id, {
         upload_id: up.upload_id, categoria: 'imagem_principal', nome_arquivo: file.name,
         secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name),
       });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
-      this.doc = doc;
+      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.doc = doc; }
       urbiVerso.notificar('Imagem principal atualizada.', 'sucesso');
       this._notificarMudanca();
     } catch (err: any) {
@@ -155,12 +170,13 @@ export class ViabImagemPrincipal extends LitElement {
   private async _remover() {
     if (!this.doc) return;
     this.enviando = true;
+    const id = this.estudo.id;
     try {
       const res = this._temDataRoom
-        ? await editarDocumentoEmpreendimento(this.estudo.id, this.doc.id, { imagem_principal: false })
-        : await removerDocumentoEmpreendimento(this.estudo.id, this.doc.id);
+        ? await editarDocumentoEmpreendimento(id, this.doc.id, { imagem_principal: false })
+        : await removerDocumentoEmpreendimento(id, this.doc.id);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this.doc = null;
+      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.doc = null; }
       urbiVerso.notificar(this._temDataRoom
         ? 'O estudo ficou sem imagem principal. O arquivo continua no Data room.' : 'Imagem removida.', 'sucesso');
       this._notificarMudanca();

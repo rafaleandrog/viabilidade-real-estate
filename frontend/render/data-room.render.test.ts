@@ -113,6 +113,12 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
     });
   });
 
+  await t.test('voltar a Informações mostra a imagem e os anexos que o Data room mudou', () => {
+    assert.deepEqual(p.informacoesOculta, { imagem: '/u/1?token=t', planta: false }, 'oculta, ela não relê');
+    assert.deepEqual(p.informacoesVisivel, { imagem: '/u/5?token=t', planta: true });
+    assert.deepEqual(p.informacoesSemImagem, { imagem: null, planta: true });
+  });
+
   await t.test('leitor e estudo Aprovado: sem Adicionar nem ação que grava, com abrir e baixar', () => {
     for (const quem of ['leitor', 'aprovado']) {
       const l = p.leitores[quem] as typeof inicio;

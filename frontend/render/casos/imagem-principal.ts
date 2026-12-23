@@ -69,6 +69,23 @@ export const caso = {
       await assentar(el);
       saida[`${nivel}-remover`] = escritas;
     }
+    // Trocou de estudo e a leitura do novo falhou: a imagem do anterior não fica na tela.
+    // E a gravação que termina depois da troca não desenha no estudo novo.
+    const imagemDe = (el: any) => el.shadowRoot.querySelector('img')?.getAttribute('src') ?? null;
+    let el = await montarEm(caixa, 'viab-imagem-principal', 'avancado');
+    G.urbiVerso.api = async () => ({ erro: true, mensagem: 'falhou' });
+    el.estudo = { ...el.estudo, id: 2 };
+    await assentar(el);
+    saida.trocouEstudoComFalha = imagemDe(el);
+    el = await montarEm(caixa, 'viab-imagem-principal', 'avancado');
+    let soltar!: (v: any) => void;
+    G.fetch = () => new Promise((r) => { soltar = r; });
+    await subir(el, el.shadowRoot.querySelector('urbi-seletor-arquivo'), 'nova.png');
+    el.estudo = { ...el.estudo, id: 2 };
+    await assentar(el);
+    soltar({ json: async () => ({ upload_id: 900 }) });
+    await assentar(el);
+    saida.gravouDepoisDeTrocar = { imagem: imagemDe(el), carregando: !!el.shadowRoot.querySelector('urbi-loading') };
     const info = await montarEm(caixa, 'viab-empreendimento-info', 'avancado');
     const texto = info.shadowRoot.textContent;
     saida.infoMostra = { planta: texto.includes('Planta tipo'), link: texto.includes('Mapa') };

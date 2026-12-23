@@ -191,12 +191,12 @@ rotasEmpreendimento.patch('/estudos/:id/empreendimento/documentos/:docId', async
     }
 
     const doc = await req.dados!.transaction(async (tx: any) => {
-      await travarEstudo(tx, estudoId);
+      const estudo = await travarEstudo(tx, estudoId);
       const docs = await tx.varrerTudo('estudo_documentos', { filtros: { estudo_id: estudoId } }) as any[];
       const vigente = docs.find((d) => Number(d.id) === docId);
       if (!vigente) throw naoEncontrado();
       if (imagem_principal === true) {
-        await desmarcarCapas(tx, docs, docId);
+        await desmarcarCapas(tx, docs, docId, estudo.nivel_analise !== 'avancado');
         mudancas.categoria = 'imagem_principal';
       } else if (imagem_principal === false && vigente.categoria === 'imagem_principal') {
         mudancas.categoria = null;

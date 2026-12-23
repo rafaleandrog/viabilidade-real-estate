@@ -178,6 +178,25 @@ export function lerPainel(el: any) {
 
 type Leitura = ReturnType<typeof lerPainel>;
 
+/** O que Informações mostra, montada e oculta ao lado do Data room: a imagem e as plantas. */
+async function lerInformacoes(el: any): Promise<{ imagem: string | null; planta: boolean }> {
+  const info = el.shadowRoot.querySelector('viab-empreendimento-info') as any;
+  await info.updateComplete;
+  const capa = info.shadowRoot.querySelector('viab-imagem-principal') as any;
+  await capa.updateComplete;
+  return {
+    imagem: capa.shadowRoot.querySelector('img')?.getAttribute('src') ?? null,
+    planta: /Planta tipo/.test(info.shadowRoot.textContent),
+  };
+}
+
+/** Troca de sub-aba como a tela do estudo faz: o evento da barra, e a rota que ele devolve. */
+async function irPara(el: any, id: string): Promise<void> {
+  el.addEventListener('viab:subaba-topo', (e: any) => { el.subAba = e.detail.sub; }, { once: true });
+  evento(el.shadowRoot.querySelector('urbi-hospedeiro[slot=data-room]').parentElement, 'urbi:aba-selecionar', { id });
+  await assentar(el);
+}
+
 async function clicarAcao(el: any, nome: string, acao: RegExp): Promise<void> {
   const linha = linhasDaTela(el).find((l) => l.item.nome === nome)!;
   const botao = [...linha.caixa.querySelectorAll('urbi-botao')].find((b: any) => acao.test(b.ariaLabel)) as HTMLElement;
@@ -283,12 +302,21 @@ export const caso = {
     await clicarAcao(el, 'Fachada', /imagem principal$/);
     passos.principal = { escritas: novas(), avisos: avisos.splice(0), marcados: lerPainel(el).itens.filter((i) => /Imagem principal/.test(i.tipo)).map((i) => i.nome) };
 
+    // Informações fica montada: ao voltar a ela, a imagem e os anexos são os de agora.
+    passos.informacoesOculta = await lerInformacoes(el);
+    await irPara(el, 'informacoes');
+    passos.informacoesVisivel = await lerInformacoes(el);
+    await irPara(el, 'data-room');
+    novas(); avisos.splice(0);
+
     // Remover: sem confirmar não chama a API.
     await clicarAcao(el, 'Fachada', /^Remover/);
     passos.removerNao = { perguntas, escritas: novas() };
     confirmar = true;
     await clicarAcao(el, 'Fachada', /^Remover/);
     passos.removerSim = { perguntas, escritas: novas(), avisos: avisos.splice(0), naTela: lerPainel(el).itens.some((i) => i.nome === 'Fachada') };
+    await irPara(el, 'informacoes');
+    passos.informacoesSemImagem = await lerInformacoes(el);
 
     // Quem só lê, e o estudo Aprovado: nenhum botão que grava.
     const leitores: Record<string, Leitura> = {};

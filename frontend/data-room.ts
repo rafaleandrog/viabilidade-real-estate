@@ -221,8 +221,8 @@ export function checklistDoPainel(
   return saida;
 }
 
-/** Recarrega ao VOLTAR à sub-aba (inativa -> ativa) quando já houve carga: os documentos
- *  podem ter sido anexados em Informações enquanto o painel esteve oculto. */
+/** Recarrega ao VOLTAR à sub-aba (inativa -> ativa) quando já houve carga: Informações e Data
+ *  room gravam na mesma lista, e uma muda enquanto a outra está montada e oculta. */
 export function deveRecarregarDataRoom(ativaAntes: boolean, ativaAgora: boolean, jaCarregou: boolean): boolean {
   return !ativaAntes && ativaAgora && jaCarregou;
 }

@@ -20,6 +20,8 @@ test('imagem principal e anexos de Informações gravam na lista do Data room', 
   assert.deepEqual(m['avancado-remover'], ['PATCH /1 {"imagem_principal":false}'], 'só tira a marca');
   assert.deepEqual(m['preliminar-trocar'], [nova], 'quem apaga a anterior é o servidor');
   assert.deepEqual(m['preliminar-remover'], ['PATCH /1/remover']);
+  assert.equal(m.trocouEstudoComFalha, null, 'a imagem do estudo anterior não fica na tela');
+  assert.deepEqual(m.gravouDepoisDeTrocar, { imagem: '/u/1', carregando: false }, 'gravação do estudo anterior não desenha no novo');
   assert.deepEqual(m.infoMostra, { planta: true, link: false }, 'link do Data room não aparece como render nem planta');
   assert.deepEqual(m.anexo, ['POST  {"upload_id":900,"categoria":"render","secao":"projeto","nome":"render.png","nome_arquivo":"render.png"}']);
 });

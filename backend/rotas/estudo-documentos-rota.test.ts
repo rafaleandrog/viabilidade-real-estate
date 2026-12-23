@@ -298,6 +298,22 @@ test('no Preliminar, imagem principal nova apaga todas as anteriores, e só elas
   });
 });
 
+test('marcar outra como principal: no Preliminar apaga a anterior, no Avançado só desmarca', async () => {
+  for (const nivel of ['preliminar', 'avancado']) {
+    const c = cenario('em_analise', nivel);
+    for (const id of [501, 502]) c.dados.uploads.set(id, { mime: 'image/png', status: 'ativo' });
+    const s = (l: any) => c.dados.semear('estudo_documentos', { estudo_id: c.estudo, ...l });
+    const antiga = s({ categoria: 'imagem_principal', documento: 501, ordem: 0 });
+    const outra = s({ categoria: 'render', documento: 502, ordem: 1 });
+    await comRotas(c, async (pedir) => {
+      assert.equal((await pedir('PATCH', `/${outra}`, { imagem_principal: true })).status, 200);
+      const ficaram = c.dados.docs(c.estudo).map((d) => [d.id, d.categoria]);
+      assert.deepEqual(ficaram, nivel === 'preliminar'
+        ? [[outra, 'imagem_principal']] : [[antiga, null], [outra, 'imagem_principal']]);
+    });
+  }
+});
+
 test('só imagem pode ser a principal: link e PDF são recusados', async () => {
   const c = cenario();
   await comRotas(c, async (pedir) => {
