@@ -4,6 +4,21 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
+
+Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só a forma de mostrar.
+
+- Os dois gráficos do Avanço da obra (Custos) e a Alavancagem mês a mês (Funding) saem em R$ milhões, com a unidade no título e
+  `formato="numero"`, pela mesma divisão de Cenários (`valoresEmMilhoes`). Os da Análise Financeira saem em PR próprio.
+- O texto do payback é um só (`textoPayback`, em `fluxo-shared.ts`): a data; sem data de início, `M+N`; sem payback, `—`.
+  Na visão anual o índice é o do ano, e o mês do projeto viaja em `paybackMesDoProjeto`. Busca em `payback-texto.test.ts`
+  reprova texto próprio em tela, exportação ou dossiê.
+- Sobras da rodada: o Grupo novo nasce com o cronograma e os juros do estudo do clique; o servidor falso do "Salvar alterações"
+  lança no erro, como a plataforma.
+- Pedido à plataforma: o Gantt do Cronograma é SVG do app (não há primitivo de Gantt no SDK fixado) e corta nome longo de fase
+  à esquerda. Fica registrado, sem CSS por cima.
+- Roteiro `scripts/celular/roteiros/graficos-em-milhoes.mjs`; capturas em `historico/rodada-19/graficos/`.
+
 ## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
 
 Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_parametros` ganhou `cidade`, `uf` e `localizacao`.
