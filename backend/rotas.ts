@@ -15,6 +15,7 @@ import { rotasAnaliseMercado } from './rotas/analise-mercado.js';
 import { rotasMercadoSeries } from './rotas/mercado-series.js';
 import { rotasFunding } from './rotas/funding.js';
 import { rotasLoteParametros } from './rotas/lote-parametros.js';
+import { rotasTerrenosImobiliario } from './rotas/terrenos-imobiliario.js';
 
 // Rotas de negócio da app `viabilidade`.
 // O shell prefixa tudo com /api/viabilidade/ — as rotas aqui são sempre relativas.
@@ -37,6 +38,7 @@ rotas.use(rotasAnaliseMercado);
 rotas.use(rotasMercadoSeries);
 rotas.use(rotasFunding);
 rotas.use(rotasLoteParametros);
+rotas.use(rotasTerrenosImobiliario);
 
 // Rotinas agendadas (framework de agenda do UrbiVerso, #200). Declaradas em
 // `manifesto.json` → `rotinas`; o shell descobre este export no mesmo módulo de

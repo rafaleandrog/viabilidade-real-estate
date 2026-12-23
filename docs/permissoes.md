@@ -116,6 +116,11 @@ legível não muda ao renomear: é a identidade estável do estudo.
   módulo estiver indisponível ou falhar, `502` (`MODULO_INDISPONIVEL` ou `MODULO_FALHOU`), e em ambos
   os casos nada é vinculado. Se o administrador não ligou a leitura de imóveis, a resposta é o erro
   de flag do módulo.
+- As leituras do módulo imobiliário (`GET /terrenos/glebas`, `/terrenos/lotes`, `/terrenos/parcelamentos`
+  e `/terrenos/imoveis/:id`) valem para qualquer nível a partir de `leitura` no app; as três listas
+  aceitam `busca`, `pagina` e `por_pagina`. A recusa do módulo (`403` sem a leitura ligada pelo
+  administrador, `404`) chega com o status e o código dele; módulo indisponível ou com falha responde
+  `502` (`MODULO_INDISPONIVEL` ou `MODULO_FALHOU`), nunca lista vazia.
 - A permissão é conferida antes do status. Quem não é membro (nem `admin` do app) recebe o mesmo
   `403` com qualquer status do estudo, inclusive ao vincular ou desvincular imóvel e ao excluir o
   estudo; o `leitor` também, nessas três ações. A resposta nunca revela o status de um estudo de

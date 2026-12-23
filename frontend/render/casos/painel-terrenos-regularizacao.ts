@@ -42,11 +42,7 @@ function respostaParametros(c: any[] | 'rejeita' | 'erro-payload'): any {
 
 export function montarCaso(modo: ModoParcelamentos, parametros: any[] | 'rejeita' | 'erro-payload' = []) {
   return async function montar(raiz: HTMLElement): Promise<void> {
-    (globalThis as any).urbiVerso.api = async (rota: string) => (
-      String(rota).startsWith('/lote-parametros') ? respostaParametros(parametros) : { dados: [] }
-    );
-    (globalThis as any).urbiVerso.modulo = async (slug: string, rota: string) => {
-      if (slug !== 'imobiliario') throw new Error(`módulo não declarado: ${slug}`);
+    const terrenos = async (rota: string) => {
       const pag = (dados: any[]) => ({ dados, total: dados.length, pagina: 1, por_pagina: 200, paginas: 1 });
       // Servidor que clampeia a página em 1 item (o pedido é 200). Só a paginação de verdade
       // (`paginas` + `pagina`) enxerga todos; trocar `coletarPaginas` por uma chamada única esconde lotes.
@@ -78,6 +74,10 @@ export function montarCaso(modo: ModoParcelamentos, parametros: any[] | 'rejeita
       }
       return pag([]);
     };
+    (globalThis as any).urbiVerso.api = async (rota: string) => (
+      rota.startsWith('/terrenos/') ? terrenos(rota.slice('/terrenos'.length)) :
+        String(rota).startsWith('/lote-parametros') ? respostaParametros(parametros) : { dados: [] }
+    );
 
     const el = document.createElement('viab-tela-dashboard');
     forcarEstado(el, { aba: 'terrenos' });

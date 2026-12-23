@@ -36,9 +36,7 @@ export const caso = {
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     (globalThis as any).__chamadasNucleo = [];
-    (globalThis as any).urbiVerso.api = async () => ({ dados: [] });
-    (globalThis as any).urbiVerso.modulo = async (slug: string, rota: string) => {
-      if (slug !== 'imobiliario') throw new Error(`módulo não declarado: ${slug}`);
+    const terrenos = async (rota: string) => {
       (globalThis as any).__chamadasNucleo.push(rota);
       if (rota.startsWith('/parcelamentos')) {
         // Parcelamento 10 = regularização fundiária; 20 = normal.
@@ -64,6 +62,9 @@ export const caso = {
       }
       return { dados: [] };
     };
+    (globalThis as any).urbiVerso.api = async (rota: string) => (
+      rota.startsWith('/terrenos/') ? terrenos(rota.slice('/terrenos'.length)) : { dados: [] }
+    );
 
     const el = document.createElement('viab-tela-premissas');
     forcarEstado(el, {

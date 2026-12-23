@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Avisos da instância, parte 2: terrenos pelas rotas do app (issue 1072)
+
+`sdk_min` sobe de 87 para 103, por causa de `req.modulos.<slug>.chamar`. Sem mudança em `schema.json`, migração, `versao`
+ou `shell_min`.
+
+- A tela não chama mais o módulo imobiliário pelo navegador. Ela lê `GET /terrenos/glebas`, `/terrenos/lotes`,
+  `/terrenos/parcelamentos` e `/terrenos/imoveis/:id`, rotas novas em `backend/rotas/terrenos-imobiliario.ts`, que buscam no
+  módulo pelo servidor e devolvem o corpo dele sem mudança. Só `busca`, `pagina` e `por_pagina` atravessam.
+- A recusa do módulo (403, 404) chega com o status e o código dele. Módulo ausente ou com falha responde 502.
+- No frontend, resposta de erro nas quatro leituras lança. Os seletores leem `dados ?? []`, e um `{ erro: true }`
+  resolvido viraria "nenhum lote".
+- O mock dos testes e dos casos de render não tem mais o cliente de módulo: uma tela que voltasse a chamá-lo quebraria.
+- O empacotador deixou de acusar `urbiverso-modulo-em-app`.
+
+---
+
 ## 2026-12-23 — Avisos da instância, parte 1: SDK 131 (issue 1071)
 
 Só `package.json` e lockfile. Sem mudança em `schema.json`, migração, `versao`, `shell_min` ou `sdk_min`.
