@@ -156,6 +156,7 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
 
 /** Telas com leitura própria do estudo (`_carregar`), que `recarregarPaginas` refaz. */
 export const PAGINAS_QUE_RELEEM = [
+  'viab-empreendimento-info',
   'viab-fluxo-ver', 'viab-tela-cenarios', 'viab-funding', 'viab-fluxo-receitas', 'viab-fluxo-custos',
   'viab-empreendimento-tipologias', 'viab-tela-analise-mercado',
 ] as const;
@@ -457,7 +458,8 @@ export class ViabTelaAvancado extends LitElement {
           return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':
         default:
-          return html`<viab-empreendimento-info .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}></viab-empreendimento-info>`;
+          return html`<viab-empreendimento-info .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelPremissas} .podeEditar=${this.podeEditar} .ativa=${(this.subAtiva['empreendimento'] ?? 'informacoes') === 'informacoes'}
+            @viab:abrir-data-room=${() => this._trocarSubAba('empreendimento', 'data-room')}></viab-empreendimento-info>`;
       }
     }
     if (topo === 'viabilidade') {

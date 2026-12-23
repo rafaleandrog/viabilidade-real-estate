@@ -31,9 +31,9 @@ export const caso = {
   // Lista MEDIDA (o harness reprova a que falta e a declarada à toa).
   aceitaNaoReproduzido: [
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-botao.ariaLabel', 'urbi-botao.desabilitado', 'urbi-botao.icone',
-    'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-input-data.label',
+    'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-input.label', 'urbi-linha.alinhar', 'urbi-linha.quebrar', 'urbi-input-data.label',
     'urbi-input-data.obrigatorio', 'urbi-input.placeholder', 'urbi-kpi.formato', 'urbi-kpi.variante',
-    'urbi-shell-page.subtitulo', 'urbi-shell-page.titulo', 'urbi-textarea.label', 'urbi-textarea.placeholder',
+    'urbi-shell-page.subtitulo', 'urbi-shell-page.titulo', 'urbi-textarea.label',  
     'urbi-textarea.rows',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -73,6 +73,8 @@ export const caso = {
 
     // Um campo em cada tela que adotou a base; nada é gravado antes do clique.
     const faixaAntes = faixa();
+    dentro('viab-empreendimento-info', '.alterar-terreno').click();
+    await assentar(el);
     await digitarNumero(el, coefMaximo(), '3,5');
     const telas: Record<string, unknown> = { info: [coefMaximo().valor, estadoDoBotao(el)] };
     await digitarNumero(el, coefMaximo(), '4');
@@ -176,13 +178,15 @@ export const caso = {
     // Trocar de ESTUDO sem recarregar, com mudança pendente no primeiro.
     await abrir(el, 'empreendimento', 'informacoes');
     await emitir(el, matricula(), 'urbi:input-change', { valor: '45.299' });
-    const anexos = () => (achar(el.shadowRoot, 'viab-empreendimento-info')?.shadowRoot.textContent ?? '').match(/Planta do estudo \d+/)?.[0];
+    // Os anexos aparecem em "Projetos e links"; o stub da tabela não desenha as células, então lê-se o que ela recebeu.
+    const anexos = () => dentro('viab-empreendimento-info', '.projetos urbi-tabela')?.linhas?.[0]?.nome;
     const anexosNoA = anexos();
     el.estudoId = B;
     await esperarAte(() => matricula()?.valor === '99.001');
     await esperarAte(() => anexos() === `Planta do estudo ${B}`);
     await assentar(el);
-    const noB = { matricula: matricula()?.valor, coef: coefMaximo()?.valor, botao: estadoDoBotao(el), anexosNoA, anexos: anexos() };
+    const coefLido = () => dentro('viab-empreendimento-info', '.dado.coef-maximo .valor')?.textContent;
+    const noB = { matricula: matricula()?.valor, coef: coefLido(), botao: estadoDoBotao(el), anexosNoA, anexos: anexos() };
     // Uma gravação de A que ainda viaja quando a pessoa já está em B.
     el.estudoId = A;
     await esperarAte(() => matricula()?.valor === '45.299');

@@ -114,8 +114,8 @@ Avançado a partir deste** gera um Avançado novo, pré-preenchido, sem alterar 
 ### Estudo Avançado
 
 Páginas numa barra de etapas no topo, que mostra em cada uma o que falta preencher (✓ concluída, ! com
-a contagem de pendências), nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — dados
-do terreno, imagem e anexos —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
+a contagem de pendências), nesta ordem: **Resumo**; **Empreendimento** (sub-abas Informações — imagens,
+dados gerais e projetos e links —, Cronograma, Tipologias e Data room); **Custos** (Terreno, Obras, Diretos,
 Indiretos e Financeiro; a distribuição de cada custo no tempo é linear ou por uma curva do
 catálogo, o preço do terreno pode também acompanhar a receita das vendas — a que entra em caixa
 ou o VGV vendido —, e três linhas não escolhem: a corretagem sai no mês da venda, a permuta física na entrega

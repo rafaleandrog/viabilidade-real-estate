@@ -19,6 +19,27 @@ Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_
 - Busca por cidade, UF e localização, sem acento. O aviso de cadastro sem imóvel conta glebas, e gleba existente não entra nele.
 - Para o estudo criado a partir do terreno: `cadastrosDosImoveis(dados, ids)` no backend e `GET /lote-parametros?imoveis=ids` na tela.
 - Roteiro `scripts/celular/roteiros/terrenos.mjs`; capturas em `historico/rodada-19/terrenos/`.
+## 2026-12-23 — Informações vira uma página para ver (issue 1173)
+
+Sem mudança em motor, rota, migração ou `versao`. Nenhum número muda. **Uma coluna nova em `schema.json`**: `terreno_manual_cidade`
+(texto, 100, em `estudos`), a cidade do terreno digitado.
+
+- A página é: imagens do Data room (todas as seções, a principal primeiro, clicar amplia), Dados gerais (editáveis só nome,
+  matrícula, UF e descrição, pelo "Salvar alterações"; o resto em leitura) e Projetos e links (seções Projeto e Comercial).
+- Saíram os envios de imagem principal, renders e plantas. Os arquivos antigos aparecem no Data room e na própria página.
+- O terreno continua editável atrás do botão **Alterar terreno**: é o único lugar do Avançado que muda a área, o nome, os
+  coeficientes e os imóveis vinculados.
+- O lápis do cabeçalho espera a gravação em curso, grava e descarta o nome que já estava por salvar. O título e a UF do cabeçalho
+  mostram o gravado.
+- **Cidade é dado do terreno** (decisão do dono em 2026-12-23), não do estudo: só o terreno digitado a tem, em "Alterar terreno". O terreno
+  do módulo imobiliário mostra os imóveis e a área somada; a cidade dele virá do cadastro do terreno no app, em outra entrega. O ponto
+  único é `cidadeDoTerreno`, em `frontend/informacoes-dados.ts`.
+- Os arquivos das fontes do Apelo aparecem só pelo nome: a rota delas não devolve o endereço do arquivo.
+- Trocar de estudo fecha a janela do lápis, e o "Salvar alterações" espera a renomeação em curso.
+- Unidades e área privativa vêm de `frontend/tipologias-totais.ts`, a mesma conta da página de Tipologias.
+
+Capturas em `historico/rodada-19/informacoes/`.
+
 ## 2026-12-23 — Receitas: os dois botões no topo do Grupo e o Resumo das vendas (issue 1168)
 
 Sem rota, `schema.json`, migração, `versao` ou manifesto. Nenhum número calculado mudou: o motor só passou a contar também de que
