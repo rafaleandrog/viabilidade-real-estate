@@ -69,8 +69,6 @@ export const LARGURA = {
   moedaTotalBilhao: 164,
   /** Um botão de ação. */
   acoes: 44,
-  /** Dois botões de ação. */
-  acoesDuplas: 86,
   /** Um botão de ação com texto ("Descartar"). */
   acaoTexto: 104,
 

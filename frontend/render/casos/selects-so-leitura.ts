@@ -74,12 +74,12 @@ export const caso = {
     const custos = document.createElement('viab-fluxo-custos') as any;
     forcarEstado(tip, {
       estudo: { tipo_empreendimento: 'incorporacao', nivel_analise: 'avancado' },
-      editavel: false, carregando: false, tipologias: TIPOLOGIAS,
+      editavel: false, carregando: false, tipologiasSalvas: TIPOLOGIAS,
     });
     forcarEstado(custos, {
       estudo: { nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
       editavel: false, grupo: 'terreno', carregando: false, carregado: true,
-      custos: VARIANTES.map((v) => v.linha), tipologiasCatalogo: TIPOLOGIAS,
+      custosSalvos: VARIANTES.map((v) => v.linha), tipologiasCatalogo: TIPOLOGIAS,
       curvas: [], fasesCronograma: [], crono: [],
     });
     raiz.appendChild(tip);

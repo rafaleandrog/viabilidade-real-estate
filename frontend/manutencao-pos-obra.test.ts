@@ -4,7 +4,7 @@
 //  1. a PROFORMA: a linha sai com o nome certo e na posição pedida (depois de
 //     Decoração, antes de Despesas Financeiras), nunca como "Outro";
 //  2. a FIAÇÃO da tela: escolher a categoria na aba Custos grava o evento
-//     Pós-obras. Apagar a atribuição em `_salvarCategoria` deixa a metade 1
+//     Pós-obras. Apagar a atribuição em `_mudarCategoria` deixa a metade 1
 //     verde — só esta a enxerga.
 
 import { test } from 'node:test';
@@ -59,14 +59,14 @@ test('Proforma do Avançado: Manutenção pós-obra tem linha própria, depois d
 test('aba Custos: escolher Manutenção pós-obra grava o evento Pós-obras e solta a âncora de fase', () => {
   const tela: any = new ViabFluxoCustos();
   const salvos: any[] = [];
-  tela._salvar = (_c: any, dados: any) => { salvos.push(dados); };
-  tela._salvarCategoria({ id: 1, orcamento_unidade: 'rs', cronograma_evento: 'obra', fase_ancora_id: 7 }, 'diretos', CATEGORIA_MANUTENCAO_POS_OBRA);
+  tela._mudar = (_c: any, dados: any) => { salvos.push(dados); };
+  tela._mudarCategoria({ id: 1, orcamento_unidade: 'rs', cronograma_evento: 'obra', fase_ancora_id: 7 }, 'diretos', CATEGORIA_MANUTENCAO_POS_OBRA);
   assert.equal(salvos.length, 1);
   assert.equal(salvos[0].categoria, CATEGORIA_MANUTENCAO_POS_OBRA);
   assert.equal(salvos[0].cronograma_evento, 'pos_obra');
   assert.equal(salvos[0].fase_ancora_id, null);
 
   // Outra categoria não mexe no cronograma.
-  tela._salvarCategoria({ id: 2, orcamento_unidade: 'rs' }, 'diretos', 'Projetos');
+  tela._mudarCategoria({ id: 2, orcamento_unidade: 'rs' }, 'diretos', 'Projetos');
   assert.equal('cronograma_evento' in salvos[1], false);
 });
