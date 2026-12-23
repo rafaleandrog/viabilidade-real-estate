@@ -112,7 +112,7 @@ test('#889 fiação: a aba Cenários usa a régua, os padrões e os indicadores 
   assert.match(tela, /cenariosPadrao\(this\.faixaPreco, this\.faixaCusto, this\.faixaVelocidade\)/);
   // #971: a velocidade chega ao motor, à gravação e ao controle.
   assert.match(tela, /this\.faixaVelocidade = faixaDaVelocidade\(bm\?\.dados \|\| \[\]\)/);
-  assert.match(tela, /velocidadeVendasPct: this\.velPct \}\)/);
+  assert.match(tela, /velocidadeVendasPct: this\.velPct \}, fase\)/);
   assert.match(tela, /velocidadeVendasPct: n\(c\.velocidade_vendas_pct\)/);
   assert.match(tela, /velocidade_vendas_pct: this\.velPct,/);
   assert.match(tela, /this\._slider\('Velocidade de vendas', this\.velPct, this\.faixaVelocidade,/);

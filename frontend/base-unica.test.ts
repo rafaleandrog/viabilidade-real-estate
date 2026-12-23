@@ -184,6 +184,32 @@ test('base única: as alavancas dos Cenários também saem antes do funding (gr�
   }
 });
 
+test('Cenários: o filtro de fase do cartão do fluxo só muda o fluxo; a linha real segue igual à faixa', () => {
+  const d: any = respostasEstudoAvancado(true);
+  const linha = d.receitas.dados[0];
+  linha.fase_label = 'Fase 1';
+  d.receitas.dados.push({ ...linha, id: 9901, fase_label: 'Fase 2' });
+  const estado = (faseFiltro: string) => ({ faseFiltro, precoPct: 5, fluxoAberto: true });
+  const finais = (el: any) => valores(el.render()).filter((v: any) => v && typeof v === 'object' && Array.isArray(v.valores)).map((v: any) => v.valores);
+  // As linhas que o `render()` entrega à tabela, capturadas na passagem.
+  const linhas = (el: any): any[] => {
+    let saida: any[] = [];
+    const original = el._linhasSalvos.bind(el);
+    el._linhasSalvos = (...a: unknown[]) => (saida = original(...a));
+    el.render();
+    return saida;
+  };
+  const inteiro = telaCenarios(d, estado(''));
+  const filtrado = telaCenarios(d, estado('Fase 2'));
+  assert.deepEqual(linhas(filtrado), linhas(inteiro), 'a tabela de cenários seguiu o filtro do fluxo');
+  assert.deepEqual(finais(filtrado), finais(inteiro), 'o gráfico seguiu o filtro do fluxo');
+  const faixa = Object.fromEntries(kpisFaixaAvancado(indicadoresAoVivo(d)).map((k: any) => [k.chave, k.valor]));
+  for (const chave of ['resultado', 'margem', 'tir', 'exposicao']) assert.equal(linhas(filtrado)[0].ind[chave].valor, faixa[chave], chave);
+  // E o fluxo, sim, é o da fase: metade da receita, com o ajuste do controle.
+  inteiro.render(); filtrado.render();
+  assert.ok(Math.abs(filtrado.ultimoCalc.vgvTotal * 2 - inteiro.ultimoCalc.vgvTotal) < 1, 'o fluxo não seguiu o filtro');
+});
+
 // Um financiamento à produção que não quita: depois do funding o caixa fica em
 // zero, e o cenário que perde dinheiro parecia empatar.
 function estudoQueNaoQuita(): any {

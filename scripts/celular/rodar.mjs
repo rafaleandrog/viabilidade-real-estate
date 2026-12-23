@@ -336,7 +336,7 @@ function rotasPadrao({ inc, lot, av }) {
     'empreendimento/data-room', 'empreendimento/data-room/arquivo', 'empreendimento/data-room/link',
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
-    'funding/linha-financiamento', 'funding/janela', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
+    'funding/linha-financiamento', 'funding/janela', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -424,6 +424,25 @@ function sonda(largura) {
   visitar(document, '');
   // Só os mais externos: filho de um nó já cortado é o mesmo defeito.
   return cortados.filter((c, i) => !cortados.slice(0, i).some((p) => c.startsWith(p.split(' (')[0] + ' >')));
+}
+
+/** Roda no navegador: o vão entre os blocos da aba Cenários, os dois cartões do alto e quanto a tabela rola. */
+function medirCenarios() {
+  const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+  const sr = achar(document).shadowRoot;
+  const cx = (el) => el.getBoundingClientRect();
+  const blocos = [...sr.querySelector('.topo').parentElement.children].map(cx).filter((r) => r.height > 0);
+  const [controles, grafico] = [...sr.querySelectorAll('.topo > urbi-card')];
+  const fim = Math.max(...[...controles.querySelectorAll('urbi-slider, urbi-botao, urbi-input')].map((e) => cx(e).bottom));
+  const sliders = [...controles.querySelectorAll('urbi-slider')].map(cx);
+  const tabela = sr.querySelector('urbi-tabela.cen');
+  let rola = 0;
+  for (const el of [tabela, ...tabela.shadowRoot.querySelectorAll('*')]) if (/auto|scroll/.test(getComputedStyle(el).overflowX)) rola = Math.max(rola, el.scrollWidth - el.clientWidth);
+  return {
+    vaos: blocos.slice(1).map((r, i) => Math.round(r.top - blocos[i].bottom)),
+    topos: [controles, grafico].map((e) => Math.round(cx(e).top)), alturas: [controles, grafico].map((e) => Math.round(cx(e).height)),
+    entreControles: Math.round(sliders[1].top - sliders[0].bottom), sobraNoCartao: Math.round(cx(controles).bottom - fim), tabelaRola: rola,
+  };
 }
 
 /** Roda no navegador: cor dos endereços, alinhamento das ações e lugar de "Adicionar" no Data room. */
@@ -581,6 +600,32 @@ try {
           return jan?.shadowRoot?.querySelector('urbi-modal') ? '' : 'a janela não abriu';
         });
         if (aberta) throw new Error(`${aberta} em ${rota}`);
+      }
+      // `cenarios/simulado` move os três controles (preço −8%, obra +6%, vendas −15%): a
+      // linha "Simulação atual" ganha a diferença contra o real, e o gráfico, a segunda curva.
+      if (/\/cenarios\/simulado$/.test(rota)) {
+        const erroSimulado = await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const tela = achar(document);
+          if (!tela) return 'a aba Cenários não está na página';
+          [...tela.shadowRoot.querySelectorAll('urbi-slider')].forEach((s, i) => s.dispatchEvent(new CustomEvent('urbi:slider-input', { detail: { valor: [-8, 6, -15][i] } })));
+          await new Promise((r) => setTimeout(r, 600));
+          const selos = tela.shadowRoot.querySelector('urbi-tabela.cen').shadowRoot.querySelectorAll('urbi-badge[data-dif]');
+          return selos.length ? '' : 'a simulação não mostrou a diferença contra o real';
+        });
+        if (erroSimulado) throw new Error(`${erroSimulado} em ${rota}`);
+      }
+      if (/\/cenarios\/fluxo$/.test(rota)) await pag.evaluate(async () => {
+        const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+        achar(document).shadowRoot.querySelector('urbi-botao.fluxo-alternar').click();
+        await new Promise((r) => setTimeout(r, 600));
+      });
+      if (/\/cenarios(\/(simulado|fluxo))?$/.test(rota) && !rota.includes('/proforma/')) {
+        const m = await pag.evaluate(medirCenarios);
+        console.log(`  ${largura}px ${tema} cenários: ${JSON.stringify(m)}`);
+        if (new Set(m.vaos).size !== 1) problemas.push(`vãos diferentes entre os blocos: ${m.vaos.join(', ')}`);
+        if (largura > 900 && (m.topos[0] !== m.topos[1] || m.alturas[0] !== m.alturas[1])) problemas.push('controles e gráfico com topo ou altura diferente');
+        if (largura >= 1360 && m.tabelaRola > 0) problemas.push(`a tabela de cenários rola ${m.tabelaRola}px`);
       }
       // O que só o primitivo real mostra no Data room: a cor de "Abrir" e "Baixar", a coluna
       // de cada ação entre as linhas e "Adicionar" na linha do título.

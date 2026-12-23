@@ -67,13 +67,33 @@ test('Exposição máxima é lida por magnitude: crescer é ruim (maiorMelhor = 
   assert.equal(diferencasDaSimulacao(calc(0, -30, 0), base).exposicao?.melhor ?? true, true);
 });
 
-test('Payback: a diferença é em meses, mais tarde é pior, e sem um dos dois não há diferença', () => {
+test('Payback: a diferença é em meses, mais tarde é pior; só de um lado, "n/d" com o motivo', () => {
   const com = (paybackMes: number | null) => ({ ...base, paybackMes });
   assert.deepEqual(diferencasDaSimulacao(com(23), com(20)).payback, { texto: '+3 meses', melhor: false });
   assert.deepEqual(diferencasDaSimulacao(com(19), com(20)).payback, { texto: '-1 mês', melhor: true });
   assert.equal(diferencasDaSimulacao(com(20), com(20)).payback, undefined);
-  assert.equal(diferencasDaSimulacao(com(null), com(20)).payback, undefined);
-  assert.equal(diferencasDaSimulacao(com(20), com(null)).payback, undefined);
+  assert.equal(diferencasDaSimulacao(com(null), com(null)).payback, undefined);
+  assert.deepEqual(diferencasDaSimulacao(com(null), com(20)).payback,
+    { texto: 'n/d', melhor: null, motivo: 'A simulação não tem payback: não há variação a mostrar' });
+  assert.deepEqual(diferencasDaSimulacao(com(20), com(null)).payback,
+    { texto: 'n/d', melhor: null, motivo: 'O cenário real não tem payback: não há base para a variação' });
+});
+
+test('TIR que passa a existir ou deixa de existir: "n/d" com o motivo, nunca célula em branco', () => {
+  const com = (tir: number | null) => ({ ...base, tir });
+  assert.match(diferencasDaSimulacao(com(null), com(20)).tir!.motivo!, /^A simulação não tem TIR/);
+  assert.match(diferencasDaSimulacao(com(20), com(null)).tir!.motivo!, /^O cenário real não tem TIR/);
+  assert.equal(diferencasDaSimulacao(com(null), com(null)).tir, undefined);
+});
+
+test('base zero e base negativa: "n/d" com o motivo, ou o sentido certo; nunca Infinity, NaN ou seta trocada', () => {
+  const com = (vpl: number) => ({ ...base, vpl });
+  assert.deepEqual(diferencasDaSimulacao(com(1000), com(0)).vpl,
+    { texto: 'n/d', melhor: null, motivo: 'No cenário real, VPL é zero: não há base para a variação' });
+  assert.equal(diferencasDaSimulacao(com(0), com(0)).vpl, undefined);
+  assert.deepEqual(diferencasDaSimulacao(com(-50), com(-100)).vpl, { texto: '+50,0%', melhor: true });
+  assert.deepEqual(diferencasDaSimulacao(com(-200), com(-100)).vpl, { texto: '-100,0%', melhor: false });
+  assert.deepEqual(diferencasDaSimulacao(com(100), com(-100)).vpl, { texto: '+200,0%', melhor: true });
 });
 
 test('Payback sem data de início é o mês relativo, nunca "null"; sem payback, "—" com o motivo', () => {

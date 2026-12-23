@@ -382,8 +382,8 @@ com a mesma altura; no celular e em tela estreita, o gráfico fica abaixo dos co
 - **Parâmetros do cenário:** três controles deslizantes — preço de venda, custo de obra e velocidade
   de vendas, em % —, cada um com o valor ao lado. Os limites vêm da faixa de sensibilidade dos
   benchmarks (passo de 1%) e os três começam em 0. **Zerar** leva os três de volta a 0. Quem pode
-  escrever dá um nome e usa **Salvar cenário**, uma ação própria, que não passa pelo **Salvar
-  alterações** do estudo.
+  escrever dá um nome e usa **Salvar cenário**, uma ação própria: grava só o cenário, e não o
+  estudo.
 - **Gráfico:** **Fluxo acumulado — cenário real × cenário simulado (R$ milhões)**, as duas curvas em
   cores diferentes. O eixo vertical é fixo: ele cobre o fluxo acumulado da base e o de todas as
   posições dos três controles, então mover um controle move a curva, não a escala. Abaixo do gráfico
@@ -392,15 +392,17 @@ com a mesma altura; no celular e em tela estreita, o gráfico fica abaixo dos co
   **Exposição** e **Payback** de cada linha. A primeira é o **Cenário real**, com os mesmos números da
   faixa de indicadores do topo; a segunda é a **Simulação atual**, que acompanha os controles; depois
   vêm os cenários salvos. Quando os controles saem de 0%, a Simulação atual mostra embaixo de cada
-  número a variação contra o real, em verde quando melhora e em vermelho quando piora, pelo sentido do
+  número a variação relativa ao real (em % do valor, também na Margem e na TIR), em verde quando melhora e em vermelho quando piora, pelo sentido do
   indicador: exposição maior é piora, e o payback varia em meses. Quando o cenário real não tem
-  exposição (exposição máxima 0), a variação da exposição aparece como **n/d**. Um número que não
+  exposição (exposição máxima 0), a variação da exposição aparece como **n/d**; o mesmo vale
+  para a TIR e o payback que só um dos dois cenários tem. Um número que não
   existe aparece como "—", com o motivo ao passar o cursor; um estudo sem data de início mostra o
-  payback como mês relativo (M+20). O botão de carregar leva os ajustes do cenário para os controles
+  payback como mês relativo (M+20). O botão **Carregar** leva os ajustes do cenário para os controles
   (não grava nada, e vale também para quem só lê); o de excluir remove o cenário e só aparece para
   quem pode escrever.
 - **Fluxo de caixa do cenário:** no fim da página, a tabela completa do fluxo do cenário, com os
-  mesmos controles do Fluxo de Caixa, num cartão **recolhido** ao abrir a página. **Mostrar o fluxo do
+  mesmos controles do Fluxo de Caixa, num cartão **recolhido** ao abrir a página. O filtro de fase vale só
+  para essa tabela: os indicadores e o gráfico são sempre do estudo inteiro. **Mostrar o fluxo do
   cenário** abre o cartão. A tabela é **depois do funding**; quando o cenário termina com saldo
   devedor em aberto, um aviso no alto do cartão diz o valor.
 

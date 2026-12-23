@@ -27,6 +27,11 @@ export interface MedidaEfeito {
   /** Depois de levar UM controle a outro valor: a linha da simulação e o último ponto da série simulada. */
   porControle: { simulacao: LinhaMedida; fimSimulado: number; fimReal: number }[];
   caixas: { controles: { topo: number; esquerda: number; altura: number; largura: number }; grafico: { topo: number; esquerda: number; altura: number; largura: number } };
+  /** O `gap` declarado da coluna de blocos e os filhos dela (o espaço em pixels só o primitivo real desenha: o smoke mede). */
+  blocos: { gap: string | null; filhos: string[] };
+  /** A tabela, o botão de gerar e o título moram num `urbi-card`. */
+  cartaoSalvos: { titulo: string | null; tabela: boolean };
+  dicas: Record<string, string | null>;
   marcos: string;
   tabelasAntes: number;
   tabelasDepois: number;
@@ -37,7 +42,7 @@ export interface MedidaEfeito {
   /** `expandir` de cada cartão do topo: é o que faz o `urbi-card` real preencher a altura (o stub não reproduz). */
   expandir: boolean[];
   /** Os botões da linha salva, como a tabela os desenha: clicar em cada um. */
-  acoes: { nomes: (string | undefined)[]; slidersAposCarregar: number[]; confirmacao: number };
+  acoes: { nomes: (string | undefined)[]; textos: string[]; dicas: (string | null)[]; slidersAposCarregar: number[]; confirmacao: number };
 }
 
 const txt = (n: Element | null) => (n?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -70,6 +75,20 @@ export async function medirEfeito(raiz: HTMLElement): Promise<MedidaEfeito> {
     step: Number(e.getAttribute('step')), sufixo: String(e.getAttribute('sufixo')),
   }));
   const caixas = { controles: caixa('.topo > urbi-card'), grafico: caixa('.topo > urbi-card.graf-card') };
+  const coluna = sr.querySelector('.topo')!.parentElement!;
+  const blocos = {
+    gap: coluna.getAttribute('gap'),
+    filhos: [...coluna.children].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getAttribute('titulo') ?? e.className),
+  };
+  const salvos = tabela().closest('urbi-card') as Element | null;
+  const cartaoSalvos = { titulo: salvos?.getAttribute('titulo') ?? null, tabela: !!salvos };
+  const dicas: Record<string, string | null> = {};
+  for (const c of (tabela().colunas as any[]).slice(4, -1)) {
+    const alvo = document.createElement('div');
+    render(c.render(tabela().linhas[1], 1), alvo);
+    const selo = alvo.querySelector('urbi-badge');
+    if (selo) dicas[c.id] = selo.getAttribute('title');
+  }
   const linhas = lerLinhas();
   const colunas = (tabela().colunas as any[]).map((c) => String(c.label));
   const marcos = txt(sr.querySelector('.marcos-lista'));
@@ -101,10 +120,10 @@ export async function medirEfeito(raiz: HTMLElement): Promise<MedidaEfeito> {
   const slidersAposCarregar = sliders().map((e) => Number(e.valor));
   excluir.click();
   await tela.updateComplete;
-  const acoes = { nomes: [carregar.ariaLabel, excluir.ariaLabel], slidersAposCarregar, confirmacao: sr.querySelectorAll('urbi-modal').length };
+  const acoes = { nomes: [carregar.ariaLabel, excluir.ariaLabel], textos: [txt(carregar), txt(excluir)], dicas: [carregar.getAttribute('title'), excluir.getAttribute('title')], slidersAposCarregar, confirmacao: sr.querySelectorAll('urbi-modal').length };
   const expandir = [...sr.querySelectorAll('.topo > urbi-card')].map((e) => e.hasAttribute('expandir'));
   return {
-    acoes, expandir, sliders: sl, kpis, colunas, linhas, porControle, caixas, marcos, tabelasAntes, tabelasDepois, alternarDepois,
+    blocos, cartaoSalvos, dicas, acoes, expandir, sliders: sl, kpis, colunas, linhas, porControle, caixas, marcos, tabelasAntes, tabelasDepois, alternarDepois,
     linhasAposZerar: linhasZeradas,
     slidersAposZerar: slidersZerados,
     graficoLinhas: sr.querySelectorAll('urbi-grafico-linha').length,
@@ -120,13 +139,13 @@ export const caso = {
     { seletor: 'urbi-botao.fluxo-alternar', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-linha.justificar',
     'urbi-badge.ativo', 'urbi-badge.interativo', 'urbi-badge.cor',
     'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
     'urbi-card.titulo', 'urbi-grafico-linha.categorias', 'urbi-grafico-linha.formato',
     'urbi-grafico-linha.legenda', 'urbi-grafico-linha.marcadores', 'urbi-grafico-linha.minY',
-    'urbi-grafico-linha.maxY', 'urbi-grafico-linha.series', 'urbi-input.label', 'urbi-modal.title',
+    'urbi-grafico-linha.maxY', 'urbi-grafico-linha.series', 'urbi-modal.title',
     'urbi-slider.label', 'urbi-slider.max', 'urbi-slider.min', 'urbi-slider.step', 'urbi-slider.sufixo',
-    'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-tela-cenarios');

@@ -36,6 +36,6 @@ test('Cenários: gráfico e tabela de cenários antes do funding; o cartão do f
   assert.match(f, /const calc = this\._calc\(\{/);
   assert.match(f, /cantos\.map\(\(c\) => this\._calc\(c\)\)/);
   // O cartão do fluxo é só a tabela, com o aviso do saldo que o funding deixa em aberto.
-  assert.match(f, /this\._renderSaldoEmAberto\(cenario\)/);
-  assert.match(f, /tabelaFluxo\(exibCenario, .*this\._fundingDe\(cenario, periodosCenario\)\)/);
+  assert.match(f, /this\._renderSaldoEmAberto\(doFluxo\)/);
+  assert.match(f, /tabelaFluxo\(exibFluxo, .*this\._fundingDe\(doFluxo, periodosFluxo\)\)/);
 });

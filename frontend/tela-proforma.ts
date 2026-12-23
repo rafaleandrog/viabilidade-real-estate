@@ -874,9 +874,9 @@ export class ViabTelaProforma extends LitElement {
       erro: 'Benchmark: faixa ruim', alerta: 'Benchmark: faixa de alerta', sucesso: 'Benchmark: faixa boa',
     };
     const pBear = proforma('bear'), pBase = proforma('base'), pBull = proforma('bull');
-    // #730: o cabeçalho declara o ESTRESSE aplicado (`Bear −10% Preço de
-    // venda`), não só o nome do cenário — `rotuloEstresse` usa o mesmo
-    // `custoLike` que montou os fatores acima.
+    // #730: o ESTRESSE aplicado (`Bear −10% Preço de venda`) sai inteiro no
+    // `title` da coluna, e o cabeçalho mostra o nome e o percentual dele.
+    // `rotuloEstresse` usa o mesmo `custoLike` que montou os fatores acima.
     const rotuloVar = rotuloAlavanca(varSensAtual, lot);
     const rot = (id: 'bear' | 'base' | 'bull') => rotuloEstresse(id, rotuloVar, varNeg, varPos, custoLike);
     const cenarios: { id: 'bear' | 'base' | 'bull'; rot: string; p: Proforma; vgvBruto: number }[] = [

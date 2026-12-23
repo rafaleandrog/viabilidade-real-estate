@@ -32,7 +32,7 @@ export interface CelulaIndicador {
 /** A diferença de uma célula da simulação contra o cenário real. */
 export interface DiferencaIndicador {
   texto: string;
-  /** `null` = não há base para comparar (o "n/d"). */
+  /** `null` = falta um dos dois lados, ou a base é zero (o "n/d"). */
   melhor: boolean | null;
   motivo?: string;
 }
@@ -88,23 +88,40 @@ export function diferencasDaSimulacao(
   if (fundingIlegivel) return saida;
   const i = indicadoresCenario(cenario);
   const b = indicadoresCenario(base);
-  const por = (chave: ChaveIndicador, v: { texto: string; melhor: boolean } | null) => {
-    if (v) saida[chave] = { texto: v.texto, melhor: v.melhor };
+  const semVariacao = (chave: ChaveIndicador, motivo: string) => {
+    saida[chave] = { texto: TEXTO_VARIACAO_SEM_BASE, melhor: null, motivo };
   };
-  por('resultado', calcularVariacao(i.resultado, b.resultado, true));
-  por('margem', calcularVariacao(i.margemPct, b.margemPct, true));
-  por('tir', calcularVariacao(i.tir, b.tir, true));
-  por('vpl', calcularVariacao(i.vpl, b.vpl, true));
+  /** Indicador que só um dos lados tem: "n/d" com o motivo, em vez da célula em branco. */
+  const soDeUmLado = (chave: ChaveIndicador, nome: string, novo: number | null, ref: number | null): boolean => {
+    if ((novo === null) === (ref === null)) return false;
+    semVariacao(chave, ref === null
+      ? `O cenário real não tem ${nome}: não há base para a variação`
+      : `A simulação não tem ${nome}: não há variação a mostrar`);
+    return true;
+  };
+  const por = (chave: ChaveIndicador, nome: string, novo: number | null, ref: number | null, maiorMelhor: boolean) => {
+    if (soDeUmLado(chave, nome, novo, ref)) return;
+    const v = calcularVariacao(novo, ref, maiorMelhor);
+    if (v) saida[chave] = { texto: v.texto, melhor: v.melhor };
+    else if (novo !== null && ref !== null && Math.abs(ref) < 1e-9 && Math.abs(novo) >= 0.005) {
+      semVariacao(chave, `No cenário real, ${nome} é zero: não há base para a variação`);
+    }
+  };
+  por('resultado', 'resultado', i.resultado, b.resultado, true);
+  por('margem', 'margem', i.margemPct, b.margemPct, true);
+  por('tir', 'TIR', i.tir, b.tir, true);
+  por('vpl', 'VPL', i.vpl, b.vpl, true);
   // Exposição é lida por MAGNITUDE: crescer em módulo é pior. Sem exposição no
   // cenário real não há base, e a célula diz "n/d" quando a simulação passa a ter.
   if (exposicaoSemBase(base.exposicaoMaxima)) {
     if (!exposicaoSemBase(cenario.exposicaoMaxima)) {
-      saida.exposicao = { texto: TEXTO_VARIACAO_SEM_BASE, melhor: null, motivo: MOTIVO_SEM_BASE };
+      semVariacao('exposicao', MOTIVO_SEM_BASE);
     }
   } else {
-    por('exposicao', calcularVariacao(Math.abs(cenario.exposicaoMaxima), Math.abs(base.exposicaoMaxima), false));
+    por('exposicao', 'exposição', Math.abs(cenario.exposicaoMaxima), Math.abs(base.exposicaoMaxima), false);
   }
   // Payback é um mês, não um valor: a diferença é em meses, e mais tarde é pior.
+  soDeUmLado('payback', 'payback', cenario.paybackMes, base.paybackMes);
   if (cenario.paybackMes !== null && base.paybackMes !== null && cenario.paybackMes !== base.paybackMes) {
     const meses = cenario.paybackMes - base.paybackMes;
     const n = Math.abs(meses);

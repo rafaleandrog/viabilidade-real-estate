@@ -71,6 +71,10 @@ const ROTULO_INDICADOR: Record<ChaveIndicador, string> = {
   resultado: 'Resultado', margem: 'Margem', tir: 'TIR', vpl: 'VPL', exposicao: 'Exposição', payback: 'Payback',
 };
 
+/** A dica da diferença: a variação é relativa também em Margem e TIR, que já são percentuais. */
+const DICA_VARIACAO = 'Variação relativa ao cenário real, em % do valor dele (não em pontos percentuais)';
+const DICA_MESES = 'Diferença em meses contra o cenário real';
+
 @customElement('viab-tela-cenarios')
 export class ViabTelaCenarios extends LitElement {
   @property({ type: Object }) estudo: any = null;
@@ -155,7 +159,7 @@ export class ViabTelaCenarios extends LitElement {
          A variante solida existe exatamente para contexto de cor. */
       --urbi-grafico-cor-2: var(--cor-primaria-solida);
     }
-    /* #185: marcos do cronograma + Payback/Exposicao em texto — a migracao para
+    /* #185: marcos do cronograma em texto — a migracao para
        urbi-grafico-linha abriu mao da linha tracejada e dos marcadores verticais
        que o SVG customizado desenhava.
 
@@ -179,15 +183,9 @@ export class ViabTelaCenarios extends LitElement {
     .marcos-lista { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 0.78rem; color: var(--cor-texto-sec); }
     .marcos-lista strong { color: var(--cor-texto); font-weight: 600; }
 
-    .reset { margin-top: 8px; }
-    .salvar { display: flex; gap: 8px; align-items: flex-end; margin-top: 18px; flex-wrap: wrap; }
+    .salvar { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
     .salvar urbi-input { flex: 1; min-width: 140px; }
 
-    .secao-cenarios h3 { margin: 0 0 10px; }
-
-    /* #889: título da tabela e o botão de gerar os três cenários na mesma linha. */
-    .cen-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .cen-topo h3 { margin: 0; }
     /* #889: o diálogo de gerar otimista, base e pessimista. */
     .gerar-ajuda { margin: 0 0 10px; font-size: 0.82rem; color: var(--cor-texto-sec); }
     table.gerar-padrao-tab { width: 100%; border-collapse: collapse; }
@@ -258,21 +256,23 @@ export class ViabTelaCenarios extends LitElement {
 
   // #186: filtro por fase incide sobre as linhas de RECEITA do config-base —
   // mesmo campo (`fase_label`, cru da API) e mesmo critério de tela-fluxo-ver.ts.
-  private _configFiltrado(): FluxoConfig {
+  // Ele mora no cartão do fluxo e vale só para o fluxo: os indicadores e o
+  // gráfico são sempre do estudo inteiro, como a faixa do topo.
+  private _configFiltrado(fase: string): FluxoConfig {
     const cfg = this.baseConfig!;
-    if (!this.faseFiltro) return cfg;
+    if (!fase) return cfg;
     // A permuta física é reservada sobre o estudo inteiro antes do filtro.
-    const filtro = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, this.faseFiltro);
+    const filtro = receitasDoFiltroComPermuta(cfg.linhasReceita, cfg.linhasCusto, fase);
     return { ...cfg, linhasReceita: filtro.linhasReceita, permutaJaReservada: filtro.permutaJaReservada };
   }
 
-  private _calc(params: CenarioParams): FluxoCalc {
+  private _calc(params: CenarioParams, fase = ''): FluxoCalc {
     // A chave inclui o filtro de fase (#186) — sem isso, trocar o filtro
     // reaproveitaria do cache um cálculo da fase anterior.
-    const chave = `${this.faseFiltro}|${n(params.precoVendaPct)}|${n(params.custoObraPct)}|${n(params.velocidadeVendasPct)}`;
+    const chave = `${fase}|${n(params.precoVendaPct)}|${n(params.custoObraPct)}|${n(params.velocidadeVendasPct)}`;
     const memo = this.cacheCalc.get(chave);
     if (memo) return memo;
-    const calc = calcularFluxo(aplicarCenario(this._configFiltrado(), params));
+    const calc = calcularFluxo(aplicarCenario(this._configFiltrado(fase), params));
     if (this.cacheCalc.size >= ViabTelaCenarios.LIMITE_CACHE) this.cacheCalc.clear();
     this.cacheCalc.set(chave, calc);
     return calc;
@@ -408,15 +408,16 @@ export class ViabTelaCenarios extends LitElement {
     // simulada quando o slider volta a 0%.
     const base = this._calc({ precoVendaPct: 0, custoObraPct: 0, velocidadeVendasPct: 0 });
     const alterado = this._alterado;
-    const cenario = alterado
-      ? this._calc({ precoVendaPct: this.precoPct, custoObraPct: this.custoPct, velocidadeVendasPct: this.velPct })
-      : base;
-    this.ultimoCalc = cenario;
+    const simular = (fase = '') =>
+      this._calc({ precoVendaPct: this.precoPct, custoObraPct: this.custoPct, velocidadeVendasPct: this.velPct }, fase);
+    const cenario = alterado ? simular() : base;
+    const doFluxo = simular(this.faseFiltro);
+    this.ultimoCalc = doFluxo;
     // #186: Mensal/Anual só reagrupa as COLUNAS do gráfico e da tabela de fluxo —
     // os indicadores dos cenários seguem lendo o cálculo mensal.
     const periodos = this._periodos(Math.max(base.prazo, cenario.prazo));
-    const periodosCenario = this._periodos(cenario.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
-    const exibCenario = periodosCenario ? agregarFluxoPorPeriodos(cenario, periodosCenario) : cenario;
+    const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
+    const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     // #595: eixo e séries do card de comparação saem de uma função PURA
     // (`comparacaoCenario`), e não montados no template. Duas razões: o
     // alinhamento das duas séries ao eixo vira coisa testável (era ele que
@@ -441,8 +442,9 @@ export class ViabTelaCenarios extends LitElement {
     // Sem `min-y`/`max-y` o primitivo refaz o domínio a cada pixel do slider,
     // e o que anda na tela é o eixo, não o dado.
     const dominio = dominioYEstatico(this._envelopeCenarios(base));
+    // Uma coluna só, com o vão de 16px dos dois cartões do alto (o do `urbi-stack` é fixo em 8px).
     return html`
-      <urbi-stack>
+      <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
       ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
       <div class="topo">
         ${this._renderControles()}
@@ -471,11 +473,11 @@ export class ViabTelaCenarios extends LitElement {
           ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
         </urbi-botao>
         ${this.fluxoAberto ? html`
-          ${this._renderSaldoEmAberto(cenario)}
+          ${this._renderSaldoEmAberto(doFluxo)}
           ${this._renderControlesFluxo()}
-          ${tabelaFluxo(exibCenario, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(cenario, periodosCenario))}` : nothing}
+          ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}` : nothing}
       </urbi-card>
-      </urbi-stack>
+      </urbi-grid>
     `;
   }
 
@@ -516,15 +518,16 @@ export class ViabTelaCenarios extends LitElement {
     const alterado = this._alterado;
     return html`
       <urbi-card expandir titulo="Parâmetros do cenário">
+        <urbi-grid class="parametros" sem-expandir min="100%" gap="32px">
         ${this._slider('Preço de venda (R$/m²)', this.precoPct, this.faixaPreco, (v) => this.precoPct = v)}
         ${this._slider('Custo de obra (R$/m²)', this.custoPct, this.faixaCusto, (v) => this.custoPct = v)}
         ${this._slider('Velocidade de vendas', this.velPct, this.faixaVelocidade, (v) => this.velPct = v)}
-        <div class="reset">
+        <urbi-linha>
           <urbi-botao class="zerar" variante="fantasma" pequeno icone="fa-solid fa-rotate-left"
             ?desabilitado=${!alterado} @click=${() => { this.precoPct = 0; this.custoPct = 0; this.velPct = 0; }}>
             Zerar
           </urbi-botao>
-        </div>
+        </urbi-linha>
         ${this.editavel ? html`
           <div class="salvar">
             <urbi-input
@@ -535,6 +538,7 @@ export class ViabTelaCenarios extends LitElement {
             <urbi-botao variante="primario" icone="fa-solid fa-floppy-disk"
               ?desabilitado=${this.salvando || this.gerando} @click=${this._salvar}>Salvar cenário</urbi-botao>
           </div>` : nothing}
+        </urbi-grid>
       </urbi-card>
     `;
   }
@@ -634,7 +638,7 @@ export class ViabTelaCenarios extends LitElement {
     const texto = c.valor.replace(/^-/, '-\u2060').replace(' a.a.', '\u00a0a.a.');
     return html`<span data-linha=${l.chave} data-col=${chave} title=${c.motivo || nothing}>${texto}</span>
       ${d ? html`<br><urbi-badge data-dif=${chave} cor=${d.melhor === null ? 'padrao' : d.melhor ? 'sucesso' : 'erro'}
-        title=${d.motivo || 'Diferença contra o cenário real'} aria-label=${d.motivo || nothing}>${d.texto}</urbi-badge>` : nothing}`;
+        title=${d.motivo || (chave === 'payback' ? DICA_MESES : DICA_VARIACAO)} aria-label=${d.motivo || nothing}>${d.texto}</urbi-badge>` : nothing}`;
   }
 
   private _colunasSalvos() {
@@ -648,15 +652,15 @@ export class ViabTelaCenarios extends LitElement {
         render: (l: LinhaCenarioSalvo) => this._celulaIndicador(l, chave),
       })),
       {
-        id: 'acoes', label: 'Ações', alinhamento: 'direita',
+        id: 'acoes', label: 'Ações', alinhamento: 'direita', semRotuloMobile: true,
         render: (l: LinhaCenarioSalvo) => l.id === null ? html`<span></span>` : html`
           <urbi-linha class="cen-acoes" justificar="fim" quebrar>
-            <urbi-botao class="carregar" variante="secundario" pequeno icone="fa-solid fa-arrow-up-from-bracket"
-              .ariaLabel=${`Carregar ${l.nome} nos controles`} title="Carregar nos controles"
-              @click=${() => this._carregarCenario(l.id!)}></urbi-botao>
+            <urbi-botao class="carregar" variante="secundario" pequeno
+              .ariaLabel=${`Carregar ${l.nome} nos controles`} title=${`Usar os ajustes de ${l.nome} nos controles`}
+              @click=${() => this._carregarCenario(l.id!)}>Carregar</urbi-botao>
             ${this.editavel ? html`
               <urbi-botao class="excluir" variante="perigo" pequeno icone="fa-solid fa-trash"
-                .ariaLabel=${`Excluir ${l.nome}`} title="Excluir cenário" @click=${() => { this.removerId = l.id; }}></urbi-botao>` : nothing}
+                .ariaLabel=${`Excluir ${l.nome}`} title=${`Excluir ${l.nome}`} @click=${() => { this.removerId = l.id; }}></urbi-botao>` : nothing}
           </urbi-linha>`,
       },
     ];
@@ -664,15 +668,8 @@ export class ViabTelaCenarios extends LitElement {
 
   private _renderCenariosSalvos(base: FluxoCalc, cenario: FluxoCalc): TemplateResult {
     return html`
-      <section class="secao-cenarios">
-        <div class="cen-topo">
-          <h3>Cenários salvos</h3>
-          ${this.editavel ? html`
-            <urbi-botao class="gerar-padrao" variante="secundario" pequeno icone="fa-solid fa-wand-magic-sparkles"
-              ?desabilitado=${this.gerando || this.salvando} @click=${this._abrirGerarPadrao}>
-              Gerar otimista, base e pessimista
-            </urbi-botao>` : nothing}
-        </div>
+      <urbi-card class="secao-cenarios" titulo="Cenários salvos">
+        <urbi-grid sem-expandir min="100%" gap="12px">
         <urbi-tabela class="cen" responsivo="multiline" .colunas=${this._colunasSalvos()} .linhas=${this._linhasSalvos(base, cenario)}></urbi-tabela>
         ${this.cenarios.length === 0
           ? html`<urbi-estado-vazio icone="fa-solid fa-layer-group"
@@ -680,7 +677,15 @@ export class ViabTelaCenarios extends LitElement {
                 ? 'Nenhum cenário salvo. Ajuste os parâmetros acima e clique em “Salvar cenário”, ou use “Gerar otimista, base e pessimista”.'
                 : 'Nenhum cenário salvo.'}></urbi-estado-vazio>`
           : nothing}
-      </section>
+        ${this.editavel ? html`
+          <urbi-linha justificar="fim">
+            <urbi-botao class="gerar-padrao" variante="secundario" pequeno icone="fa-solid fa-wand-magic-sparkles"
+              ?desabilitado=${this.gerando || this.salvando} @click=${this._abrirGerarPadrao}>
+              Gerar otimista, base e pessimista
+            </urbi-botao>
+          </urbi-linha>` : nothing}
+        </urbi-grid>
+      </urbi-card>
       ${this.removerId != null ? this._renderConfirmRemover() : nothing}
       ${this.rascunhoPadrao ? this._renderGerarPadrao() : nothing}
     `;

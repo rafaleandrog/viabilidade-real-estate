@@ -43,6 +43,11 @@ test('Cenários: controles ao lado do gráfico, indicadores só na tabela e cada
 
     assert.deepEqual(m!.expandir, [true, true], 'sem `expandir` o cartão real não preenche a altura da linha');
     assert.deepEqual(m!.acoes.nomes, ['Carregar Pessimista nos controles', 'Excluir Pessimista']);
+    assert.deepEqual(m!.acoes.textos, ['Carregar', ''], 'o botão de carregar diz o que faz; o de excluir é só ícone');
+    assert.deepEqual(m!.acoes.dicas, ['Usar os ajustes de Pessimista nos controles', 'Excluir Pessimista']);
+    assert.deepEqual(m!.cartaoSalvos, { titulo: 'Cenários salvos', tabela: true }, 'a tabela de cenários saiu do cartão');
+    assert.deepEqual(m!.blocos, { gap: '16px', filhos: ['topo', 'Cenários salvos', 'Fluxo de caixa do cenário'] }, 'os blocos da página não têm o mesmo espaço entre si');
+    assert.match(m!.dicas.margem ?? '', /relativa.*não em pontos percentuais/, 'a dica não diz que a variação é relativa');
     assert.ok(m!.acoes.slidersAposCarregar.some((v) => v !== 0), 'o botão de carregar não levou o cenário aos controles');
     assert.equal(m!.acoes.confirmacao, 1, 'o botão de excluir não abriu a confirmação');
     assert.equal(m!.kpis, 0, 'sobrou cartão de indicador fora da tabela');
