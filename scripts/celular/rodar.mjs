@@ -333,6 +333,7 @@ async function semear() {
 }
 
 const LEITURA_FUNDING = /\/avancado\/funding$/;
+const LEITURA_ESTUDO = /\/estudos\/\d+$/;
 const LEITURAS_RESUMO = /\/avancado\/(receitas|custos|cronograma|tipologias|funding|parametros)$/;
 
 /** Roda no navegador: os dois gráficos e o quadro de benchmark do Resumo, com os primitivos reais. */
@@ -371,6 +372,7 @@ function rotasPadrao({ inc, lot, av }) {
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
   const ava = ['resumo', 'resumo/indicadores', 'resumo/pendencias', 'resumo/proforma/vazio', 'resumo/indicadores/vazio',
     'resumo/pendencias/vazio', 'resumo/proforma/prejuizo', 'resumo/indicadores/prejuizo', 'resumo/pendencias/zero',
+    'resumo/proforma/terreno-real', 'resumo/indicadores/terreno-real', 'resumo/pendencias/terreno-real',
     'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'empreendimento/data-room/arquivo', 'empreendimento/data-room/link',
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
@@ -650,7 +652,26 @@ try {
       // Estados do Resumo que o estudo semeado não tem, do mesmo jeito: `vazio` tira tudo o que foi
       // preenchido, e `prejuizo` triplica os custos.
       await pag.unroute(LEITURAS_RESUMO);
-      const estadoResumo = /\/resumo\/[\w-]+\/(vazio|prejuizo|zero)$/.exec(rota)?.[1];
+      const estadoResumo = /\/resumo\/[\w-]+\/(vazio|prejuizo|zero|terreno-real)$/.exec(rota)?.[1];
+      // `terreno-real`: o terreno vem do cadastro (o vínculo já está semeado), com a área em texto como o
+      // banco a entrega, sem área digitada, e custa por m² de terreno.
+      await pag.unroute(LEITURA_ESTUDO);
+      if (estadoResumo === 'terreno-real') {
+        await pag.route(LEITURA_ESTUDO, async (r) => {
+          if (r.request().method() !== 'GET') return r.continue();
+          const resposta = await r.fetch();
+          return r.fulfill({ response: resposta, json: { ...await resposta.json(), origem_terreno: 'nucleo', area_terreno_nucleo: '5400.00', terreno_manual_area: null, terreno_manual_nome: null } });
+        });
+        await pag.route(LEITURAS_RESUMO, async (r) => {
+          if (r.request().method() !== 'GET' || !/\/custos$/.test(r.request().url())) return r.continue();
+          const resposta = await r.fetch();
+          const corpo = await resposta.json();
+          const preco = corpo.dados.find((c) => c.grupo === 'terreno' && c.categoria === 'Preço' && c.subcategoria !== 'Permuta física');
+          if (!preco) throw new Error('o estudo semeado não tem preço de terreno');
+          Object.assign(preco, { orcamento_valor: '2500.00', orcamento_unidade: 'rs_m2_terreno' });
+          return r.fulfill({ response: resposta, json: corpo });
+        });
+      }
       if (estadoResumo === 'vazio' || estadoResumo === 'prejuizo') {
         await pag.route(LEITURAS_RESUMO, async (r) => {
           if (r.request().method() !== 'GET') return r.continue();

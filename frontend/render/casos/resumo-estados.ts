@@ -22,6 +22,21 @@ interface Cenario {
 
 const vezesCusto = (d: any, fator: number) => { for (const c of d.custos.dados) c.orcamento_valor *= fator; };
 
+// O terreno custa por m² de terreno: a área passa a mudar os números.
+const terrenoPorM2 = (d: any) => { Object.assign(d.custos.dados.find((c: any) => c.id === 1), { orcamento_valor: 2_000, orcamento_unidade: 'rs_m2_terreno' }); };
+// Terreno vinculado ao cadastro: a área chega do banco, como texto, e não há área digitada.
+const TERRENO_REAL = { origem_terreno: 'nucleo', terreno_manual_area: null, area_terreno_nucleo: '4800.00' };
+
+/** As colunas decimais que o Resumo usa, como o banco as entrega: texto com duas casas. */
+const DECIMAIS = new Set(['orcamento_valor', 'preco_m2', 'area_privativa_m2', 'taxa_desconto_aa', 'ret_pct', 'terreno_manual_area',
+  'juros_tabela_aa_padrao', 'valor', 'taxa_anual', 'pct_retorno', 'exposicao_minima', 'percentual_financiavel', 'taxa_estruturacao_pct', 'pct_carteira_cedida']);
+function decimaisEmTexto(o: any): void {
+  for (const [k, v] of Object.entries(o ?? {})) {
+    if (typeof v === 'number' && DECIMAIS.has(k)) o[k] = v.toFixed(2);
+    else if (v && typeof v === 'object') decimaisEmTexto(v);
+  }
+}
+
 const CENARIOS: Cenario[] = [
   { nome: 'normal' },
   { nome: 'vazio', comFunding: false, mudar: (d) => { d.receitas.dados = []; d.custos.dados = []; d.cronograma.dados = []; d.parametros.data_inicio_projeto = null; } },
@@ -31,6 +46,9 @@ const CENARIOS: Cenario[] = [
   { nome: 'prejuizo', comFunding: false, mudar: (d) => vezesCusto(d, 3) },
   { nome: 'soLeitura', props: { podeEditar: false, status: 'aprovado' } },
   { nome: 'loteamento', mudar: (d) => { d.estudo.tipo_empreendimento = 'loteamento'; }, props: { estudo: { ...ESTUDO_AVANCADO, tipo_empreendimento: 'loteamento' } } },
+  { nome: 'terrenoDigitado', mudar: terrenoPorM2 },
+  { nome: 'terrenoReal', mudar: (d) => { terrenoPorM2(d); Object.assign(d.estudo, TERRENO_REAL); }, props: { estudo: { ...ESTUDO_AVANCADO, ...TERRENO_REAL } } },
+  { nome: 'decimaisEmTexto', mudar: decimaisEmTexto },
   { nome: 'falhaEssencial', falham: ['/avancado/custos'] },
   { nome: 'fundingIlegivel', falham: ['/avancado/funding'] },
   { nome: 'benchmarkIlegivel', falham: ['/benchmarks'] },
@@ -43,7 +61,8 @@ const situacoesCom = (n: number) => Object.fromEntries(ETAPAS.map((e) => [e.id, 
     ? Array.from({ length: n }, (_, i) => ({ etapa: 'viabilidade', codigo: `x${i}`, mensagem: `Falta ${i + 1}`, subAba: 'financeiro' })) : [],
 }]));
 
-const visivel = (el: Element) => el.getBoundingClientRect().height > 0;
+// Pelo painel, e não pela altura: o stub da lista não desenha as linhas de Pendências.
+const visivel = (painel: Element) => getComputedStyle(painel).display !== 'none';
 
 export const caso = {
   nome: 'resumo-estados',
@@ -95,7 +114,7 @@ export const caso = {
         await assentar();
         const h = aba(slot);
         porAba[slot] = {
-          visivel: visivel(h.firstElementChild!),
+          visivel: visivel(h),
           vazio: h.querySelector(':scope > urbi-estado-vazio')?.getAttribute('mensagem') ?? null,
           avisos: [...h.querySelectorAll('urbi-banner')].map(texto),
           tentar: !!h.querySelector('.tentar-de-novo'),
@@ -113,6 +132,7 @@ export const caso = {
         leitura: [...r.shadowRoot.querySelectorAll('urbi-card.leitura')].map((x: any) => texto(x)),
         naoNumero: /\bNaN\b|\bnull\b|undefined|Infinity/.test(tudo),
         abas: r.shadowRoot.querySelector('urbi-abas.abas-resumo').abas.map((a: any) => a.label),
+        pendenciasLinhas: (aba('pendencias').querySelector('urbi-lista') as any)?.itens?.map((l: any) => [l.rotulo, l.estado, l.texto]) ?? [],
         pendenciasTitulo: aba('pendencias').querySelector('urbi-card')?.getAttribute('titulo'),
       };
     };

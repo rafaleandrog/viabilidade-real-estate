@@ -69,6 +69,19 @@ test('com e sem funding, só leitura e Loteamento: os mesmos números; a linha d
   assert.ok(!e.fundingIlegivel.proforma.some((l: string[]) => /^Serviço da dívida do funding/.test(l[0])));
 });
 
+test('terreno vinculado ao cadastro: as três abas saem como no estudo de mesma área digitada', { skip: pular ?? false }, async () => {
+  const { terrenoReal, terrenoDigitado, normal } = await estados();
+  for (const parte of ['kpis', 'proforma', 'benchmark', 'leitura', 'porAba', 'pendenciasLinhas', 'abas']) assert.deepEqual(terrenoReal[parte], terrenoDigitado[parte], parte);
+  assert.notEqual(roi(terrenoReal), roi(normal), 'a área do terreno não entrou na conta: este teste não prova nada');
+  assert.ok(Object.values<any>(terrenoReal.porAba).every((a) => a.visivel), 'aba escolhida não apareceu');
+  assert.equal(terrenoReal.pendenciasLinhas.length, 8);
+});
+
+test('decimais do banco em texto ("9000000.00") dão os mesmos números', { skip: pular ?? false }, async () => {
+  const { decimaisEmTexto, normal } = await estados();
+  for (const parte of ['kpis', 'proforma', 'benchmark', 'leitura']) assert.deepEqual(decimaisEmTexto[parte], normal[parte], parte);
+});
+
 test('leitura que falha: a essencial tira os números e oferece "Tentar de novo"; a de funding só avisa; a de benchmark diz isso', { skip: pular ?? false }, async () => {
   const e = await estados();
   for (const aba of ['proforma', 'indicadores']) {
