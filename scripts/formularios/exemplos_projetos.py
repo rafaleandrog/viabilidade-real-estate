@@ -26,7 +26,7 @@ import gerar_formularios as g  # noqa: E402
 P = lambda x: round(x / 100, 10)  # pontos -> fração do Excel
 
 # ═══════════════════════════ INCORPORAÇÃO ═══════════════════════════
-# (nome, tipo, priv fechada, aberta, dorm, vagas, unidades, preço/m² do Avançado — sobre privativa+aberta)
+# (nome, tipo, privativa, aberta (só do Preliminar), dorm, vagas, unidades, preço de referência por m² de privativa+aberta)
 TIPOLOGIAS_INC = [
     ('Studio', 'apartamento', 32, 5, 1, 1, 65, 13000),
     ('Apartamento 2 quartos', 'apartamento', 65, 8, 2, 1, 64, 11800),
@@ -39,6 +39,12 @@ FECHADA_NR = sum(t[2] * t[6] for t in TIPOLOGIAS_INC if t[1] == 'loja')      # 8
 ABERTA_R = sum(t[3] * t[6] for t in TIPOLOGIAS_INC if t[1] != 'loja')        # 1.309
 ABERTA_NR = sum(t[3] * t[6] for t in TIPOLOGIAS_INC if t[1] == 'loja')       # 40
 BASE_INC = FECHADA_R + FECHADA_NR
+
+
+def preco_priv(priv, aberta, preco):
+    """Preço por m² de área privativa: o mesmo nos dois níveis, que precificam só sobre ela."""
+    return round(preco * (priv + aberta) / priv)
+
 
 NOME_INC = 'Residencial Aurora Parque — Taguatinga'
 
@@ -58,8 +64,7 @@ def prelim_inc():
         ex.update({
             f'prod{i}_nome': nome, f'prod{i}_tipo': 'nao_residencial' if eh_loja else 'residencial',
             f'prod{i}_pct': round(priv * un / BASE_INC, 10), f'prod{i}_un': un,
-            # o Preliminar precifica sobre a área FECHADA; o Avançado sobre privativa+aberta
-            f'prod{i}_preco': round(preco * (priv + ab) / priv),
+            f'prod{i}_preco': preco_priv(priv, ab, preco),
         })
     return ex
 
@@ -76,8 +81,8 @@ def avanc_inc(derivados):
         fase1_nome='Aprovação do projeto legal e alvará', fase1_ini=0, fase1_dur=5,
     )
     for i, (nome, tipo, priv, ab, dorm, vagas, un, preco) in enumerate(TIPOLOGIAS_INC, 1):
-        ex.update({f'tip{i}_nome': nome, f'tip{i}_tipo': tipo, f'tip{i}_priv': priv, f'tip{i}_aberta': ab,
-                   f'tip{i}_dorm': dorm, f'tip{i}_vagas': vagas, f'tip{i}_un': un, f'tip{i}_preco': preco})
+        ex.update({f'tip{i}_nome': nome, f'tip{i}_tipo': tipo, f'tip{i}_priv': priv,
+                   f'tip{i}_dorm': dorm, f'tip{i}_vagas': vagas, f'tip{i}_un': un, f'tip{i}_preco': preco_priv(priv, ab, preco)})
     ex.update(
         gr1_nome='Residencial', gr1_pre=P(10), gr1_lanc=P(25), gr1_obra=P(45), gr1_corr='Não', gr1_resid='imediato',
         gr2_nome='Lojas', gr2_pre=0, gr2_lanc=0, gr2_obra=P(50), gr2_corr='Não', gr2_resid='concentrado',
@@ -90,8 +95,8 @@ def avanc_inc(derivados):
     )
     for j, (grp, tip) in enumerate([('Residencial', 1), ('Residencial', 2), ('Residencial', 3), ('Residencial', 4),
                                     ('Lojas', 5)], 1):
-        nome, _t, _p, _a, _d, _v, un, preco = TIPOLOGIAS_INC[tip - 1]
-        ex.update({f'al{j}_grupo': grp, f'al{j}_tip': nome, f'al{j}_un': un, f'al{j}_preco': preco})
+        nome, _t, priv, ab, _d, _v, un, preco = TIPOLOGIAS_INC[tip - 1]
+        ex.update({f'al{j}_grupo': grp, f'al{j}_tip': nome, f'al{j}_un': un, f'al{j}_preco': preco_priv(priv, ab, preco)})
     c = lambda k, **kw: ex.update({f'cu{k}_{a}': v for a, v in kw.items()})
     c(1, sub='Valor à vista', un='rs_m2_terreno', val=2500, dist='Linear', cron='customizado', ini=0, dur=1)
     c(2, un='rs_m2_priv', val=4700, dist='Curva S', cron='obra')
@@ -155,7 +160,7 @@ def avanc_lot(derivados):
         fase1_nome='Licenciamento ambiental e aprovação municipal', fase1_ini=0, fase1_dur=12,
     )
     for i, (nome, _t, area, un, preco) in enumerate(LOTES, 1):
-        ex.update({f'tip{i}_nome': nome, f'tip{i}_priv': area, f'tip{i}_aberta': 0, f'tip{i}_un': un, f'tip{i}_preco': preco})
+        ex.update({f'tip{i}_nome': nome, f'tip{i}_priv': area, f'tip{i}_un': un, f'tip{i}_preco': preco})
     ex.update(
         gr1_nome='Etapa 1', gr1_lanc=P(25), gr1_obra=P(60), gr1_corr='Não', gr1_resid='imediato',
         gr2_nome='Etapa 2', gr2_lanc=0, gr2_obra=P(50), gr2_corr='Não', gr2_resid='imediato',

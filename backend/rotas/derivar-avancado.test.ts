@@ -138,9 +138,9 @@ test('1: Incorporação R+NR sem área aberta — VGV igual ao centavo, tipologi
 });
 
 // ── 2 ──
-test('2: área aberta é só referência — tipologias com aberta 0, VGV igual ao centavo, item informativo', () => {
+test('2: área privativa aberta do Preliminar é só referência — tipologia sem o campo, VGV igual ao centavo, item informativo', () => {
   const plano = planejarDerivacao(estudoInc({ area_pvt_r_aberta: '600.00' }), catalogoBase(), OPTS);
-  assert.ok(plano.tipologias.every((t) => t.area_privativa_aberta_m2 === 0));
+  assert.ok(plano.tipologias.every((t) => !('area_privativa_aberta_m2' in t)));
   assert.equal(plano.conferencia.vgvAvancado, plano.conferencia.vgvPreliminarBruto);
   assert.ok(identidadeFecha(plano.conferencia));
   const item = plano.relatorio.find((r) => /Área privativa aberta/.test(r.origem));
@@ -162,7 +162,7 @@ test('2b: sem área aberta, nenhum item de área aberta; só no NR também vira 
   const item = soNr.relatorio.find((r) => /Área privativa aberta/.test(r.origem));
   assert.ok(item);
   assert.notEqual(item!.alerta, true);
-  assert.ok(soNr.tipologias.every((t) => t.area_privativa_aberta_m2 === 0));
+  assert.ok(soNr.tipologias.every((t) => !('area_privativa_aberta_m2' in t)));
 });
 
 test('2c: Construção com área aberta sai em R$ igual ao Preliminar e o relatório explica a base', () => {
@@ -361,7 +361,7 @@ test('11: produto legado sem pct_alv vira tipologia; produto em branco vira item
 function configDoPlano(estudo: Record<string, any>, plano: PlanoDerivacao) {
   const tipologias = plano.tipologias.map((t, i) => ({
     id: i + 1000, tipologia_id: i + 1, nome: t.nome,
-    area_privativa_m2: t.area_privativa_m2, area_privativa_aberta_m2: t.area_privativa_aberta_m2,
+    area_privativa_m2: t.area_privativa_m2,
     quantidade: plano.alocacoes[i].unidades, preco_m2: plano.alocacoes[i].preco_m2,
   }));
   const linhasCusto = plano.custos.map((c, i) => {
@@ -390,7 +390,7 @@ test('12: equivalência com o motor — o VGV e o VGV vendável que o motor publ
   assert.equal(r.vgvTotal, plano.conferencia.vgvAvancado);
   // 3 unidades do 1º produto saem da venda: 3 × 100 m² × R$ 10.000 (a área aberta não entra).
   const t0 = plano.tipologias[0];
-  const permutado = Math.round(3 * (t0.area_privativa_m2 + t0.area_privativa_aberta_m2) * t0.preco_m2 * 100) / 100;
+  const permutado = Math.round(3 * t0.area_privativa_m2 * t0.preco_m2 * 100) / 100;
   assert.equal(r.vgvPermutaFisica, permutado);
   assert.equal(r.vgvVendavel, Math.round((plano.conferencia.vgvAvancado - permutado) * 100) / 100);
   assert.equal(centavos(r.vgvTotal) - centavos(r.vgvPermutaFisica), centavos(r.vgvVendavel));

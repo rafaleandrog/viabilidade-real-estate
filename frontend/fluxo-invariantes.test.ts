@@ -540,11 +540,9 @@ test('validarContratacao: bruto fecha por quantidade × área × preço × absor
   assert.equal(div.diferenca, -1_000_000);
 });
 
-// #584 (era #462): `validarContratacao` continua verde com área aberta > 0 —
-// este validador tem a MESMA fórmula de `vgvVendavelLinha`, e é ele quem
-// denuncia se a retirada do deflator ficar pela metade: se um dos dois
-// caminhos ainda deflacionar a área aberta, este teste reprova.
-test('#584: validarContratacao reconcilia com área aberta a preço cheio (fechada 50 + aberta 10 = 60 m²/un.)', () => {
+// #984: este validador tem a MESMA fórmula de `vgvVendavelLinha`. Se um dos dois
+// caminhos voltasse a somar a área aberta, este teste reprovaria.
+test('#984: validarContratacao reconcilia ignorando a área aberta (50 m²/un., com 10 m² abertos guardados)', () => {
   const linhas = [{
     ...RECEITA_PRODUTO[0],
     tipologias: [{
@@ -552,13 +550,11 @@ test('#584: validarContratacao reconcilia com área aberta a preço cheio (fecha
       area_privativa_m2: 50, area_privativa_aberta_m2: 10, preco_m2: 10_000,
     }],
   }];
-  // VGV = 20 × (50 + 10) × 10.000 = 20 × 600.000 = 12.000.000
-  // (sem área aberta seria 10.000.000; com o deflator de 50% da #462 seriam
-  // 11.000.000 — a diferença prova que a área aberta entra INTEIRA).
-  assert.deepEqual(validarContratacao(linhas, CRONO_PRODUTO, 20, 12_000_000, undefined, []), []);
-  const div = validarContratacao(linhas, CRONO_PRODUTO, 20, 11_000_000, undefined, [])[0];
+  // VGV = 20 × 50 × 10.000 = 10.000.000 (somando a aberta seriam 12.000.000).
+  assert.deepEqual(validarContratacao(linhas, CRONO_PRODUTO, 20, 10_000_000, undefined, []), []);
+  const div = validarContratacao(linhas, CRONO_PRODUTO, 20, 12_000_000, undefined, [])[0];
   assert.equal(div.codigo, 'VENDA_BRUTA_NAO_RECONCILIA');
-  assert.equal(div.diferenca, -1_000_000);
+  assert.equal(div.diferenca, 2_000_000);
 });
 
 test('#444 validarContratacao: permuta física reservada em Custos reconcilia contra a mesma grandeza do motor (vendaBrutaContratadaMensal)', () => {

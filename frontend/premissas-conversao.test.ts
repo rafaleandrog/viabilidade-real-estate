@@ -457,7 +457,7 @@ test('#442 rótulo: a tela de Funding passa o contexto ao rótulo (fiação)', (
 });
 
 test('#442 rótulo: permuta física tem os dois campos nulos, e não há dinheiro a mostrar', () => {
-  // `backend/rotas/avancado.ts:1394-1397` zera os dois de propósito.
+  // `backend/rotas/avancado.ts:1400-1403` zera os dois de propósito.
   const custo = { id: 3, orcamento_unidade: 'rs', orcamento_valor: null, orcamento_valor_canonico: null };
   assert.equal(dinheiroParaRotulo(custo, [], undefined), null);
 });
