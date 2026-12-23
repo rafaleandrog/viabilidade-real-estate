@@ -543,11 +543,10 @@ export class ViabTelaPremissas extends LitElement {
     /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
        fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
-    /* Dez colunas: a faixa avança sobre o respiro do cartão, e a tabela sobre o da faixa, para o Nome ter espaço em 1360px. */
-    @media (min-width: 600px) {
-      .grupo-produtos { margin-inline: -24px; }
-      .prod-rolagem { margin-inline: -14px; }
-    }
+    /* Dez colunas: a tabela avança sobre o respiro da faixa e, na tela larga, a faixa
+       avança 24px sobre os 32px do cartão aberto, para o Nome ter espaço em 1360px. */
+    @media (min-width: 600px) { .prod-rolagem { margin-inline: -14px; } }
+    @media (min-width: 1300px) { .grupo-produtos { margin-inline: -24px; } }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }

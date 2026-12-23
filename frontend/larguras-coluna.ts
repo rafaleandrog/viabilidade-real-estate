@@ -81,7 +81,7 @@ export const LARGURA = {
       o nome inteiro, e abaixo disso ele fica parcial, inteiro no `title`. */
   seletorNome: 150,
   /** Orçamento digitado ("999.999.999,99"); as unidades quebram de linha. */
-  orcamento: 150,
+  orcamento: 153,
   /** Orçamento digitado a partir de um bilhão ("9.999.999.999,99"). */
   orcamentoBilhao: 170,
   /** Quantidade da permuta física, dentro do Orçamento ("12.345 un."). */

@@ -57,6 +57,10 @@ interface Tabela { tabela: string; colunas: Coluna[]; largura: number; conteiner
 const porColuna = (tabelas: Tabela[], f: (c: Coluna, t: Tabela) => string[]): string[] =>
   tabelas.flatMap((t) => t.colunas.flatMap((c) => f(c, t).map((p) => `${t.tabela} · ${c.titulo || '(sem título)'} (${c.largura}px): ${p}`)));
 
+/** O Nome é flexível e pode ficar parcial: nele a folga é acaso da janela, não garantia. */
+const semFolga = (c: Coluna): string[] =>
+  (c.titulo !== 'Nome' && c.folga < FOLGA_MINIMA ? [`folga ${c.folga} "${c.maisApertado}"`] : []);
+
 test('tabelas de edição: nada cortado e a tabela inteira na tela em 1360, 1440 e 1920', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'larguras-colunas', larguras: LARGURAS, semStubDe: TAGS_FIEIS });
 
@@ -80,8 +84,7 @@ test('tabelas de edição: nada cortado e a tabela inteira na tela em 1360, 1440
       `tabela que não cabe em ${l}px`,
     );
     assert.deepEqual(
-      porColuna(tabelas, (c) => (c.folga < FOLGA_MINIMA ? [`folga ${c.folga} "${c.maisApertado}"`] : [])), [],
-      `coluna sem folga em ${l}px`,
+      porColuna(tabelas, semFolga), [], `coluna sem folga em ${l}px`,
     );
 
     // Nome parcial só nas colunas declaradas no caso (EXCECOES_DE_CORTE), com o
@@ -103,6 +106,15 @@ test('tabelas de edição: nada cortado e a tabela inteira na tela em 1360, 1440
     for (const [nome, minimo] of [['produtos-incorporacao.prod', 200], ['produtos-loteamento.prod', 230]] as const) {
       const c = tabelas.find((t) => t.tabela === nome)!.colunas[0];
       assert.ok(c.largura >= minimo, `${nome} em ${l}px: Nome com ${c.largura}px`);
+    }
+    // Sem isto, um valor de exemplo abaixo de um bilhão deixaria os tipos largos sem medida.
+    for (const [nome, comum, titulo] of [
+      ['produtos-bilhao.prod', 'produtos-incorporacao.prod', 'VGV'],
+      ['receitas-bilhao.aloc', 'receitas.aloc', 'VGV'],
+      ['custos-terreno-bilhao', 'custos-obra', 'Resultado'],
+    ] as const) {
+      const largura = (t: string) => tabelas.find((x) => x.tabela === t)!.colunas.find((c) => c.titulo === titulo)!.largura;
+      assert.ok(largura(nome) > largura(comum), `${nome} em ${l}px: ${titulo} com ${largura(nome)}px, igual à do valor comum`);
     }
     assert.deepEqual(x.permuta, { linhas: 1, sobrepoe: false }, `Receitas: a nota "em permuta" em ${l}px`);
     assert.equal(x.focoMantido, true, `a célula de seletor derrubou o foco do campo em ${l}px`);
@@ -126,10 +138,8 @@ test('tabelas de edição em 900px: pode rolar, não pode cortar', { skip: pular
   const tabelas = (a.extra?.['900'] as any).tabelas as Tabela[];
   assert.ok(tabelas.some((t) => t.largura > t.conteiner), 'nenhuma tabela no mínimo: a medida perdeu o sentido');
   assert.deepEqual(porColuna(tabelas, (c) => c.problemas), [], 'corte em 900px');
-  // O Nome é flexível e pode ficar parcial: ali a folga é acaso, não garantia.
   assert.deepEqual(
-    porColuna(tabelas, (c) => (c.titulo !== 'Nome' && c.folga < FOLGA_MINIMA ? [`folga ${c.folga} "${c.maisApertado}"`] : [])), [],
-    'coluna sem folga em 900px',
+    porColuna(tabelas, semFolga), [], 'coluna sem folga em 900px',
   );
   assert.deepEqual(
     porColuna(tabelas, (c) => c.parciais.filter((p) => p.title !== p.texto).map((p) => `sem title "${p.texto}"`)), [],
