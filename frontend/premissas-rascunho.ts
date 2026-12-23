@@ -16,7 +16,9 @@
 //  3. EDITAR. Cada edição chama `mudar({ tipo, id, rotulo }, campo, valor, valorSalvo)`.
 //     Só o campo mudado entra; voltar ao valor salvo o tira, e o botão desliga.
 //     `valorSalvo` é o da linha salva, nunca o da linha desenhada. Campo apagado é
-//     `null`, e não zero. `rotulo` é o nome que o aviso de falha mostra.
+//     `null`, e não zero. `rotulo` é o nome que o aviso de falha mostra. Campo que o
+//     servidor preenche sozinho por causa de outro (o preço, na troca de tipologia) vai
+//     com `presoA`, o nome do outro: enquanto ele for mudança, este vai junto, mesmo igual ao salvo.
 //  4. GRAVAR. A tela nunca chama a API para gravar campo. Acrescente o gravador do
 //     tipo em `GRAVADORES` (`rascunho-gravacao.ts`), com a conferência dos campos, feita
 //     sobre o que o clique leva (`r.dados`), nunca sobre o rascunho do momento; a
@@ -39,7 +41,7 @@
 
 /** Os registros que o rascunho conhece, NA ORDEM em que são gravados. */
 export const ORDEM_GRAVACAO = [
-  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'custo', 'funding',
+  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'alocacao', 'custo', 'funding',
 ] as const;
 export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 
@@ -47,12 +49,17 @@ export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 export const REGISTRO_UNICO = 0;
 
 /** Quem mudou. `rotulo` é como o aviso de falha chama o item: "Fase Obra 2", "Juros de tabela". */
-export interface RefRegistro { tipo: TipoRegistro; id: number; rotulo: string }
+export interface RefRegistro {
+  tipo: TipoRegistro; id: number; rotulo: string;
+  /** O id do dono da linha, quando a rota de gravação o pede (o grupo de uma alocação). */
+  pai?: number;
+}
 
 /** Um registro com mudança pendente, como estava no momento do pedido. */
 export interface RegistroPendente {
   tipo: TipoRegistro;
   id: number;
+  pai?: number;
   dados: Record<string, any>;
   /** O rótulo de cada campo de `dados`. */
   rotulos: Record<string, string>;
@@ -103,13 +110,30 @@ export function mesmoValor(a: unknown, b: unknown): boolean {
   return String(a) === String(b);
 }
 
-interface Mudanca { valor: any; salvo: any; rotulo: string }
+interface Mudanca { valor: any; salvo: any; rotulo: string; presoA?: string }
 interface Registro {
   tipo: TipoRegistro;
   id: number;
+  pai?: number;
   campos: Map<string, Mudanca>;
   /** O que está viajando num pedido agora, por campo. */
   emVoo: Map<string, any>;
+}
+
+/**
+ * Tira o campo cujo digitado é o salvo. O preso a outro só sai depois dele, e por isso é
+ * visto por último. `campos` limita a conferência. Devolve se tirou algum.
+ */
+function podar(r: Registro, campos: readonly string[] = [...r.campos.keys()]): boolean {
+  const antes = r.campos.size;
+  for (const presos of [false, true]) {
+    for (const c of campos) {
+      const m = r.campos.get(c);
+      if (!m || (m.presoA !== undefined) !== presos || !mesmoValor(m.valor, m.salvo)) continue;
+      if (!presos || !r.campos.has(m.presoA!)) r.campos.delete(c);
+    }
+  }
+  return r.campos.size !== antes;
 }
 
 const chaveDe = (tipo: TipoRegistro, id: number): string => `${tipo}:${id}`;
@@ -160,24 +184,28 @@ export class RascunhoEstudo {
    * Registra uma edição. `salvo` é o valor gravado que a tela conhece: digitar de
    * volta esse valor apaga a mudança. Exceção: enquanto o campo viaja num pedido,
    * o salvo está para mudar, então a volta ao valor antigo é uma edição nova e
-   * fica guardada até a resposta decidir.
+   * fica guardada até a resposta decidir. `presoA` nomeia outro campo do registro:
+   * enquanto ele for mudança, este fica mesmo igual ao salvo, porque sem ele no
+   * pedido o servidor gravaria outro valor.
    */
-  mudar(ref: RefRegistro, campo: string, valor: any, salvo: any): void {
+  mudar(ref: RefRegistro, campo: string, valor: any, salvo: any, presoA?: string): void {
     const chave = chaveDe(ref.tipo, ref.id);
     let r = this._registros.get(chave);
     const antes = r?.campos.get(campo);
-    if (mesmoValor(valor, salvo) && !r?.emVoo.has(campo)) {
+    const preso = presoA !== undefined && r?.campos.has(presoA);
+    if (!preso && mesmoValor(valor, salvo) && !r?.emVoo.has(campo)) {
       if (!antes) return;
       r!.campos.delete(campo);
+      podar(r!, [...r!.campos].filter(([c, m]) => m.presoA === campo && !r!.emVoo.has(c)).map(([c]) => c));
       this._limpar(chave);
       this._avisar({ tipo: 'mudou' });
       return;
     }
     if (!r) {
-      r = { tipo: ref.tipo, id: ref.id, campos: new Map(), emVoo: new Map() };
+      r = { tipo: ref.tipo, id: ref.id, pai: ref.pai, campos: new Map(), emVoo: new Map() };
       this._registros.set(chave, r);
     }
-    r.campos.set(campo, { valor, salvo, rotulo: ref.rotulo });
+    r.campos.set(campo, { valor, salvo, rotulo: ref.rotulo, presoA });
     this._avisar({ tipo: 'mudou' });
   }
 
@@ -215,12 +243,9 @@ export class RascunhoEstudo {
     const chave = chaveDe(tipo, id);
     const r = this._registros.get(chave);
     if (!r) return;
-    let mudou = false;
-    for (const [campo, m] of r.campos) {
-      if (!(campo in linha) || r.emVoo.has(campo)) continue;
-      m.salvo = linha[campo];
-      if (mesmoValor(m.valor, m.salvo)) { r.campos.delete(campo); mudou = true; }
-    }
+    const lidos = [...r.campos.keys()].filter((c) => c in linha && !r.emVoo.has(c));
+    for (const c of lidos) r.campos.get(c)!.salvo = linha[c];
+    const mudou = podar(r, lidos);
     this._limpar(chave);
     if (mudou) this._avisar({ tipo: 'mudou' });
   }
@@ -250,6 +275,7 @@ export class RascunhoEstudo {
       .map((r) => ({
         tipo: r.tipo,
         id: r.id,
+        ...(r.pai === undefined ? {} : { pai: r.pai }),
         dados: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.valor])),
         rotulos: Object.fromEntries([...r.campos].map(([k, m]) => [k, m.rotulo])),
       }));
@@ -275,10 +301,9 @@ export class RascunhoEstudo {
     if (r) {
       for (const [campo, enviado] of Object.entries(dados)) {
         const m = r.campos.get(campo);
-        if (!m) continue;
-        if (mesmoValor(m.valor, enviado)) r.campos.delete(campo);
-        else m.salvo = enviado;
+        if (m) m.salvo = enviado;
       }
+      podar(r);
       r.emVoo.clear();
       this._limpar(chave);
     }
@@ -291,7 +316,7 @@ export class RascunhoEstudo {
     const r = this._registros.get(chave);
     if (r) {
       r.emVoo.clear();
-      for (const [campo, m] of r.campos) if (mesmoValor(m.valor, m.salvo)) r.campos.delete(campo);
+      podar(r);
       this._limpar(chave);
     }
     this._avisar({ tipo: 'falhou', registro: { tipo, id }, motivo, campos });

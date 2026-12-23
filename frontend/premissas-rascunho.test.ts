@@ -219,3 +219,43 @@ test('LigacaoRascunho: trocado o estudo, o evento do anterior não chega à tela
   b.mudar(ESTUDO, 'x', 1, 0);
   assert.deepEqual(vistos, ['mudou', 'mudou']);
 });
+
+test('campo preso a outro vai junto enquanto o outro for mudança, e sai com ele', () => {
+  const aloc = { tipo: 'alocacao', id: 1, pai: 9, rotulo: 'Alocação' } as const;
+  const preco = (r: RascunhoEstudo, v: any, salvo: any) => r.mudar(aloc, 'preco_m2', v, salvo, 'tipologia_id');
+  // A troca 1 → 2 viaja, a pessoa volta para a 1, e o preço da 1 é igual ao que foi mandado com a 2.
+  const voando = (precoAntes = false) => {
+    const r = new RascunhoEstudo(7);
+    if (precoAntes) preco(r, 12, '10.00');
+    r.mudar(aloc, 'tipologia_id', 2, 1);
+    preco(r, 10, '10.00');
+    assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 2, preco_m2: 10 }, 'igual ao salvo, mas preso à troca');
+    r.marcarEnvio('alocacao', 1, r.dados('alocacao', 1));
+    r.mudar(aloc, 'tipologia_id', 1, 1);
+    preco(r, 10, '10.00');
+    return r;
+  };
+  const desfez = new RascunhoEstudo(7);
+  desfez.mudar(aloc, 'tipologia_id', 2, 1);
+  preco(desfez, 10, '10.00');
+  desfez.mudar(aloc, 'tipologia_id', 1, 1);
+  assert.equal(desfez.pendente, false, 'desfeita a troca, o preço igual ao salvo sai com ela');
+  for (const precoAntes of [false, true]) {
+    const gravou = voando(precoAntes);
+    gravou.confirmar('alocacao', 1, { tipologia_id: 2, preco_m2: 10 });
+    assert.deepEqual(gravou.dados('alocacao', 1), { tipologia_id: 1, preco_m2: 10 }, 'a volta leva o preço');
+    gravou.confirmar('alocacao', 1, { tipologia_id: 1, preco_m2: 10 });
+    assert.equal(gravou.pendente, false);
+
+    const falhou = voando(precoAntes);
+    falhou.falhar('alocacao', 1, 'recusado');
+    assert.equal(falhou.pendente, false, 'a troca não foi gravada e a pessoa já tinha voltado');
+
+    const lido = voando(precoAntes);
+    lido.confirmar('alocacao', 1, { tipologia_id: 2, preco_m2: 10 });
+    lido.conciliar('alocacao', { tipologia_id: 2, preco_m2: '10.00' }, 1);
+    assert.deepEqual(lido.dados('alocacao', 1), { tipologia_id: 1, preco_m2: 10 });
+    lido.conciliar('alocacao', { tipologia_id: 1, preco_m2: '10.00' }, 1);
+    assert.equal(lido.pendente, false);
+  }
+});

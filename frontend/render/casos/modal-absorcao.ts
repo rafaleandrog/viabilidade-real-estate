@@ -58,13 +58,17 @@ export const caso = {
     'urbi-botao.variante',
     'urbi-estado-vazio.icone',
     'urbi-estado-vazio.mensagem',
+    'urbi-grafico-colunas.categorias',
+    'urbi-grafico-colunas.formato',
+    'urbi-grafico-colunas.legenda',
+    'urbi-grafico-colunas.series',
+    'urbi-grafico-colunas.titulo',
     'urbi-modal.title',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-fluxo-receitas');
     forcarEstado(el, {
       carregando: false,
-      carregado: true,
       editavel: true,
       // Lista de Grupos vazia de propósito: o caso é o MODAL.
       fases: [],

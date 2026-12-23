@@ -35,8 +35,8 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 
 ### Salvar alterações
 
-Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Custos (as linhas e o
-imposto), Financeiro e nos campos do Financiamento à produção, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Receitas (o nome do grupo e as
+alocações), Custos (as linhas e o imposto), Financeiro e nos campos do Financiamento à produção, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
@@ -49,11 +49,10 @@ mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de p
   tela. Fechar ou recarregar a página pede confirmação do navegador.
 - **Gravam na hora**, com aviso: criar e remover linha, anexos, o que se faz numa janela com botão próprio
   e o interruptor do Financiamento à produção. Remover uma linha descarta a mudança que estava nela.
-- **Totais da tela e faixa:** em Tipologias e em Custos, as somas, os totais e o R$/m² seguem o que está digitado; a
-  **faixa de indicadores** mostra o que está salvo.
+- **Totais da tela e faixa:** em Tipologias, em Custos e em Receitas, as somas, os totais e o R$/m² seguem o que
+  está digitado; a **faixa de indicadores** mostra o que está salvo.
 - **Linha removida por outra pessoa:** a mudança que estava nela é descartada, e um aviso diz qual linha era.
-- Os grupos e as alocações de Receitas se gravam sozinhos ao editar, e as outras operações do Funding se gravam na
-  janela delas.
+- As outras operações do Funding se gravam na janela delas.
 - Quem só lê o estudo não vê o botão.
 
 ### Barra de etapas
@@ -276,29 +275,42 @@ reconciliação.
 | **Receitas** | A **absorção de vendas** — quanto do estoque se vende em cada mês, em percentual acumulado, a partir de uma curva que pode ser substituída — e o **fluxo de pagamento** de cada safra de vendas: **Sinal**, **Nº parcelas**, o que é pago **Ao longo da obra**, o **Desconto**, o **Resíduo sem prazo** (o que o parcelamento ao longo da obra não alcança: caixa imediato, o padrão, ou rolando para o repasse) e o **Saldo de chaves** — o que restar após entrada e parcelamento, dividido entre o **Repasse bancário** (% do saldo, pago de uma vez no 1º mês após o fim da obra) e a **carteira própria** (o restante, financiado direto ao comprador em **Nº parcelas** mensais após uma **Carência (meses)** contada da entrega). |
 | **Financeiro** | Os parâmetros financeiros do estudo: a **Taxa de desconto p/ VP** (usada no VPL; `0` é uma taxa válida e não desconta nada, de modo que o VPL iguala a soma do fluxo; estudo sem taxa gravada usa 12% a.a.) e os **Juros de tabela** padrão aplicados às parcelas. A alíquota do **Imposto (se não RET)** aparece aqui só para leitura; ela é editada em Custos › Financeiro e é a que o fluxo deduz da receita quando o regime é o imposto padrão. Os campos são gravados em **Salvar alterações**. |
 
-Cada **Grupo** é um cartão recolhível, e o primeiro abre expandido. O cabeçalho traz o nome, as
-unidades alocadas e o VGV do Grupo, e uma pílula de aviso — "Absorção não definida" ou "Fluxo de pagamento não definido" — para o que ainda não foi aplicado; o corpo
-traz a tabela de alocações; e o detalhe, aberto pelo cabeçalho do cartão, mostra **sem abrir janela**
-o que está gravado em cada Grupo, lado a lado (empilhado no celular):
+Cada **Grupo** é um cartão com o nome, as unidades alocadas, o VGV e a tabela de tipologias. O nome e as
+alocações (tipologia, unidades e preço) são gravados em **Salvar alterações**; criar e remover grupo ou
+tipologia grava na hora. Trocar a tipologia de uma linha traz o preço por m² da tipologia escolhida, e o preço digitado depois da troca vale.
+Levar unidades de um Grupo para outro, ou diminuir a tipologia, a alocação e a permuta física juntas, pode ser salvo
+de uma vez, em qualquer ordem.
 
-- **Absorção de vendas** — o mês em que as vendas começam e por quantos meses, o percentual de cada
-  período (Pré-lançamento quando o Cronograma tem a fase, Lançamento, Durante a obra e o Pós-chaves
-  que fecha 100%), a correção de estoque e a curva de vendas por mês. Uma curva própria, que a
-  janela não sabe desenhar, aparece como "Curva própria" no lugar dos percentuais; a absorção
-  linear, que vende por igual em toda a janela, aparece como "Vendas distribuídas por igual na
-  janela", também sem percentuais por período. Um Grupo cujo
-  Cronograma não tem a fase de Pré-lançamento, mas que traz percentual gravado nela, mostra o aviso
-  de que esse percentual não entra nas vendas. Enquanto a absorção do Grupo não foi aplicada, a
-  leitura diz **Não definida**.
-- **Fluxo de pagamento** — a divisão do preço em **Entrada**, **Parcelamento**, **Ao longo da obra**
-  e **Saldo de chaves**, com o percentual de cada parte e, abaixo, o que ela carrega (número de
-  parcelas, sinal, desconto, juros de tabela do estudo, repasse bancário ou carteira própria com a
-  carência). Enquanto o plano não foi aplicado, a leitura diz **Não definido**; um plano gravado
-  sem componentes diz **Plano antigo, reabra e aplique**.
+No topo do cartão ficam dois botões, cada um com uma bolinha: **vermelha** enquanto a janela nunca foi
+aplicada naquele Grupo, **verde** depois. Parar o cursor sobre o botão mostra o mesmo estado em texto. As
+janelas gravam no **Aplicar** delas, na hora, e não mexem no que está pendente em Salvar alterações; quem só
+lê o estudo as abre sem poder aplicar.
 
-Cada leitura tem o botão **Editar** (**Ver**, para quem só lê), que abre a janela de sempre, com os mesmos campos e regras;
-ao aplicar, a leitura do Grupo, a barra de etapas e a faixa de indicadores se atualizam. Um Grupo sem
-absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade.
+- **Absorção de Vendas** — o mês em que as vendas começam e por quantos meses, o percentual de cada
+  período, o acumulado, as vendas por mês e a correção de estoque. Ela avisa quando a absorção ainda não foi
+  aplicada, quando as vendas são distribuídas por igual em toda a janela, quando o Grupo tem uma curva
+  própria que a janela não sabe desenhar e quando há percentual de Pré-lançamento gravado sem essa fase no
+  Cronograma (ele não entra nas vendas).
+- **Fluxo de Pagamento** — os campos da entrada, do parcelamento e do saldo de chaves, com os juros de tabela
+  do estudo. Ela avisa quando o plano ainda não foi aplicado ou está num formato antigo. Quando o plano tem
+  algo que esses campos não mostram, a janela abre com **Plano gravado**: a divisão do preço e o que cada
+  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais.
+
+Um Grupo sem absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade. Até lá
+ele entra no cálculo com os valores iniciais: vendas por igual em toda a janela e o plano com que nasceu.
+
+Depois do último Grupo, o **Resumo das vendas** soma todos eles, já com o que está digitado e ainda não foi
+salvo (a faixa de indicadores mostra o salvo):
+
+- as unidades vendidas em cada período — Pré-lançamento, quando o Cronograma tem a fase, Lançamento, Obra e
+  Pós-obra, os 12 meses depois da entrega —, em quantidade e percentual, o total vendido e, se houver, as
+  unidades do catálogo **Sem alocar**. Unidade em permuta física não conta como vendida;
+- como os compradores pagam, em R$ e percentual do total recebido, juros incluídos: **Sinal e entrada**,
+  **Parcelas** (com as da carteira própria), **Reforços** (parcelas trimestrais, semestrais ou anuais, que a
+  janela não cria e só existem em planos gravados assim) e **Repasse**;
+- o gráfico das unidades vendidas acumuladas, mês a mês, que termina no total vendido.
+
+As unidades de cada período são arredondadas para inteiros de modo que a soma feche com o total.
 
 A **Absorção de vendas** de cada Grupo distribui o percentual vendido em até quatro períodos que vêm
 do Cronograma: **Pré-lançamento** (quando o estudo tem essa fase), **Lançamento**, **Durante a

@@ -92,7 +92,7 @@ function ler(s: Servidor, rota: string): any {
   const e = s.estudos.get(r.id);
   if (!e) return { erro: 'ESTUDO_NAO_ENCONTRADO', mensagem: 'Estudo não encontrado' };
   if (r.resto === '') return e.dados.estudo;
-  if (r.resto === '/avancado/fases') return { dados: e.fases };
+  if (r.resto === '/avancado/fases') return rota.includes('tipo=receita') ? e.dados.receitas : { dados: e.fases };
   if (r.resto === '/preliminar/produtos') return { dados: e.produtos };
   if (r.resto.includes('/documentos')) return { dados: e.documentos };
   if (r.resto.includes('analise-mercado')) return { analise: null, regiao: null };
@@ -117,6 +117,9 @@ function gravar(s: Servidor, { metodo, rota, corpo }: Escrita): any {
     for (const ev of e.dados.cronograma.dados) Object.assign(ev, corpo.eventos[ev.evento] ?? {});
     return { dados: e.dados.cronograma.dados, custos_reancorados: 0 };
   }
+  const receita = r.resto.match(/^\/avancado\/fases\/(\d+)(?:\/alocacoes(?:\/(\d+))?)?(\/remover)?$/);
+  const grupo = receita && e.dados.receitas?.dados.find((x: any) => x.id === Number(receita[1]));
+  if (receita && grupo) return gravarReceita(e, grupo, r.resto, receita[2] ? Number(receita[2]) : null, !!receita[3], corpo);
   const fase = r.resto.match(/^\/avancado\/fases\/(\d+)$/);
   if (fase) {
     const f = e.fases.find((x: any) => x.id === Number(fase[1]));
@@ -138,6 +141,37 @@ function gravar(s: Servidor, { metodo, rota, corpo }: Escrita): any {
   }
   if (r.resto === '/status') { e.dados.estudo.status = corpo.status; return { ok: true }; }
   return {};
+}
+
+/** Recusa como a plataforma a entrega: erro LANÇADO, com o código do servidor em `codigo`. */
+const recusado = (codigo: string, mensagem: string): Error => Object.assign(new Error(mensagem), { status: 422, codigo });
+
+/** Grupo de receita e alocação, com a conferência de saldo do backend: é ela que recusa a ordem errada. */
+function gravarReceita(e: any, grupo: any, resto: string, aid: number | null, remover: boolean, corpo: any): any {
+  const grupos = e.dados.receitas.dados as any[];
+  if (!resto.includes('/alocacoes')) {
+    if (remover) { e.dados.receitas.dados = grupos.filter((g) => g !== grupo); return { ok: true }; }
+    return Object.assign(grupo, corpo);
+  }
+  if (aid === null) {
+    const nova = { id: 900 + grupo.alocacoes.length, fase_id: grupo.id, preco_m2: 0, ...corpo };
+    grupo.alocacoes.push(nova);
+    return nova;
+  }
+  const a = grupo.alocacoes.find((x: any) => x.id === aid);
+  if (!a) throw recusado('ALOCACAO_NAO_ENCONTRADA', 'Alocação não encontrada');
+  if (remover) { grupo.alocacoes = grupo.alocacoes.filter((x: any) => x !== a); return { ok: true }; }
+  const depois = { ...a, ...corpo };
+  const t = e.dados.tipologias.dados.find((x: any) => x.id === depois.tipologia_id);
+  if (!t) throw recusado('TIPOLOGIA_NAO_ENCONTRADA', 'Tipologia não encontrada neste estudo');
+  const outras = grupos.flatMap((g) => g.alocacoes).filter((x: any) => x !== a && x.tipologia_id === t.id)
+    .reduce((soma: number, x: any) => soma + Number(x.unidades), 0);
+  if (corpo.unidades !== undefined && outras + depois.unidades > t.quantidade) {
+    throw recusado('SALDO_EXCEDIDO', `Só restam ${t.quantidade - outras} unidades de ${t.nome}`);
+  }
+  // Como a rota: troca de tipologia sem preço no pedido leva o preço da tipologia nova.
+  if (corpo.tipologia_id !== undefined && corpo.preco_m2 === undefined) a.preco_m2 = t.preco_m2;
+  return Object.assign(a, corpo);
 }
 
 /** Só as gravações de campo: a semeadura das linhas fixas de Custos é da carga da tela, e não de um clique. */
