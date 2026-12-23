@@ -725,7 +725,7 @@ CATEGORIAS_CUSTO = ['Preço', 'Registro', 'Outro', 'Construção', 'Outorga', 'D
 CRONOGRAMA_CUSTO = ['planejamento', 'pre_lancamento', 'lancamento', 'obra', 'pos_obra', 'customizado']
 UNIDADES_CUSTO = ['rs', 'rs_m2_priv', 'rs_m2_terreno', 'pct_vgv', 'pct_obra', 'pct_recebido', 'pct_constr']
 ROTULO_UNIDADE = (
-    '=IF({u}="","escolha a Unidade acima",IF({u}="rs","R$ (valor cheio)",IF({u}="rs_m2_priv","R$/m² privativo (fechada+aberta)",'
+    '=IF({u}="","escolha a Unidade acima",IF({u}="rs","R$ (valor cheio)",IF({u}="rs_m2_priv","R$/m² privativo",'
     'IF({u}="rs_m2_terreno","R$/m² de terreno",IF(LEFT({u},3)="pct","— (use a linha de %)","unidade inválida")))))'
 )
 ROTULO_UNIDADE_PCT = (
@@ -853,10 +853,8 @@ def avancado(tipo, ex):
             f.campo(f'{t}_tipo', f'Tipologia {i} — Tipo', 'lista: apartamento | cobertura | loja | outro',
                     f'tipologias[{i}].tipo_unidade', F_TXT, lista=['apartamento', 'cobertura', 'loja', 'outro'],
                     ex=ex.get(f'{t}_tipo'))
-        f.campo(f'{t}_priv', f'{nome_item} {i} — Área privativa (fechada)', 'm²', f'tipologias[{i}].area_privativa_m2',
+        f.campo(f'{t}_priv', f'{nome_item} {i} — Área privativa', 'm² (entra no VGV)', f'tipologias[{i}].area_privativa_m2',
                 F_M2, minimo=0, ex=ex.get(f'{t}_priv'))
-        f.campo(f'{t}_aberta', f'{nome_item} {i} — Área aberta', 'm² (entra no VGV)',
-                f'tipologias[{i}].area_privativa_aberta_m2', F_M2, minimo=0, ex=ex.get(f'{t}_aberta'))
         if not lot:
             f.campo(f'{t}_dorm', f'Tipologia {i} — Dormitórios', 'inteiro', f'tipologias[{i}].dormitorios', F_INT,
                     minimo=0, inteiro=True, ex=ex.get(f'{t}_dorm'))
@@ -932,7 +930,7 @@ def avancado(tipo, ex):
                 f'alocacoes[{j}].tipologia', F_TXT, ex=ex.get(f'{k}_tip'))
         f.campo(f'{k}_un', f'Alocação {j} — Unidades', 'unidades (inteiro)', f'alocacoes[{j}].unidades', F_INT, minimo=0,
                 inteiro=True, ex=ex.get(f'{k}_un'))
-        f.campo(f'{k}_preco', f'Alocação {j} — Preço', 'R$/m² (sobre privativa + aberta)', f'alocacoes[{j}].preco_m2', F_RS,
+        f.campo(f'{k}_preco', f'Alocação {j} — Preço', 'R$/m² (sobre a área privativa)', f'alocacoes[{j}].preco_m2', F_RS,
                 minimo=0, ex=ex.get(f'{k}_preco'))
 
     # ── Custos ──
@@ -1130,15 +1128,15 @@ def avancado(tipo, ex):
     for i in itens:
         t = f'tip{i}'
         f.calc(f'{t}_cat', f'{nome_item} {i} — VGV de catálogo (preço sugerido)', 'R$',
-               f'(N({r(t+"_priv")})+N({r(t+"_aberta")}))*N({r(t+"_un")})*N({r(t+"_preco")})', F_RS)
+               f'N({r(t+"_priv")})*N({r(t+"_un")})*N({r(t+"_preco")})', F_RS)
     f.calc('k_un_cat', 'Unidades no catálogo', 'unidades', '+'.join(f'N({r(f"tip{i}_un")})' for i in itens), F_INT)
     f.calc('k_vgv_cat', 'VGV de catálogo (preço sugerido)', 'R$', '+'.join(r(f'tip{i}_cat') for i in itens), F_RS)
 
-    f.grupo('Alocações — VGV de tabela por alocação (unidades × (privativa+aberta) × preço)')
+    f.grupo('Alocações — VGV de tabela por alocação (unidades × área privativa × preço)')
     for j in range(1, N_AL + 1):
         a = f'al{j}'
-        area_item = '+'.join(f'({r(f"tip{i}_nome")}={r(a+"_tip")})*(N({r(f"tip{i}_priv")})+N({r(f"tip{i}_aberta")}))' for i in itens)
-        f.calc(f'{a}_area', f'Alocação {j} — área (privativa+aberta) × unidades', 'm²',
+        area_item = '+'.join(f'({r(f"tip{i}_nome")}={r(a+"_tip")})*N({r(f"tip{i}_priv")})' for i in itens)
+        f.calc(f'{a}_area', f'Alocação {j} — área privativa × unidades', 'm²',
                f'IF({r(a+"_tip")}="",0,({area_item})*N({r(a+"_un")}))', F_M2)
         f.calc(f'{a}_vgv', f'Alocação {j} — VGV de tabela', 'R$', f'{r(a+"_area")}*N({r(a+"_preco")})', F_RS)
     f.calc('k_area_aloc', 'Área privativa total alocada (base de R$/m² priv.)', 'm²',
@@ -1207,7 +1205,7 @@ def avancado(tipo, ex):
     for m in (1, 2):
         f.calc(f'pf{m}_vgv', f'Permuta física {m} — VGV entregue (unidades × área × preço sugerido)', 'R$',
                f'IF({r(f"pf{m}_tip")}="",0,N({r(f"pf{m}_un")})*(' +
-               '+'.join(f'({r(f"tip{i}_nome")}={r(f"pf{m}_tip")})*(N({r(f"tip{i}_priv")})+N({r(f"tip{i}_aberta")}))*N({r(f"tip{i}_preco")})' for i in itens) +
+               '+'.join(f'({r(f"tip{i}_nome")}={r(f"pf{m}_tip")})*N({r(f"tip{i}_priv")})*N({r(f"tip{i}_preco")})' for i in itens) +
                '))', F_RS)
         f.calc(f'pn{m}_rs', f'Permuta financeira {m} — equivalente em R$', 'R$',
                f'IF({r(f"pn{m}_un")}="pct_vgv",N({r(f"pn{m}_pct")})*{r("k_vgv")},IF({r(f"pn{m}_un")}="rs",N({r(f"pn{m}_val")}),0))', F_RS)

@@ -71,3 +71,17 @@ test('celular (regioes-celular): KPIs e cartões das regiões cabem na tela', { 
     assert.equal(m?.editarMarcado, false, `em ${l}px a edição abriu marcada numa região pausada`);
   }
 });
+
+// #984: a coluna Área aberta saiu. O caso guarda o valor nas duas tipologias (8 e 12 m²),
+// para provar que a tela o ignora; colgroup, título, linha e total têm de concordar.
+test('Tipologias: sem a coluna Área aberta, e a tabela continua alinhada', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'tipologias-celular', larguras: [1280, 390] });
+  assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
+  for (const l of [1280, 390]) {
+    const m = a.extra?.[String(l)] as any;
+    assert.deepEqual(m?.titulos, ['Nome', 'Tipo', 'Área privativa', 'Dormitórios', 'Vagas', 'Unidades', 'Área total', ''], `em ${l}px`);
+    assert.equal(m.colunas, 8, `em ${l}px o colgroup não acompanhou os títulos`);
+    assert.deepEqual(m.celulas, [8, 8, 8], `em ${l}px alguma linha tem célula a mais ou a menos`);
+    assert.deepEqual(m.valores, [[72, 2, 1, 80], [98, 3, 2, 30], []], `em ${l}px os campos editáveis`);
+  }
+});

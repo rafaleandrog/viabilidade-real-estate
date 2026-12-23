@@ -862,7 +862,13 @@ const TIPOS_UNIDADE = ['apartamento', 'cobertura', 'loja', 'lote', 'outro'];
 // (#266/#267/#268: permuta_tipologia_id + permuta_quantidade + valor
 // declarado). A coluna em si permanece no schema (dado histórico
 // preservado); só o CRUD deixa de ler/escrever nela.
-const CAMPOS_TIPOLOGIA = ['nome', 'tipo_unidade', 'area_privativa_m2', 'area_privativa_aberta_m2', 'dormitorios', 'vagas', 'quantidade', 'preco_m2', 'ordem'];
+// #984: `area_privativa_aberta_m2` também saiu da entrada. POST e PATCH a
+// descartam em silêncio: cliente antigo que ainda a mande grava o resto e não
+// toca no valor guardado. Sozinha no PATCH, ela dá o `400 NENHUM_CAMPO` de
+// sempre, em vez de responder sucesso a algo que não foi gravado.
+const CAMPOS_TIPOLOGIA = ['nome', 'tipo_unidade', 'area_privativa_m2', 'dormitorios', 'vagas', 'quantidade', 'preco_m2', 'ordem'];
+// A duplicação copia também o valor guardado: a cópia não perde dado que o original tem.
+const CAMPOS_COPIA_TIPOLOGIA = [...CAMPOS_TIPOLOGIA, 'area_privativa_aberta_m2'];
 
 // ── Catálogo de tipologias (nível estudo) ──
 
@@ -1643,7 +1649,6 @@ export function montarLinhasReceita(fases: any[], alocacoes: any[], tipologias: 
         tipologia_id: a.tipologia_id,
         nome: t?.nome || 'Tipologia',
         area_privativa_m2: t?.area_privativa_m2 ?? 0,
-        area_privativa_aberta_m2: t?.area_privativa_aberta_m2 ?? 0,
         quantidade: a.unidades,
         preco_m2: a.preco_m2,
       };
@@ -2180,7 +2185,7 @@ export async function duplicarDadosAvancado(dados: ExecutorDados, origId: number
   const mapaTipologia = new Map<number, number>();
   for (const tip of tipologias) {
     const nova = await dados.criar('avancado_tipologias', coagirNumericosOuLancar('avancado_tipologias', omitirValoresNulos({
-      estudo_id: novoId, ...extrairCampos(tip, CAMPOS_TIPOLOGIA),
+      estudo_id: novoId, ...extrairCampos(tip, CAMPOS_COPIA_TIPOLOGIA),
     })));
     mapaTipologia.set(Number(tip.id), Number(nova.id));
   }

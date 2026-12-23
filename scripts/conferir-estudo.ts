@@ -199,8 +199,8 @@ export async function conferir(id: number): Promise<Conferencia> {
   const conta = (rotulo: string, esperado: number, obtido: number, tol = 0.01) =>
     out.contas.push({ rotulo, esperado, obtido, delta: obtido - esperado, ok: Math.abs(obtido - esperado) <= tol });
 
-  // VGV do catálogo × VGV das linhas de receita × VGV do motor. As contas somam
-  // área fechada + aberta e usam o preço da alocação (ver `conferir-vgv.ts`).
+  // VGV do catálogo × VGV das linhas de receita × VGV do motor. As contas usam
+  // só a área privativa e o preço da alocação (ver `conferir-vgv.ts`).
   const vgvCatalogoTotal = vgvCatalogo(d.tipologias, d.receitas);
   const vgvLinhas = vgvAlocacoes(d.receitas);
   conta('VGV Σ tipologias do catálogo → vgvTotal do motor', vgvCatalogoTotal, calc.vgvTotal);

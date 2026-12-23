@@ -84,130 +84,33 @@ test('vgv de tipologia e de linha', () => {
   assert.equal(vgvLinha([t1, t2]), 13_720_000);
 });
 
-// #584 (era #462): área aberta 0/ausente reproduz EXATAMENTE o cálculo
-// anterior à #462 — nenhum estudo pré-existente muda de VGV pela RETIRADA do
-// deflator. `area_privativa_aberta_m2` ausente do objeto (dado legado) tem de
-// se comportar como 0.
-test('#584 regressão: área aberta 0/ausente não muda o VGV', () => {
-  const t = { quantidade: 10, area_privativa_m2: 70, preco_m2: 10000 };
-  const semCampo = { ...t }; // dado legado — nunca teve a coluna
-  const comZero = { ...t, area_privativa_aberta_m2: 0 };
-  assert.equal(vgvTipologia(semCampo), 7_000_000);
-  assert.equal(vgvTipologia(comZero), 7_000_000);
-});
+const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
 
-// #584 critério 3: o estudo com `deflator_area_aberta_pct = 0` — o PADRÃO do
-// schema, e portanto a esmagadora maioria — NÃO muda de número.
-//
-// ⚠️ **UMA FIXTURE NÃO PROVA ISTO, e a primeira versão deste teste era uma só.**
-// A fórmula antiga com deflator 0 é `fechada×preço + aberta×preço×(1−0)`. Ela e
-// a forma FATORADA `(fechada + aberta) × preço` são algebricamente iguais e
-// **numericamente diferentes**: reassociar a soma muda o último bit. Medido em
-// 400.000 insumos plausíveis (áreas e preço em `decimal(…,2)`, quantidade
-// inteira), 31% divergem em float e **0,6% ainda divergem R$ 0,01 depois do
-// `round2`** — o suficiente para violar este próprio critério, em silêncio, num
-// estudo real. A fixture 70/12/10.000 que estava aqui é justamente uma das que
-// NÃO divergem: ela teria deixado o defeito passar verde.
-//
-// Por isso a trava é uma VARREDURA contra a fórmula antiga LITERAL, não um
-// oráculo escrito à mão. Ela reprova qualquer reassociação futura de
-// `vgvUnitarioTipologia`.
-test('#584 critério 3: com deflator 0 o VGV é bit a bit idêntico ao de antes — varredura, não fixture', () => {
-  // A fórmula ANTIGA, transcrita literal de `git show 3d0fc57:frontend/fluxo-shared.ts`,
-  // com o deflator fixado em 0. É o oráculo.
-  const antiga = (t: any, deflatorPct: number) => {
-    const preco = Number(t?.preco_m2) || 0;
-    const deflator = (Number(deflatorPct) || 0) / 100;
-    return (Number(t?.quantidade) || 0)
-      * ((Number(t?.area_privativa_m2) || 0) * preco
-        + (Number(t?.area_privativa_aberta_m2) || 0) * preco * (1 - deflator));
-  };
-
-  // Varredura determinista (LCG semeado) — mesma sequência em toda máquina.
-  let s = 12345;
+// #984: a área aberta guardada na tipologia não entra em conta nenhuma. A trava é
+// uma VARREDURA por igualdade estrita contra a fórmula do estudo que nunca teve o
+// campo: "nenhum número muda em estudo sem área aberta" é bit a bit, não por épsilon.
+test('#984: o VGV é quantidade × área privativa × preço, qualquer que seja a área aberta guardada — varredura', () => {
+  let s = 12345; // LCG semeado: a mesma sequência em toda máquina
   const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const c2 = (v: number) => Math.round(v * 100) / 100; // o que decimal(…,2) guarda
-  let conferidos = 0;
   for (let i = 0; i < 20_000; i++) {
     const t = {
       area_privativa_m2: c2(rnd() * 20_000),
-      area_privativa_aberta_m2: c2(rnd() * 2_000),
       preco_m2: c2(rnd() * 30_000),
       quantidade: 1 + Math.floor(rnd() * 500),
     };
-    // IGUALDADE ESTRITA, não `perto`: o critério é "nenhum número muda", e um
-    // épsilon aqui esconderia exatamente o centavo que este teste caça.
-    assert.equal(vgvTipologia(t), antiga(t, 0), `divergiu em ${JSON.stringify(t)}`);
-    conferidos += 1;
+    const esperado = t.quantidade * (t.area_privativa_m2 * t.preco_m2);
+    assert.equal(vgvTipologia(t), esperado, `sem o campo: ${JSON.stringify(t)}`);
+    assert.equal(vgvTipologia({ ...t, area_privativa_aberta_m2: 0 }), esperado);
+    assert.equal(vgvTipologia({ ...t, area_privativa_aberta_m2: c2(rnd() * 2_000) }), esperado);
   }
-  assert.equal(conferidos, 20_000);
-
-  // E o caso concreto que a forma fatorada errava por R$ 0,01 depois do round2:
-  const armadilha = {
-    quantidade: 485, area_privativa_m2: 904.09, area_privativa_aberta_m2: 1522.1, preco_m2: 6266.9,
-  };
-  assert.equal(round2(vgvTipologia(armadilha)), 7_374_274_703.83);
-  assert.notEqual(round2(vgvTipologia(armadilha)), 7_374_274_703.84); // o que `(f+a)×p` daria
-
-  // A fixture original continua, como leitura humana do que a fórmula faz:
-  //   10 × (70×10.000 + 12×10.000) = 10 × 820.000 = 8.200.000
-  const simples = { quantidade: 10, area_privativa_m2: 70, area_privativa_aberta_m2: 12, preco_m2: 10000 };
-  assert.equal(vgvTipologia(simples), 8_200_000);
-  assert.equal(vgvLinha([simples]), 8_200_000);
 });
 
-// #462: dois testes de precisão que provam coisas DIFERENTES (decisão 4 do
-// comentário 5397793972 da #462) — não escolher um só.
-//
-//  · `formula`: com as áreas CHEIAS da EVI (BRIEF-EVI.md T8/`dump_Areas_e_Precos.txt`),
-//    prova que a FÓRMULA é a da planilha — preço médio ponderado 9.266,223655264535
-//    (`Areas e Precos!F6`) e VGV 170.854.431,21 (`!F20`, 2 casas — contrato C7).
-//  · `persistivel`: com as áreas na precisão que `decimal(…,2)` REALMENTE
-//    guarda (17.530,94 / 907,47), prova que o app — na precisão que consegue
-//    persistir — fica R$ 18,71 abaixo da planilha, e que isso é limite de
-//    schema, não erro de conta. Sem `toBeCloseTo`/épsilon largo: os dois
-//    valores são exatos nas próprias entradas.
-const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
-
-test('#584 preço efetivo/VGV — formula: áreas cheias da EVI, agora SEM o deflator (diverge de F20 de propósito)', () => {
-  const t = {
-    quantidade: 1,
-    area_privativa_m2: 17530.94390649873,       // fechada — infoAreaPrivativaResidencialFechada
-    area_privativa_aberta_m2: 907.466126361201, // aberta — infoAreaPrivativaResidencialAberta
-    preco_m2: 9500,                             // PrecoTabelaResidencial
-  };
-  const vgv = vgvTipologia(t);
-  // ⚠️ DIVERGÊNCIA DELIBERADA da EVI, e ela é o pedido da #584. Com o
-  // `PrecoAreasAbertasDeflator = 50%` da planilha, o app dava 170.854.431,21
-  // (`Areas e Precos!F20`). Retirado o deflator, a área aberta vale preço
-  // cheio e o mesmo insumo dá 175.164.895,31 — R$ 4.310.464,10 acima de F20
-  // (+2,5229%). O oráculo F20 deixa de valer para esta fórmula; o que este
-  // teste trava agora é a fórmula NOVA sobre o MESMO insumo da EVI.
-  assert.equal(round2(vgv), 175164895.31);
-  // `round2` na SUBTRAÇÃO, não só nas parcelas: a diferença de dois valores
-  // já arredondados ainda carrega resíduo binário (4310464.099999994).
-  assert.equal(round2(round2(vgv) - 170854431.21), 4310464.10); // o degrau, com número
-  const precoMedio = vgv / (t.area_privativa_m2 + t.area_privativa_aberta_m2);
-  // Sem deflator, o preço médio ponderado COLAPSA no preço de tabela: as duas
-  // áreas valem o mesmo por m². Era 9.266,223655264535 (`Areas e Precos!F6`).
-  assert.equal(precoMedio, 9500);
-});
-
-test('#584 preço efetivo/VGV — persistivel: na precisão de decimal(…,2), R$ 0,31 abaixo da fórmula', () => {
-  const t = {
-    quantidade: 1,
-    area_privativa_m2: 17530.94,       // o que decimal(10,2) guarda de 17.530,94390649873
-    area_privativa_aberta_m2: 907.47,  // o que decimal(10,2) guarda de 907,466126361201
-    preco_m2: 9500,
-  };
-  const vgv = vgvTipologia(t);
-  assert.equal(round2(vgv), 175164895.00);
-  // O delta contra a fórmula em precisão plena (175.164.895,31) é EXATAMENTE
-  // R$ 0,31 — arredondamento das áreas por `decimal(…,2)`, não folga de
-  // tolerância. As duas entradas são exatas; nada de épsilon largo. Era
-  // R$ 18,71 quando o deflator existia: metade do degrau da área aberta ia
-  // embora junto com ele.
-  assert.equal(round2(175164895.31 - round2(vgv)), 0.31);
+test('#984: o insumo da EVI com área aberta vale só a área privativa', () => {
+  const t = { quantidade: 1, area_privativa_m2: 17530.94, area_privativa_aberta_m2: 907.47, preco_m2: 9500 };
+  // 17.530,94 × 9.500. Antes da #984 a área aberta somava 907,47 × 9.500 = 8.620.965,00.
+  assert.equal(round2(vgvTipologia(t)), 166_543_930);
+  assert.equal(vgvLinha([t]), vgvTipologia(t));
 });
 
 // #228/#346: receitaLiquidaLinha substitui vglLinha — RET é o único imposto
@@ -395,31 +298,18 @@ test('areaPrivativaTotalLinhas soma área × quantidade de todas as tipologias',
   assert.equal(areaPrivativaTotalLinhas(linhas), 7000 + 5000 + 5100);
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-// #677: `areaVendavelTotalLinhas` é a irmã de `areaPrivativaTotalLinhas` que
-// exclui a área ABERTA — convenção C1 (só a fechada é vendável), a mesma que
-// `proforma.ts` já aplica na Incorporação Preliminar. As duas precisam
-// DIVERGIR quando há área aberta, e `areaPrivativaTotalLinhas` precisa
-// continuar incluindo-a (ela é base do custo `rs_m2_priv` — #462 Decisão 1 —
-// e esta issue não pode mexer nisso).
-// ─────────────────────────────────────────────────────────────────────────
-
-test('#677: areaVendavelTotalLinhas soma só a área FECHADA — diverge de areaPrivativaTotalLinhas quando há aberta', () => {
-  const linhas = [
-    { tipologias: [
-      { area_privativa_m2: 100, area_privativa_aberta_m2: 20, quantidade: 5 },
-      { area_privativa_m2: 50, area_privativa_aberta_m2: 10, quantidade: 2 },
-    ] },
+// #677/#984: as duas áreas do Avançado somam só a área privativa e diferem apenas
+// na permuta física, que sai da vendável e fica na base do custo em R$/m² privativo.
+test('#677/#984: área vendável e área privativa total ignoram a área aberta e só diferem na permuta', () => {
+  const tipologias = [
+    { area_privativa_m2: 100, area_privativa_aberta_m2: 20, quantidade: 5 },
+    { area_privativa_m2: 50, area_privativa_aberta_m2: 10, quantidade: 2 },
   ];
-  // Vendável: só a fechada × quantidade.
-  assert.equal(areaVendavelTotalLinhas(linhas), 100 * 5 + 50 * 2);
-  // Privativa total: fechada + aberta — comportamento intocado por esta issue.
-  assert.equal(areaPrivativaTotalLinhas(linhas), (100 + 20) * 5 + (50 + 10) * 2);
-});
-
-test('#677: sem área aberta, os dois helpers coincidem — área aberta ausente não é regressão', () => {
-  const linhas = [{ tipologias: [{ area_privativa_m2: 90, quantidade: 10 }] }];
-  assert.equal(areaVendavelTotalLinhas(linhas), areaPrivativaTotalLinhas(linhas));
+  assert.equal(areaVendavelTotalLinhas([{ tipologias }]), 100 * 5 + 50 * 2);
+  assert.equal(areaPrivativaTotalLinhas([{ tipologias }]), 100 * 5 + 50 * 2);
+  const comPermuta = [{ tipologias: [{ ...tipologias[0], unidades_permutadas: 2 }, tipologias[1]] }];
+  assert.equal(areaVendavelTotalLinhas(comPermuta), 100 * 3 + 50 * 2);
+  assert.equal(areaPrivativaTotalLinhas(comPermuta), 100 * 5 + 50 * 2);
 });
 
 test('vgvVendidoBrutoMensal reparte o VGV de cada linha pela sua absorção (#121)', () => {

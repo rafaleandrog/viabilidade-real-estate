@@ -417,3 +417,16 @@ test('Avançado: o dossiê recebe da tela a montagem do fluxo real (fiação)', 
   assert.match(tela, /fluxoReal: \(c\) => this\._fluxoReal\(c\),/);
   assert.match(tela, /return fluxoCalcAposFunding\(c, this\._fundingDe\(c, receitaLiquida\)\?\.noFluxo \?\? null, this\.dados\.dataInicio\);/);
 });
+
+test('#984 Avançado: o catálogo de tipologias e a área nas receitas não somam a área aberta guardada', () => {
+  const { entrada } = montarAvancado([]);
+  const comAberta = (t: any) => ({ ...t, area_privativa_aberta_m2: '11.80' });
+  const guardada = { ...entrada, dados: {
+    ...entrada.dados,
+    tipologias: entrada.dados.tipologias.map(comAberta),
+    receitas: entrada.dados.receitas.map((l: any) => ({ ...l, tipologias: l.tipologias.map(comAberta) })),
+  } };
+  const t = tabela(dossieAvancado(guardada), 'identificacao')!;
+  assert.equal(t.linhas[0][3], fmtNum(Number(entrada.dados.tipologias[0].area_privativa_m2), 2));
+  assert.deepEqual(dossieAvancado(guardada), dossieAvancado(entrada));
+});

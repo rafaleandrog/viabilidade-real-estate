@@ -70,7 +70,6 @@ EVENTOS = ['planejamento', 'pre_lancamento', 'lancamento', 'obra', 'pos_obra']
 
 # achados do próprio app, já registrados — não reprovam o estudo, mas aparecem
 CONHECIDOS = [
-    (re.compile(r'VGV Σ (tipologias|alocações)'), '#835 (conferir-estudo ignora área aberta)'),
     (re.compile(r'RECEITA_BRUTA_NAO_CONSERVA'), '#824 (resíduo de centavos)'),
     (re.compile(r'pós-chaves .*GRAVADO vs DERIVADO'), '#840 (default de absorção)'),
 ]
@@ -145,6 +144,8 @@ def montar(entradas):
         elif re.fullmatch(r'cronograma\.\w+\.\w+', k):
             _, ev, campo = k.split('.')
             m.crono.setdefault(ev, {})[campo] = e.valor
+        elif k.endswith('.area_privativa_aberta_m2'):      # formulário gerado antes da retirada do campo
+            m.nao_enviadas.append((e.rotulo, 'a tipologia só tem área privativa; o app não usa área aberta (confira o preço/m²)'))
         elif LISTA.match(k):
             lista, n, campo = LISTA.match(k).groups()
             m.listas[lista][int(n)][campo] = e.valor
@@ -638,7 +639,7 @@ def escrever_avancado(api, m, eid):
         if not t.get('nome'):
             continue
         corpo = {'nome': t['nome'], 'tipo_unidade': 'lote' if lote else t.get('tipo_unidade', 'apartamento'),
-                 'area_privativa_m2': t.get('area_privativa_m2'), 'area_privativa_aberta_m2': t.get('area_privativa_aberta_m2', 0),
+                 'area_privativa_m2': t.get('area_privativa_m2'),
                  'quantidade': t.get('quantidade', 0), 'preco_m2': t.get('preco_m2'), 'ordem': n - 1}
         if not lote:
             corpo['dormitorios'] = t.get('dormitorios')
@@ -872,7 +873,7 @@ def reler(api, m, eid):
         if not g:
             div.append(f'tipologia "{t["nome"]}" não foi gravada')
             continue
-        for c in ('area_privativa_m2', 'area_privativa_aberta_m2', 'quantidade', 'preco_m2'):
+        for c in ('area_privativa_m2', 'quantidade', 'preco_m2'):
             if t.get(c) is not None and not igual(t[c], g.get(c)):
                 div.append(f'tipologia "{t["nome"]}".{c}: enviado {t[c]!r}, gravado {g.get(c)!r}')
     receitas = api.lista(f'/estudos/{eid}/avancado/receitas')
