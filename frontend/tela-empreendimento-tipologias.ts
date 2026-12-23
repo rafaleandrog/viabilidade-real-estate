@@ -4,11 +4,13 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtNum } from './viab-format.js';
 import {
   urbiVerso,
-  listarTipologiasCatalogo, criarTipologia, atualizarTipologia, removerTipologia,
+  listarTipologiasCatalogo, criarTipologia, removerTipologia,
   listarReceitasAvancado,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
+import { RascunhoEstudo, type EventoRascunho } from './premissas-rascunho.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
 import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
 
@@ -30,8 +32,8 @@ const TIPOS_UNIDADE_INC = [
   { valor: 'outro', rotulo: 'Outro' },
 ];
 
-const COLUNAS_INC: TipoColuna[] = ['nome', 'tipoUnidade', 'm2Unidade', 'inteiro3', 'inteiro', 'inteiro', 'm2Total', 'acoesDuplas'];
-const COLUNAS_LOTE: TipoColuna[] = ['nome', 'm2Unidade', 'inteiro', 'm2Total', 'acoesDuplas'];
+const COLUNAS_INC: TipoColuna[] = ['nome', 'tipoUnidade', 'm2Unidade', 'inteiro3', 'inteiro', 'inteiro', 'm2Total', 'acoes'];
+const COLUNAS_LOTE: TipoColuna[] = ['nome', 'm2Unidade', 'inteiro', 'm2Total', 'acoes'];
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -40,18 +42,23 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
 
-  @state() private tipologias: any[] = [];
+  // Editar um campo não grava: a mudança vai para o rascunho do estudo, e quem
+  // grava é o "Salvar alterações" do cabeçalho. Aqui ficam só as linhas SALVAS.
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
+
+  @state() private tipologiasSalvas: any[] = [];
   @state() private carregando = true;
   @state() private confirmRemover: any | null = null;
-  // #331: rascunho local do Nome (padrão #51/#252) — digitar rápido não perde
-  // caractere porque o round-trip do PATCH não reescreve `this.tipologias`
-  // no meio da digitação; persiste só no clique em "Salvar". Os demais campos
-  // (viab-num) não precisam disso: já mascaram o mesmo bug com `_rascunho` local.
-  @state() private draftNome: Record<number, string> = {};
   // #340: só para calcular o aviso de unidades não alocadas — a tela não
   // edita nem exibe estes dados de outra forma.
   @state() private receitas: any[] = [];
-  private carregado = false;
+  /** O estudo que está na tela: outro estudo relê do zero. */
+  private _idCarregado: number | null = null;
+  /** Ordena as leituras: a resposta mais velha não vence a mais nova. */
+  private _seq = 0;
+  /** Removidas aqui: uma leitura que saiu antes da remoção não as traz de volta. */
+  private readonly _removidas = new Set<number>();
 
   static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     /* Larguras por tipo de coluna em larguras-coluna.ts: o Nome ocupa a sobra e,
@@ -77,7 +84,6 @@ export class ViabEmpreendimentoTipologias extends LitElement {
       font-size: var(--texto-corpo, 0.8125rem);
     }
     table.tip td.nome urbi-input, table.tip td.tipo urbi-select, table.tip td viab-num { width: 100%; }
-    table.tip td.acoes .acoes-grupo { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
 
     tr.total td {
       font-weight: 700; border-top: 2px solid var(--cor-borda);
@@ -89,26 +95,64 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   `];
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      this._carregar();
-    }
+    const id = this.estudo?.id ?? null;
+    if (id === null || id === this._idCarregado) return;
+    this._idCarregado = id;
+    this._removidas.clear();
+    this.tipologiasSalvas = [];
+    this.receitas = [];
+    this.carregando = true;
+    this._carregar();
   }
 
   private async _carregar() {
     if (this.estudo?.nivel_analise !== 'avancado') { this.carregando = false; return; }
-    this.carregando = true;
+    const id = this.estudo.id;
+    const seq = ++this._seq;
+    const rascunho = this.rascunho;
+    const desde = rascunho.versao;
+    const conhecidas = new Set(this.tipologiasSalvas.map((t) => t.id));
     try {
       const [r, receitas] = await Promise.all([
-        listarTipologiasCatalogo(this.estudo.id),
-        listarReceitasAvancado(this.estudo.id),
+        listarTipologiasCatalogo(id),
+        listarReceitasAvancado(id),
       ]);
-      if (!r?.erro) this.tipologias = r.dados || [];
+      if (this._idCarregado !== id || seq !== this._seq) return;
       if (!receitas?.erro) this.receitas = receitas.dados || [];
+      if (!r?.erro) {
+        // Criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
+        const lidas = (r.dados || []).filter((t: any) => !this._removidas.has(Number(t.id)));
+        const criadas = this.tipologiasSalvas.filter((t) => !conhecidas.has(t.id) && !lidas.some((l: any) => l.id === t.id));
+        this.tipologiasSalvas = [...lidas, ...criadas];
+        // O que foi gravado enquanto a leitura viajava pode não estar nela.
+        rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+        const perdidas = rascunho.conciliarLista('tipologia', this.tipologiasSalvas);
+        if (perdidas.length > 0) {
+          urbiVerso.notificar(`${perdidas.join(', ')}: a tipologia foi removida, e a mudança nela foi descartada.`, 'alerta');
+        }
+      }
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao carregar tipologias', 'erro');
+      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar tipologias', 'erro');
     }
-    this.carregando = false;
+    if (this._idCarregado === id && seq === this._seq) this.carregando = false;
+  }
+
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    if (e.tipo !== 'gravado' || e.registro.tipo !== 'tipologia') return;
+    this.tipologiasSalvas = this.tipologiasSalvas.map((t) => (Number(t.id) === e.registro.id ? { ...t, ...e.dados, ...e.resposta } : t));
+  }
+
+  /** As linhas como estão na tela: as salvas com o digitado por cima. */
+  private get tipologias(): any[] {
+    return this.rascunho.aplicarLista('tipologia', this.tipologiasSalvas);
+  }
+
+  /** Leva uma edição ao rascunho; `valorSalvo` é sempre o da linha gravada. */
+  private _mudar(t: any, campo: string, valor: any) {
+    const salva = this.tipologiasSalvas.find((x) => x.id === t.id);
+    if (!this.editavel || !salva) return;
+    this.rascunho.mudar({ tipo: 'tipologia', id: Number(t.id), rotulo: `Tipologia ${salva.nome || 'sem nome'}` },
+      campo, valor, salva[campo] ?? (campo === 'tipo_unidade' ? 'apartamento' : salva[campo]));
   }
 
   // #340: unidades do catálogo ainda não alocadas em Receitas — mesma conta do
@@ -201,22 +245,21 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const num = (campo: string, sufixo: string, casas = 2) => html`
       <viab-num sufixo=${sufixo} casas-decimais=${casas} ?desabilitado=${dis}
         .valor=${t[campo] !== null && t[campo] !== undefined ? Number(t[campo]) : null}
-        @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(t, { [campo]: e.detail.valor })}
+        @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(t, campo, e.detail.valor)}
       ></viab-num>`;
 
-    const nomeSujo = this._nomeSujo(t);
     return html`
       <tr>
-        <td class="nome" title=${this.draftNome[t.id] ?? (t.nome || '')}>
-          <urbi-input ?desabilitado=${dis} .valor=${this.draftNome[t.id] ?? (t.nome || '')}
+        <td class="nome" title=${t.nome || ''}>
+          <urbi-input ?desabilitado=${dis} .valor=${t.nome || ''}
             placeholder=${lote ? 'Lote' : 'Ex.: Studio'}
-            @urbi:input-change=${(e: CustomEvent) => this._editarNome(t, e.detail.valor)}
+            @urbi:input-change=${(e: CustomEvent) => this._mudar(t, 'nome', e.detail.valor)}
           ></urbi-input>
         </td>
         ${lote ? nothing : html`
           <td class="tipo">
             <urbi-select .valor=${t.tipo_unidade || 'apartamento'} .opcoes=${TIPOS_UNIDADE_INC} ?desabilitado=${dis}
-              @urbi:select-change=${(e: CustomEvent) => this._salvar(t, { tipo_unidade: e.detail.valor })}
+              @urbi:select-change=${(e: CustomEvent) => this._mudar(t, 'tipo_unidade', e.detail.valor)}
             ></urbi-select>
           </td>`}
         <td class="num">${num('area_privativa_m2', 'm²')}</td>
@@ -227,13 +270,8 @@ export class ViabEmpreendimentoTipologias extends LitElement {
         <td class="num">${fmtNum(n(t.area_privativa_m2) * n(t.quantidade))} m²</td>
         ${dis ? nothing : html`
           <td class="num acoes">
-            <div class="acoes-grupo">
-              ${nomeSujo ? html`
-                <urbi-botao variante="primario" pequeno icone="fa-solid fa-check" .ariaLabel=${'Salvar nome'} title="Salvar nome"
-                  @click=${() => this._salvarNome(t)}></urbi-botao>` : nothing}
-              <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover tipologia'} title="Remover tipologia"
-                @click=${() => { this.confirmRemover = t; }}></urbi-botao>
-            </div>
+            <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover tipologia'} title="Remover tipologia"
+              @click=${() => { this.confirmRemover = t; }}></urbi-botao>
           </td>`}
       </tr>
     `;
@@ -245,39 +283,12 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     try {
       const res = avisarSeGravou(this, ['tipologias'], await criarTipologia(this.estudo.id, { ordem: this.tipologias.length }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar tipologia', 'erro'); return; }
-      this.tipologias = [...this.tipologias, res];
+      this.tipologiasSalvas = [...this.tipologiasSalvas, res];
+      urbiVerso.notificar('Tipologia adicionada.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar tipologia', 'erro');
     }
   };
-
-  private async _salvar(t: any, dados: Record<string, any>) {
-    try {
-      const res = avisarSeGravou(this, ['tipologias'], await atualizarTipologia(this.estudo.id, t.id, dados));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      this.tipologias = this.tipologias.map((y) => (y.id === t.id ? { ...y, ...dados } : y));
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-    }
-  }
-
-  // #331: edição do Nome fica só no rascunho local — nenhum PATCH por tecla.
-  private _editarNome(t: any, valor: string) {
-    this.draftNome = { ...this.draftNome, [t.id]: valor };
-  }
-
-  private _nomeSujo(t: any): boolean {
-    const d = this.draftNome[t.id];
-    return d !== undefined && d !== (t.nome || '');
-  }
-
-  private async _salvarNome(t: any) {
-    const valor = this.draftNome[t.id];
-    if (valor === undefined) return;
-    await this._salvar(t, { nome: valor });
-    const { [t.id]: _descartado, ...resto } = this.draftNome;
-    this.draftNome = resto;
-  }
 
   private _renderConfirm(): TemplateResult {
     const c = this.confirmRemover!;
@@ -299,7 +310,10 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     try {
       const res = avisarSeGravou(this, ['tipologias'], await removerTipologia(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this.tipologias = this.tipologias.filter((y) => y.id !== c.id);
+      this._removidas.add(Number(c.id));
+      this.tipologiasSalvas = this.tipologiasSalvas.filter((y) => y.id !== c.id);
+      this.rascunho.esquecer('tipologia', Number(c.id));
+      urbiVerso.notificar('Tipologia removida.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
     }

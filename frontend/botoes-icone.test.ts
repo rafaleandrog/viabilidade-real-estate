@@ -117,7 +117,7 @@ const INVENTARIO: Record<string, number> = {
   'frontend/estudo-cartao.ts': 2,
   'frontend/tela-cenarios.ts': 1,
   'frontend/tela-empreendimento-info.ts': 1,
-  'frontend/tela-empreendimento-tipologias.ts': 2,
+  'frontend/tela-empreendimento-tipologias.ts': 1,
   'frontend/tela-estudo.ts': 2,
   'frontend/tela-fluxo-cronograma.ts': 1,
   'frontend/tela-fluxo-custos.ts': 1,

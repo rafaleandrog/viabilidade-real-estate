@@ -6,6 +6,9 @@
 // desenhada aqui, com as mesmas `colunas` e `linhas` que o template entregou à tabela.
 
 import { render } from 'lit';
+import '../../tela-estudo.js';
+import { cascaDe, esperarAte, lerFaixa } from './faixa-apoio.js';
+import { abrir, achar, botaoSalvar, estadoDoBotao, montarTela, PERMISSAO_EDITOR } from './salvar-apoio.js';
 import { respostaDaRota, respostasEstudoAvancado, ESTUDO_AVANCADO } from '../../fixtures/estudo-avancado-respostas.js';
 
 export const ESTUDO_ID = ESTUDO_AVANCADO.id;
@@ -140,6 +143,52 @@ export async function montarTipologias(raiz: ParentNode, props: Record<string, a
   return el;
 }
 
+/** O estudo inteiro, com a casca, a faixa e o botão do cabeçalho, sobre o mesmo servidor. */
+export interface PaginaDoEstudo {
+  el: any;
+  s: ServidorGravacao;
+  /** Vai para a sub-aba e devolve a tela dela. */
+  ir(aba: 'custos' | 'tipologias', sub?: string): Promise<any>;
+  /** Clica em "Salvar alterações" e devolve o que saiu para o servidor e o aviso. */
+  salvar(): Promise<{ gravados: string[]; aviso: string }>;
+  botao(): string;
+  faixa(): string;
+  pendente(): boolean;
+}
+export async function abrirEstudo(
+  raiz: HTMLElement, mudancas: Record<string, any> = {}, custos?: any[], tipologias?: any[],
+): Promise<PaginaDoEstudo> {
+  const s = servidorGravacao(custos, tipologias, {
+    nome: 'Residencial Aurora', status: 'rascunho', _permissao: PERMISSAO_EDITOR, considerar_ret: true, ret_pct: '4.00', imposto_percentual: '6.73', ...mudancas,
+  });
+  const el = await montarTela(raiz, ESTUDO_ID, 'custos', 'terreno');
+  const faixa = () => String(lerFaixa(cascaDe(el)).valores.resultado ?? '—');
+  await esperarAte(() => faixa() !== '—');
+  const texto1 = (p: Pedido) => `${p.rota.replace(`/estudos/${ESTUDO_ID}/avancado/`, '')} ${JSON.stringify(p.corpo)}`;
+  return {
+    el, s, faixa,
+    botao: () => estadoDoBotao(el),
+    pendente: () => el._rascunho.pendente,
+    async ir(aba, sub = 'terreno') {
+      await abrir(el, aba === 'custos' ? 'custos' : 'empreendimento', aba === 'custos' ? sub : 'tipologias');
+      const alvo = () => (aba === 'tipologias' ? achar(el.shadowRoot, 'viab-empreendimento-tipologias')
+        : [...cascaDe(el).shadowRoot.querySelectorAll('viab-fluxo-custos')].find((x: any) => x.grupo === sub));
+      await esperar(() => !!alvo()?.shadowRoot?.querySelector('urbi-card'), `abrir ${aba} ${sub}`);
+      await assentar(alvo());
+      return alvo();
+    },
+    async salvar() {
+      const escritas = s.escritas().length;
+      const avisos = s.avisos.length;
+      botaoSalvar(el).click();
+      await esperar(() => s.avisos.length > avisos, 'aviso da gravação');
+      await assentar(el);
+      await pausa(30);
+      return { gravados: s.escritas().slice(escritas).map(texto1), aviso: s.avisos.slice(avisos).join(' | ') };
+    },
+  };
+}
+
 /** Os grupos da tela como a tabela os recebeu. */
 const tabelas = (el: any): any[] => [...el.shadowRoot.querySelectorAll('urbi-tabela')];
 export function linhaNaTela(el: any, id: number): any {
@@ -219,8 +268,6 @@ export const GESTOS: Gesto[] = [
   ['duração', 'indireto', (el) => digitarNaCelula(el, 7, 'duracao', '9')],
   ['nome da tipologia', 'tipologias', async (el) => {
     await emitir(el, el.shadowRoot.querySelector('td.nome urbi-input'), 'urbi:input-change', { valor: 'Studio garden' });
-    el.shadowRoot.querySelector('urbi-botao[title="Salvar nome"]')?.click();
-    await assentar(el);
   }],
   ['tipo da tipologia', 'tipologias', (el) => emitir(el, el.shadowRoot.querySelector('td.tipo urbi-select'), 'urbi:select-change', { valor: 'loja' })],
   ...['32,5', '2', '1', '45'].map((v, i): Gesto => [`tipologia: ${['área', 'dormitórios', 'vagas', 'unidades'][i]}`, 'tipologias',

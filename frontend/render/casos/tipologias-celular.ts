@@ -34,7 +34,7 @@ export const caso = {
     await el.updateComplete;
     forcarEstado(el, {
       carregando: false,
-      tipologias: [
+      tipologiasSalvas: [
         { id: 1, nome: 'Apartamento 2 quartos com suíte', tipo_unidade: 'apartamento', area_privativa_m2: 72, area_privativa_aberta_m2: 8, dormitorios: 2, vagas: 1, quantidade: 80 },
         { id: 2, nome: 'Apartamento 3 quartos', tipo_unidade: 'apartamento', area_privativa_m2: 98, area_privativa_aberta_m2: 12, dormitorios: 3, vagas: 2, quantidade: 30 },
       ],

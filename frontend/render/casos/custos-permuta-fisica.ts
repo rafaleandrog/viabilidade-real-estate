@@ -92,7 +92,7 @@ export const caso = {
       grupo: 'terreno',
       carregando: false,
       carregado: true,
-      custos: [INCOMPLETA, COMPLETA],
+      custosSalvos: [INCOMPLETA, COMPLETA],
       tipologiasCatalogo: TIPOLOGIAS,
       curvas: [],
       fasesCronograma: [],

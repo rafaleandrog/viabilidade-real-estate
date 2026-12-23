@@ -72,7 +72,7 @@ export const caso = {
       grupo: 'diretos',
       carregando: false,
       carregado: true,
-      custos: [PROJETOS],
+      custosSalvos: [PROJETOS],
       linhasReceita: [RECEITA],
       ctxCusto: { areaPrivativaTotal: 1000, areaTerreno: 0, vgvTotal: 10_000_000, receitaTotal: 10_000_000 },
       tipologiasCatalogo: [],

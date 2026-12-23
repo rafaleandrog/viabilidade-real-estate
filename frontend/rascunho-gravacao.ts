@@ -9,8 +9,8 @@
 // partes que ele muda em `PARTES`. Ver o contrato em `premissas-rascunho.ts`.
 
 import {
-  atualizarCronogramaLote, atualizarEstudo, atualizarFaseAvancado, atualizarParametrosAvancado,
-  atualizarProdutoPreliminar, listarProdutosPreliminar,
+  atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado, atualizarParametrosAvancado,
+  atualizarProdutoPreliminar, atualizarTipologia, listarProdutosPreliminar,
 } from './viabilidade-api.js';
 import type { ParteEstudo } from './estudo-alterado.js';
 import { parseMesAno } from './fluxo-shared.js';
@@ -153,6 +153,17 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
     enviar: (corpo) => atualizarFaseAvancado(ctx.estudoId, r.id, corpo),
   }),
 
+  // A rota recusa a linha inteira quando a quantidade vem vazia.
+  tipologia: (r, ctx) => ({
+    ...separarErros(r.dados, { quantidade: (v) => (v === null || v === undefined || v === '' ? 'informe a quantidade de unidades' : null) }),
+    enviar: (corpo) => atualizarTipologia(ctx.estudoId, r.id, corpo),
+  }),
+
+  custo: (r, ctx) => ({
+    ...separarErros(r.dados, { inicio_mes: erroMes(0), duracao_meses: erroMes(1) }),
+    enviar: (corpo) => atualizarCustoAvancado(ctx.estudoId, r.id, corpo),
+  }),
+
   produto: (r, ctx) => ({
     dados: r.dados,
     enviar: (corpo) => atualizarProdutoPreliminar(ctx.estudoId, r.id, corpo),
@@ -195,6 +206,8 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
   };
   const removido = (r: RegistroPendente) => {
     rascunho.esquecer(r.tipo, r.id);
+    // A página aberta relê e deixa de mostrar a linha.
+    res.partes = [...new Set([...res.partes, ...PARTES[r.tipo]])];
     res.avisos.push(`${rotuloDe(r.rotulos, Object.keys(r.dados))}: a linha foi removida, e a mudança nela foi descartada.`);
   };
   for (const r of pendentes) rascunho.marcarEnvio(r.tipo, r.id, r.dados);

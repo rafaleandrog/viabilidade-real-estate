@@ -42,6 +42,19 @@ const CORPOS: Record<string, [rota: string, corpo: Record<string, unknown>]> = {
   'tipologia: unidades': ['tipologias/1', { quantidade: 45 }],
 };
 
+/** Campos do corpo antigo que repetiam o valor já gravado na linha: o rascunho só leva o que mudou. */
+const REPETIDOS: Record<string, string[]> = {
+  'categoria com troca de unidade': ['subcategoria'],
+  'categoria que muda o evento': ['subcategoria', 'fase_ancora_id'],
+  // A linha 1 não tem o equivalente em R$ gravado: apagar o valor não o muda.
+  'valor apagado': ['orcamento_valor_canonico'],
+  'Preço por curva': ['distribuicao_modo'],
+  'Preço por vendas': ['curva_id'],
+  'evento do cronograma': ['fase_ancora_id'],
+  'fase do cronograma': ['cronograma_evento'],
+  'da fase para customizado': ['cronograma_evento'],
+};
+
 async function medir(caso: string): Promise<{ m: any; a: any }> {
   const a = await verificarRender({ caso, larguras: [1280] });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
@@ -54,8 +67,9 @@ test('cada campo de Custos e de Tipologias grava o corpo de sempre', { skip: pul
   const { m } = await medir('custos-gravacao');
   assert.deepEqual(Object.keys(m).sort(), Object.keys(CORPOS).sort());
   for (const [gesto, [rota, corpo]] of Object.entries(CORPOS)) {
+    const novo = Object.fromEntries(Object.entries(corpo).filter(([campo]) => !(REPETIDOS[gesto] ?? []).includes(campo)));
     assert.deepEqual(m[gesto], {
-      antes: [], gravados: [{ metodo: 'PATCH', rota: `/estudos/4242/avancado/${rota}`, corpo }],
+      antes: [], gravados: [{ metodo: 'PATCH', rota: `/estudos/4242/avancado/${rota}`, corpo: novo }], resta: false,
     }, gesto);
   }
 });
