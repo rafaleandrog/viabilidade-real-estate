@@ -165,13 +165,14 @@ De cima para baixo:
   terreno, os coeficientes (Incorporação), as unidades e a área privativa (do catálogo de Tipologias), o
   início do projeto, o lançamento e a entrega, que é o fim da obra (do Cronograma). Dado que o estudo não
   tem aparece como "—". Quem só lê o estudo vê os campos como texto.
-- **Alterar terreno**: o botão abre os campos do terreno (nome, área e coeficientes; com o terreno vindo
-  do módulo imobiliário, a escolha dos imóveis, só em Rascunho). Os valores digitados aparecem nos dados
+- **Alterar terreno**: o botão abre os campos do terreno (nome, área e, na Incorporação,
+  coeficientes; com o terreno vindo do módulo imobiliário, a escolha dos imóveis, só em Rascunho). Os valores digitados aparecem nos dados
   gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
-  **Imóveis vinculados** mostra os imóveis e a soma das áreas, com o mesmo aviso e o botão **Refazer
-  soma** das [Premissas do Preliminar](preliminar).
+  **Imóveis vinculados** mostra os imóveis e a soma das áreas; em Rascunho, se a soma diverge da
+  área do estudo, traz o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar).
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
-  imagens da faixa, com **Abrir** ou **Baixar**. Arquivo e link se acrescentam e removem só no Data room.
+  imagens da faixa, com **Abrir** ou **Baixar**. As fontes do Apelo aparecem só pelo nome: não
+  abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.
 
 O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome digitado em Informações e ainda não
 salvo é descartado.

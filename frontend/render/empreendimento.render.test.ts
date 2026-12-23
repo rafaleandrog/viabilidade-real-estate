@@ -28,10 +28,10 @@ test('Empreendimento › Informações: com 8 imagens a faixa rola sozinha, sem 
   }
 });
 
-let _informacoes: Promise<any> | null = null;
-function informacoes(): Promise<any> {
-  return (_informacoes ??= (async () => {
-    const a = await verificarRender({ caso: 'informacoes-comportamento', larguras: [1280] });
+const _medidas: Record<string, Promise<any>> = {};
+function medidas(caso: string): Promise<any> {
+  return (_medidas[caso] ??= (async () => {
+    const a = await verificarRender({ caso, larguras: [1280] });
     assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
     assert.deepEqual(naoDeclaradas(a), [], 'prop que o stub não reproduz, em uso e não declarada' + relato(a));
     assert.deepEqual(declaracoesOciosas(a), [], 'declaração ociosa em aceitaNaoReproduzido' + relato(a));
@@ -39,6 +39,8 @@ function informacoes(): Promise<any> {
     return a.extra['1280'];
   })());
 }
+const informacoes = () => medidas('informacoes-comportamento');
+const lapis = () => medidas('informacoes-lapis');
 const opcoes = { skip: pular ?? false };
 const NOMES = (ns: number[]) => ns.map((n) => `Imagem ${n}`);
 
@@ -143,6 +145,61 @@ test('Informações: quem só lê não tem campos, e o Preliminar não lê nem d
     campos: 0, alterar: false, botao: 'ausente', valores: ['Residencial Aurora', '45.210', 'Goiânia', 'GO'],
   });
   assert.deepEqual(x.preliminar, { conteudo: 0, pedidos: 0, escritas: 0 });
+});
+
+test('Lápis do nome: a falha devolvida ou lançada mostra o motivo e não mexe no nome nem no digitado', opcoes, async () => {
+  const { falha, igual } = await lapis();
+  const esperado = { motivo: true, titulo: 'Residencial Aurora', campo: 'Digitado', botao: 'ligado', avisos: 0 };
+  assert.deepEqual(falha, { devolvido: esperado, lancado: esperado });
+  assert.deepEqual(igual, { escritas: 0, aberta: false, campo: 'Digitado', botao: 'ligado' }, 'nome igual ao gravado');
+});
+
+test('Lápis do nome: "Salvar alterações" espera a resposta dele, e o digitado depois do clique fica', opcoes, async () => {
+  const x = await lapis();
+  assert.deepEqual(x.ordem, {
+    antesDaResposta: 1, corpos: [{ nome: 'Do lápis' }, { cidade: 'Catalão' }], titulo: 'Do lápis', gravado: 'Do lápis',
+  });
+  assert.deepEqual(x.depois, { campo: 'Digitado depois', botao: 'ligado' });
+});
+
+test('Lápis do nome: trocar de estudo fecha a janela, e a resposta que chega depois não toca o outro', opcoes, async () => {
+  const x = await lapis();
+  assert.deepEqual(x.aberta, { abriu: true, aindaAberta: false });
+  assert.deepEqual(x.voo, { titulo: 'Estudo B', janela: true, emB: [], A: 'A renomeado', B: 'Estudo B' });
+});
+
+test('Informações: a UF do cabeçalho é a gravada', opcoes, async () => {
+  const [antes, pendente, salva] = (await lapis()).uf;
+  assert.match(antes, /GO/);
+  assert.equal(pendente, antes);
+  assert.match(salva, /DF/);
+});
+
+test('Informações: cidade e matrícula com mais de 100 caracteres não vão ao servidor; com 100, vão', opcoes, async () => {
+  const { limite } = await lapis();
+  for (const [c, rotulo] of [['cidade', 'Cidade'], ['matricula', 'Matrícula']]) {
+    assert.deepEqual([limite[c].escritas, limite[c].botao, limite[c].gravou], [0, 'ligado', 100], c);
+    assert.match(limite[c].aviso, new RegExp(`${rotulo} \\(use até 100 caracteres\\)`));
+  }
+});
+
+test('Informações: estudo lido sem a coluna cidade mostra o campo vazio e salva os outros', opcoes, async () => {
+  assert.deepEqual((await lapis()).semColuna, { vazia: '', corpos: [{ matricula: '46.001' }], botao: 'desligado' });
+});
+
+test('Informações: soma dos imóveis divergente avisa e refaz sem abrir "Alterar terreno"; quem só lê não refaz', opcoes, async () => {
+  assert.deepEqual((await lapis()).soma, {
+    rascunho: { editavel: false, aviso: true, botoes: ['Refazer soma'] },
+    aprovado: { editavel: false, aviso: false, botoes: [] },
+  });
+});
+
+test('Informações: mais de uma principal ou nenhuma, nome hostil e fonte do Apelo sem endereço', opcoes, async () => {
+  const x = await lapis();
+  assert.deepEqual(x.varias, ['Imagem 2 (principal)', 'Imagem 4 (principal)', 'Imagem 1', 'Imagem 3']);
+  assert.deepEqual(x.nenhuma, ['Imagem 1', 'Imagem 2']);
+  assert.deepEqual(x.nomeHostil, { legenda: '<img src=x onerror=alert(1)>.png', imagens: 1 });
+  assert.deepEqual(x.apelo, { texto: 'Fonte do Apelo: não abre pelo app', botoes: 0 });
 });
 
 test('Empreendimento › Cronograma: o Gantt fica entre a data de início e as fases, e redesenha com o rascunho', { skip: pular ?? false }, async () => {

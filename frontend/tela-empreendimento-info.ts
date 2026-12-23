@@ -25,6 +25,9 @@ import './viab-num.js';
 /** Os campos do terreno que o "Alterar terreno" edita. */
 const CAMPOS_TERRENO = ['terreno_manual_nome', 'terreno_manual_area', 'coef_aproveitamento_basico', 'coef_aproveitamento_maximo'];
 
+/** A rota do Apelo não devolve o endereço do arquivo, e nenhuma página do app o abre. */
+const SEM_ENDERECO = 'Fonte do Apelo: não abre pelo app';
+
 /** Estudos com o terreno aberto para edição. Fora do componente: trocar o imóvel recarrega o estudo e remonta a página. */
 const terrenoAberto = new Set<number>();
 
@@ -58,20 +61,19 @@ export class ViabEmpreendimentoInfo extends LitElement {
     .imagem { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 280px; }
     .imagem img { display: block; height: 160px; max-width: 260px; object-fit: cover; border-radius: var(--raio-md); }
     .legenda { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); overflow-wrap: anywhere; text-align: center; }
-    .ampliada { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
+    .ampliada { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto 16px; }
     .dados { display: flex; flex-wrap: wrap; gap: 16px 32px; }
     .dado { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
     .rotulo { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); }
     .valor { font-size: var(--texto-corpo, 0.8125rem); overflow-wrap: anywhere; }
-    .campos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-bottom: 16px; }
-    .campo { display: flex; flex-direction: column; gap: 4px; }
+    .campos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+    .campo { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
     .campo.nome urbi-input { width: 320px; max-width: 100%; }
     .campo.matricula urbi-input, .campo.cidade urbi-input { width: 220px; }
     .campo.uf urbi-select { width: 110px; }
     .descricao { max-width: 720px; margin-bottom: 16px; }
     .descricao .valor { white-space: pre-wrap; }
     .rodape { margin-top: 16px; }
-    urbi-banner { display: block; margin-bottom: 16px; }
   `];
 
   updated() {
@@ -293,7 +295,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     return html`
       <urbi-card class="terreno" titulo=${this._nucleo ? 'Imóveis vinculados' : 'Alterar terreno'}>
         ${this._nucleo ? html`
-          <viab-terreno-nucleo .estudo=${this.estudo}
+          <viab-terreno-nucleo .estudo=${this.estudo} .podeRefazer=${this.editavel && this.estudo.status === 'rascunho'}
             .editavel=${aberto && this.estudo.status === 'rascunho'}></viab-terreno-nucleo>` : nothing}
         ${aberto ? html`
           <div class="campos">
@@ -323,6 +325,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
             ${baixa && i.disponivel ? html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`Baixar ${i.nome}`}
               @click=${() => this._abrir(baixa)}>Baixar</urbi-botao>` : nothing}
             ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
+            ${i.disponivel && !abre && !baixa ? html`<span>${SEM_ENDERECO}</span>` : nothing}
           </urbi-linha>`;
       } },
     ];

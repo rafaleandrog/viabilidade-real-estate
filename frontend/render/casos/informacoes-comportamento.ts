@@ -15,24 +15,24 @@ const B = 4243;
 /** Uma imagem de verdade (4:3), que o navegador carrega sem rede. */
 const PNG = (n: number) => `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="gray"/><text x="20" y="60" font-size="48">${n}</text></svg>`;
 
-const imagem = (id: number, mais: Record<string, any> = {}) => ({
+export const imagem = (id: number, mais: Record<string, any> = {}) => ({
   id, categoria: 'render', secao: 'projeto', nome: `Imagem ${id}`, nome_arquivo: `imagem-${id}.png`,
   documento: id, url: PNG(id), principal: false, ...mais,
 });
 
 export const OITO = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => imagem(n, n === 5 ? { principal: true, secao: 'comercial' } : {}));
 
-let el: any;
-let s: Servidor;
+export let el: any;
+export let s: Servidor;
 const info = () => achar(el.shadowRoot, 'viab-empreendimento-info');
 const sr = (): ShadowRoot => info().shadowRoot;
-const q = (seletor: string): any => achar(sr(), seletor);
-const todos = (seletor: string): any[] => [...sr().querySelectorAll(seletor)];
-const texto = (e: any) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+export const q = (seletor: string): any => achar(sr(), seletor);
+export const todos = (seletor: string): any[] => [...sr().querySelectorAll(seletor)];
+export const texto = (e: any) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const dado = (id: string) => texto(q(`.dado.${id} .valor`)) || null;
 const rotuloDoDado = (id: string) => texto(q(`.dado.${id} .rotulo`));
-const campo = (classe: string) => q(`.campo.${classe} urbi-input`);
-const nomesNaFaixa = () => todos('.fileira .legenda').map(texto);
+export const campo = (classe: string) => q(`.campo.${classe} urbi-input`);
+export const nomesNaFaixa = () => todos('.fileira .legenda').map(texto);
 const itensDaTabela = () => (q('.projetos urbi-tabela')?.linhas ?? []).map((i: any) => i.nome);
 
 /** Todos os elementos, atravessando shadow roots. */
@@ -42,7 +42,7 @@ function fundo(raiz: ParentNode, seletor: string): number {
   return n;
 }
 
-function estudo(id: number, o: { estudo?: Record<string, any>; docs?: any[]; apelo?: any[]; semDados?: boolean; imoveis?: any[] } = {}) {
+export function estudo(id: number, o: { estudo?: Record<string, any>; docs?: any[]; apelo?: any[]; semDados?: boolean; imoveis?: any[] } = {}) {
   const e: any = estudoAvancado(id, {
     cidade: 'Goiânia', uf: 'GO', tipo_empreendimento: 'incorporacao', terreno_manual_area: '12500.00',
     imoveis: o.imoveis ?? [], ...o.estudo,
@@ -77,7 +77,7 @@ function instalar(estudos: Record<number, any>): void {
   };
 }
 
-async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A): Promise<void> {
+export async function montar(raiz: HTMLElement, estudos: Record<number, any>, id = A): Promise<void> {
   raiz.textContent = '';
   instalar(estudos);
   el = await montarTela(raiz, id, 'empreendimento', 'informacoes');
@@ -90,7 +90,7 @@ async function lido(): Promise<void> {
   await assentar(el);
 }
 
-async function renomearPeloLapis(nome: string): Promise<void> {
+export async function renomearPeloLapis(nome: string): Promise<void> {
   const lapis = [...el.shadowRoot.querySelectorAll('urbi-botao')].find((b: any) => b.title === 'Renomear estudo') as any;
   lapis.click();
   await assentar(el, 2);
@@ -99,7 +99,7 @@ async function renomearPeloLapis(nome: string): Promise<void> {
   ([...modal.querySelectorAll('urbi-botao')].find((b: any) => texto(b) === 'Salvar') as any).click();
 }
 
-const titulo = () => el.shadowRoot.querySelector('urbi-shell-page')?.getAttribute('titulo') ?? el.shadowRoot.querySelector('urbi-shell-page')?.titulo;
+export const titulo = () => el.shadowRoot.querySelector('urbi-shell-page')?.getAttribute('titulo') ?? el.shadowRoot.querySelector('urbi-shell-page')?.titulo;
 
 export const caso = {
   nome: 'informacoes-comportamento',

@@ -85,6 +85,8 @@ export class ViabTelaEstudo extends LitElement {
   @state() private editarNome = '';
   @state() private editarErro = '';
   @state() private salvandoNome = false;
+  /** A renomeação pelo lápis ainda sem resposta: "Salvar alterações" espera por ela. */
+  private _nomeEmCurso: Promise<void> | null = null;
   @state() private duplicando = false;
   // Criar um estudo Avançado a partir deste Preliminar: modal de confirmação e, no estudo NOVO, o
   // relatório da derivação (guardado por `guardarRelatorio` e consumido uma vez em `_carregar`).
@@ -176,6 +178,10 @@ export class ViabTelaEstudo extends LitElement {
   private _salvarAlteracoes = async (): Promise<boolean> => {
     const r = this._rascunho;
     if (!r) return true;
+    if (this._nomeEmCurso) {
+      await this._nomeEmCurso;
+      if (this._rascunho !== r) return !r.pendente;
+    }
     const emCurso = gravacaoEmCurso(r);
     if (emCurso) { await emCurso; return !r.pendente; }
     if (!r.pendente) return true;
@@ -279,6 +285,10 @@ export class ViabTelaEstudo extends LitElement {
       this.relatorioDerivacao = null;
       this._saidaLiberada = false;
       this.cancelarPergunta();
+      // A janela do lápis é do estudo que saiu: aberta, gravaria o nome dele no que entrou.
+      this.editarAlvo = false;
+      this.salvandoNome = false;
+      this._nomeEmCurso = null;
       this._carregar();
     }
   }
@@ -714,6 +724,7 @@ export class ViabTelaEstudo extends LitElement {
   };
 
   private _salvarNome = async () => {
+    if (this._nomeEmCurso) return;
     // O SALVO: o nome digitado em Informações e ainda não gravado não é o nome do estudo.
     const estudo = this._estudoSalvo;
     if (!estudo) return;
@@ -728,14 +739,27 @@ export class ViabTelaEstudo extends LitElement {
     if (limpo === String(estudo.nome ?? '')) { this.editarAlvo = false; return; }
     this.salvandoNome = true;
     this.editarErro = '';
+    const pedido = this._renomear(id, limpo);
+    this._nomeEmCurso = pedido;
+    await pedido;
+    // Outro estudo aberto no meio do caminho: a janela e o pedido em curso já são dele.
+    if (this._nomeEmCurso !== pedido) return;
+    this._nomeEmCurso = null;
+    this.salvandoNome = false;
+  };
+
+  /** Grava o nome e atualiza a tela, se ela ainda for a deste estudo. Não lança. */
+  private async _renomear(id: number, limpo: string): Promise<void> {
+    const falhou = (motivo?: string) => { if (this.estudoId === id) this.editarErro = motivo || 'Erro ao renomear'; };
+    const rascunho = this._rascunho;
+    const digitado = rascunho?.dados('estudo').nome;
     try {
-      const rascunho = this._rascunho;
       // Uma gravação em curso pode estar levando o nome digitado em Informações: o lápis vai depois.
       if (rascunho) await gravacaoEmCurso(rascunho);
       const res = await atualizarEstudo(id, { nome: limpo });
-      if (res?.erro) { this.editarErro = res.mensagem || 'Erro ao renomear'; return; }
-      // O gravado pelo lápis vale: o nome que estava por salvar sai do rascunho.
-      rascunho?.descartar('estudo', REGISTRO_UNICO, ['nome']);
+      if (res?.erro) { falhou(res.mensagem); return; }
+      // O gravado pelo lápis vale: o nome que estava por salvar sai do rascunho. O digitado depois do clique fica.
+      if (rascunho && rascunho.dados('estudo').nome === digitado) rascunho.descartar('estudo', REGISTRO_UNICO, ['nome']);
       // A resposta do PATCH é a linha gravada. Espalhar sobre o que já foi
       // carregado preserva o que ela não devolve (ex.: `membros`, `_permissao`),
       // e recompor mantém por cima o que ainda não foi salvo.
@@ -743,15 +767,13 @@ export class ViabTelaEstudo extends LitElement {
       if (this.estudoId === id) {
         this._estudoSalvo = { ...this._estudoSalvo, ...res };
         this._recompor();
+        this.editarAlvo = false;
       }
-      this.editarAlvo = false;
       urbiVerso.notificar('Nome do estudo atualizado.', 'sucesso');
     } catch (e: any) {
-      this.editarErro = e?.message || 'Erro ao renomear';
-    } finally {
-      this.salvandoNome = false;
+      falhou(e?.message);
     }
-  };
+  }
 
   private async _pedirConfirmacao(novo: string, label: string) {
     if (await this._perguntar('Com este status o estudo fica só para leitura, e elas serão descartadas.', 'Continuar sem salvar') === 'cancelar') return;

@@ -101,6 +101,10 @@ function separarErros(dados: Record<string, any>, conferir: Record<string, (v: a
 const erroNome = (v: unknown): string | null =>
   (nomeEstudoLimpo(v) === null ? `informe um nome de 1 a ${LIMITE_NOME_ESTUDO} caracteres` : null);
 
+/** O limite das colunas `matricula` e `cidade` em `schema.json`. */
+const erroTexto100 = (v: unknown): string | null =>
+  (String(v ?? '').trim().length > 100 ? 'use até 100 caracteres' : null);
+
 /**
  * O Preliminar só grava as Premissas com os obrigatórios preenchidos e os produtos
  * somando 100% da base. O catálogo conferido é o relido do servidor com as mudanças
@@ -122,7 +126,8 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
     ...separarErros(r.dados, {
       juros_tabela_aa_padrao: erroJurosTabelaEstudo,
       nome: erroNome,
-      cidade: (v) => (String(v ?? '').trim().length > 100 ? 'use até 100 caracteres' : null),
+      matricula: erroTexto100,
+      cidade: erroTexto100,
     }),
     bloqueio: bloqueioPremissas(r, ctx),
     enviar: (corpo) => atualizarEstudo(ctx.estudoId, corpo),

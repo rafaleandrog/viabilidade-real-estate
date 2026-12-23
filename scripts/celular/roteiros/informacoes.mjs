@@ -58,6 +58,29 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
   await pagina().locator('.fileira').evaluate((f) => { f.scrollLeft = 0; });
   await inteira('1-oito-imagens');
 
+  // Todo campo cabe no cartão, e os da mesma linha têm rótulo e moldura começando na mesma altura.
+  const medida = await pagina().evaluate((p) => {
+    const caixa = (e) => e.getBoundingClientRect();
+    const descricao = caixa(p.shadowRoot.querySelector('.descricao urbi-textarea').shadowRoot.querySelector('label').nextElementSibling);
+    return {
+      direita: descricao.right,
+      campos: ['nome', 'matricula', 'cidade', 'uf'].map((c) => {
+        const raiz = p.shadowRoot.querySelector(`.campo.${c}`).firstElementChild.shadowRoot;
+        const etiqueta = raiz.querySelector('label');
+        const [campo, rotulo] = [caixa(etiqueta.nextElementSibling), caixa(etiqueta)];
+        return { c, topo: campo.top, rotulo: rotulo.top, direita: campo.right };
+      }),
+    };
+  });
+  if (largura <= 390) {
+    for (const m of medida.campos) conferir(m.direita <= medida.direita + 0.5, `${nome}: ${m.c} passa da margem do cartão (${m.direita} > ${medida.direita})`);
+  }
+  const [primeiro] = medida.campos;
+  for (const m of medida.campos.filter((x) => Math.abs(x.topo - primeiro.topo) < 20)) {
+    conferir(Math.abs(m.topo - primeiro.topo) < 0.5 && Math.abs(m.rotulo - primeiro.rotulo) < 0.5,
+      `${nome}: ${m.c} desalinhado de ${primeiro.c} (campo ${m.topo} × ${primeiro.topo}, rótulo ${m.rotulo} × ${primeiro.rotulo})`);
+  }
+
   // Ampliar pelo teclado, e fechar com Esc.
   const primeira = pagina().locator('.imagem urbi-botao').first();
   await primeira.locator('button').focus();
@@ -65,8 +88,13 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
   await pagina().locator('urbi-modal img').waitFor();
   await pag.waitForTimeout(400);
   await foto('2-ampliada');
+  const vao = await pagina().evaluate((p) => p.shadowRoot.querySelector('urbi-modal urbi-botao').getBoundingClientRect().top
+    - p.shadowRoot.querySelector('urbi-modal img').getBoundingClientRect().bottom);
+  conferir(Math.abs(vao - 16) < 1, `${nome}: ${vao}px entre a imagem e o botão Baixar, e não 16`);
   await pag.keyboard.press('Escape');
   await pagina().locator('urbi-modal img').waitFor({ state: 'detached' });
+  await pag.waitForTimeout(300);
+  conferir(await primeira.evaluate((b) => b.matches(':focus') || !!b.shadowRoot.activeElement), `${nome}: ao fechar, o foco não volta à imagem`);
 
   // Mudança por salvar.
   const matricula = pagina().locator('.campo.matricula input');

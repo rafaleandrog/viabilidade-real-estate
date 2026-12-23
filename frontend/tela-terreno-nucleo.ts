@@ -62,6 +62,8 @@ const filasDeSoma = new Map<number, Promise<unknown>>();
 export class ViabTerrenoNucleo extends LitElement {
   @property({ attribute: false }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
+  /** Sem abrir a escolha dos terrenos: quem pode editar vê a soma divergente e a refaz. */
+  @property({ type: Boolean }) podeRefazer = false;
 
   @state() private carregando = true;
   @state() private disponivel = true;
@@ -442,7 +444,7 @@ export class ViabTerrenoNucleo extends LitElement {
           Integração com o Núcleo indisponível ou sem permissão de leitura (${this.motivo}).
           Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>,
           ou use o modo <strong>“Inserir novo (manual)”</strong>.
-          ${this.editavel && this._vinculos.length ? this._renderRefazer() : nothing}
+          ${this._refaz && this._vinculos.length ? this._renderRefazer() : nothing}
         </urbi-banner>
         ${this._vinculos.length
           ? html`<div class="lista">
@@ -454,7 +456,7 @@ export class ViabTerrenoNucleo extends LitElement {
 
     const soma = this._soma();
     // Sem a lista de vínculos no estudo não há o que comparar.
-    const pendente = this.editavel && Array.isArray(this.estudo.imoveis)
+    const pendente = this._refaz && Array.isArray(this.estudo.imoveis)
       && somaPendente(soma, this.estudo.area_terreno_nucleo);
 
     return html`
@@ -493,9 +495,11 @@ export class ViabTerrenoNucleo extends LitElement {
       ${soma.falhas
         ? `Não foi possível ler ${soma.falhas} de ${this.vinculados.length} terreno(s). A área do terreno não é atualizada com soma incompleta: o estudo segue com ${gravada}.`
         : `A área do terreno não foi atualizada: o estudo usa ${gravada} e a soma dos terrenos vinculados é ${fmtM2(soma.total)}.`}
-      ${this.editavel ? this._renderRefazer() : nothing}
+      ${this._refaz ? this._renderRefazer() : nothing}
     </urbi-banner>`;
   }
+
+  private get _refaz(): boolean { return this.editavel || this.podeRefazer; }
 
   private _renderRefazer(): TemplateResult {
     return html`<urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"

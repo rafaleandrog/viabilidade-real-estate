@@ -123,12 +123,12 @@ class DadosFake {
   }
 }
 
-function criarApp(dados: DadosFake) {
+function criarApp(dados: DadosFake, nivelApp = 'admin') {
   const app = express();
   app.use(express.json());
   app.use((req: any, _res, next) => {
     req.dados = dados;
-    req.contexto = { nivelApp: 'admin', usuario: { id: 1, nome: 'Teste' } };
+    req.contexto = { nivelApp, usuario: { id: 1, nome: 'Teste' } };
     req.eventos = {
       publicar: async () => {},
       inscreverUsuario: async () => {},
@@ -658,5 +658,26 @@ test('duplicar não leva arquivo nem link do Data room: a cópia nasce vazia e o
     const copia: any = await (await enviar(`${base}/estudos/1/duplicar`, 'POST')).json();
     assert.ok(copia.id && copia.id !== 1, JSON.stringify(copia));
     assert.equal(JSON.stringify(await dados.varrerTudo('estudo_documentos')), antes);
+  });
+});
+
+test('cidade: o PATCH grava e o GET devolve, a cópia leva, e quem só lê é recusado', async () => {
+  const dados = new DadosFakeComValidadorDoShell();
+  const id = dados.semear('estudos', {
+    id: 1, nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', nome: 'Com cidade', uf: 'GO', status: 'rascunho', sequencia: 1,
+  });
+  const patch = (base: string, corpo: unknown) => fetch(`${base}/estudos/${id}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
+  });
+  await comServidor(criarApp(dados), async (base) => {
+    assert.equal((await patch(base, { cidade: 'Goiânia' })).status, 200);
+    assert.equal((await (await fetch(`${base}/estudos/${id}`)).json()).cidade, 'Goiânia');
+    const copia = await (await fetch(`${base}/estudos/${id}/duplicar`, { method: 'POST' })).json();
+    assert.equal((await dados.buscar('estudos', Number(copia.id)))!.cidade, 'Goiânia');
+  });
+  dados.semear('estudo_membros', { estudo_id: id, usuario_id: 1, funcao: 'leitor' });
+  await comServidor(criarApp(dados, 'usuario'), async (base) => {
+    assert.equal((await patch(base, { cidade: 'Outra' })).status, 403);
+    assert.equal((await dados.buscar('estudos', id))!.cidade, 'Goiânia');
   });
 });
