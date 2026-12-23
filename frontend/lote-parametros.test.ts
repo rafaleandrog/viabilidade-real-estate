@@ -85,6 +85,16 @@ test('corpoDoCadastro: cada grupo só vai quando muda; o carimbo só com parâme
   assert.ok(localizacaoVazia({ cidade: ' ', uf: '' }) && !localizacaoVazia(f));
 });
 
+test('listarLoteParametros: sem ids lê tudo; com ids, só os desses imóveis', async () => {
+  const anterior = (globalThis as any).urbiVerso; const rotas: string[] = [];
+  (globalThis as any).urbiVerso = { api: async (r: string) => { rotas.push(r); return { dados: [] }; } };
+  try {
+    const { listarLoteParametros } = await import('./viabilidade-api.js');
+    await listarLoteParametros(); await listarLoteParametros([3, 7]);
+  } finally { (globalThis as any).urbiVerso = anterior; }
+  assert.deepEqual(rotas, ['/lote-parametros', '/lote-parametros?imoveis=3,7']);
+});
+
 test('limites e siglas da localização são os mesmos no servidor', () => {
   const rota = readFileSync(new URL('../backend/rotas/lote-parametros.ts', import.meta.url), 'utf8');
   assert.match(rota, /cidade: 100, uf: 2, localizacao: 200,/);

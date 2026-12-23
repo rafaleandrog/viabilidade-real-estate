@@ -245,6 +245,8 @@ test('Terrenos: cadastro de lote e gleba — ler, buscar, gravar por grupo, falh
   assert.deepEqual(m.travados.length, 5, 'vínculo a conferir trava só os parâmetros' + relato(a));
   assert.deepEqual(Object.keys(m.semMexer).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'Salvar sem mexer não manda parâmetro de lote que mudou' + relato(a));
   assert.deepEqual(m.relida, { cidade: 'Inhumas', salva: 'Goiânia' }, 'a releitura não apaga o digitado' + relato(a));
+  assert.deepEqual(m.reiniciou, { cidade: 'Inhumas', salva: 'Inhumas', erro: 'A plataforma reiniciou', aberta: true }, 'reinício no meio da gravação: o Painel relê o que ficou gravado' + relato(a));
+  assert.equal(m.areaInteira, '1.234.568\u00a0m²', 'a área não se separa da unidade' + relato(a));
   assert.deepEqual(Object.keys(m.comVinculoMudado).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'e a localização grava sem tocar neles' + relato(a));
   assert.deepEqual(m.noAr, { durante: { cidade: 'Anápolis', travada: true }, aberta: 'GLEBA-B', cidade: 'Anápolis', salva: 'Trindade' }, 'o resultado vai para o terreno certo' + relato(a));
   assert.deepEqual(m.conflito, { aberta: false, cidade: 'Rio Verde', aviso: 'Este terreno foi alterado por outra pessoa' }, 'conflito relê e fecha' + relato(a));

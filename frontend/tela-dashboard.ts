@@ -297,8 +297,7 @@ export class ViabTelaDashboard extends LitElement {
     try {
       const POR = 200;
       // Não derruba a aba: sem os parâmetros a lista de terrenos continua valendo.
-      // `urbiVerso.api` RESOLVE a resposta de erro (`{ erro: true, mensagem }`) em vez de lançar: sem
-      // este `throw` ela virava "lista vazia", e o modal abria em branco sobre um registro que existe.
+      // Resposta que não é a lista nunca vira "lista vazia": o modal abriria em branco sobre um registro que existe.
       const parametrosP = listarLoteParametros()
         .then((r: any) => {
           if (r?.erro || !Array.isArray(r?.dados)) throw new Error(r?.mensagem || 'resposta inesperada');
@@ -374,9 +373,12 @@ export class ViabTelaDashboard extends LitElement {
     this.parametrosErro = '';
     let ambiguo = false;
     try {
-      // `urbiVerso.api` LANÇA a recusa do servidor, com o `codigo` dela; sem código, a resposta se perdeu no caminho.
+      // `urbiVerso.api` LANÇA em erro. Só é recusa certa (nada gravado) o 4xx e a falha ao conferir o imóvel no
+      // módulo, que vem antes da escrita. O resto pode ter gravado, mesmo com código: reinício da plataforma
+      // (`PLATAFORMA_REINICIOU`), 5xx da rota, conexão perdida.
       const res = await salvarLoteParametros(d.imovelId, d.corpo).catch((e: any) => {
-        if (!e?.codigo) throw e;
+        const recusou = (e?.status >= 400 && e.status < 500) || /^MODULO_/.test(e?.codigo ?? '');
+        if (!recusou) throw e;
         return { erro: true, codigo: e.codigo, mensagem: e.message };
       });
       if (res?.erro || res?.imovel_nucleo_id == null) {
@@ -814,7 +816,7 @@ export class ViabTelaDashboard extends LitElement {
         id: 'tipo', label: 'Tipo',
         render: (l: any) => html`<urbi-badge cor=${l._tipo === 'gleba' ? 'info' : 'padrao'}>${ROTULO_TIPO_TERRENO[l._tipo]}</urbi-badge>`,
       },
-      { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => areaTerreno(l) },
+      { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => areaTerreno(l).replace(' ', '\u00a0') }, // o "m²" não cai sozinho para a linha de baixo
       // Meia tela não comporta os demais parâmetros sem rolar de lado: eles ficam no painel de detalhe.
       { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: 'direita', valor: (l: any) => this._parametro(l, 'coef_maximo') },
       { id: 'vinculo', label: 'Vínculo', alinhamento: 'centro', render: (l: any) => this._vinculoLote(l) },

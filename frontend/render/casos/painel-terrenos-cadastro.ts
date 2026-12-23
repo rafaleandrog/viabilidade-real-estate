@@ -76,6 +76,7 @@ export const caso = {
     const gleba = await detalhe('GLEBA-A');
     const glebaSem = await detalhe('GLEBA-B');
     const lote = await detalhe('LOTE-NORMAL');
+    const areaInteira = el.shadowRoot.querySelector('urbi-tabela').colunas.find((c: any) => c.id === 'area').valor({ area: '1234567.89' });
     const buscas = { cidade: await buscar('goiania'), local: await buscar('BUENO'), nada: await buscar('curitiba') };
     await buscar('');
 
@@ -131,6 +132,11 @@ export const caso = {
     recusa = new Error('conexão perdida');
     await clicar(/^\s*Salvar/);
     const relida = { cidade: campo('Cidade').valor, salva: el.parametros.get(7).cidade };
+    // A plataforma reiniciou no meio e a gravação valeu: o erro tem código, e ainda assim o Painel relê.
+    banco.set(7, { ...banco.get(7), cidade: 'Inhumas' });
+    recusa = Object.assign(new Error('A plataforma reiniciou'), { status: 502, codigo: 'PLATAFORMA_REINICIOU' });
+    await clicar(/^\s*Salvar/);
+    const reiniciou = { cidade: campo('Cidade').valor, salva: el.parametros.get(7).cidade, erro: erroNaJanela(), aberta: !!janela() };
     recusa = null;
     await clicar(/Cancelar/);
 
@@ -151,7 +157,7 @@ export const caso = {
     await abrir('GLEBA-A');
     await digitar('Cidade', 'Jataí');
     banco.set(7, { ...banco.get(7), cidade: 'Rio Verde' });
-    recusa = Object.assign(new Error('Este terreno foi alterado por outra pessoa'), { codigo: 'INVARIANTE' });
+    recusa = Object.assign(new Error('Este terreno foi alterado por outra pessoa'), { status: 400, codigo: 'INVARIANTE' });
     await clicar(/^\s*Salvar/);
     const conflito = { aberta: !!janela(), cidade: (await detalhe('GLEBA-A')).linhas['Cidade'], aviso: avisos.at(-1) };
 
@@ -163,8 +169,8 @@ export const caso = {
     const listaVazia = el.shadowRoot.querySelector('urbi-tabela').getAttribute('mensagem-vazio');
 
     return {
-      orfaos, gleba, glebaSem, lote, buscas, janelaGleba, vazia, longa, foraDoAr, perdida, glebaSalva, soLocal, soCoef, loteDepois,
-      travados, semMexer, comVinculoMudado, relida, noAr, conflito, orfaoGleba, listaVazia,
+      orfaos, areaInteira, gleba, glebaSem, lote, buscas, janelaGleba, vazia, longa, foraDoAr, perdida, glebaSalva, soLocal, soCoef, loteDepois,
+      travados, semMexer, comVinculoMudado, relida, reiniciou, noAr, conflito, orfaoGleba, listaVazia,
     };
   },
 };

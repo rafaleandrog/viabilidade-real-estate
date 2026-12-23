@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
@@ -92,6 +93,38 @@ test('registro antigo de lote: só a localização muda; valores e carimbo ficam
   assert.equal((await pedir(b, 'PUT', '/lote-parametros/3', LOCAL)).status, 200);
   const { conteudo_chave: _x, ...depois } = b.linhas[0]; const { conteudo_chave: _y, ...esperado } = antes;
   assert.deepEqual(depois, { ...esperado, ...LOCAL });
+});
+
+// A chave como era calculada antes de a localização entrar nela: a que está gravada nos registros que já existem.
+const CHAVE_DE_ANTES = createHash('sha256').update('1.00|3.50|12.00|"csiir 2"|"Outro"|"quadro.csv"').digest('hex');
+
+test('registro com a chave de antes: a primeira edição grava, sem falso conflito, e a trava entre duas pessoas vale', async () => {
+  const velho = () => ({ ...antigo(), conteudo_chave: CHAVE_DE_ANTES });
+  assert.notEqual(CHAVE_DE_ANTES, chaveConteudo(antigo()), 'a chave mudou de forma: é o caso que este teste cobre');
+  const base = { cidade: null, uf: null, localizacao: null };
+  for (const [corpo, campo, valor] of [
+    [{ ...LOCAL, base }, 'cidade', 'Goiânia'], [{ coef_maximo: 4, base: { coef_maximo: '3.50' } }, 'coef_maximo', '4.00'],
+  ] as const) {
+    const b = new Banco([velho()]);
+    assert.deepEqual([(await pedir(b, 'PUT', '/lote-parametros/3', corpo)).status, b.escritas, b.linhas[0][campo]], [200, 1, valor]);
+    assert.equal(b.linhas[0].conteudo_chave, chaveConteudo(b.linhas[0]), 'a chave passa à forma nova');
+  }
+  // Outra pessoa grava entre a leitura e a escrita: a base velha é recusada e o valor dela fica.
+  const b = new Banco([velho()]);
+  b.antesDeGravar = () => { const l = b.linhas[0]; l.cidade = 'Anápolis'; l.conteudo_chave = chaveConteudo(l); };
+  const r = await pedir(b, 'PUT', '/lote-parametros/3', { ...LOCAL, base });
+  assert.deepEqual([r.status, r.j.codigo, b.linhas[0].cidade], [400, 'INVARIANTE', 'Anápolis']);
+});
+
+test('módulo demorando: nada é gravado antes da resposta dele', async () => {
+  const b = new Banco(); let soltar = () => {};
+  const espera = new Promise<void>((r) => { soltar = r; });
+  let chegou = () => {}; const consultado = new Promise<void>((r) => { chegou = r; });
+  const pedido = pedir(b, 'PUT', '/lote-parametros/3', LOCAL, { modulos: modulo(async (id) => { chegou(); await espera; return IMOVEIS[id]; }) });
+  await consultado;
+  assert.deepEqual([b.escritas, b.filtros.length], [0, 0]);
+  soltar();
+  assert.deepEqual([(await pedido).status, b.escritas], [201, 1]);
 });
 
 test('só coeficiente não apaga a localização; os dois juntos gravam; limpar um campo limpa só ele', async () => {

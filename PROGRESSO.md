@@ -19,6 +19,7 @@ Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_
 - Busca por cidade, UF e localização, sem acento. O aviso de cadastro sem imóvel conta glebas, e gleba existente não entra nele.
 - Para o estudo criado a partir do terreno: `cadastrosDosImoveis(dados, ids)` no backend e `GET /lote-parametros?imoveis=ids` na tela.
 - Roteiro `scripts/celular/roteiros/terrenos.mjs`; capturas em `historico/rodada-19/terrenos/`.
+
 ## 2026-12-23 — Informações vira uma página para ver (issue 1173)
 
 Sem mudança em motor, rota, migração ou `versao`. Nenhum número muda. **Uma coluna nova em `schema.json`**: `terreno_manual_cidade`
