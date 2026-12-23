@@ -72,6 +72,9 @@ export const caso = {
     await digitarNumero(el, taxa(), '15');
     const digitou = { botao: estadoDoBotao(el), previaMudou: totalJuros() !== jurosAntes, escritas: patches(s).length };
     await digitarNumero(el, taxa(), '12,5');
+    await digitarNumero(el, taxa(), '');
+    const apagouTaxa = { botao: estadoDoBotao(el), previaDoSalvo: totalJuros() === jurosAntes };
+    await digitarNumero(el, taxa(), '12,5');
     const desfez = { botao: estadoDoBotao(el), previaVoltou: totalJuros() === jurosAntes };
 
     // Marcar e desmarcar uma linha de custo volta à base gravada, em qualquer ordem.
@@ -136,6 +139,13 @@ export const caso = {
     s.segurar = () => undefined;
     const atrasada = { taxa: taxa().valor === null ? null : Number(taxa().valor), botao: estadoDoBotao(el) };
 
+    // Outra pessoa gravou o mesmo valor que está digitado: ao reler, deixa de ser mudança.
+    await digitarNumero(el, taxa(), '19');
+    s.estudos.get(A).dados.operacoesFunding.dados.find((o: any) => o.id === FAP.id).taxa_anual = '19.00';
+    await tela()._carregar();
+    await assentar(el);
+    const conciliou = estadoDoBotao(el);
+
     // Outro estudo, com mudança pendente neste: nada passa.
     await digitarNumero(el, taxa(), '22');
     el.estudoId = B;
@@ -143,6 +153,6 @@ export const caso = {
     await assentar(el);
     const outro = { taxa: Number(taxa()?.valor), botao: estadoDoBotao(el) };
     repintarAbas(el.shadowRoot);
-    return { semMexer, digitou, desfez, base, voltou, desligou, ligou, apagado, consertou, atrasada, outro };
+    return { semMexer, digitou, apagouTaxa, desfez, base, voltou, desligou, ligou, apagado, consertou, atrasada, conciliou, outro };
   },
 };

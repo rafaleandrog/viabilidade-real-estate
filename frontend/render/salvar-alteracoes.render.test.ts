@@ -218,6 +218,7 @@ test('Financiamento à produção: os campos gravam pelo botão do cabeçalho, e
   const x = await medir('salvar-alteracoes-funding');
   assert.deepEqual(x.semMexer, { botao: 'desligado', proprio: false, escritas: 0 });
   assert.deepEqual(x.digitou, { botao: 'ligado', previaMudou: true, escritas: 0 });
+  assert.deepEqual(x.apagouTaxa, { botao: 'ligado', previaDoSalvo: true }, 'campo apagado entrou na prévia como zero');
   assert.deepEqual(x.desfez, { botao: 'desligado', previaVoltou: true });
   assert.deepEqual(x.base, { mudou: 'ligado', desfez: 'desligado' }, 'marcar e desmarcar uma linha de custo não é mudança');
   assert.deepEqual(x.voltou, { emCustos: 'ligado', taxa: 15, botao: 'ligado' }, 'sair da página perdeu o digitado');
@@ -242,5 +243,6 @@ test('Financiamento à produção: campo apagado fica por salvar, com aviso, e o
 test('Financiamento à produção: leitura atrasada não devolve o valor antigo, e nada passa para outro estudo', opcoes, async () => {
   const x = await medir('salvar-alteracoes-funding');
   assert.deepEqual(x.atrasada, { taxa: 18, botao: 'desligado' });
+  assert.equal(x.conciliou, 'desligado', 'o valor que já está gravado seguiu como mudança');
   assert.deepEqual(x.outro, { taxa: 9, botao: 'desligado' });
 });
