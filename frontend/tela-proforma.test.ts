@@ -436,7 +436,7 @@ test('Cenários — FIAÇÃO: o catálogo `LINHAS_SENSIBILIDADE` tem "Deduções
   );
   assert.ok(
     /l:\s*'Deduções sobre VGV'.*natureza:\s*'despesa'/.test(FONTE_SENSIBILIDADE),
-    '"Deduções sobre VGV" deveria ser `natureza: \'despesa\'` (sempre entre parênteses, sem classe pos/neg) — igual a Custo direto/indireto total',
+    '"Deduções sobre VGV" deveria ser `natureza: \'despesa\'` (entre parênteses, sem classe pos/neg) — igual a Custo direto/indireto total',
   );
 });
 

@@ -273,9 +273,9 @@ export interface OpcoesCelula {
 
 /**
  * #567: núcleo da notação contábil — decide só se o valor entra entre
- * parênteses (sem formatar número), para `celula` (R$, `fmtR$`) e
- * `celulaProformaM2` (`frontend/tela-proforma.ts`, R$/m², `fmtNum`) reusarem
- * a MESMA regra em vez de cada formatação numérica duplicá-la: linha de
+ * parênteses (sem formatar número), para `celula` (Fluxo de Caixa) e
+ * `negativoNaProforma` (as duas Proformas, que não marcam o que publica zero)
+ * reusarem a MESMA regra em vez de cada formatação numérica duplicá-la: linha de
  * CUSTO sempre entre parênteses (a app grava custo como valor positivo, e a
  * notação contábil marca despesa independente do sinal); linha de
  * receita/resultado só entre parênteses quando o valor é REALMENTE negativo

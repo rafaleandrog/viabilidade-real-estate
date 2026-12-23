@@ -137,6 +137,28 @@ test('Resumo: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba
   assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'resumo', sub: 'pendencias' }]], 'a troca de aba não foi para a URL');
 });
 
+test('Resumo: voltar do navegador até o endereço sem sub-aba (ou com uma inválida) mostra a Proforma', () => {
+  const abaNaTela = (el: any) => bindingPorSufixo(slotDaPagina(el).pagina, '.aba=');
+  for (const destino of ['', 'inexistente']) {
+    const el = telaAvancado();
+    el.subAba = 'indicadores';
+    el.updated(new Map([['subAba', '']]));
+    assert.equal(abaNaTela(el), 'indicadores');
+    el.subAba = destino;
+    el.updated(new Map([['subAba', 'indicadores']]));
+    assert.equal(abaNaTela(el), 'proforma', `/resumo/${destino} ficou na aba anterior`);
+  }
+  // Ir a outra página e voltar pela barra mantém a aba, como nas demais páginas.
+  const el = telaAvancado();
+  el.subAba = 'pendencias';
+  el.updated(new Map([['subAba', '']]));
+  el.aba = 'custos'; el.subAba = '';
+  el.updated(new Map([['aba', 'resumo'], ['subAba', 'pendencias']]));
+  el.aba = 'resumo';
+  el.updated(new Map([['aba', 'obra']]));
+  assert.equal(abaNaTela(el), 'pendencias');
+});
+
 test('Resumo: leitura de outro estudo que chega depois da troca não entra na tela', async () => {
   const { ViabTelaResumo } = await import('./tela-resumo.js');
   const el = new (ViabTelaResumo as any)();

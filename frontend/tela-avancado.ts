@@ -252,6 +252,12 @@ export class ViabTelaAvancado extends LitElement {
         this.subAtiva = { ...this.subAtiva, [this.aba]: this.subAba };
       }
     }
+    // Voltar do navegador até `/resumo`: a página é a mesma e só a sub-aba some
+    // da URL. Entrar no Resumo por outra página mantém a última aba, como nas demais.
+    if (changed.get('subAba') && !changed.has('aba') && this.aba === 'resumo') {
+      const id = abaResumoValida(this.subAba);
+      if (this.subAtiva.resumo !== id) this.subAtiva = { ...this.subAtiva, resumo: id };
+    }
   }
 
   // Rodada 18, fase 4: sem CSS de tela. A lista lateral e a troca por largura
