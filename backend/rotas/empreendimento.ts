@@ -49,20 +49,21 @@ async function ehImagem(req: Request, arquivoId: unknown): Promise<boolean> {
 /**
  * Uma imagem principal por estudo: tira a marca das outras. Chame na transação que marca a
  * nova, com a linha do estudo travada (`travarEstudo`), senão dois pedidos simultâneos
- * deixam duas marcadas. O arquivo desmarcado continua no Data room.
+ * deixam duas marcadas. O arquivo desmarcado continua no Data room; com `apagar`, a linha
+ * sai junto com o arquivo.
  */
-async function desmarcarCapas(tx: any, docs: any[], menos: number | null): Promise<void> {
+async function desmarcarCapas(tx: any, docs: any[], menos: number | null, apagar = false): Promise<void> {
   for (const d of docs) {
-    if (d.categoria === 'imagem_principal' && Number(d.id) !== menos) {
-      await tx.atualizar('estudo_documentos', Number(d.id), { categoria: null });
-    }
+    if (d.categoria !== 'imagem_principal' || Number(d.id) === menos) continue;
+    if (apagar) await tx.deletar('estudo_documentos', Number(d.id));
+    else await tx.atualizar('estudo_documentos', Number(d.id), { categoria: null });
   }
 }
 
-async function travarEstudo(tx: any, estudoId: number): Promise<void> {
-  if (!await tx.buscar('estudos', estudoId, { travar: true })) {
-    throw new Recusa(404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado');
-  }
+async function travarEstudo(tx: any, estudoId: number): Promise<any> {
+  const estudo = await tx.buscar('estudos', estudoId, { travar: true });
+  if (!estudo) throw new Recusa(404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado');
+  return estudo;
 }
 
 /**
@@ -132,9 +133,11 @@ rotasEmpreendimento.post('/estudos/:id/empreendimento/documentos', async (req: R
     }
 
     const doc = await req.dados!.transaction(async (tx: any) => {
-      await travarEstudo(tx, estudoId);
+      const estudo = await travarEstudo(tx, estudoId);
       const docs = await tx.varrerTudo('estudo_documentos', { filtros: { estudo_id: estudoId } }) as any[];
-      if (marcarCapa) await desmarcarCapas(tx, docs, null);
+      // O Preliminar não tem Data room: a anterior só desmarcada ficaria guardada sem tela
+      // que a mostre. Lá, a imagem nova substitui as que estavam marcadas.
+      if (marcarCapa) await desmarcarCapas(tx, docs, null, estudo.nivel_analise !== 'avancado');
       return tx.criar('estudo_documentos', {
         estudo_id: estudoId,
         secao,

@@ -416,6 +416,34 @@ function sonda(largura) {
   return cortados.filter((c, i) => !cortados.slice(0, i).some((p) => c.startsWith(p.split(' (')[0] + ' >')));
 }
 
+/** Roda no navegador: cor dos endereços, alinhamento das ações e lugar de "Adicionar" no Data room. */
+function medirDataRoom() {
+  const achar = (no, tag) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === tag) return el; if (el.shadowRoot) { const f = achar(el.shadowRoot, tag); if (f) return f; } } return null; };
+  const sr = achar(document, 'VIAB-DATA-ROOM').shadowRoot;
+  const corDe = (valor) => { const n = document.createElement('i'); n.style.color = valor; sr.appendChild(n); const c = getComputedStyle(n).color; n.remove(); return c; };
+  const nas = (sel) => [...sr.querySelectorAll('urbi-tabela')].flatMap((t) => [...t.shadowRoot.querySelectorAll(sel)]);
+  const distintos = (l) => [...new Set(l)].sort((a, b) => a - b);
+  const xDe = (icone) => distintos(nas(`urbi-botao[icone="${icone}"]`).map((b) => Math.round(b.getBoundingClientRect().right)));
+  const enderecos = [...nas('a[target]'), ...nas('urbi-botao[variante=texto]')];
+  const cores = [...new Set(enderecos.map((e) => getComputedStyle(e.shadowRoot?.querySelector('button') ?? e).color))];
+  const medida = {
+    link: corDe('var(--cor-link)'), cores, lapis: xDe('fa-solid fa-pen'), lixeira: xDe('fa-solid fa-trash'),
+    // Distância entre o meio do título e o meio do botão "Adicionar", por cartão.
+    adicionar: distintos([...sr.querySelectorAll('urbi-card')].flatMap((c) => {
+      const b = [...c.querySelectorAll('urbi-botao[icone="fa-solid fa-plus"]')][0];
+      if (!b) return [];
+      const titulo = [...c.shadowRoot.querySelectorAll('*')].find((n) => !n.children.length && n.textContent.trim() === c.titulo);
+      const meio = (n) => { const r = n.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      return [Math.round(Math.abs(meio(b) - meio(titulo)))];
+    })),
+  };
+  const erros = [];
+  if (!enderecos.length || cores.length !== 1 || cores[0] !== medida.link) erros.push('"Abrir" e "Baixar" fora da cor de link do tema');
+  if (medida.lapis.length !== 1 || medida.lixeira.length !== 1) erros.push('lápis ou lixeira mudam de posição entre as linhas');
+  if (!medida.adicionar.length || medida.adicionar.at(-1) > 4) erros.push('"Adicionar" fora da linha do título');
+  return { medida, erros };
+}
+
 const servidor = await subirServidor();
 let falhas = 0;
 try {
@@ -491,6 +519,13 @@ try {
         });
         if (aberta) throw new Error(`${aberta} em ${rota}`);
       }
+      // O que só o primitivo real mostra no Data room: a cor de "Abrir" e "Baixar", a coluna
+      // de cada ação entre as linhas e "Adicionar" na linha do título.
+      if (/\/empreendimento\/data-room$/.test(rota)) {
+        const d = await pag.evaluate(medirDataRoom);
+        console.log(`  ${largura}px ${tema} data room: ${JSON.stringify(d.medida)}`);
+        if (d.erros.length) { falhas += d.erros.length; for (const e of d.erros) console.log(`    ERRADO ${e}`); }
+      }
       // `data-room/arquivo` e `data-room/link` abrem a janela pelo botão "Adicionar" do
       // Jurídico; `leitor` mostra o que vê quem não edita, e `vazio`, o estudo sem documento.
       const estadoDataRoom = /\/empreendimento\/data-room\/(arquivo|link|leitor|vazio)$/.exec(rota)?.[1];
@@ -500,11 +535,19 @@ try {
           const folga = () => new Promise((r) => setTimeout(r, 600));
           const painel = achar(document, 'VIAB-DATA-ROOM');
           if (!painel) return 'o Data room não está na página';
-          const adicionar = () => [...painel.shadowRoot.querySelectorAll('urbi-botao')].filter((b) => b.textContent.trim() === 'Adicionar');
+          const adicionar = () => [...painel.shadowRoot.querySelectorAll('urbi-card > [slot=acoes] > urbi-botao')];
           if (estado === 'leitor') {
-            Object.assign(achar(document, 'VIAB-TELA-AVANCADO'), { podeEditar: false, podeAprovar: false });
+            const tela = achar(document, 'VIAB-TELA-AVANCADO');
+            const leitor = async () => { Object.assign(tela, { podeEditar: false, podeAprovar: false }); await folga(); };
+            // Vai a leitor, volta a editor com a página aberta e termina como leitor, que é a foto.
+            await leitor();
+            if (adicionar().length) return 'quem só lê vê o botão Adicionar';
+            for (const c of painel.shadowRoot.querySelectorAll('urbi-card')) c.requestUpdate();
             await folga();
-            return adicionar().length ? 'quem só lê vê o botão Adicionar' : '';
+            tela.podeEditar = true;
+            await folga();
+            if (!adicionar().length || adicionar().some((b) => b.getBoundingClientRect().height === 0)) return 'quem passou a editar não vê o botão Adicionar';
+            return leitor().then(() => '');
           }
           if (estado === 'vazio') {
             painel.docsEmpreendimento = []; painel.docsApelo = [];
@@ -623,5 +666,5 @@ try {
 } finally {
   servidor.close();
 }
-console.log(falhas ? `\n${falhas} elemento(s) cortado(s) sem rolagem.` : '\nNenhum conteúdo cortado sem rolagem.');
+console.log(falhas ? `\n${falhas} defeito(s): conteúdo cortado sem rolagem, ou o que está marcado ERRADO.` : '\nNenhum conteúdo cortado sem rolagem.');
 process.exit(falhas ? 1 : 0);

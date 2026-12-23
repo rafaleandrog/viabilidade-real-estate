@@ -36,8 +36,8 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
   await t.test('abrir e baixar: aba nova, sem dar acesso a quem abriu', () => {
     const planta = item(inicio, 'planta-tipo.pdf');
     assert.deepEqual(planta.links, [
-      'Abrir | /u/2?token=t | _blank | noopener noreferrer',
-      'Baixar | /u/2?token=t&download=true | _blank | noopener noreferrer',
+      'Abrir | Abrir planta-tipo.pdf | /u/2?token=t | _blank | noopener,noreferrer',
+      'Baixar | Baixar planta-tipo.pdf | /u/2?token=t&download=true | _blank | noopener,noreferrer',
     ]);
     const vencido = item(inicio, 'Laudo vencido');
     assert.deepEqual([vencido.links, vencido.indisponivel], [[], true], 'arquivo que venceu não oferece endereço morto');
@@ -48,10 +48,19 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
     assert.ok(link, 'o nome aparece como foi escrito');
     assert.equal(link.html, 0);
     assert.match(link.icone, /fa-link/);
-    assert.deepEqual(link.links, ['Abrir | https://exemplo.com/processo | _blank | noopener noreferrer']);
+    assert.deepEqual(link.links, ['Abrir | Abrir <img src=x onerror=alert(1)> | https://exemplo.com/processo | _blank | noopener,noreferrer']);
     assert.ok(!link.acoes.some((x) => /imagem principal/.test(x)));
     assert.ok(item(inicio, 'Fachada').acoes.some((x) => /imagem principal/.test(x)));
     assert.ok(!item(inicio, 'planta-tipo.pdf').acoes.some((x) => /imagem principal/.test(x)));
+  });
+
+  await t.test('lápis e lixeira são sempre os dois últimos, no grupo da ponta direita', () => {
+    const doEstudo = inicio.itens.filter((i) => i.secao !== 'comercial');
+    assert.equal(doEstudo.length, 5);
+    for (const i of doEstudo) {
+      assert.equal(i.pontas, 'entre', i.nome);
+      assert.deepEqual(i.acoes.slice(-2), [`Editar ${i.nome}`, `Remover ${i.nome}`], i.nome);
+    }
   });
 
   await t.test('fontes do Apelo em Comercial, só para leitura', () => {
@@ -110,6 +119,8 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
       assert.deepEqual(l.comAdicionar, [], quem);
       assert.deepEqual(l.itens.flatMap((i) => i.acoes), [], quem);
       assert.equal(item(l, 'planta-tipo.pdf').links.length, 2, quem);
+      const depois = p.leitores[`${quem} que passou a editar`] as typeof inicio;
+      assert.deepEqual(depois.comAdicionar, inicio.comAdicionar, `${quem} que passou a editar`);
     }
   });
 

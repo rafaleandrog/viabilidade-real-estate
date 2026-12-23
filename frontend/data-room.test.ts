@@ -76,12 +76,13 @@ test('item novo: seção, nome e tipo; link nunca tem endereço de arquivo', () 
     novo(1, { secao: 'juridico', nome: 'Contrato', nome_arquivo: 'c.docx', documento: 9, url: '/u/9', criado_em: '2026-12-01' }),
     novo(2, { secao: 'juridico', nome: 'Processo', link: 'https://a.com/x.png', url: '/u/errado' }),
     novo(3, { secao: 'terreno', nome: 'Vencido', nome_arquivo: 'v.png' }),
+    novo(4, { secao: 'terreno', nome: 'Sem endereço', nome_arquivo: 'v.png', documento: 4 }),
   ], []);
   assert.deepEqual(g.juridico.map((i) => [i.nome, i.familia, i.url, i.link, i.disponivel]), [
     ['Contrato', 'word', '/u/9', null, true],
     ['Processo', 'link', null, 'https://a.com/x.png', true],
   ]);
-  assert.equal(g.terreno[0].disponivel, false);
+  assert.deepEqual(g.terreno.map((i) => i.disponivel), [false, false]);
 });
 
 test('fonte só de texto', () => {
@@ -111,11 +112,12 @@ test('checklist com presente e ausente', () => {
 
 test('checklist olha o Data room novo: principal em qualquer seção, link conta, vencido e a própria principal não', () => {
   const projeto = (docs: any[]) => checklistDataRoom(agruparDataRoom(docs, [])).projeto.map((x) => x.presente);
-  assert.deepEqual(projeto([novo(1, { secao: 'comercial', nome_arquivo: 'c.png', documento: 1, principal: true })]), [true, false]);
+  assert.deepEqual(projeto([novo(1, { secao: 'comercial', nome_arquivo: 'c.png', documento: 1, url: '/u/1', principal: true })]), [true, false]);
   assert.deepEqual(projeto([emp(1, 'imagem_principal')]), [true, false], 'a principal não vale também como documento');
   assert.deepEqual(projeto([novo(1, { secao: 'projeto', nome: 'l', link: 'https://a.com/' })]), [false, true]);
   assert.deepEqual(projeto([novo(1, { secao: 'juridico', nome: 'l', link: 'https://a.com/' })]), [false, false]);
   assert.deepEqual(projeto([novo(1, { secao: 'projeto', nome: 'vencido' })]), [false, false]);
+  assert.deepEqual(projeto([novo(1, { secao: 'projeto', nome: 'sem endereço', documento: 1 })]), [false, false]);
 });
 
 test('checklist não confunde origem: tipo do apelo não marca empreendimento', () => {

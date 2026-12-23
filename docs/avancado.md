@@ -138,7 +138,7 @@ A sub-aba **Data room** guarda os documentos do estudo em cinco seções: **Terr
 **Projeto**, **Comercial** e **Financeiro**. Em cada uma você põe quantos arquivos e links quiser, cada
 um com o seu nome.
 
-- **Adicionar** abre uma janela com a escolha entre **Arquivo** e **Link**. O arquivo pode ser PDF,
+- O botão **+**, na linha do título de cada seção, abre uma janela com a escolha entre **Arquivo** e **Link**. O arquivo pode ser PDF,
   imagem (PNG, JPG ou WebP), Word, Excel ou PowerPoint, com até 25 MB; o nome vem do arquivo e você
   pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`. O nome é
   obrigatório e vai até 120 caracteres.
@@ -154,16 +154,18 @@ que você preencheu.
 
 Os anexos de **Informações** (imagem principal, renders e plantas) aparecem aqui também. Documento
 guardado sem seção fica em **Projeto**, com o nome do arquivo. As fontes do Apelo Comercial aparecem em
-**Comercial**, ou em **Outros** quando não têm tipo, só para leitura: elas se anexam e removem em
-**Análise de mercado › Fontes do apelo**. A seção Outros só aparece quando há alguma.
+**Comercial**, ou em **Outros** quando o tipo é outro ou não foi informado, só para leitura: elas se anexam e removem em
+**Análise de mercado › Fontes do apelo**. A seção Outros só aparece
+quando há alguma, ou quando essas fontes não carregaram.
 
 **Projeto** mostra o que a etapa Empreendimento cobra: a **imagem principal**, em qualquer seção, e um
 **documento de projeto**, que é qualquer outro arquivo ou link da seção Projeto. As demais seções não
 cobram nada.
 
-Um arquivo pode deixar de estar disponível, porque a plataforma apaga os anexos depois do prazo definido
-pelo administrador. O item continua na lista, com o aviso **Arquivo indisponível**, até alguém o
-remover. Links não vencem.
+Um arquivo pode deixar de estar disponível, porque a plataforma apaga os anexos do app depois de um
+prazo, contado de quando o arquivo foi gravado: 90 dias, se o administrador da instância não mudar em
+**Admin → Instaláveis → Apps → Viabilidade → Arquivos**. O item continua na lista, com o aviso
+**Arquivo indisponível**, até alguém o remover. Links não vencem.
 
 Adicionar, editar e remover seguem a permissão de editar o estudo. Quem só lê vê a lista, abre e baixa.
 Se uma das fontes não carregar, a tela avisa que pode faltar documento, e o que depende dela aparece

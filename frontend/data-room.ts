@@ -107,7 +107,8 @@ export function agruparDataRoom(
       link,
       data: texto(d.criado_em) || null,
       principal: d.principal === true,
-      disponivel: link != null || d.documento != null,
+      // Sem endereço o arquivo não abre, tenha a plataforma já limpado a coluna ou não.
+      disponivel: link != null || (d.documento != null && texto(d.url) !== ''),
       soTexto: false,
     });
   }

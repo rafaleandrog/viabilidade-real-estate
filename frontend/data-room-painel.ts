@@ -128,24 +128,40 @@ export class ViabDataRoom extends LitElement {
     // PDF e imagem abrem no navegador; os demais só baixam.
     const abre = i.link ?? (i.familia === 'pdf' || i.familia === 'imagem' ? i.url : null);
     const editavel = this.editavel && i.origem === 'empreendimento';
+    // Dois grupos, um em cada ponta: abrir e baixar à esquerda; estrela, lápis e lixeira à
+    // direita, sempre nesta ordem, para cada botão cair na mesma posição em todas as linhas.
     return html`
-      <urbi-linha gap="8px" quebrar>
-        ${abre ? html`<a href=${abre} target="_blank" rel="noopener noreferrer">Abrir</a>` : nothing}
-        ${i.url ? html`<a href=${enderecoParaBaixar(i.url)} target="_blank" rel="noopener noreferrer">Baixar</a>` : nothing}
-        ${i.origem === 'apelo' ? html`<span>Só leitura</span>` : nothing}
-        ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
-        ${editavel && i.familia === 'imagem' && i.disponivel ? html`
-          <urbi-botao variante="fantasma" pequeno icone=${i.principal ? 'fa-solid fa-star' : 'fa-regular fa-star'} ?desabilitado=${espera}
-            .ariaLabel=${i.principal ? `Desmarcar ${i.nome} como imagem principal` : `Usar ${i.nome} como imagem principal`}
-            title=${i.principal ? 'Desmarcar imagem principal' : 'Usar como imagem principal'}
-            @click=${() => this._marcarPrincipal(i)}></urbi-botao>` : nothing}
+      <urbi-linha justificar="entre">
+        <urbi-linha>
+          ${abre ? this._renderAbrir('Abrir', i, abre) : nothing}
+          ${i.url ? this._renderAbrir('Baixar', i, enderecoParaBaixar(i.url)) : nothing}
+          ${i.origem === 'apelo' ? html`<span>Só leitura</span>` : nothing}
+          ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
+        </urbi-linha>
         ${editavel ? html`
-          <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ?desabilitado=${espera}
-            .ariaLabel=${`Editar ${i.nome}`} title="Editar nome e seção"
-            @click=${() => { this.janela = { secao: i.categoria as SecaoDataRoom, item: i }; }}></urbi-botao>
-          <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" ?desabilitado=${espera}
-            .ariaLabel=${`Remover ${i.nome}`} title="Remover" @click=${() => this._remover(i)}></urbi-botao>` : nothing}
+          <urbi-linha gap="4px" data-acoes>
+            ${i.familia === 'imagem' && i.disponivel ? html`
+              <urbi-botao variante="fantasma" pequeno icone=${i.principal ? 'fa-solid fa-star' : 'fa-regular fa-star'} ?desabilitado=${espera}
+                .ariaLabel=${i.principal ? `Desmarcar ${i.nome} como imagem principal` : `Usar ${i.nome} como imagem principal`}
+                title=${i.principal ? 'Desmarcar imagem principal' : 'Usar como imagem principal'}
+                @click=${() => this._marcarPrincipal(i)}></urbi-botao>` : nothing}
+            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ?desabilitado=${espera}
+              .ariaLabel=${`Editar ${i.nome}`} title="Editar nome e seção"
+              @click=${() => { this.janela = { secao: i.categoria as SecaoDataRoom, item: i }; }}></urbi-botao>
+            <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" ?desabilitado=${espera}
+              .ariaLabel=${`Remover ${i.nome}`} title="Remover" @click=${() => this._remover(i)}></urbi-botao>
+          </urbi-linha>` : nothing}
       </urbi-linha>`;
+  }
+
+  /**
+   * Abre o endereço em outra aba, sem dar a ela acesso a esta. É botão, e não `<a>`: a célula é
+   * desenhada dentro da `urbi-tabela`, onde o estilo daqui não chega, e o `href` do `urbi-botao`
+   * abriria nesta aba. A variante `texto` traz a cor de link do tema.
+   */
+  private _renderAbrir(rotulo: 'Abrir' | 'Baixar', i: ItemDataRoom, endereco: string): TemplateResult {
+    return html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`${rotulo} ${i.nome}`}
+      @click=${() => window.open(endereco, '_blank', 'noopener,noreferrer')}>${rotulo}</urbi-botao>`;
   }
 
   private _colunas(): any[] {
@@ -155,7 +171,7 @@ export class ViabDataRoom extends LitElement {
       { id: 'tipo', label: 'Tipo', largura: '180px', valor: (i: ItemDataRoom) => i.rotuloTipo,
         render: (i: ItemDataRoom) => i.principal ? html`${i.rotuloTipo} <urbi-badge cor="info">Imagem principal</urbi-badge>` : i.rotuloTipo },
       { id: 'data', label: 'Adicionado em', largura: '130px', valor: (i: ItemDataRoom) => formatarData(i.data) },
-      { id: 'acoes', label: 'Ações', largura: '240px', valor: () => '', render: (i: ItemDataRoom) => this._renderAcoes(i) },
+      { id: 'acoes', label: 'Ações', semRotuloMobile: true, largura: '240px', valor: () => '', render: (i: ItemDataRoom) => this._renderAcoes(i) },
     ];
   }
 
@@ -172,11 +188,12 @@ export class ViabDataRoom extends LitElement {
         ${this.avisos.map((a) => html`<urbi-banner variante="alerta">${a}</urbi-banner>`)}
         ${CATEGORIAS_DATA_ROOM.filter(({ id }) => categoriaVisivel(id, grupos[id], indisponiveis)).map(({ id, rotulo }) => html`
           <urbi-card titulo=${rotulo} data-categoria=${id}>
-            ${this.editavel && id !== 'outros' ? html`
-              <urbi-linha justificar="fim">
-                <urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus" .ariaLabel=${`Adicionar em ${rotulo}`}
-                  @click=${() => { this.janela = { secao: id as SecaoDataRoom, item: null }; }}>Adicionar</urbi-botao>
-              </urbi-linha>` : nothing}
+            <!-- A vaga existe sempre, mesmo vazia: o cartão só lê "acoes" ao se desenhar, e o
+                 botão que nascesse depois, quando a pessoa passa a poder editar, não apareceria. -->
+            <span slot="acoes">${this.editavel && id !== 'outros' ? html`
+              <urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus"
+                .ariaLabel=${`Adicionar em ${rotulo}`} title="Adicionar arquivo ou link"
+                @click=${() => { this.janela = { secao: id as SecaoDataRoom, item: null }; }}></urbi-botao>` : nothing}</span>
             ${this._renderItens(id, grupos[id], colunas, categoriaIncompleta(id, indisponiveis))}
             ${lista[id].length ? html`
               <ul class="check">

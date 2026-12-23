@@ -12,6 +12,9 @@ sem mudar a `versao`: a linha antiga é resolvida na leitura (sem seção = Proj
 - As regras de seção, nome, link e tipo moram em `frontend/documento-regras.ts`, usado pelo servidor e pela tela.
 - `POST …/empreendimento/documentos` cria arquivo ou link; `PATCH …/documentos/:docId` é rota nova (nome, seção, imagem
   principal). A imagem principal é única: a troca é feita numa transação com a linha do estudo travada.
+  No Avançado a anterior continua no Data room; no Preliminar, que não tem Data room, o servidor a apaga na mesma transação.
+- "Abrir" e "Baixar" são botões de texto do app, com a cor de link do tema: a célula é desenhada dentro da `urbi-tabela`, onde o
+  estilo do app não alcança um `<a>`. Editar e remover ficam na ponta direita de toda linha, e o "+" na linha do título da seção.
 - Upload que não vira linha fica provisório e a plataforma o apaga; linha recusada desfaz a transação.
 - **Decisão que o dono pode vetar:** a lista de pendências de Projeto pede "Imagem principal" (em qualquer seção) e "Documento de
   projeto" (outro arquivo ou link de Projeto), no lugar de Render e Planta, que só existem para quem anexa por Informações.

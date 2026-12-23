@@ -28,7 +28,7 @@ const DOCS_APELO = [
 
 export const ACEITA = comPainelNaCasca([
   'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel',
-  'urbi-botao.desabilitado', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
+  'urbi-botao.compacto', 'urbi-botao.desabilitado', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-card.titulo',
   'urbi-grid.min', 'urbi-icone.classe', 'urbi-linha.gap', 'urbi-linha.justificar', 'urbi-linha.quebrar',
   'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo',
 ]);
@@ -125,13 +125,33 @@ function linhasDaTela(el: any): { secao: string; item: any; caixa: HTMLElement }
   return saida;
 }
 
+const botaoAdicionar = (cartao: Element) =>
+  [...cartao.querySelectorAll('urbi-botao')].find((b: any) => /^Adicionar em /.test(b.ariaLabel ?? '')) as HTMLElement | undefined;
+
+/** Clica em cada Abrir e Baixar e devolve o que o navegador receberia, sem abrir aba. */
+function abertos(caixa: HTMLElement): string[] {
+  const saida: string[] = [];
+  const original = window.open;
+  try {
+    for (const b of caixa.querySelectorAll('urbi-botao[variante=texto]') as any) {
+      window.open = ((url: string, alvo: string, opcoes: string) => {
+        saida.push([b.textContent.trim(), b.ariaLabel, url, alvo, opcoes].join(' | '));
+        return null;
+      }) as any;
+      b.click();
+    }
+  } finally { window.open = original; }
+  return saida;
+}
+
 export function lerPainel(el: any) {
   const sr = painelDe(el).shadowRoot;
   const cartoes = [...sr.querySelectorAll('urbi-card[data-categoria]')] as HTMLElement[];
   return {
     ativa: painelDe(el).ativa === true,
     secoes: cartoes.map((c) => c.getAttribute('data-categoria')),
-    comAdicionar: cartoes.filter((c) => [...c.querySelectorAll('urbi-botao')].some((b) => b.textContent?.trim() === 'Adicionar'))
+    // `slot="acoes"` do cartão é a linha do título; fora dele o botão volta a ocupar uma linha.
+    comAdicionar: cartoes.filter((c) => botaoAdicionar(c)?.parentElement?.matches('urbi-card > [slot=acoes]') && botaoAdicionar(c)!.getClientRects().length > 0)
       .map((c) => c.getAttribute('data-categoria')),
     vazios: [...sr.querySelectorAll('p.vazio')].map((n: any) => n.textContent.trim()),
     // A marca é um `urbi-icone`: a sonda a traduz pelo ícone de fato desenhado.
@@ -147,8 +167,10 @@ export function lerPainel(el: any) {
       html: caixa.querySelectorAll('img, script').length,
       tipo: caixa.querySelector('[data-coluna=tipo]')!.textContent!.trim().replace(/\s+/g, ' '),
       data: caixa.querySelector('[data-coluna=data]')!.textContent!.trim(),
-      links: [...caixa.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel].join(' | ')),
-      acoes: [...caixa.querySelectorAll('urbi-botao')].map((b: any) => b.ariaLabel),
+      links: abertos(caixa),
+      acoes: [...caixa.querySelectorAll('urbi-linha[data-acoes] > urbi-botao')].map((b: any) => b.ariaLabel),
+      // Os dois grupos nas pontas são o que põe cada ação na mesma posição em toda linha.
+      pontas: caixa.querySelector('[data-coluna=acoes] > urbi-linha')?.getAttribute('justificar') ?? '',
       indisponivel: /indisponível/.test(caixa.textContent ?? ''),
     })),
   };
@@ -167,8 +189,7 @@ const janelaDe = (el: any) => painelDe(el).shadowRoot.querySelector('viab-data-r
 const evento = (n: any, tipo: string, detail: any) => n.dispatchEvent(new CustomEvent(tipo, { detail, bubbles: true, composed: true }));
 
 async function abrirAdicionar(el: any, secao: string): Promise<any> {
-  const cartao = painelDe(el).shadowRoot.querySelector(`urbi-card[data-categoria=${secao}]`);
-  ([...cartao.querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === 'Adicionar') as HTMLElement).click();
+  botaoAdicionar(painelDe(el).shadowRoot.querySelector(`urbi-card[data-categoria=${secao}]`))!.click();
   await assentar(el);
   return janelaDe(el);
 }
@@ -274,7 +295,12 @@ export const caso = {
     for (const [nome, estado] of [['leitor', { podeEditar: false }], ['aprovado', { status: 'aprovado' }]] as const) {
       const outro = document.createElement('div');
       raiz.appendChild(outro);
-      leitores[nome] = lerPainel(await montarDataRoom(outro, { estado }));
+      const tela = await montarDataRoom(outro, { estado });
+      leitores[nome] = lerPainel(tela);
+      // Passou a poder editar com a página aberta: o botão tem de aparecer.
+      Object.assign(tela, { podeEditar: true, status: 'rascunho' });
+      await assentar(tela);
+      leitores[`${nome} que passou a editar`] = lerPainel(tela);
       outro.remove();
     }
     passos.leitores = leitores;

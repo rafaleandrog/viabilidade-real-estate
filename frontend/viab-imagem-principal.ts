@@ -15,7 +15,7 @@ import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 // na categoria `imagem_principal` (mesma infra dos renders/plantas). É ÚNICA por
 // estudo: o servidor desmarca a anterior ao marcar outra. No Avançado, a anterior
 // continua no Data room, e "remover" aqui só tira a marca; apagar é lá. O
-// Preliminar não tem Data room, então a anterior é apagada, como sempre foi.
+// Preliminar não tem Data room, então o servidor apaga a anterior ao trocar.
 //
 // A tabela `estudo_documentos` é `restrito`, então a prévia usa a URL assinada
 // (`url`) que o backend anexa a cada documento — não o download direto por sessão.
@@ -142,11 +142,7 @@ export class ViabImagemPrincipal extends LitElement {
         secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name),
       });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
-      const anterior = this.doc;
       this.doc = doc;
-      if (anterior?.id && !this._temDataRoom) {
-        try { await removerDocumentoEmpreendimento(this.estudo.id, anterior.id); } catch { /* melhor esforço */ }
-      }
       urbiVerso.notificar('Imagem principal atualizada.', 'sucesso');
       this._notificarMudanca();
     } catch (err: any) {

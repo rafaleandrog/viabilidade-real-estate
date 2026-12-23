@@ -60,7 +60,7 @@ class DadosFake {
     const recusa = (status: number, codigo: string) => Object.assign(new Error(codigo), { status, codigo });
     if (!u) throw recusa(404, 'ARQUIVOS_NAO_ENCONTRADO');
     if (u.expirado) throw recusa(410, 'ARQUIVOS_UPLOAD_EXPIRADO');
-    if (u.status !== 'staging') throw recusa(400, 'ARQUIVOS_DESTINO_INVALIDO');
+    if (u.status !== 'staging') throw recusa(410, 'ARQUIVOS_UPLOAD_EXPIRADO');
     u.status = 'ativo';
   }
   async atualizar(tabela: string, id: number, patch: Record<string, any>) {
@@ -81,9 +81,9 @@ class DadosFake {
 // 26 = editor, 27 = leitor do estudo, 28 = admin do app, 30 = escrita no app e fora do estudo.
 const NIVEIS: Record<number, string> = { 26: 'escrita', 27: 'escrita', 28: 'admin', 30: 'escrita' };
 
-function cenario(status = 'em_analise') {
+function cenario(status = 'em_analise', nivel_analise = 'avancado') {
   const dados = new DadosFake();
-  const estudo = dados.semear('estudos', { status, nome: 'e' });
+  const estudo = dados.semear('estudos', { status, nome: 'e', nivel_analise });
   dados.semear('estudo_membros', { estudo_id: estudo, usuario_id: 26, funcao: 'editor' });
   dados.semear('estudo_membros', { estudo_id: estudo, usuario_id: 27, funcao: 'leitor' });
   let n = 0;
@@ -161,6 +161,25 @@ test('3 arquivos e 2 links na mesma seção voltam na lista, com endereço para 
     assert.deepEqual(j.dados.map((d: any) => !!d.url), [true, true, true, false, false]);
     assert.deepEqual(j.dados.map((d: any) => d.link ?? null), [null, null, null, 'https://exemplo.com/Pasta', 'https://exemplo.com/Processo']);
   });
+});
+
+test('arquivo que a plataforma não abre mais volta sem endereço, e a lista continua', async () => {
+  const c = cenario();
+  c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: 4040, nome: 'sumiu', secao: 'terreno', ordem: 0 });
+  c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: c.subir('application/pdf', { status: 'ativo' }), nome: 'abre', secao: 'terreno', ordem: 1 });
+  await comRotas(c, async (pedir) => {
+    const r = await pedir('GET', '');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.j.dados.map((d: any) => [d.nome, !!d.url]), [['sumiu', false], ['abre', true]]);
+  });
+});
+
+test('adicionar trava a linha do estudo', async () => {
+  const c = cenario();
+  await comRotas(c, async (pedir) => {
+    assert.equal((await pedir('POST', '', { link: 'https://a.com', secao: 'terreno', nome: 'l' })).status, 201);
+  });
+  assert.deepEqual(c.dados.travas, [`estudos:${c.estudo}`]);
 });
 
 test('a lista não corta em 100 itens', async () => {
@@ -258,6 +277,27 @@ test('imagem principal: uma por estudo, marcar outra desmarca a anterior sem apa
   });
 });
 
+test('no Preliminar, imagem principal nova apaga todas as anteriores, e só elas; se falhar, nenhuma', async () => {
+  const c = cenario('em_analise', 'preliminar');
+  for (const id of [501, 502, 503]) c.dados.uploads.set(id, { mime: 'image/png', status: 'ativo' });
+  const s = (l: any) => c.dados.semear('estudo_documentos', { estudo_id: c.estudo, ...l });
+  s({ categoria: 'imagem_principal', documento: 501, ordem: 0 });
+  s({ categoria: 'imagem_principal', documento: 502, ordem: 1 });
+  s({ categoria: 'imagem_principal', documento: null, nome_arquivo: 'vencida.png', ordem: 2 });
+  const planta = s({ categoria: 'planta', documento: 503, ordem: 3 });
+  await comRotas(c, async (pedir) => {
+    const trocar = () => pedir('POST', '', { upload_id: c.subir('image/png'), categoria: 'imagem_principal', secao: 'projeto', nome: 'n', nome_arquivo: 'n.png' });
+    console.error = () => {};
+    c.dados.falharAoCriar = true;
+    assert.equal((await trocar()).status, 500);
+    assert.equal(c.dados.docs(c.estudo).length, 4, 'nada foi apagado');
+    c.dados.falharAoCriar = false;
+    const nova = await trocar();
+    assert.equal(nova.status, 201);
+    assert.deepEqual(c.dados.docs(c.estudo).map((d) => d.id), [planta, nova.j.id]);
+  });
+});
+
 test('só imagem pode ser a principal: link e PDF são recusados', async () => {
   const c = cenario();
   await comRotas(c, async (pedir) => {
@@ -312,7 +352,7 @@ test('falha no meio: arquivo que não existe, venceu ou já foi usado não deixa
   const usado = c.subir('application/pdf', { status: 'ativo' });
   const vencido = c.subir('application/pdf', { expirado: true });
   await comRotas(c, async (pedir) => {
-    for (const [id, status, codigo] of [[4040, 404, 'ARQUIVOS_NAO_ENCONTRADO'], [vencido, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'], [usado, 400, 'ARQUIVOS_DESTINO_INVALIDO']] as const) {
+    for (const [id, status, codigo] of [[4040, 404, 'ARQUIVOS_NAO_ENCONTRADO'], [vencido, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'], [usado, 410, 'ARQUIVOS_UPLOAD_EXPIRADO']] as const) {
       const r = await pedir('POST', '', { upload_id: id, secao: 'projeto', nome: 'n' });
       assert.deepEqual([r.status, r.j.codigo], [status, codigo]);
     }
