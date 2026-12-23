@@ -73,7 +73,7 @@ const PASSO: PassoEstrutura = { operacao: DIVIDA.operacao, antes: est(-9_000_000
 test('dívida: quatro termos, quatro KPIs e o "antes → depois" da sequência', () => {
   const d = dadosDoCartao(entrada(DIVIDA, PASSO));
   assert.deepEqual(d.termos.map((t) => t.rotulo), ['Aporte', 'Taxa', 'Prazo', 'Amortização']);
-  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima']);
+  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada (depois do funding)', 'Exposição máxima (depois do funding)']);
   assert.equal(norm(d.termos[0].valor.texto), 'R$ 2,0 mi à vista');
   assert.equal(norm(d.termos[0].valor.titulo ?? ''), 'R$ 2.000.000,00', 'o valor exato em 2 casas vai no título');
   assert.equal(d.termos[1].valor.texto, '12,00% a.a.', '% digitado em 2 casas');
@@ -139,7 +139,7 @@ test('equity sem retorno: ROI −100% (há aporte) e TIR do investidor "—"', (
   }, { valor: 1_000_000, pct_retorno: 0, modo_retorno: 'resultado_final' } as any);
   const d = dadosDoCartao(entrada(s, null));
   assert.deepEqual(d.termos.map((t) => t.rotulo), ['Aporte', 'Retorno', 'Quando recebe', 'Retorno total']);
-  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['ROI do investidor', 'TIR do investidor', 'TIR alavancada', 'Exposição máxima']);
+  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['ROI do investidor', 'TIR do investidor', 'TIR alavancada (depois do funding)', 'Exposição máxima (depois do funding)']);
   assert.equal(d.kpis[0].valor.texto, '-100,0%');
   assert.equal(d.kpis[1].valor.texto, '—');
   assert.equal(d.termos[1].valor.texto, '0,00% do resultado final');
@@ -167,7 +167,7 @@ test('antecipação sem lastro: mantém a grade de quatro KPIs com "—" e marca
   const s = serie('antecipacao_recebiveis', {}, { pct_carteira_cedida: 50, taxa_anual: 18, inicio_mes: 3 } as any);
   const d = dadosDoCartao(entrada(s, { operacao: s.operacao, antes: est(-5_000_000, 10), depois: est(-5_000_000, 10) }));
   assert.equal(d.semLastro, true);
-  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['Deságio', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima']);
+  assert.deepEqual(d.kpis.map((k) => k.rotulo), ['Deságio', 'Custo efetivo', 'TIR alavancada (depois do funding)', 'Exposição máxima (depois do funding)']);
   assert.equal(d.kpis[0].valor.texto, '—');
   assert.equal(d.kpis[1].valor.texto, '—');
   assert.deepEqual(d.termos.map((t) => t.rotulo), ['Carteira cedida', 'Taxa de desconto', 'Mês da cessão', 'Valor antecipado']);
@@ -205,7 +205,7 @@ test('linha: dívida mostra valor, taxa e prazo; o início sai do mês relativo 
   assert.equal(l.corBadge, varianteDoBadge('divida'));
   // O detalhe traz o que o cartão de antes mostrava, inteiro: quatro termos e quatro KPIs.
   assert.equal(l.cartao?.termos.length, 4);
-  assert.deepEqual(l.cartao?.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada', 'Exposição máxima']);
+  assert.deepEqual(l.cartao?.kpis.map((k) => k.rotulo), ['LTV', 'Custo efetivo', 'TIR alavancada (depois do funding)', 'Exposição máxima (depois do funding)']);
 });
 
 test('linha: equity mostra valor, retorno e ROI do investidor', () => {

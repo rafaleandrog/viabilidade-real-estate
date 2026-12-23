@@ -52,6 +52,7 @@ export const caso = {
     { seletor: 'div.linhas-render urbi-stack.linha-funding', minimo: 3 },
   ],
   aceitaNaoReproduzido: [
+    'urbi-banner.icone',
     'urbi-banner.variante',
     'urbi-badge.cor',
     'urbi-card.titulo',
@@ -126,7 +127,7 @@ export const caso = {
         const k = kpis.find((x) => x.getAttribute('rotulo') === rotulo);
         return String(k?.valor ?? '').split('→').pop()!.replace(/\s+/g, ' ').trim();
       };
-      depoisDoCartao[String(id)] = { tir: val('TIR alavancada'), exposicao: val('Exposição máxima') };
+      depoisDoCartao[String(id)] = { tir: val('TIR alavancada (depois do funding)'), exposicao: val('Exposição máxima (depois do funding)') };
     }
 
     return {

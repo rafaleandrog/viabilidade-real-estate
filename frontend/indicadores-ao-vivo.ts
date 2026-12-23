@@ -2,32 +2,31 @@
 // Indicadores do painel "Resultado ao vivo" do estudo Avançado.
 //
 // Função pura sobre as leituras que o contexto do estudo guarda
-// (`estudo-avancado-contexto.ts`): devolve os números que o RESUMO mostra
-// depois do funding — VGV potencial, Resultado, Margem de caixa, TIR, VPL,
-// Exposição máxima —, mais o payback e o acumulado mês a mês.
+// (`estudo-avancado-contexto.ts`): devolve os números que o RESUMO mostra,
+// ANTES do funding — VGV potencial, Resultado, Margem, TIR, VPL, Exposição
+// máxima —, mais o payback e o acumulado mês a mês. Resultado e Margem são os
+// da Proforma do estudo (`proformaAvancado`).
 //
 // ⚠️ Isto NÃO é a "fonte única" das definições. Ela foi considerada e recusada
 // pelo dono (D-Q03, `referencia/fluxo-investidor-formulas.md` §9): cada
-// superfície monta os seus números. Este módulo é mais um consumidor
-// declarado, e a montagem dele é cópia da do Resumo (`_carregar` e
-// `_kpisAvancado` em `frontend/tela-resumo.ts`) — calcularFluxo, funding do
-// estudo sobre o Livre, fluxo depois do funding. A trava de que os números
-// são os mesmos é `frontend/render/indicadores-ao-vivo.render.test.ts`, que
-// monta o Resumo de verdade com a mesma fixture e compara.
+// superfície monta os seus números. A trava de que os números são os do Resumo
+// é `frontend/render/indicadores-ao-vivo.render.test.ts`, que monta o Resumo de
+// verdade com a mesma fixture e compara; a de que são os das outras telas é
+// `frontend/base-unica.test.ts`.
 //
 // O que difere do Resumo, de propósito, é só a LEITURA QUE FALHOU. O Resumo
-// trata receita, custo, curva ou cronograma ilegível como lista vazia e o
-// funding ilegível como "sem funding", com aviso. Aqui o indicador que
-// dependeria da leitura perdida sai `null`, e o motivo vai em `motivos`: o
-// painel fica à vista o tempo todo, e um número montado sobre dado faltante
-// pareceria o resultado real. O VGV não depende do funding e continua quando
-// só o funding falhou.
+// trata receita, custo, curva ou cronograma ilegível como lista vazia, e avisa
+// quando é o funding. Aqui o indicador que dependeria da leitura perdida sai
+// `null`, e o motivo vai em `motivos`: o painel fica à vista o tempo todo, e um
+// número montado sobre dado faltante pareceria o resultado do estudo. O funding
+// ilegível também barra: as operações definem o prazo do fluxo. O VGV não
+// depende dele e continua.
 // ─────────────────────────────────────────────────────────────────────────
 
-import { impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
+import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
-import { fluxoCalcAposFunding } from './fluxo-real.js';
+import { proformaAvancado } from './proforma-avancado.js';
 
 /**
  * As leituras do estudo, cada uma como a API a devolve: o objeto da resposta,
@@ -48,11 +47,11 @@ export interface DadosEstudoAvancado {
 export interface IndicadoresAoVivo {
   /** VGV potencial (o projeto inteiro, com a permuta física). */
   vgv: number | null;
-  /** Último acumulado do Fluxo de Caixa depois do funding. */
+  /** Resultado da Proforma, antes do funding. */
   resultado: number | null;
-  /** Margem de caixa: resultado sobre o VGV do incorporador; `null` sem base. */
+  /** Margem da Proforma: resultado sobre a receita bruta; `null` sem base. */
   margemPct: number | null;
-  /** TIR anual do fluxo depois do funding; `null` quando o motor não acha. */
+  /** TIR anual do fluxo antes do funding; `null` quando o motor não acha. */
   tir: number | null;
   vpl: number | null;
   /** Mês (índice a partir do início) em que o acumulado volta a zero; `null` se não volta. */
@@ -61,8 +60,6 @@ export interface IndicadoresAoVivo {
   exposicaoMaxima: number | null;
   /** Acumulado mês a mês; vazio quando não há cálculo. */
   acumulado: number[];
-  /** O cálculo passou por um funding efetivo. */
-  aposFunding: boolean;
   /** Por que algum indicador saiu `null` por falta de leitura. Vazio quando nada faltou. */
   motivos: string[];
 }
@@ -80,22 +77,19 @@ const ESSENCIAIS: { chave: keyof DadosEstudoAvancado; nome: string }[] = [
 ];
 
 export const MOTIVO_FUNDING_ILEGIVEL =
-  'Não foi possível ler as operações de Funding: o resultado depois do funding não está disponível.';
+  'Não foi possível ler as operações de Funding, que definem o prazo do fluxo: os indicadores não estão disponíveis.';
 
 export function motivoLeituraFalhou(nome: string): string {
   return `Não foi possível ler ${nome} do estudo: os indicadores não estão disponíveis.`;
 }
 
-/** O fluxo do estudo depois do funding, montado como o Resumo monta. */
+/**
+ * O fluxo livre (antes do funding), que o painel mostra, o funding sobre ele e
+ * a receita líquida que o funding usou: o que a lista da Reconciliação lê
+ * (`divergencias-estudo.ts`). A barra de etapas usa os três, sem montar o
+ * funding de novo.
+ */
 export interface FluxoAoVivo {
-  calc: FluxoCalc;
-  aposFunding: boolean;
-  /**
-   * O fluxo livre (antes do funding), o funding sobre ele e a receita líquida
-   * que o funding usou: o que a lista da Reconciliação lê
-   * (`divergencias-estudo.ts`). Rodada 18, fase 4: a barra de etapas usa os
-   * três, sem montar o funding de novo.
-   */
   livre: FluxoCalc;
   fundingCalc: FundingCalc | null;
   receitaLiquida: number[];
@@ -126,10 +120,10 @@ export function fluxoAoVivo(dados: DadosEstudoAvancado, operacoes: any[]): Fluxo
   // #474 (Passos 23–25, D-Q03 2026-08-22): esta montagem
   // (resultadoFinal → fundingDoEstudo) é LOCAL, cópia da do Resumo. Fonte
   // única foi CONSIDERADA E RECUSADA pelo autor; ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
   // consumidores: frontend/tela-fluxo-ver.ts · frontend/tela-funding.ts ·
   // frontend/tela-cenarios.ts · frontend/tela-resumo.ts ·
-  // frontend/tela-dashboard.ts · scripts/conferir-estudo.ts.
+  // scripts/conferir-estudo.ts.
   const receitaLiquida = receitaLiquidaComCorretagemMensal(livre.receitaMensal, livre.linhasCusto, config.linhasCusto);
   const funding = operacoes.length > 0
     ? fundingDoEstudo(
@@ -138,18 +132,12 @@ export function fluxoAoVivo(dados: DadosEstudoAvancado, operacoes: any[]): Fluxo
       { custosRaw: config.linhasCusto, linhasCusto: livre.linhasCusto, cronograma: cronoDados, recebimentoPorSafraMensal: livre.recebimentoPorSafraMensal },
     )
     : null;
-  return {
-    calc: fluxoCalcAposFunding(livre, funding?.noFluxo ?? null, dataInicio),
-    aposFunding: funding !== null,
-    livre,
-    fundingCalc: funding,
-    receitaLiquida,
-  };
+  return { livre, fundingCalc: funding, receitaLiquida };
 }
 
 const VAZIO: Omit<IndicadoresAoVivo, 'motivos'> = {
   vgv: null, resultado: null, margemPct: null, tir: null, vpl: null,
-  paybackMes: null, exposicaoMaxima: null, acumulado: [], aposFunding: false,
+  paybackMes: null, exposicaoMaxima: null, acumulado: [],
 };
 
 /** Os indicadores do painel, pela montagem do Resumo. Função pura. */
@@ -159,25 +147,21 @@ export function indicadoresAoVivo(dados: DadosEstudoAvancado): IndicadoresAoVivo
     return { ...VAZIO, motivos: faltam.map((e) => motivoLeituraFalhou(e.nome)) };
   }
   const fundingIlegivel = falhou(dados.operacoesFunding);
-  const { calc: c, aposFunding } = fluxoAoVivo(dados, fundingIlegivel ? [] : (dados.operacoesFunding.dados || []));
+  const { livre: c } = fluxoAoVivo(dados, fundingIlegivel ? [] : (dados.operacoesFunding.dados || []));
   if (fundingIlegivel) {
-    // O VGV não passa pelo funding; o resto seria o Livre publicado como real.
+    // O VGV não depende do prazo do fluxo; o resto pode depender.
     return { ...VAZIO, vgv: c.vgvTotal, motivos: [MOTIVO_FUNDING_ILEGIVEL] };
   }
-  // `_kpisAvancado` do Resumo: margem sobre o VGV do incorporador (o potencial
-  // menos a permuta física), `null` sem base.
-  const resultado = c.fluxoAcumulado[c.fluxoAcumulado.length - 1] || 0;
-  const vgvIncorporador = c.vgvVendavel;
+  const p = proformaAvancado(c, areaPrivativaTotalLinhas(dados.receitas.dados || []));
   return {
     vgv: c.vgvTotal,
-    resultado,
-    margemPct: vgvIncorporador > 0 ? (resultado / vgvIncorporador) * 100 : null,
+    resultado: p.resultado,
+    margemPct: p.margemPct,
     tir: c.tir,
     vpl: c.vpl,
     paybackMes: c.paybackMes,
     exposicaoMaxima: c.exposicaoMaxima,
     acumulado: [...c.fluxoAcumulado],
-    aposFunding,
     motivos: [],
   };
 }

@@ -39,6 +39,7 @@ import {
   type ControleLigaDesliga, type RegistroDeElementos,
 } from './funding-liga-desliga.js';
 import { minDaFileira } from './grade-fileira.js';
+import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Sub-aba "Viabilidade → Funding" (#355, item 48 da Rodada 7).
@@ -226,10 +227,10 @@ export class ViabFunding extends LitElement {
   // única para essa sequência (`referencia/inteligencia-evi-incorporacao.md:1584-1594`)
   // — cada consumidor remonta à mão, e pode divergir (R-A36). Fonte única
   // foi CONSIDERADA E RECUSADA pelo autor; ver
-  // `referencia/fluxo-investidor-formulas.md` §9. Os outros seis
-  // consumidores: frontend/tela-fluxo-ver.ts:435 · frontend/tela-cenarios.ts:311
-  // · frontend/tela-resumo.ts · frontend/tela-dashboard.ts
-  // · scripts/conferir-estudo.ts:172 · frontend/indicadores-ao-vivo.ts.
+  // `referencia/fluxo-investidor-formulas.md` §9. Os outros cinco
+  // consumidores: frontend/tela-fluxo-ver.ts · frontend/tela-cenarios.ts
+  // · frontend/tela-resumo.ts · scripts/conferir-estudo.ts
+  // · frontend/indicadores-ao-vivo.ts.
   /** Prévia sobre o DRAFT: o que está sendo digitado já aparece nos indicadores.
    * Operação ancorada com rascunho entra com o mês derivado do Cronograma, o
    * mesmo que o servidor vai gravar no PATCH (`operacaoComRascunho`); operação
@@ -648,8 +649,8 @@ export class ViabFunding extends LitElement {
         ${eDivida(o.tipo) ? this._kpi('Saldo final', fmtR$Kpi(ind.saldoFinal), Math.abs(ind.saldoFinal) < 0.01 ? '' : 'erro') : nothing}
       </urbi-grid>
       ${eDivida(o.tipo) && Math.abs(ind.saldoFinal) >= 0.01
-        ? html`<urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">A dívida não zera: no mês da quitação contratual ainda resta
-            saldo devedor.</urbi-banner>`
+        ? html`<urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">Saldo devedor em aberto: ${fmtR$(ind.saldoFinal)}. A dívida não
+            zera: no mês da quitação contratual ainda resta saldo devedor.</urbi-banner>`
         : nothing}
     `;
   }
@@ -966,9 +967,13 @@ export class ViabFunding extends LitElement {
   /** Os quatro totais, no topo da página. Só leitura; saem da MESMA simulação da torre. */
   private _renderTotais(d: DadosEstrutura | null): TemplateResult {
     if (!d) return html`${nothing}`;
+    const saldo = saldoDevedorEmAberto(this.funding);
     return html`<urbi-grid class="totais" min=${minDaFileira('140px', d.totais.length)}>
       ${d.totais.map((t) => this._kpi(t.rotulo, t.valor))}
-    </urbi-grid>`;
+    </urbi-grid>
+    ${saldo >= 0.01 ? html`<urbi-banner class="saldo-em-aberto" variante="alerta" icone="fa-solid fa-triangle-exclamation">Saldo devedor em aberto:
+      ${fmtR$(saldo)}. As operações chegam ao fim do prazo sem quitar, e os números depois do funding
+      contam esse valor como caixa.</urbi-banner>` : nothing}`;
   }
 
   /**
@@ -988,8 +993,8 @@ export class ViabFunding extends LitElement {
     const celula = (v: ValorCartao) => html`<span title=${v.titulo ?? nothing}>${v.texto}</span>`;
     const colunas = [
       { id: 'passo', label: 'Passo', render: (l: LinhaSequencia) => html`<span>${l.passo}</span>` },
-      { id: 'tir', label: 'TIR alavancada', alinhamento: 'direita', render: (l: LinhaSequencia) => celula(l.tir) },
-      { id: 'exposicao', label: 'Exposição máxima', alinhamento: 'direita', render: (l: LinhaSequencia) => celula(l.exposicao) },
+      { id: 'tir', label: `TIR alavancada ${DEPOIS_DO_FUNDING}`, alinhamento: 'direita', render: (l: LinhaSequencia) => celula(l.tir) },
+      { id: 'exposicao', label: `Exposição máxima ${DEPOIS_DO_FUNDING}`, alinhamento: 'direita', render: (l: LinhaSequencia) => celula(l.exposicao) },
     ];
     return html`
       <urbi-card class="estrutura" titulo="Estrutura de capital">

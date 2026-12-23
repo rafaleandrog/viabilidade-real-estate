@@ -49,10 +49,8 @@ export interface CartoesLeitura {
 }
 
 export interface EntradaCartoes {
-  /** O fluxo que o Resumo mostra (depois do funding): as linhas de custo da pizza. */
-  calc: Pick<FluxoCalc, 'linhasCusto' | 'meses'>;
-  /** O fluxo livre, base da Estrutura de capital. */
-  livre: Pick<FluxoCalc, 'fluxoMensal'>;
+  /** O fluxo livre, que o Resumo mostra: linhas de custo, meses e a base da Estrutura de capital. */
+  livre: Pick<FluxoCalc, 'linhasCusto' | 'meses' | 'fluxoMensal'>;
   /** O funding do estudo (`null` sem operação efetiva). */
   funding: FundingCalc | null;
   fundingIlegivel: boolean;
@@ -62,14 +60,14 @@ export interface EntradaCartoes {
 }
 
 export function cartoesDeLeitura(e: EntradaCartoes): CartoesLeitura {
-  const linhas = e.calc.linhasCusto;
+  const linhas = e.livre.linhasCusto;
   const doGrupo = (g: string) => linhas.filter((l) => l.grupo === g).reduce((s, l) => s + l.total, 0);
   const custoTotal = linhas.reduce((s, l) => s + l.total, 0);
   const custoTerreno = doGrupo('terreno');
 
   const obra = e.crono.find((ev) => ev.evento === 'obra');
   const fim = marcos(e.crono).find((m) => m.rotulo === 'Fim Obra');
-  const termino = fim ? (e.calc.meses[fim.mes] ?? null) : null;
+  const termino = fim ? (e.livre.meses[fim.mes] ?? null) : null;
 
   const unidades = (e.receitas ?? []).reduce(
     (s, l) => s + (l?.tipologias ?? []).reduce((si: number, t: any) => si + n(t.quantidade), 0), 0);

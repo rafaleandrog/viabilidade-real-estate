@@ -20,6 +20,7 @@ import {
 } from './funding-estrutura.js';
 import { corDoTipo } from './funding-cores.js';
 import { valorEmReais, valorPercentual, type ValorCartao } from './funding-cartao-dados.js';
+import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 
 /** Uma camada da torre, pronta para desenhar: o componente não decide texto nem cor. */
 export interface CamadaDaTorre extends CamadaStack {
@@ -113,7 +114,7 @@ export function dadosDaEstrutura(e: EntradaEstrutura): DadosEstrutura {
     { rotulo: 'Usos totais', valor: valorEmReais(t.usosTotais) },
     { rotulo: 'Dívida', valor: valorEmReais(t.divida) },
     { rotulo: 'Equity de terceiros', valor: valorEmReais(t.equityTerceiros) },
-    { rotulo: 'Incorporador no pico', valor: valorEmReais(t.incorporadorNoPico) },
+    { rotulo: `Incorporador no pico ${DEPOIS_DO_FUNDING}`, valor: valorEmReais(t.incorporadorNoPico) },
   ];
   const linhas: LinhaSequencia[] = [
     linha('base', 'Projeto sem funding', e.sequencia.base),
