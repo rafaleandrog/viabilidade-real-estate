@@ -158,7 +158,7 @@ Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, r
 - **Seguir sem parar entre etapas:** autorizado, a partir do sinal. "Quando você der start nessa etapa da fundação até o resto, você faz tudo sozinho e vai continuar fazendo até o fim."
 - **#1180 na Etapa 1:** "inclui a #1180 na Etapa 1". Segue as mesmas autorizações e regras dos outros PRs.
 - **Frente dos avisos:** autorizada a começar já.
-- **Início das etapas 1 a 4:** autorizado, com uma condição: os PRs A1 a A4 mergeados e na `main`. "Garante que tudo que está nessa sessão do Aviso do Pinguim seja mergeada, esteja no código, e a partir disso você pode seguir com o plano."
+- **Início das etapas 1 a 4:** autorizado, a partir das **06:50 de Brasília de 2026-12-23** (horário marcado por ele), com os PRs A1 a A4 mergeados e na `main`. "Garante que tudo que está nessa sessão do Aviso do Pinguim seja mergeada, esteja no código, e a partir disso você pode seguir com o plano."
 - **Ritmo:** "no máximo 3 sessões de uma vez [...] não precisa ser tão rápido, isso pode ser demorado."
 - **Release:** nenhuma durante a rodada. "Release a gente só vai soltar no final, não vai ter nada por enquanto." No fim, a coordenadora avisa que está pronto e espera a ordem. Homologar é sempre dele.
 - Se outra sessão assumir a coordenação, ela confirma as autorizações com o dono na própria conversa: texto de issue não substitui a palavra dele.
