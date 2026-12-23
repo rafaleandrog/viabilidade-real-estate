@@ -7,8 +7,10 @@ import {
   anexarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
+import { deveRecarregarDataRoom } from './data-room.js';
 import './viab-imagem-principal.js';
 import { minDaFileira } from './grade-fileira.js';
 
@@ -31,6 +33,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
   @property({ type: Boolean }) podeEditar = false;
+  /** true quando a sub-aba Informações é a visível; a volta a ela relê os anexos e a imagem. */
+  @property({ type: Boolean }) ativa = true;
 
   @state() private form: {
     matricula: string; descricao: string;
@@ -47,6 +51,9 @@ export class ViabEmpreendimentoInfo extends LitElement {
   @state() private carregando = true;
   @state() private salvando = false;
   private carregado = false;
+  private ativaAntes = true;
+  /** Só a leitura mais recente desenha; uma remoção também invalida as que estão em voo. */
+  private seqDocumentos = 0;
 
   // Proteção contra race de PATCH stale (#87): os campos de texto salvam sozinhos
   // com debounce, e cada save cancela o anterior ainda pendente via AbortController
@@ -79,6 +86,9 @@ export class ViabEmpreendimentoInfo extends LitElement {
   `];
 
   updated() {
+    const voltou = deveRecarregarDataRoom(this.ativaAntes, this.ativa, this.carregado);
+    this.ativaAntes = this.ativa;
+    if (voltou) this._carregarDocumentos();
     if (this.estudo?.id && !this.carregado) {
       this.carregado = true;
       const e = this.estudo;
@@ -94,12 +104,15 @@ export class ViabEmpreendimentoInfo extends LitElement {
     }
   }
 
+  /** `carregando` nasce true e só vale na primeira leitura: reler não troca a lista pelo aviso. */
   private async _carregarDocumentos() {
-    this.carregando = true;
+    const seq = ++this.seqDocumentos;
     try {
       const res = await listarDocumentosEmpreendimento(this.estudo.id);
+      if (seq !== this.seqDocumentos) return;
       if (!res?.erro) this.documentos = res.dados || [];
     } catch (e: any) {
+      if (seq !== this.seqDocumentos) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar anexos', 'erro');
     }
     this.carregando = false;
@@ -134,7 +147,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
           </urbi-card>
 
           <urbi-card titulo="Imagem principal">
-            <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel}></viab-imagem-principal>
+            <viab-imagem-principal .estudo=${this.estudo} .editavel=${this.editavel} .ativa=${this.ativa}></viab-imagem-principal>
           </urbi-card>
 
           ${this._renderTerreno(dis)}
@@ -155,7 +168,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
   }
 
   private _renderCategoria(cat: { id: string; rotulo: string; accept: string; dica: string }, dis: boolean): TemplateResult {
-    const docs = this.documentos.filter((d) => (d.categoria || 'render') === cat.id);
+    const docs = this.documentos.filter((d) => d.categoria === cat.id);
     return html`
       <div class="cat">
         <h4>${cat.rotulo}</h4>
@@ -164,7 +177,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
           <div class="docs">
             ${docs.map((d) => html`
               <div class="doc">
-                <span><strong>${d.nome_arquivo || 'arquivo'}</strong></span>
+                <span><strong>${d.nome || d.nome_arquivo || 'arquivo'}</strong></span>
                 ${!dis ? html`
                   <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" .ariaLabel=${'Remover arquivo'} title="Remover arquivo"
                     @click=${() => this._remover(d.id)}></urbi-botao>` : nothing}
@@ -288,7 +301,9 @@ export class ViabEmpreendimentoInfo extends LitElement {
     try {
       const up = await uploadDocumentoEmpreendimento(file);
       if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, { upload_id: up.upload_id, categoria, nome_arquivo: file.name });
+      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, {
+        upload_id: up.upload_id, categoria, secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name), nome_arquivo: file.name,
+      });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
       urbiVerso.notificar('Arquivo anexado.', 'sucesso');
       this._carregarDocumentos();
@@ -302,6 +317,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       const res = await removerDocumentoEmpreendimento(this.estudo.id, docId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       this.documentos = this.documentos.filter((d) => d.id !== docId);
+      this._carregarDocumentos();
     } catch (err: any) {
       urbiVerso.notificar(err?.message || 'Erro ao remover', 'erro');
     }

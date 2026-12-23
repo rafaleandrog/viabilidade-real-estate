@@ -1870,7 +1870,7 @@ A permuta física:
 >
 > ✅ **Comportamento vigente (#266/#267/#268).** A fonte de verdade da permuta física é a **linha de
 > custo** `Preço → Permuta física`, com `permuta_tipologia_id` + `permuta_quantidade`
-> (`schema.json:373-374`).
+> (`schema.json:385-386`).
 >
 > ⚠️ **O valor NÃO é declarado — é derivado, e o texto anterior desta linha dizia o contrário.** A
 > coluna Orçamento dessa linha renderiza **só** a tipologia e a quantidade

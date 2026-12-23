@@ -4,6 +4,27 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Data room: arquivos e links em cada seção (issue 1172)
+
+Três colunas novas e nulas em `estudo_documentos` (`secao`, `nome`, `link`) e os tipos Word, Excel e PowerPoint. Sem migração e
+sem mudar a `versao`: a linha antiga é resolvida na leitura (sem seção = Projeto; sem nome = nome do arquivo).
+
+- As regras de seção, nome, link e tipo moram em `frontend/documento-regras.ts`, usado pelo servidor e pela tela.
+- `POST …/empreendimento/documentos` cria arquivo ou link; `PATCH …/documentos/:docId` é rota nova (nome, seção, imagem
+  principal). A imagem principal é única: a troca é feita numa transação com a linha do estudo travada.
+  No Avançado a anterior continua no Data room; no Preliminar, que não tem Data room, o servidor a apaga na mesma transação.
+- "Abrir" e "Baixar" são botões de texto do app, com a cor de link do tema: a célula é desenhada dentro da `urbi-tabela`, onde o
+  estilo do app não alcança um `<a>`. Editar e remover ficam na ponta direita das linhas que a pessoa pode alterar, e o "+" na linha do título da seção.
+- Informações e Data room ficam montadas ao mesmo tempo e gravam na mesma lista: voltar a uma delas relê os documentos.
+- Upload que não vira linha fica provisório e a plataforma o apaga; linha recusada desfaz a transação.
+- **Decisão que o dono pode vetar:** a lista de pendências de Projeto pede "Imagem principal" (em qualquer seção) e "Documento de
+  projeto" (outro arquivo ou link de Projeto), no lugar de Render e Planta, que só existem para quem anexa por Informações.
+- **Para o dono saber:** a plataforma apaga anexos depois de um prazo (90 dias por padrão; Admin → Instaláveis → Apps →
+  Arquivos). Já valia para os anexos de hoje, e pesa mais num Data room. O item fica com "Arquivo indisponível".
+- Duplicar e derivar não levam arquivos nem links, como já era com os anexos.
+- O smoke (`scripts/celular/rodar.mjs`) simula o framework de arquivos e mede o Data room com itens, vazio, com a janela aberta e
+  como leitor. Capturas em `historico/rodada-19/data-room/`.
+- Falta conferir na instância: subir e baixar arquivo de verdade, e a sincronização das colunas novas.
 ## 2026-12-23 — Faixa fixa de indicadores no lugar do painel ao vivo (issue 1164)
 
 Sem mudança em motor, `schema.json`, migração, `versao` ou manifesto.

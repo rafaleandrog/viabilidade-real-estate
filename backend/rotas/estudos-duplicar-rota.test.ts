@@ -647,3 +647,16 @@ test('#1160: duplicar e renomear um estudo antigo não recolocam sigla, UF nem n
     assert.equal(novo.nome_exibicao, 'Residencial Y');
   });
 });
+
+test('duplicar não leva arquivo nem link do Data room: a cópia nasce vazia e o original fica como estava', async () => {
+  const dados = new DadosFake();
+  dados.semear('estudos', ANTIGO);
+  dados.semear('estudo_documentos', { estudo_id: 1, categoria: 'imagem_principal', documento: 10, nome_arquivo: 'capa.png', ordem: 0 });
+  dados.semear('estudo_documentos', { estudo_id: 1, categoria: null, secao: 'juridico', nome: 'Processo', link: 'https://exemplo.com/', ordem: 1 });
+  const antes = JSON.stringify(await dados.varrerTudo('estudo_documentos'));
+  await comServidor(criarApp(dados), async (base) => {
+    const copia: any = await (await enviar(`${base}/estudos/1/duplicar`, 'POST')).json();
+    assert.ok(copia.id && copia.id !== 1, JSON.stringify(copia));
+    assert.equal(JSON.stringify(await dados.varrerTudo('estudo_documentos')), antes);
+  });
+});
