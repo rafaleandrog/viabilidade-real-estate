@@ -41,4 +41,10 @@ test('terreno: leitura que falha não grava total parcial, avisa e deixa refazer
   assert.equal(m.emDia.botao, false, 'nem oferece o botão' + relato(a));
   assert.match(m.soLeitura.aviso, /1 de 3/, 'só leitura também vê a soma incompleta' + relato(a));
   assert.equal(m.soLeitura.botao, false, 'e não grava' + relato(a));
+
+  assert.deepEqual(m.retratoVelho, [{ area_terreno_nucleo: 250 }], 'a soma parte dos vínculos do servidor, não do retrato da tela' + relato(a));
+  assert.deepEqual(m.semLista, [['resolvida', 0, 'alerta'], ['lancada', 0, 'alerta'], ['cortada', 0, 'alerta']], 'sem a lista inteira não grava' + relato(a));
+  assert.equal(m.cliqueDuplo, 1, 'clique duplo grava uma vez' + relato(a));
+  assert.deepEqual(m.trocaDeEstudo, { rotas: [`/estudos/${m.idEstudo}`], patches: [{ area_terreno_nucleo: 250 }] }, 'a soma vai para o estudo em que começou' + relato(a));
+  assert.deepEqual(m.leituraAtrasada, [{ area_terreno_nucleo: 300 }, { area_terreno_nucleo: 350 }], 'a leitura antiga não grava depois da nova' + relato(a));
 });

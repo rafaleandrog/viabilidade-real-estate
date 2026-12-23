@@ -12,7 +12,9 @@ Sem mudança em `schema.json`, migração, `versao` ou campo novo.
   o aviso sai na tela e o vínculo ou a remoção não são anunciados como sucesso completo.
 - Imóvel que falhou aparece como **indisponível**, e a soma como parcial. Imóvel lido sem área continua valendo zero.
 - A pendência não é gravada: é a diferença entre a soma lida e a área do estudo, por isso sobrevive à recarga. O botão
-  **Refazer soma** (rascunho, quem edita) grava sem desvincular. Estudo antigo com total divergente também mostra o aviso.
+  **Refazer soma** (rascunho, quem edita) grava sem desvincular. Rascunho antigo com total divergente também mostra o aviso.
+- A soma gravada parte da lista de vínculos relida do servidor, no estudo em que a ação começou, e uma soma por vez: retrato
+  velho da tela, troca de estudo ou leitura atrasada não gravam total parcial nem de outro estudo.
 - As áreas da seção passam a sair com 2 casas (`fmtM2`).
 - Capturas em `historico/rodada-19/terreno-soma/`. Não conferido na instância.
 
