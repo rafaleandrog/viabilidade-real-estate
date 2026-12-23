@@ -294,7 +294,7 @@ function itemizar(linhas: LinhaCalc[], destino: LinhaProformaAv[]): number {
  * informativa, NUNCA somada em `resultado`/`investimentoTotal`. Existe fora
  * de `proformaAvancado` porque a função não recebe `funding` (arity travada
  * em teste pela #426); quem monta esta linha é a TELA
- * (`proforma-avancada-tabela.ts`, que tem `funding`) e a acrescenta ao final
+ * (`proforma-avancada-tabela.ts`, que tem `funding`) e a insere antes do resultado
  * de `p.linhas` antes de renderizar. `total` é `Σ funding.linhasSaida` — o
  * MESMO total que a aba Fluxo de Caixa soma dentro do subtotal do grupo
  * `financeiro` (`fluxo-tabela.ts`); aqui ele só é EXIBIDO, nunca somado.
