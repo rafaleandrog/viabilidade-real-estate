@@ -123,7 +123,8 @@ export function valorPercentual(v: number | null | undefined, anual = false): Va
 
 /** "R$ 18,2 mi → 22,4 mi" e "62,2% → 84,1% a.a.": a unidade uma vez só, para o par caber numa linha do cartão. */
 export function antesEDepois(antes: string, depois: string): string {
-  return `${antes.replace(/ a\.a\.$/, '')} → ${depois.replace(/^R\$\s/, '')}`;
+  // Lado sem número ("—") não carrega a unidade: aí o outro fica com a dele.
+  return `${/ a\.a\.$/.test(depois) ? antes.replace(/ a\.a\.$/, '') : antes} → ${depois.replace(/^R\$\s/, '')}`;
 }
 
 function mesesComValor(xs: readonly number[]): number[] {

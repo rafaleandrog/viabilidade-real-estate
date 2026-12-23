@@ -81,6 +81,7 @@ test('dívida: nenhum termo repetido, quatro KPIs e o "antes → depois" da sequ
   assert.equal(norm(d.kpis[3].valor.texto), 'R$ 7,0 mi');
   assert.equal(norm(d.kpis[3].valor.titulo ?? ''), 'R$ 7.000.000,00');
   assert.deepEqual([d.kpis[2], d.kpis[3]].map((k) => norm(antesEDepois(k.antes!.texto, k.valor.texto))), ['18,0% → 22,0% a.a.', 'R$ 9,0 mi → 7,0 mi'], 'a unidade uma vez só');
+  assert.equal(antesEDepois('62,2% a.a.', '—'), '62,2% a.a. → —', 'sem o número de depois, a unidade tinha de ficar no antes');
   assert.equal('leitura' in d, false, 'o cartão não tem mais a Leitura da operação');
   assert.equal(d.corBadge, varianteDoBadge('divida'));
   semLixo(d);
