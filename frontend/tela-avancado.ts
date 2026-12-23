@@ -154,7 +154,8 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
 
 /** Telas com leitura própria do estudo (`_carregar`), que `recarregarPaginas` refaz. */
 export const PAGINAS_QUE_RELEEM = [
-  'viab-fluxo-ver', 'viab-tela-cenarios', 'viab-funding', 'viab-fluxo-receitas', 'viab-fluxo-custos', 'viab-tela-analise-mercado',
+  'viab-fluxo-ver', 'viab-tela-cenarios', 'viab-funding', 'viab-fluxo-receitas', 'viab-fluxo-custos',
+  'viab-empreendimento-tipologias', 'viab-tela-analise-mercado',
 ] as const;
 
 @customElement('viab-tela-avancado')
@@ -444,7 +445,7 @@ export class ViabTelaAvancado extends LitElement {
         case 'cronograma':
           return html`<viab-fluxo-cronograma .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo}></viab-fluxo-cronograma>`;
         case 'tipologias':
-          return html`<viab-empreendimento-tipologias .estudo=${this.estudo} .editavel=${this._editavelFluxo}></viab-empreendimento-tipologias>`;
+          return html`<viab-empreendimento-tipologias .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo}></viab-empreendimento-tipologias>`;
         case 'data-room':
           return html`<viab-data-room .estudo=${this.estudo} .editavel=${this._editavelPremissas} .ativa=${this.subAtiva['empreendimento'] === 'data-room'}></viab-data-room>`;
         case 'informacoes':

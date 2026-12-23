@@ -35,8 +35,8 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 
 ### Salvar alterações
 
-Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Financeiro e no imposto de Custos,
-de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Custos (as linhas e o
+imposto) e Financeiro, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
@@ -49,7 +49,10 @@ mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de p
   tela. Fechar ou recarregar a página pede confirmação do navegador.
 - **Gravam na hora**, com aviso: criar e remover linha, anexos, o que se faz numa janela com botão próprio
   e o interruptor do Financiamento à produção. Remover uma linha descarta a mudança que estava nela.
-- Tipologias e as linhas de Custos se gravam sozinhas ao editar, e as operações do Funding têm o botão delas.
+- **Totais da tela e faixa:** em Tipologias, em Custos e em Receitas, as somas, os totais e o R$/m² seguem o que
+  está digitado; a **faixa de indicadores** mostra o que está salvo.
+- **Linha removida por outra pessoa:** a mudança que estava nela é descartada, e um aviso diz qual linha era.
+- As operações do Funding têm o botão delas.
 - Quem só lê o estudo não vê o botão.
 
 ### Barra de etapas
@@ -241,12 +244,12 @@ mês a mês. A unidade da permuta física não gera recebido, então não paga i
 financeira não reduz a base do imposto, porque a incorporadora recebe tudo e paga ao terrenista a
 parte dele. Com alíquota zero no regime escolhido, o fluxo sai sem imposto e a reconciliação avisa.
 
-Três linhas são **semeadas**: ao abrir um estudo editável, a aba Custos cria o **Preço** no Terreno,
-a **Construção** nas Obras e a **Corretagem de vendas** nos Diretos (em % do VGV) que ainda não
-existirem no grupo. Cada uma é criada uma única vez por estudo, mesmo que o estudo seja aberto em
-duas abas ao mesmo tempo. Depois de criadas são linhas comuns, que se editam como as outras; a que
-for removida, ou tiver a categoria trocada, volta a ser semeada na abertura seguinte, porque a aba
-recria a categoria que faltar no grupo. Uma segunda linha de Preço com subcategoria (a permuta
+Três linhas são **semeadas** no estudo novo: ao abrir um estudo editável que ainda não tem nenhuma linha de
+custo, a aba Custos cria o **Preço** no Terreno,
+a **Construção** nas Obras e a **Corretagem de vendas** nos Diretos (em % do VGV). Cada uma é criada uma
+única vez por estudo, mesmo que o estudo seja aberto em duas abas ao mesmo tempo. Depois de criadas são
+linhas comuns, que se editam como as outras, e a que for removida não volta. Estudo que já tem alguma linha
+de custo não recebe nenhuma: abrir Custos não grava nada nele. Uma segunda linha de Preço com subcategoria (a permuta
 física ou financeira) continua sendo uma linha nova.
 
 A **permuta física** aponta uma tipologia do catálogo e a quantidade entregue, e essas unidades
@@ -526,14 +529,15 @@ custo e as operações de Funding presas a ela: elas passam a `customizado` com 
 duração) que já tinham, e a resposta traz `linhas_soltas` e `operacoes_soltas` com quantas foram soltas.
 
 **Estudo Avançado criado só pela API nasce sem as três linhas semeadas.** Quem as cria é a aba
-Custos, ao abrir um estudo editável; o servidor não as semeia no `POST /estudos`. Um cliente de API
+Custos, ao abrir um estudo editável sem nenhuma linha de custo; o servidor não as semeia no `POST /estudos`. Um cliente de API
 que crie o estudo e calcule sem abrir a tela precisa criar as três antes, com o `POST
 /estudos/:id/avancado/custos` acima e os mesmos corpos que a aba manda:
 
 - `{"grupo": "terreno", "categoria": "Preço", "cronograma_evento": "customizado", "ordem": 0, "semeadura": true}`;
 - `{"grupo": "obra", "categoria": "Construção", "cronograma_evento": "obra", "ordem": 0, "semeadura": true}` —
   o `cronograma_evento` `obra` é o que prende a Construção ao evento Obra; sem ele a linha nasce
-  `customizado`, no mês 0 e com duração de 1 mês, e o fluxo põe a obra inteira no início;
+  `customizado`, no mês 0 e com duração de 1 mês, o fluxo põe a obra inteira no início e a aba Custos mostra
+  esse prazo, para editar;
 - `{"grupo": "diretos", "categoria": "Corretagem de vendas", "orcamento_unidade": "pct_vgv", "cronograma_evento": "customizado", "ordem": 0, "semeadura": true}`.
 
 Sem elas o fluxo sai sem custo de terreno, de construção e de corretagem, e nada acusa a falta.

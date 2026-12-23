@@ -13,10 +13,11 @@ import {
 import {
   urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado, listarReceitasAvancado,
-  listarCurvas, listarCustosAvancado, criarCustoAvancado, atualizarCustoAvancado, removerCustoAvancado,
+  listarCurvas, listarCustosAvancado, criarCustoAvancado, removerCustoAvancado,
   listarFasesAvancado, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { sumiu } from './rascunho-gravacao.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
   OPCOES_REGIME_IMPOSTO, ROTULO_CAMPO_IMPOSTO, aliquotaDoRegime, avisoRegimeOculto, erroAliquotaImposto,
@@ -24,7 +25,7 @@ import {
   patchImpostoAvancado, rotuloAliquotaImposto, type FormImposto, type RegimeImposto,
 } from './imposto-regime.js';
 import { converterUnidade, dadosDaTrocaDeUnidade, numeroDaColuna, type ConvUnidade, type CtxConversao } from './premissas-conversao.js';
-import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
+import { RascunhoEstudo, REGISTRO_UNICO, type EventoRascunho } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
 import { minDaFileira } from './grade-fileira.js';
@@ -228,17 +229,19 @@ const CATEGORIA_GESTAO_OBRA = 'Gestão da obra';
 // navegador quem protege é o servidor (o POST é idempotente para a semeadura).
 const semeaduraEmVoo = new Map<number, Promise<any[]>>();
 
-// Devolve a lista de custos do estudo com as obrigatórias garantidas. Só
-// reconsulta o servidor quando a lista local diz que falta alguma — estudo com
-// as três categorias presentes não paga requisição a mais (o que removeu uma
-// delas paga a reconsulta e a recriação, como sempre pagou a recriação).
+// Devolve a lista de custos do estudo, semeando as linhas padrão só no estudo que
+// ainda não tem NENHUMA linha: abrir Custos de um estudo existente não grava nada
+// (#1157). A lista local pode ser velha, então o que falta nela é conferido no
+// servidor antes.
 async function semearObrigatorias(estudoId: number, locais: any[]): Promise<any[]> {
   const falta = (lista: any[]) => Object.entries(LINHAS_OBRIGATORIAS).some(([grupo, obrigs]) =>
     obrigs.some((o) => !lista.some((c) => c.grupo === grupo && c.categoria === o.categoria)));
   let custos = locais;
   if (!falta(custos)) return custos;
   const atual = await listarCustosAvancado(estudoId);
-  if (!atual?.erro) custos = atual.dados || [];
+  if (!atual || atual.erro) return custos;
+  custos = atual.dados || [];
+  if (custos.length > 0) return custos;
   for (const [grupo, obrigatorias] of Object.entries(LINHAS_OBRIGATORIAS)) {
     for (const obrig of obrigatorias) {
       const existe = custos.some((c) => c.grupo === grupo && c.categoria === obrig.categoria);
@@ -261,6 +264,12 @@ async function semearObrigatorias(estudoId: number, locais: any[]): Promise<any[
   }
   return custos;
 }
+
+// O que a coluna vazia significa: escolher de volta esse valor não é mudança.
+const SEM_VALOR: Record<string, unknown> = {
+  distribuicao_modo: 'fixo', orcamento_unidade: 'rs', cronograma_evento: 'customizado',
+  permuta_financeira_deduzir_imposto: false, permuta_financeira_deduzir_corretagem: false,
+};
 
 function obrigatoriasDoGrupo(grupo: string | null | undefined): readonly LinhaObrigatoria[] {
   return LINHAS_OBRIGATORIAS[grupo as GrupoId] ?? [];
@@ -293,7 +302,8 @@ export class ViabFluxoCustos extends LitElement {
   // os grupos empilhados (fallback, ex.: uso fora da sub-navegação).
   @property({ type: String }) grupo: GrupoId | '' = '';
 
-  @state() private custos: any[] = [];
+  /** As linhas como estão gravadas; o que foi digitado mora no rascunho do estudo (#1167). */
+  @state() private custosSalvos: any[] = [];
   @state() private curvas: any[] = [];
   @state() private tipologiasCatalogo: any[] = []; // #266: opções do single-select de permuta física
   // Fases do Cronograma (tipo='cronograma', #168) — âncora alternativa aos 5
@@ -305,7 +315,7 @@ export class ViabFluxoCustos extends LitElement {
   // estudo. `impostoSalvo` é o que está gravado; o que foi digitado mora no
   // rascunho do estudo e é gravado pelo "Salvar alterações" do cabeçalho.
   @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
-  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
   @state() private impostoSalvo: FormImposto = { regime: 'padrao', retPct: 4, padraoPct: 0 };
   // #834: o que alimenta o cálculo (ctxCusto/FluxoConfig) é o imposto já
   // resolvido — RET ou imposto padrão do estudo —, nunca o `ret` acima: fora
@@ -321,20 +331,69 @@ export class ViabFluxoCustos extends LitElement {
   // linha Construção do Fluxo de Caixa, em vez de redistribuir por conta.
   private linhasReceita: any[] = [];
   private taxaDesconto = 12;
-  private carregado = false;
+  /** O estudo que está na tela: outro estudo relê do zero. */
+  private _idCarregado: number | null = null;
+  /** Ordena as leituras: a resposta mais velha não vence a mais nova. */
+  private _seq = 0;
+  /** Linhas removidas aqui: uma leitura que saiu antes da remoção não as traz de volta. */
+  private readonly _removidas = new Set<number>();
 
-  // Evento "Obra" do cronograma do empreendimento (fonte do Início/Duração
-  // derivados da linha Construção — #120).
-  private get _eventoObra(): EventoCrono | undefined {
-    return this.crono.find((e) => e.evento === 'obra');
+  private _memoNaTela: { chave: unknown[]; valor: any[] } | null = null;
+  /**
+   * As linhas como estão na tela: as salvas com o digitado por cima. A mesma lista
+   * (por identidade) enquanto nada muda, porque as bases memorizadas dependem dela.
+   */
+  private get custos(): any[] {
+    const chave = [this.custosSalvos, this.rascunho, this.rascunho.versao, this.crono, this.fasesCronograma];
+    if (this._memoNaTela && this._memoNaTela.chave.every((v, i) => v === chave[i])) return this._memoNaTela.valor;
+    const valor = this.rascunho.tem('custo') ? this.custosSalvos.map((c) => this._linhaNaTela(c)) : this.custosSalvos;
+    this._memoNaTela = { chave, valor };
+    return valor;
+  }
+
+  /** Âncora trocada e ainda não salva: início e duração já aparecem como o servidor os gravará. */
+  private _linhaNaTela(salva: any): any {
+    const c = this.rascunho.aplicar('custo', salva, Number(salva.id));
+    const digitado = this.rascunho.dados('custo', Number(salva.id));
+    if (!('fase_ancora_id' in digitado) && !('cronograma_evento' in digitado)) return c;
+    const ancora = c.fase_ancora_id
+      ? this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id))
+      : this.crono.find((ev) => ev.evento === c.cronograma_evento);
+    return ancora ? { ...c, inicio_mes: ancora.inicio_mes, duracao_meses: ancora.duracao_meses } : c;
+  }
+
+  private _salva(id: unknown): any {
+    return this.custosSalvos.find((c) => Number(c.id) === Number(id));
+  }
+
+  /**
+   * O regime do cronograma na tela. A trava da Construção na Obra só vale para a linha
+   * gravada assim: escolhida e ainda não salva, a pessoa pode voltar atrás.
+   */
+  private _regime(c: any): ReturnType<typeof regimeCronogramaLinha> {
+    const regime = regimeCronogramaLinha(c);
+    if (regime !== 'fixo_obra') return regime;
+    const salva = this._salva(c.id);
+    return !salva || regimeCronogramaLinha(salva) === 'fixo_obra' ? regime : 'evento_fixo';
+  }
+
+  private _memoImposto: { chave: unknown[]; valor: ImpostoReceita | undefined } | null = null;
+  /** O imposto que as contas desta tela usam: o digitado, quando é válido; senão, o salvo. */
+  private get _impostoNaTela(): ImpostoReceita | undefined {
+    const chave = [this.imposto, this.impostoSalvo, this.rascunho, this.rascunho.versao];
+    if (this._memoImposto && this._memoImposto.chave.every((v, i) => v === chave[i])) return this._memoImposto.valor;
+    const form = formImpostoComRascunho(this.impostoSalvo, this.rascunho.dados('parametros'));
+    const valor = formImpostoAlterado(form, this.impostoSalvo) && !erroAliquotaImposto(aliquotaDoRegime(form))
+      ? impostoDoEstudoAvancado(patchImpostoAvancado(form)) : this.imposto;
+    this._memoImposto = { chave, valor };
+    return valor;
   }
 
   // Total do grupo Obra excluindo linhas com pct_obra (base para % Obra).
   // `excluirId`: durante a CONVERSÃO de uma linha PARA pct_obra ela ainda está
-  // com a unidade ANTIGA em `this.custos` no momento do cálculo (o estado só
-  // atualiza depois que o PATCH volta) — sem excluí-la explicitamente por id,
-  // ela entraria na própria base, e o % gravado divergiria do que a tela
-  // mostra assim que a resposta chega e o filtro por unidade passa a excluí-la
+  // com a unidade ANTIGA em `this.custos` no momento do cálculo — sem excluí-la
+  // explicitamente por id, ela entraria na própria base, e o % gravado divergiria
+  // do que a tela mostra assim que o filtro por unidade passa a excluí-la
   // (achado de revisão do PR #643, #514/#590).
   private _totalObra(excluirId?: number): number {
     return this.custos
@@ -371,16 +430,16 @@ export class ViabFluxoCustos extends LitElement {
 
   // Base de `% Receita`: o VGV VENDÁVEL de cada linha (a permuta física fica
   // fora, como no motor — `vgvVendavelPorLinha`) líquido do imposto que o
-  // motor aplica (`this.imposto`, RET ou padrão). Antes a tela usava o VGV
+  // motor aplica (RET ou padrão). Antes a tela usava o VGV
   // total e, com permuta física, mostrava um custo maior que o do fluxo.
   private _memoReceitaTotal: { chave: unknown[]; valor: number } | null = null;
   private _receitaTotal(): number {
-    const chave = [this.custos, this.linhasReceita, this.imposto];
+    const chave = [this.custos, this.linhasReceita, this._impostoNaTela];
     if (this._memoReceitaTotal && this._memoReceitaTotal.chave.every((v, i) => v === chave[i])) return this._memoReceitaTotal.valor;
     const vendavel = vgvVendavelPorLinha(this.linhasReceita, this.custos);
     const vgvVendavelDe = (i: number): number => vendavel[i] ?? 0;
     const valor = this.linhasReceita.reduce(
-      (s: number, _l: any, i: number) => s + receitaLiquidaLinha(vgvVendavelDe(i), this.imposto), 0);
+      (s: number, _l: any, i: number) => s + receitaLiquidaLinha(vgvVendavelDe(i), this._impostoNaTela), 0);
     this._memoReceitaTotal = { chave, valor };
     return valor;
   }
@@ -458,7 +517,7 @@ export class ViabFluxoCustos extends LitElement {
   // conversão R$ ↔ % delas seguiriam com o imposto antigo (achado do App do
   // Codex na revisão do PR 948).
   willUpdate(changed: PropertyValues) {
-    if (changed.has('estudo') && this.carregado) this._impostoDoEstudo();
+    if (changed.has('estudo') && this._idCarregado !== null && this._idCarregado === this.estudo?.id) this._impostoDoEstudo();
   }
 
   private _impostoDoEstudo() {
@@ -472,28 +531,41 @@ export class ViabFluxoCustos extends LitElement {
   }
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      this._carregar();
-    }
+    const id = this.estudo?.id ?? null;
+    if (id === null || id === this._idCarregado) return;
+    this._idCarregado = id;
+    this._removidas.clear();
+    this.custosSalvos = [];
+    this.carregando = true;
+    this._carregar();
   }
 
   private async _carregar() {
-    this.carregando = true;
+    const id = this.estudo.id;
+    const seq = ++this._seq;
+    const rascunho = this.rascunho;
+    const desde = rascunho.versao;
+    const pendentes = new Set(rascunho.pendentes().filter((r) => r.tipo === 'custo').map((r) => r.id));
+    const conhecidas = new Set(this.custosSalvos.map((c) => c.id));
     try {
       const [custos, curvas, fases, crono, params, receitas, tipologiasCatalogo] = await Promise.all([
-        listarCustosAvancado(this.estudo.id),
+        listarCustosAvancado(id),
         listarCurvas(),
-        listarFasesAvancado(this.estudo.id, 'cronograma'),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        listarReceitasAvancado(this.estudo.id),
-        listarTipologiasCatalogo(this.estudo.id),
+        listarFasesAvancado(id, 'cronograma'),
+        buscarCronogramaAvancado(id),
+        buscarParametrosAvancado(id),
+        listarReceitasAvancado(id),
+        listarTipologiasCatalogo(id),
       ]);
+      if (this._idCarregado !== id || seq !== this._seq) return;
       if (!custos?.erro) {
-        this.custos = custos.dados || [];
-        // Garante que as linhas obrigatórias existam no servidor.
+        // Linha criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
+        const lidas = (custos.dados || []).filter((c: any) => !this._removidas.has(Number(c.id)));
+        const criadas = this.custosSalvos.filter((c) => !conhecidas.has(c.id) && !lidas.some((l: any) => l.id === c.id));
+        this.custosSalvos = [...lidas, ...criadas];
+        // Estudo novo, sem nenhuma linha de custo, recebe as linhas padrão.
         if (this.editavel) await this._garantirLinhasObrigatorias();
+        if (this._idCarregado !== id || seq !== this._seq) return;
       }
       if (!curvas?.erro) this.curvas = curvas.dados || [];
       if (!fases?.erro) this.fasesCronograma = fases.dados || [];
@@ -518,13 +590,34 @@ export class ViabFluxoCustos extends LitElement {
         // Placeholder: a base viva de `pct_vgv` sai de `_vgvVendavel()` em `_ctxBase()`.
         vgvVendavel: 0,
       };
-      // Alinha a linha Construção ao cronograma (evento Obra) — depende de crono +
-      // custos já carregados. Editável apenas (#120).
-      if (this.editavel) await this._sincronizarConstrucao();
+      // O que foi gravado enquanto a leitura viajava pode não estar nela.
+      rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+      if (!custos?.erro) this._conciliar(rascunho, pendentes);
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao carregar custos', 'erro');
+      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar custos', 'erro');
     }
-    this.carregando = false;
+    if (this._idCarregado === id && seq === this._seq) this.carregando = false;
+  }
+
+  /**
+   * Linha com mudança que a leitura não trouxe foi removida por outra pessoa. Só conta
+   * a que já estava no rascunho quando a leitura saiu: a criada depois, em outra
+   * sub-aba, existe e apenas não chegou aqui.
+   */
+  private _conciliar(rascunho: RascunhoEstudo, pendentesNoPedido: Set<number>) {
+    const lidas = new Set(this.custosSalvos.map((c) => Number(c.id)));
+    const depois = rascunho.pendentes()
+      .filter((r) => r.tipo === 'custo' && !lidas.has(r.id) && !pendentesNoPedido.has(r.id)).map((r) => ({ id: r.id }));
+    const perdidas = rascunho.conciliarLista('custo', [...this.custosSalvos, ...depois]);
+    if (perdidas.length > 0) {
+      urbiVerso.notificar(`${perdidas.join(', ')}: a linha foi removida, e a mudança nela foi descartada.`, 'alerta');
+    }
+  }
+
+  private _aoEventoDoRascunho(e: EventoRascunho) {
+    if (e.tipo !== 'gravado' || e.registro.tipo !== 'custo') return;
+    // A resposta traz início e duração reancorados quando a âncora muda.
+    this.custosSalvos = this.custosSalvos.map((c) => (Number(c.id) === e.registro.id ? { ...c, ...e.dados, ...e.resposta } : c));
   }
 
   render() {
@@ -677,7 +770,7 @@ export class ViabFluxoCustos extends LitElement {
       linhasCusto: this.custos,
       curvas: this.curvas,
       areaTerreno: this.ctxCusto.areaTerreno,
-      ret: this.imposto,
+      ret: this._impostoNaTela,
       // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
       // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo
       // OBRIGATORIO de `FluxoConfig`: parar de passa-lo vira TS2741, nao silencio.
@@ -801,7 +894,7 @@ export class ViabFluxoCustos extends LitElement {
           <urbi-select ?desabilitado=${dis} placeholder="Selecione…"
             .valor=${c.categoria || ''}
             .opcoes=${cats.map((x) => ({ valor: x.nome, rotulo: x.nome }))}
-            @urbi:select-change=${(e: CustomEvent) => this._salvarCategoria(c, g.id, e.detail.valor)}
+            @urbi:select-change=${(e: CustomEvent) => this._mudarCategoria(c, g.id, e.detail.valor)}
           ></urbi-select>`,
       },
       {
@@ -811,7 +904,7 @@ export class ViabFluxoCustos extends LitElement {
           if (c.categoria === 'Outro') {
             return html`
               <urbi-input placeholder="Descreva…" ?desabilitado=${dis} .valor=${c.subcategoria || ''}
-                @urbi:input-change=${(e: CustomEvent) => this._salvar(c, { subcategoria: e.detail.valor })}
+                @urbi:input-change=${(e: CustomEvent) => this._mudar(c, { subcategoria: e.detail.valor })}
               ></urbi-input>`;
           }
           if (!cat || cat.subs.length === 0) return html`<span class="sec">—</span>`;
@@ -819,7 +912,7 @@ export class ViabFluxoCustos extends LitElement {
             <urbi-select ?desabilitado=${dis} placeholder="Selecione…"
               .valor=${c.subcategoria || ''}
               .opcoes=${cat.subs.map((s) => ({ valor: s, rotulo: s }))}
-              @urbi:select-change=${(e: CustomEvent) => this._salvar(c, { subcategoria: e.detail.valor })}
+              @urbi:select-change=${(e: CustomEvent) => this._mudar(c, { subcategoria: e.detail.valor })}
             ></urbi-select>`;
         },
       },
@@ -840,11 +933,11 @@ export class ViabFluxoCustos extends LitElement {
                     .valor=${c.permuta_tipologia_id ? String(c.permuta_tipologia_id) : ''}
                     .opcoes=${this.tipologiasCatalogo.map((t) => ({ valor: String(t.id), rotulo: t.nome || `Tipologia ${t.id}` }))}
                     @urbi:select-change=${(e: CustomEvent) =>
-                      this._salvar(c, { permuta_tipologia_id: e.detail.valor ? Number(e.detail.valor) : null })}
+                      this._mudar(c, { permuta_tipologia_id: e.detail.valor ? Number(e.detail.valor) : null })}
                   ></urbi-select>
                   <viab-celula tipo="quantidade"><viab-num ?desabilitado=${dis} casas-decimais="0" sufixo="un."
                     .valor=${c.permuta_quantidade !== null && c.permuta_quantidade !== undefined ? Number(c.permuta_quantidade) : null}
-                    @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { permuta_quantidade: e.detail.valor })}
+                    @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(c, { permuta_quantidade: e.detail.valor })}
                   ></viab-num></viab-celula>
                 </span>
               ` : html`
@@ -906,13 +999,13 @@ export class ViabFluxoCustos extends LitElement {
                       label="corretagem"
                       ?marcado=${c.permuta_financeira_deduzir_corretagem === true}
                       ?desabilitado=${dis}
-                      @urbi:checkbox-change=${(e: CustomEvent) => this._salvar(c, { permuta_financeira_deduzir_corretagem: e.detail.marcado })}
+                      @urbi:checkbox-change=${(e: CustomEvent) => this._mudar(c, { permuta_financeira_deduzir_corretagem: e.detail.marcado })}
                     ></urbi-checkbox>
                     <urbi-checkbox
                       label="impostos"
                       ?marcado=${c.permuta_financeira_deduzir_imposto === true}
                       ?desabilitado=${dis}
-                      @urbi:checkbox-change=${(e: CustomEvent) => this._salvar(c, { permuta_financeira_deduzir_imposto: e.detail.marcado })}
+                      @urbi:checkbox-change=${(e: CustomEvent) => this._mudar(c, { permuta_financeira_deduzir_imposto: e.detail.marcado })}
                     ></urbi-checkbox>
                   </div>
                   ${alt !== null ? html`
@@ -940,11 +1033,11 @@ export class ViabFluxoCustos extends LitElement {
                 @urbi:select-change=${(e: CustomEvent) => {
                   const v = String(e.detail.valor);
                   if (v.startsWith('curva:')) {
-                    this._salvar(c, { distribuicao_modo: 'fixo', curva_id: Number(v.slice(6)) });
+                    this._mudar(c, { distribuicao_modo: 'fixo', curva_id: Number(v.slice(6)) });
                   } else if (v === 'fixo') {
-                    this._salvar(c, { distribuicao_modo: 'fixo', curva_id: null });
+                    this._mudar(c, { distribuicao_modo: 'fixo', curva_id: null });
                   } else {
-                    this._salvar(c, { distribuicao_modo: v, curva_id: null });
+                    this._mudar(c, { distribuicao_modo: v, curva_id: null });
                   }
                 }}
               ></urbi-select>`;
@@ -955,17 +1048,17 @@ export class ViabFluxoCustos extends LitElement {
               .opcoes=${[{ valor: '', rotulo: 'Linear' },
                 ...this.curvas.map((k) => ({ valor: String(k.id), rotulo: k.nome }))]}
               @urbi:select-change=${(e: CustomEvent) =>
-                this._salvar(c, { curva_id: e.detail.valor ? Number(e.detail.valor) : null })}
+                this._mudar(c, { curva_id: e.detail.valor ? Number(e.detail.valor) : null })}
             ></urbi-select>`;
         },
       },
       {
         id: 'cronograma', label: 'Cronograma',
         render: (c: any) => {
-          // #255: a classificação vive em regimeCronogramaLinha (fluxo-shared),
+          // #255: a classificação vive em regimeCronogramaLinha (fluxo-shared, via `_regime`),
           // fonte única para as três colunas. Corretagem segue as vendas (#121);
           // permuta e Preço distribuído seguem sua curva (#194).
-          const regime = regimeCronogramaLinha(c);
+          const regime = this._regime(c);
           if (regime === 'sem_cronograma') return html`<span class="sec">—</span>`;
           if (regime === 'fixo_obra') {
             // Construção: cronograma fixo em "Obra" (sem seletor) — #120.
@@ -990,9 +1083,9 @@ export class ViabFluxoCustos extends LitElement {
               @urbi:select-change=${(e: CustomEvent) => {
                 const v = String(e.detail.valor);
                 if (v.startsWith('fase:')) {
-                  this._salvar(c, { fase_ancora_id: Number(v.slice(5)), cronograma_evento: 'customizado' });
+                  this._mudar(c, { fase_ancora_id: Number(v.slice(5)), cronograma_evento: 'customizado' });
                 } else {
-                  this._salvar(c, { cronograma_evento: v, fase_ancora_id: null });
+                  this._mudar(c, { cronograma_evento: v, fase_ancora_id: null });
                 }
               }}
             ></urbi-select>`;
@@ -1001,13 +1094,11 @@ export class ViabFluxoCustos extends LitElement {
       {
         id: 'inicio', label: 'Início',
         render: (c: any) => {
-          const regime = regimeCronogramaLinha(c);   // #255: fonte única
+          const regime = this._regime(c);   // #255: fonte única
           if (regime === 'sem_cronograma') return html`<span class="sec">—</span>`;
           if (regime === 'fixo_obra') {
-            // Início derivado do cronograma (evento Obra), bloqueado — #120.
-            const obra = this._eventoObra;
-            const ini = obra ? Number(obra.inicio_mes) : Number(c.inicio_mes) || 0;
-            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, ini)}
+            // O da própria linha, que é o que o cálculo usa; o servidor o acompanha com a Obra.
+            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes) || 0)}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
           if (regime === 'fase_ancora') {
@@ -1022,20 +1113,18 @@ export class ViabFluxoCustos extends LitElement {
           }
           return html`
             <viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
-              .valor=${Number(c.inicio_mes) || 1}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { inicio_mes: e.detail.valor })}
+              .valor=${Number(c.inicio_mes) || 0}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(c, { inicio_mes: e.detail.valor })}
             ></viab-num>`;
         },
       },
       {
         id: 'duracao', label: 'Duração',
         render: (c: any) => {
-          const regime = regimeCronogramaLinha(c);   // #255: fonte única
+          const regime = this._regime(c);   // #255: fonte única
           if (regime === 'sem_cronograma') return html`<span class="sec">—</span>`;
           if (regime === 'fixo_obra') {
-            // Duração derivada do cronograma (evento Obra), bloqueada — #120.
-            const obra = this._eventoObra;
-            const dur = obra ? Number(obra.duracao_meses) : Number(c.duracao_meses) || 1;
+            const dur = Number(c.duracao_meses) || 1;
             return html`<span class="mes-calc mes-crono">${dur} ${dur === 1 ? 'mês' : 'meses'}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
@@ -1058,7 +1147,7 @@ export class ViabFluxoCustos extends LitElement {
           return html`
             <viab-num casas-decimais="0" sufixo="meses" ?desabilitado=${dis}
               .valor=${Number(c.duracao_meses) || 1}
-              @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { duracao_meses: e.detail.valor })}
+              @urbi:input-numero-change=${(e: CustomEvent) => this._mudar(c, { duracao_meses: e.detail.valor })}
             ></viab-num>`;
         },
       },
@@ -1108,13 +1197,13 @@ export class ViabFluxoCustos extends LitElement {
       const t = this.tipologiasCatalogo.find((x) => Number(x.id) === Number(c.permuta_tipologia_id));
       return t ? t.nome || `Tipologia ${t.id}` : 'Tipologia…';
     }
-    if (regimeCronogramaLinha(c) === 'sem_cronograma' || regimeCronogramaLinha(c) === 'fixo_obra') return '';
+    if (this._regime(c) === 'sem_cronograma' || this._regime(c) === 'fixo_obra') return '';
     if (c.fase_ancora_id) return this._faseDaLinha(c)?.nome || 'Fase';
     return EVENTOS_ANCORA.find((ev) => ev.valor === (c.cronograma_evento || 'customizado'))?.rotulo ?? '';
   }
 
   private _faseDaLinha(c: any): any {
-    if (!c.fase_ancora_id || ['sem_cronograma', 'fixo_obra'].includes(regimeCronogramaLinha(c))) return undefined;
+    if (!c.fase_ancora_id || ['sem_cronograma', 'fixo_obra'].includes(this._regime(c))) return undefined;
     return this.fasesCronograma.find((f) => Number(f.id) === Number(c.fase_ancora_id));
   }
 
@@ -1127,22 +1216,6 @@ export class ViabFluxoCustos extends LitElement {
     return this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '';
   }
 
-  // Alinha a linha Construção ao cronograma do empreendimento: fixa o evento em
-  // "obra" e copia Início/Duração do evento Obra para o dado persistido, de modo
-  // que o motor de fluxo distribua o custo no mesmo intervalo exibido (bloqueado)
-  // na UI — #120. Idempotente: só faz PATCH quando algo diverge.
-  private async _sincronizarConstrucao() {
-    const obra = this._eventoObra;
-    if (!obra) return;
-    const c = this.custos.find((x) => eConstrucao(x));
-    if (!c) return;
-    const patch: Record<string, any> = {};
-    if ((c.cronograma_evento || '') !== 'obra') patch.cronograma_evento = 'obra';
-    if (Number(c.inicio_mes) !== Number(obra.inicio_mes)) patch.inicio_mes = Number(obra.inicio_mes);
-    if (Number(c.duracao_meses) !== Number(obra.duracao_meses)) patch.duracao_meses = Number(obra.duracao_meses);
-    if (Object.keys(patch).length) await this._salvar(c, patch);
-  }
-
   /** Leva ao rascunho o que mudou no imposto; quem grava é o "Salvar alterações". */
   private _mudarImposto(form: FormImposto) {
     const antes = patchImpostoAvancado(this.impostoSalvo);
@@ -1153,38 +1226,40 @@ export class ViabFluxoCustos extends LitElement {
     }
   }
 
-  // Cria as linhas obrigatórias (de todos os grupos) que ainda não existem.
+  // Cria as linhas padrão (de todos os grupos) do estudo que não tem nenhuma linha.
   // Corretagem nasce sem âncora de cronograma: quem manda no seu calendário é a
   // absorção das vendas, resolvida no motor (#121).
   //
   // #802: single-flight por estudo (`semeaduraEmVoo`) + reconsulta do servidor
   // antes de criar — a lista local foi carregada antes, e outra instância pode
-  // ter semeado nesse intervalo. A existência é conferida pela categoria no
-  // grupo (com ou sem subcategoria), como sempre foi.
+  // ter semeado nesse intervalo.
   private async _garantirLinhasObrigatorias() {
     const estudoId = this.estudo.id;
     let voo = semeaduraEmVoo.get(estudoId);
     if (!voo) {
-      voo = semearObrigatorias(estudoId, this.custos).finally(() => semeaduraEmVoo.delete(estudoId));
+      voo = semearObrigatorias(estudoId, this.custosSalvos).finally(() => semeaduraEmVoo.delete(estudoId));
       semeaduraEmVoo.set(estudoId, voo);
     }
     const custos = await voo;
     if (this.estudo?.id !== estudoId) return;
     // Mescla por `id` em vez de substituir: o voo pode ser de OUTRA instância,
     // e uma linha que esta já tinha (ou criou no intervalo) não pode sumir.
-    const novas = custos.filter((c) => !this.custos.some((atual) => atual.id === c.id));
-    if (novas.length > 0) this.custos = [...this.custos, ...novas];
+    const novas = custos.filter((c) => !this.custosSalvos.some((atual) => atual.id === c.id));
+    if (novas.length > 0) this.custosSalvos = [...this.custosSalvos, ...novas];
   }
 
   private async _adicionar(g: Grupo) {
+    const estudoId = this.estudo.id;
     try {
-      const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(this.estudo.id, {
+      const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(estudoId, {
         grupo: g.id,
         cronograma_evento: g.eventoPadrao,
         ordem: this.custos.filter((c) => c.grupo === g.id).length,
       }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar custo', 'erro'); return; }
-      this.custos = [...this.custos, res];
+      if (this.estudo?.id !== estudoId) return;
+      this.custosSalvos = [...this.custosSalvos, res];
+      urbiVerso.notificar('Custo adicionado.', 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar custo', 'erro');
     }
@@ -1196,7 +1271,7 @@ export class ViabFluxoCustos extends LitElement {
   // entre si (#118). Sem receita definida, cai no VGV (fallback do motor).
   // `excluirId`: passe o id da linha sendo lida/convertida — sem isso, converter
   // ESSA MESMA linha PARA `pct_obra` a conta na própria base (ela só some do
-  // filtro por unidade depois que o PATCH volta), e o % gravado diverge do que
+  // filtro por unidade depois de trocada), e o % gravado diverge do que
   // a tela mostra a seguir. Todo chamador abaixo tem a linha `c` em mãos, então
   // passa `c.id` sempre — não há caso de conversão sem uma linha de origem.
   private _ctxConversao(excluirId?: number): CtxConversao {
@@ -1215,8 +1290,8 @@ export class ViabFluxoCustos extends LitElement {
     };
   }
 
-  // Salva mudança de categoria e corrige a unidade se necessário.
-  private _salvarCategoria(c: any, grupo: GrupoId, novaCategoria: string) {
+  // Muda a categoria e, no mesmo conjunto, a unidade que ela não aceita.
+  private _mudarCategoria(c: any, grupo: GrupoId, novaCategoria: string) {
     const dados: Record<string, any> = { categoria: novaCategoria, subcategoria: null };
     // A manutenção pós-obra só existe depois das chaves: a categoria já nasce
     // ancorada no evento Pós-obras. O deslocamento fino (ex.: um mês depois)
@@ -1237,7 +1312,7 @@ export class ViabFluxoCustos extends LitElement {
         dadosDaTrocaDeUnidade(c, perm[0] ?? 'rs', CONV_UNIDADE, this._ctxConversao(c.id))
         ?? { orcamento_unidade: perm[0] ?? 'rs' });
     }
-    this._salvar(c, dados);
+    this._mudar(c, dados);
   }
 
   private _valorCanonico(c: any): number | null {
@@ -1263,7 +1338,7 @@ export class ViabFluxoCustos extends LitElement {
       : converterUnidade(CONV_UNIDADE[unidade], CONV_UNIDADE.rs, Number(valor), this._ctxConversao(c.id));
     // Edição consciente: o campo antigo recebe exatamente o que foi digitado, na
     // unidade ativa. A badge tem regra própria — ver `_trocarUnidade`.
-    this._salvar(c, { orcamento_valor: valor, orcamento_valor_canonico: canonico });
+    this._mudar(c, { orcamento_valor: valor, orcamento_valor_canonico: canonico });
   }
 
   // #442: a badge troca a unidade E acerta o campo legado, que antes ficava
@@ -1272,18 +1347,44 @@ export class ViabFluxoCustos extends LitElement {
   private _trocarUnidade(c: any, nova: string) {
     if (!this.editavel) return;
     const dados = dadosDaTrocaDeUnidade(c, nova, CONV_UNIDADE, this._ctxConversao(c.id));
-    if (dados) this._salvar(c, dados);
+    if (dados) this._mudar(c, dados);
   }
 
-  private async _salvar(c: any, dados: Record<string, any>) {
-    if (!this.editavel) return;
-    try {
-      const res = avisarSeGravou(this, ['custos'], await atualizarCustoAvancado(this.estudo.id, c.id, dados));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      // Resposta traz início/duração reancorados quando o evento muda.
-      this.custos = this.custos.map((x) => (x.id === c.id ? { ...x, ...dados, ...res } : x));
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
+  /** Como o aviso de falha chama a linha: "Preço, Permuta física (Terreno)". */
+  private _rotuloDaLinha(c: any): string {
+    const nome = [c.categoria || 'Custo sem categoria', c.subcategoria].filter(Boolean).join(', ');
+    return `${nome} (${GRUPOS.find((g) => g.id === c.grupo)?.curto ?? 'Custos'})`;
+  }
+
+  /**
+   * Leva uma edição ao rascunho; quem grava é o "Salvar alterações". `dados` é o
+   * conjunto inteiro que a regra muda (a categoria e o evento, a unidade e o valor),
+   * e vai todo num pedido só.
+   */
+  private _mudar(c: any, dados: Record<string, any>) {
+    const salva = this._salva(c.id);
+    if (!this.editavel || !salva) return;
+    const id = Number(c.id);
+    const nova = { ...c, ...dados };
+    // Valor, unidade e o equivalente em R$ andam juntos: de volta à unidade e ao número
+    // que a tela mostrava, os três voltam ao que está gravado. Percentual de base ainda zero
+    // não tem o que mostrar: aí vale o número digitado.
+    if ('orcamento_valor' in dados || 'orcamento_unidade' in dados) {
+      const campos = ['orcamento_valor', 'orcamento_valor_canonico', 'orcamento_unidade'];
+      const mostra = (l: any) => { const v = this._valorExibido(l) ?? numeroDaColuna(l.orcamento_valor); return v === null ? null : v.toFixed(CASAS_DECIMAIS_MONETARIAS); };
+      if ((nova.orcamento_unidade || 'rs') === (salva.orcamento_unidade || 'rs') && mostra(nova) === mostra(salva)) {
+        dados = { ...dados, ...Object.fromEntries(campos.map((k) => [k, salva[k]])) };
+      }
+    }
+    // Presa a uma âncora, a linha não tem início nem duração próprios; fora da permuta
+    // física, não tem tipologia. O que estava digitado neles não vale mais.
+    const semUso = [
+      ...(nova.fase_ancora_id || (nova.cronograma_evento || 'customizado') !== 'customizado' ? ['inicio_mes', 'duracao_meses'] : []),
+      ...(ePermutaFisica(nova) ? [] : ['permuta_tipologia_id', 'permuta_quantidade']),
+    ];
+    this.rascunho.descartar('custo', id, semUso);
+    for (const [campo, valor] of Object.entries(dados)) {
+      this.rascunho.mudar({ tipo: 'custo', id, rotulo: this._rotuloDaLinha(salva) }, campo, valor, salva[campo] ?? SEM_VALOR[campo]);
     }
   }
 
@@ -1306,9 +1407,13 @@ export class ViabFluxoCustos extends LitElement {
     try {
       const res = avisarSeGravou(this, ['custos'], await removerCustoAvancado(this.estudo.id, c.id));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      this.custos = this.custos.filter((x) => x.id !== c.id);
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
+      // Outra pessoa já tinha removido: a linha sai daqui também.
+      if (!sumiu('custo', e?.codigo)) { urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro'); return; }
     }
+    this._removidas.add(Number(c.id));
+    this.custosSalvos = this.custosSalvos.filter((x) => x.id !== c.id);
+    this.rascunho.esquecer('custo', Number(c.id));
+    urbiVerso.notificar('Custo removido.', 'sucesso');
   };
 }

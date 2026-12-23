@@ -242,7 +242,7 @@ export const caso = {
     for (const id of ['incorporacao', 'loteamento', 'leitura']) {
       await montarEl(raiz, 'viab-empreendimento-tipologias', `tipologias-${id}`, {
         estudo: { nivel_analise: 'avancado', tipo_empreendimento: id === 'loteamento' ? id : 'incorporacao' },
-        editavel: id !== 'leitura', carregando: false, tipologias: TIPOLOGIAS,
+        editavel: id !== 'leitura', carregando: false, tipologiasSalvas: TIPOLOGIAS,
       });
     }
 
@@ -261,7 +261,7 @@ export const caso = {
       await montarEl(raiz, 'viab-fluxo-custos', `custos-${id}`, {
         estudo: { nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
         editavel: !id.endsWith('leitura'), grupo, carregando: false, carregado: true,
-        custos: id === 'terreno-bilhao' ? CUSTOS_TERRENO_BILHAO : CUSTOS, linhasReceita: [],
+        custosSalvos: id === 'terreno-bilhao' ? CUSTOS_TERRENO_BILHAO : CUSTOS, linhasReceita: [],
         ctxCusto: { areaPrivativaTotal: 1000, areaTerreno: 1000, vgvTotal: VALOR, vgvVendavel: VALOR, receitaTotal: VALOR },
         tipologiasCatalogo: TIPOLOGIAS, curvas: CURVAS,
         fasesCronograma: [

@@ -1,17 +1,19 @@
 // Caso de render: Custos grava, e o consolidado e a faixa de indicadores mudam, de
 // ponta a ponta (Rodada 18, fase 8). `viab-tela-avancado` de verdade, na
 // página Custos › Terreno (a sub-aba de entrada), com a faixa no topo; a tela
-// Custos de verdade muda o orçamento de uma linha; a gravação aceita emite
+// Custos de verdade muda o orçamento de uma linha; a gravação do rascunho emite
 // `viab:estudo-alterado` com `custos`, o contexto relê o estudo e refaz o
 // cálculo, e a faixa redesenha com o resultado novo.
 //
 // `contexto-estudo-alterado` prova a mesma cadeia saindo do Financeiro do
 // empreendimento; este prova que ela sai de Custos e chega até a FAIXA, que
-// é o critério da fase. Apagar `avisarSeGravou` em `_salvar` de
-// `tela-fluxo-custos.ts` deixa este caso vermelho (nenhum evento, nenhuma
-// recarga, a faixa com o resultado antigo).
+// é o critério da fase. O clique no botão do cabeçalho, com `viab-tela-estudo`
+// inteira, está em `custos-tipologias-salvar`.
 
 import '../../tela-avancado.js';
+import { avisarSeGravou } from '../../estudo-alterado.js';
+import { RascunhoEstudo } from '../../premissas-rascunho.js';
+import { gravarRascunho } from '../../rascunho-gravacao.js';
 import { ESTUDO_AVANCADO, respostaDaRota, respostasEstudoAvancado } from '../../fixtures/estudo-avancado-respostas.js';
 import { comFaixa, lerFaixa } from './faixa-apoio.js';
 
@@ -64,6 +66,7 @@ export const caso = {
     };
     const el = document.createElement('viab-tela-avancado') as any;
     el.estudo = { ...ESTUDO_AVANCADO };
+    el.rascunho = new RascunhoEstudo(ESTUDO_AVANCADO.id);
     el.podeEditar = true;
     el.status = 'em_elaboracao';
     el.aba = 'obra';
@@ -88,9 +91,8 @@ export const caso = {
       const l = [...(c?.querySelectorAll('urbi-linha') ?? [])][0];
       return l ? (([...l.querySelectorAll('urbi-prosa')][1] as HTMLElement)?.textContent ?? '').trim() : null;
     };
-    // A montagem também grava (semeadura e sincronização de linhas) e cada
-    // gravação recarrega o contexto: espera as escritas pararem; a medida é
-    // relativa à última versão publicada antes da edição.
+    // Espera a montagem sossegar; a medida é relativa à última versão publicada
+    // antes da edição.
     const escritas = () => caso.chamadas.filter((c) => c.metodo !== 'GET').length;
     for (let n = -1, i = 0; i < 100 && n !== escritas(); i++) {
       n = escritas();
@@ -104,6 +106,8 @@ export const caso = {
     const marca = caso.chamadas.length;
     const linha = custos.custos.find((c: any) => c.id === LINHA);
     custos._editarOrcamento(linha, NOVO);
+    const antesDeSalvar = caso.chamadas.length - marca;
+    avisarSeGravou(el, (await gravarRascunho(el.rascunho, el.estudo)).partes as ['custos'], null);
     await esperar(() => versoes[versoes.length - 1] > v0);
     await custos.updateComplete;
     await el.updateComplete;
@@ -111,6 +115,7 @@ export const caso = {
     const depoisChamadas = caso.chamadas.slice(marca);
     return {
       antes,
+      antesDeSalvar,
       depois: { total: totalDoGrupo(), resultado: resultado() },
       recargas: versoes.filter((v) => v > v0).length,
       gravou: depoisChamadas.filter((c) => c.metodo !== 'GET').map((c) => `${c.metodo} ${c.rota}`),

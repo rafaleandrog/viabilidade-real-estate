@@ -183,8 +183,10 @@ for (const arquivo of TELAS_COM_FLUXO) {
 
 test('#834 fiação: Custos alimenta motor e base de custo com o imposto resolvido, não com o rascunho do RET', () => {
   const s = semComentarios(fonte('frontend/tela-fluxo-custos.ts'));
-  assert.ok(/\bret:\s*this\.imposto\b/.test(s), 'FluxoConfig.ret tem que ser this.imposto');
-  assert.ok(/receitaLiquidaLinha\([^)]*\),\s*this\.imposto\)/.test(s), 'ctxCusto.receitaTotal tem que usar this.imposto');
+  // `_impostoNaTela` é o imposto resolvido: o salvo, ou o digitado que o servidor aceitaria.
+  assert.ok(/\bret:\s*this\._impostoNaTela\b/.test(s), 'FluxoConfig.ret tem que ser o imposto resolvido');
+  assert.ok(/receitaLiquidaLinha\([^)]*\),\s*this\._impostoNaTela\)/.test(s), 'ctxCusto.receitaTotal tem que usar o imposto resolvido');
+  assert.match(s, /impostoDoEstudoAvancado\(patchImpostoAvancado\(form\)\) : this\.imposto;/);
   assert.ok(!/\bret:\s*this\.ret\b/.test(s));
   assert.ok(!/receitaLiquidaLinha\([^)]*\),\s*this\.ret\)/.test(s));
 });

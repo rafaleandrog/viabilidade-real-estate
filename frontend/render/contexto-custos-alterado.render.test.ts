@@ -18,6 +18,7 @@ test('Custos grava → viab:estudo-alterado com custos → o consolidado muda e 
   const x = a.extra?.['1280'] as any;
   assert.ok(x, '`medir()` não rodou' + relato(a));
 
+  assert.equal(x.antesDeSalvar, 0, 'editar a linha já chamou a API' + relato(a));
   assert.deepEqual(x.gravou, ['PATCH /estudos/4242/avancado/custos/1'], relato(a));
   assert.deepEqual(x.eventosNoDocumento, [['custos']], 'o evento não atravessou as shadow roots até o documento' + relato(a));
   assert.equal(x.releuCustos, true, 'o contexto não releu os custos' + relato(a));

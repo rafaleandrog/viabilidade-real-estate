@@ -122,6 +122,25 @@ test('linha removida por outra pessoa: a mudança é descartada com aviso, e nã
   assert.match(aviso.mensagem, /^Alterações salvas\. Fase Clube: a linha foi removida/);
 });
 
+test('linha removida, com o erro LANÇADO como o shell faz: descarta, avisa e manda a página reler', async () => {
+  const recusar = (codigo: string, message: string) => { throw Object.assign(new Error(message), { status: 404, codigo }); };
+  for (const [tipo, codigo, parte] of [
+    ['fase', 'FASE_NAO_ENCONTRADA', 'cronograma'], ['custo', 'CUSTO_NAO_ENCONTRADO', 'custos'], ['tipologia', 'TIPOLOGIA_NAO_ENCONTRADA', 'tipologias'],
+  ] as const) {
+    const r = new RascunhoEstudo(7);
+    r.mudar({ tipo, id: 5, rotulo: 'Linha 5' }, tipo === 'custo' ? 'inicio_mes' : 'nome', 4, 0);
+    responder = () => recusar(codigo, 'não encontrada');
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.equal(r.pendente, false, tipo);
+    assert.deepEqual([avisoDaGravacao(res).tipo, res.gravados, res.falhas, res.partes], ['alerta', 0, [], [parte]]);
+  }
+  const r = new RascunhoEstudo(7);
+  r.mudar({ tipo: 'custo', id: 5, rotulo: 'Linha 5' }, 'inicio_mes', 4, 0);
+  responder = () => recusar('ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado');
+  assert.equal((await gravarRascunho(r, AVANCADO)).falhas[0].motivo, 'Estudo não encontrado');
+  assert.equal(r.pendente, true);
+});
+
 test('o ESTUDO não encontrado é falha, não descarte: o digitado fica', async () => {
   const r = new RascunhoEstudo(7);
   r.mudar(fase(5), 'inicio_mes', 4, 0);
@@ -334,6 +353,17 @@ test('Receitas: as duas recusadas de verdade falham com o motivo, com duas tenta
     assert.equal(res.gravados, 0);
     assert.deepEqual(r.pendentes().map((p) => p.id), [1, 2]);
   }
+});
+
+test('Receitas: recusa lançada — alocação removida sai com aviso; tipologia fora do catálogo é falha da troca', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+  r.mudar(alocacao(2, 9), 'tipologia_id', 3, 1);
+  responder = (p) => { throw recusa(p.rota.endsWith('/1') ? 'ALOCACAO_NAO_ENCONTRADA' : 'TIPOLOGIA_NAO_ENCONTRADA', 'Não encontrada.'); };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(res.avisos.length, 1);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 2', motivo: 'Não encontrada.' }]);
+  assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
 });
 
 test('Receitas: outro erro lançado falha na hora, sem segunda tentativa', async () => {
