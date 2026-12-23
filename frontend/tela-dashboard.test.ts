@@ -589,7 +589,7 @@ test('#680: o estilo da fila é INLINE (não classe) e não quebra linha — mes
 
 const ESTUDOS_BUSCA = [
   { id: 1, nome: 'Calliandra', status: 'rascunho', tipo_empreendimento: 'loteamento' },
-  { id: 2, nome: 'x', nome_exibicao: 'Água Branca', status: 'aprovado', tipo_empreendimento: 'incorporacao' },
+  { id: 2, nome: 'Água Branca', status: 'aprovado', tipo_empreendimento: 'incorporacao' },
 ];
 
 test('R18 f13: "call" acha Calliandra; "agua" acha Água Branca, sem acento e sem maiúscula', () => {

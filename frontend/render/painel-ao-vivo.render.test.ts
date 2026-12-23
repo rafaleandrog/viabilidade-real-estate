@@ -33,7 +33,7 @@ test('painel ao vivo: os cinco blocos, com os números do contexto', { skip: pul
   assert.match(sem(a.resultado), /^-?R\$ [\d.]+$/, `resultado: ${a.resultado}`);
   // A cor do cartão segue o sinal do Resultado (a ligação `variante=`, não só a função pura).
   assert.equal(a.variante, sem(a.resultado).startsWith('-') ? 'erro' : 'sucesso');
-  assert.ok(a.dicas.some((d: string) => /^Margem de caixa \d+,\d%/.test(d)), `margem: ${a.dicas}`);
+  assert.ok(a.dicas.some((d: string) => /^Margem \d+,\d%$/.test(d)), `margem: ${a.dicas}`);
   // 2. A curva do acumulado, um ponto por mês, pequena.
   assert.ok(a.curva, 'a curva do acumulado não foi desenhada');
   assert.equal(a.curva.pontos, x.indicadores.acumulado.length);
@@ -80,11 +80,11 @@ test('painel ao vivo: funding ilegível mostra "—" e o motivo, nunca zero', { 
   const a = x.antes;
   assert.equal(a.resultado, '—');
   assert.equal(a.variante, '', 'sem Resultado, o cartão não ganha cor de sucesso nem de erro');
-  assert.ok(a.dicas.includes('Margem de caixa —'), `margem: ${a.dicas}`);
+  assert.ok(a.dicas.includes('Margem —'), `margem: ${a.dicas}`);
   const porRotulo = Object.fromEntries(a.termos);
   assert.notEqual(porRotulo['VGV potencial'], '—', 'o VGV não depende do funding');
   for (const r of ['TIR', 'VPL', 'Payback', 'Exposição máxima']) assert.equal(porRotulo[r], '—', r);
-  assert.equal(a.curva, null, 'sem fluxo depois do funding, não há curva');
+  assert.equal(a.curva, null, 'sem o prazo do fluxo, não há curva');
   assert.equal(a.erros.length, 1);
   assert.match(a.erros[0], /operações de Funding/);
   // Nenhum zero publicado como resultado.

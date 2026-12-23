@@ -43,6 +43,10 @@ Um efeito no CSV, deliberado: a notação contábil grava custo como `(1.234,56)
 português importa parêntese como número negativo; o que muda é o sinal que uma fórmula sua
 enxerga.
 
+Os arquivos levam o nome do estudo, como a pessoa o escreveu: no título, na linha `Estudo` do CSV
+e no nome do arquivo (`<nome>_proforma.csv` e `<nome>_fluxo-caixa.csv`, sem os caracteres que o
+sistema de arquivos não aceita).
+
 O texto digitado no app — nome do estudo, nome de linha, tipologia, mensagem de divergência — sai
 protegido no CSV: a célula que contém `;`, aspas ou quebra de linha vem entre aspas (com as aspas
 internas dobradas), e o texto que começa com `=`, `+`, `-`, `@`, tabulação ou retorno de carro
@@ -62,7 +66,7 @@ os indicadores (TIR, VPL, payback, exposição máxima, venda bruta, desconto co
 líquida contratadas, receita bruta, juros de clientes e carteira máxima) e o relatório de
 reconciliação. No CSV os indicadores vêm ao fim, com o mês da carteira máxima; no PDF vão como
 cartões no topo de cada página. Com funding, TIR, VPL, payback e exposição máxima são os mesmos dos
-cards da tela, lidos no Fluxo de Caixa depois do funding, e saem marcados **(após funding)**; no PDF, os gráficos de Fluxo de Caixa Mensal e Acumulado acompanham
+cards da tela, lidos no Fluxo de Caixa depois do funding, e saem marcados **(depois do funding)**, com o **Saldo devedor em aberto** quando as operações não quitam até o fim do prazo; no PDF, os gráficos de Fluxo de Caixa Mensal e Acumulado acompanham
 os cards e mostram a mesma série, com o mesmo payback. Quando o estudo tem permuta física declarada, a tabela por
 tipologia (quantidade permutada, quantidade total do catálogo e área permutada) sai junto, da mesma
 fonte da tela. As células monetárias saem em duas casas, com o mesmo limiar de célula vazia da
@@ -87,9 +91,9 @@ Cada nível leva as seções que tem, e **seção sem dado não aparece** — ne
 | Seção | Preliminar | Avançado |
 |---|---|---|
 | **Identificação do empreendimento** — UF, matrícula, terreno, áreas, número de unidades e a tabela de tipologias | do catálogo de Produtos | a área privativa e as unidades das linhas de receita, e a tabela do catálogo de tipologias, com as unidades do catálogo (que podem incluir unidades ainda sem linha de receita) |
-| **Indicadores principais** | os da Proforma: VGV, receita líquida, resultado, margem sobre VGV, custo de obras sobre VGV, ROI, investimento e a área permutada | os do Fluxo de Caixa: VGV potencial, receita bruta, resultado, margem de caixa, TIR, VPL, payback, exposição máxima (estes seis do fluxo de caixa real, depois do funding, como no Resumo), juros de clientes, carteira máxima e ROI do projeto, mais, quando existirem, Equity Multiple, Yield e LTV de cada dívida |
-| **Cenários** | a sensibilidade ao preço de venda (Bear, Base e Bull), com a variação do benchmark | os cenários salvos, ao lado do cenário real: alavancas, VGV potencial, resultado, margem de caixa, VPL, TIR, payback e exposição — como na aba Cenários, lidos no fluxo de caixa real (depois do funding) e com a margem sobre o VGV sem a permuta física |
-| **Estrutura de funding** | — | as operações, o Fluxo de Caixa Livre contra o Fluxo de Caixa e, havendo dívida ou equity, o retorno por parte |
+| **Indicadores principais** | os da Proforma: VGV, receita líquida, resultado, margem sobre VGV, custo de obras sobre VGV, ROI, investimento e a área permutada | os do Fluxo de Caixa: VGV potencial, receita bruta, resultado, margem, TIR, VPL, payback, exposição máxima (estes seis antes do funding, como no Resumo), juros de clientes, carteira máxima e ROI do projeto, mais, quando existirem, Equity Multiple, Yield e LTV de cada dívida |
+| **Cenários** | a sensibilidade ao preço de venda (Bear, Base e Bull), com a variação do benchmark | os cenários salvos, ao lado do cenário real: alavancas, VGV potencial, resultado, margem, VPL, TIR, payback e exposição — como na aba Cenários, antes do funding e com a margem sobre a receita bruta |
+| **Estrutura de funding** | — | as operações, o Fluxo de Caixa Livre contra o Fluxo de Caixa (depois do funding), o saldo devedor em aberto quando houver e, havendo dívida ou equity, o retorno por parte |
 | **Análise de mercado** | — | projeto contra mercado e indicadores macro, só onde o dado tem origem informada |
 | **Apelo Comercial** | só com análise rodada (aparece como "Análise de Mercado do Imóvel (IA)") | — |
 

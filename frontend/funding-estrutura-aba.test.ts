@@ -148,7 +148,7 @@ test('totais: os quatro números de `totaisDaEstrutura`, no formatador do cartã
     { rotulo: 'Usos totais', valor: valorEmReais(t.usosTotais) },
     { rotulo: 'Dívida', valor: valorEmReais(t.divida) },
     { rotulo: 'Equity de terceiros', valor: valorEmReais(t.equityTerceiros) },
-    { rotulo: 'Incorporador no pico', valor: valorEmReais(t.incorporadorNoPico) },
+    { rotulo: 'Incorporador no pico (depois do funding)', valor: valorEmReais(t.incorporadorNoPico) },
   ]);
 });
 
@@ -177,8 +177,8 @@ test('tabela: o "depois" de cada passo é o MESMO texto do cartão da operação
     });
     const kpi = (r: string) => cartao.kpis.find((k) => k.rotulo === r)!.valor;
     const linha = D.linhas.find((l) => l.id === String(p.operacao.id))!;
-    assert.deepEqual(linha.tir, kpi('TIR alavancada'), `TIR do passo ${p.operacao.id}`);
-    assert.deepEqual(linha.exposicao, kpi('Exposição máxima'), `exposição do passo ${p.operacao.id}`);
+    assert.deepEqual(linha.tir, kpi('TIR alavancada (depois do funding)'), `TIR do passo ${p.operacao.id}`);
+    assert.deepEqual(linha.exposicao, kpi('Exposição máxima (depois do funding)'), `exposição do passo ${p.operacao.id}`);
   }
 });
 

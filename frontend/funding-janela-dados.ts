@@ -19,6 +19,7 @@ import { rotuloMesRelativo } from './fluxo-shared.js';
 import {
   errosRetornoPorModo, recusaDoNome, recusaDoPatchComoServidor, recusaDoPostComoServidor,
 } from './funding-validacao.js';
+import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 
 /** Os tipos que a janela cria e edita. O Financiamento à produção tem aba própria. */
 export const TIPOS_DA_JANELA = ['divida', 'equity', 'antecipacao_recebiveis'] as const;
@@ -361,7 +362,7 @@ export function resumoDaJanela(
   tipo: TipoDaJanela, serie: SerieOperacao | null, passo: PassoEstrutura | null, vgvTotal: number,
 ): KpiResumo[] {
   const pico: KpiResumo = {
-    rotulo: 'Capital do incorporador no pico',
+    rotulo: `Capital do incorporador no pico ${DEPOIS_DO_FUNDING}`,
     texto: reais(passo ? Math.abs(passo.depois.exposicaoMaxima) : null),
   };
   const k = serie ? kpisDaOperacao(serie, vgvTotal, passo) : null;

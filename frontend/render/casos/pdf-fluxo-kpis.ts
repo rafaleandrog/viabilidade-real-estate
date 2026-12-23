@@ -1,7 +1,7 @@
 // Caso de render: os cartões de KPI do topo de cada página do PDF do Fluxo de
 // Caixa (#1060), com e sem funding.
 //
-// Com funding, `htmlFluxo` acrescenta " (após funding)" aos rótulos de TIR,
+// Com funding, `htmlFluxo` acrescenta " (depois do funding)" aos rótulos de TIR,
 // VPL, Payback e Exposição Máx. (os KPIs são os de `fluxoCalcAposFunding`, os
 // mesmos dos cards da tela). Os rótulos mais longos alargam os cartões; este
 // caso mede, na largura útil de uma folha A4 em PAISAGEM, se eles cabem.

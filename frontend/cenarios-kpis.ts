@@ -49,8 +49,8 @@ function montar(
 }
 
 /**
- * @param cenario fluxo REAL (depois do funding) do cenário em exibição
- * @param base    fluxo REAL do cenário real, ou `null` quando os controles
+ * @param cenario fluxo do cenário em exibição, ANTES do funding
+ * @param base    fluxo do cenário real, também antes do funding, ou `null` quando os controles
  *                estão em 0% (o cenário É a base: nada a comparar)
  */
 export function kpisDoCenario(cenario: FluxoCalc, base: FluxoCalc | null): KpiCenario[] {

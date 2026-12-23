@@ -592,3 +592,58 @@ test('#838 fiação: duplicar copia TODOS os 101 imóveis e os 501 produtos, nã
     assert.ok(produtos.dados.some((p: any) => p.nome === 'Produto 501'), 'o 501º produto não foi copiado');
   });
 });
+
+// ── #1160: o nome é só o que a pessoa escreveu ──
+
+const ANTIGO = {
+  id: 1, nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', uf: 'DF', status: 'rascunho',
+  nome: 'Residencial X', nome_exibicao: 'INC - Residencial X - DF - 002',
+  id_legivel: 'inc_residencialx_df_002', sequencia: 2,
+};
+
+function enviar(url: string, method: string, body?: unknown) {
+  return fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+}
+
+test('#1160: criar grava o nome digitado, e id_legivel/sequencia continuam preenchidos', async () => {
+  const dados = new DadosFake();
+  dados.semear('estudos', ANTIGO);
+  await comServidor(criarApp(dados), async (base) => {
+    const res = await enviar(`${base}/estudos`, 'POST', { nome: ' Residencial X ', tipo_empreendimento: 'incorporacao', uf: 'DF' });
+    const corpo: any = await res.json();
+    assert.equal(res.status, 201, JSON.stringify(corpo));
+    assert.equal(corpo.nome, 'Residencial X');
+    assert.equal(corpo.nome_exibicao, 'Residencial X');
+    assert.equal(corpo.sequencia, 3);
+    assert.equal(corpo.id_legivel, 'inc_residencialx_df_003');
+  });
+});
+
+test('#1160: ler um estudo antigo (lista e detalhe) não devolve o nome montado', async () => {
+  const dados = new DadosFake();
+  dados.semear('estudos', ANTIGO);
+  await comServidor(criarApp(dados), async (base) => {
+    for (const caminho of ['/estudos', '/estudos/1']) {
+      const texto = await (await fetch(base + caminho)).text();
+      assert.match(texto, /"nome":"Residencial X"/, caminho);
+      assert.doesNotMatch(texto, /INC - /, caminho);
+    }
+  });
+});
+
+test('#1160: duplicar e renomear um estudo antigo não recolocam sigla, UF nem número', async () => {
+  const dados = new DadosFake();
+  dados.semear('estudos', ANTIGO);
+  await comServidor(criarApp(dados), async (base) => {
+    const res = await enviar(`${base}/estudos/1/duplicar`, 'POST');
+    const copia: any = await res.json();
+    assert.equal(res.status, 201, JSON.stringify(copia));
+    assert.equal(copia.nome, 'Residencial X');
+    assert.equal(copia.nome_exibicao, 'Residencial X');
+    assert.notEqual(copia.id_legivel, ANTIGO.id_legivel);
+
+    const novo: any = await (await enviar(`${base}/estudos/1`, 'PATCH', { nome: 'Residencial Y' })).json();
+    assert.equal(novo.nome, 'Residencial Y');
+    assert.equal(novo.nome_exibicao, 'Residencial Y');
+  });
+});

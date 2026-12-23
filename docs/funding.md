@@ -87,7 +87,8 @@ O detalhe de uma dívida, equity ou antecipação mostra a operação em leitura
 
 No detalhe, o **resumo da operação** segue o formato da linha (milhões, com o exato ao passar o ponteiro); o resto — termos por etapa, painéis de indicadores e gráfico — aparece em reais cheios.
 
-**TIR alavancada** e **exposição máxima** aparecem como "antes → depois". As operações entram numa
+**TIR alavancada (depois do funding)** e **Exposição máxima (depois do funding)** aparecem como
+"antes → depois". As operações entram numa
 sequência, na ordem de senioridade, a partir do financiamento à produção (quando ligado): o "antes"
 de uma operação é o projeto com as operações anteriores na sequência, e o "depois" é com ela também;
 o "depois" de uma é o "antes" da seguinte. A ordem só muda a leitura — o resultado do estudo é o
@@ -263,9 +264,11 @@ Caixa sozinha ao abrir; se esse cálculo não acontecer, os totais não aparecem
 aviso no lugar da estrutura.
 
 Os totais: **usos totais** (a soma dos custos do projeto), **dívida** (as camadas de dívida e do
-financiamento à produção), **equity de terceiros** (os aportes) e **incorporador no pico** (a
+financiamento à produção), **equity de terceiros** (os aportes) e **incorporador no pico (depois do funding)** (a
 exposição máxima do incorporador com toda a estrutura). Os valores aparecem em milhões, com uma casa
-("R$ 20,1 mi"); passar o ponteiro sobre o valor mostra o número exato.
+("R$ 20,1 mi"); passar o ponteiro sobre o valor mostra o número exato. Quando as operações chegam ao fim
+do prazo sem quitar, um aviso logo abaixo diz **Saldo devedor em aberto** e o valor: os números depois do
+funding contam esse valor como caixa.
 
 No bloco, primeiro a **torre das camadas**: uma barra só, com a camada mais sênior embaixo e o
 incorporador no topo — financiamento à produção (quando ligado; desligado, não aparece), dívidas,
@@ -315,7 +318,10 @@ O texto de apoio, abaixo da tabela, lembra como ler o bloco:
 - **Resultados → Fluxo de Caixa**: as liberações e aportes como receita, as parcelas e retornos
   como custo, na mesma tabela, e a linha **Fluxo de Caixa Livre (antes do funding)** preserva a
   leitura desalavancada. Os KPIs do topo desta sub-aba (Resultado, TIR, VPL, Payback e Exposição
-  máxima) leem a última linha, o **Fluxo de Caixa** depois do funding.
+  máxima) leem a última linha, o **Fluxo de Caixa** depois do funding, e dizem isso no rótulo.
+- **Resumo, Resultado ao vivo, Painel de estudos, Cenários e dossiê**: Resultado, Margem, ROI, TIR,
+  VPL, Payback e Exposição máxima são **antes do funding**; as operações não mudam esses números, a
+  não ser quando alongam o prazo do fluxo.
 - **Resultados → Análise Financeira**: TIR, VPL e payback do projeto continuam desalavancados; o
   quadro **Retorno por parte** mostra, para cada dívida e cada equity, o que o investidor põe e
   recebe — o financiamento à produção e a antecipação de recebíveis não entram ali: nenhum dos dois

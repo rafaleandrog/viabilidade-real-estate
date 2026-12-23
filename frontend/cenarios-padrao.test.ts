@@ -8,7 +8,8 @@ import {
   faixaDoBenchmark, cenariosPadrao, indicadoresCenario, FAIXA_PADRAO_PCT,
   proximaOrdem, gravarCenariosPadrao, ordemDaTentativa, faixaDaVelocidade,
 } from './cenarios-padrao.js';
-import { calcularFluxo, aplicarCenario, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
+import { proformaAvancado } from './proforma-avancado.js';
+import { calcularFluxo, aplicarCenario, type FluxoConfig } from './fluxo-caixa-motor.js';
 // A configuração dos casos de render é usada só como um estudo qualquer com
 // receita, custo e funding: os testes abaixo comparam duas contas do motor
 // entre si, nunca contra um número fixo.
@@ -70,27 +71,22 @@ test('cenariosPadrao: faixa sem um dos lados não gera -0', () => {
   assert.ok(Object.is(pes.custoObraPct, 0));
 });
 
-test('indicadoresCenario: margem nula sem VGV, exposição em módulo', () => {
-  const c = {
-    vgvTotal: 0, vgvVendavel: 0, fluxoAcumulado: [-50, 30], tir: null, vpl: -3, exposicaoMaxima: -50,
-  } as unknown as FluxoCalc;
+test('indicadoresCenario: sem receita a margem é nula, e a exposição sai em módulo', () => {
+  const c = calcularFluxo({ ...CONFIG, linhasReceita: [] });
   const i = indicadoresCenario(c);
   assert.equal(i.margemPct, null);
-  assert.equal(i.resultado, 30);
-  assert.equal(i.exposicao, 50);
-  const d = indicadoresCenario({ ...c, vgvTotal: 300, vgvVendavel: 300 } as FluxoCalc);
-  assert.equal(d.margemPct, 10);
+  assert.ok(i.resultado < 0, 'sem receita sobra só o custo');
+  assert.ok(c.exposicaoMaxima < 0);
+  assert.equal(i.exposicao, -c.exposicaoMaxima);
 });
 
-test('indicadoresCenario: o VGV exibido é o potencial e a margem divide pelo VGV do incorporador (sem a permuta física)', () => {
-  // Decisão do dono: VGV potencial conta o projeto inteiro; as métricas de
-  // resultado tiram dele o que sai de permuta física.
-  const c = {
-    vgvTotal: 400, vgvVendavel: 300, fluxoAcumulado: [-50, 30], tir: null, vpl: -3, exposicaoMaxima: -50,
-  } as unknown as FluxoCalc;
+test('indicadoresCenario: o VGV exibido é o potencial; resultado e margem são os da Proforma', () => {
+  const c = calcularFluxo(CONFIG);
+  const p = proformaAvancado(c, 0);
   const i = indicadoresCenario(c);
-  assert.equal(i.vgv, 400);
-  assert.equal(i.margemPct, 10);
+  assert.equal(i.vgv, c.vgvTotal);
+  assert.equal(i.resultado, p.resultado);
+  assert.equal(i.margemPct, p.margemPct);
 });
 
 test('#889 critério 2: o cenário "Base" reproduz o estudo exatamente nos seis indicadores', () => {

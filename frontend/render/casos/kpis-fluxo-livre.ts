@@ -1,5 +1,5 @@
 // Caso de render: os cards da sub-aba Fluxo de Caixa SEM operação de funding
-// (#1060) — a nota "após funding" não aparece e a exposição é a do fluxo livre.
+// (#1060) — o "depois do funding" não aparece e a exposição é a do fluxo livre.
 // Irmão de `kpis-fluxo-apos-funding.ts`.
 
 import { caso as base } from './tabela-fluxo.js';

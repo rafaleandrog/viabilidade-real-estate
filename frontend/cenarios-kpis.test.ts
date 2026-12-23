@@ -105,7 +105,7 @@ test('fase 11 fiação: a tela desenha os controles em urbi-slider, sem input ra
   assert.ok(!/type="range"/.test(tela), 'sobrou <input type="range">');
   assert.equal((tela.match(/this\._slider\(/g) ?? []).length, 3, 'os três controles passam por _slider');
   assert.match(tela, /<urbi-slider /);
-  assert.match(tela, /kpisDoCenario\(cenarioReal, alterado \? baseReal : null\)/);
+  assert.match(tela, /kpisDoCenario\(cenario, alterado \? base : null\)/);
   assert.match(tela, /<urbi-kpi data-kpi=/);
 });
 
@@ -132,7 +132,7 @@ test('fase 11: Carregar leva os três ajustes do cenário salvo para os controle
 
 test('fase 11: o aviso de funding ilegível aparece com o cartão do fluxo FECHADO', async () => {
   const { ViabTelaCenarios } = await import('./tela-cenarios.js');
-  const { AVISO_FUNDING_ILEGIVEL } = await import('./fluxo-real.js');
+  const { AVISO_FUNDING_ILEGIVEL_ANTES } = await import('./fluxo-real.js');
   const el: any = new (ViabTelaCenarios as any)();
   Object.assign(el, {
     estudo: { id: 1 }, carregando: false, baseConfig: CFG, crono: CRONO, dataInicio: 'jan/2027', operacoes: [],
@@ -143,5 +143,5 @@ test('fase 11: o aviso de funding ilegível aparece com o cartão do fluxo FECHA
     if (no && Array.isArray(no.values)) { no.values.forEach((x: unknown) => textos(x, acc)); return acc; }
     acc.push(no); return acc;
   };
-  assert.ok(textos(el.render()).includes(AVISO_FUNDING_ILEGIVEL));
+  assert.ok(textos(el.render()).includes(AVISO_FUNDING_ILEGIVEL_ANTES));
 });

@@ -83,8 +83,8 @@ No Preliminar, as sub-abas de Premissas são editáveis em Rascunho e Em anális
 
 Renomeia-se no cabeçalho do estudo aberto: quem pode editar o estudo naquele status pode
 renomeá-lo (`editor` e `aprovador` em Rascunho e Em análise; só `aprovador` em Aprovado,
-Reprovado e Arquivado). O nome tem até 200 caracteres e não pode ficar vazio. O identificador
-legível não muda ao renomear: é a identidade estável do estudo.
+Reprovado e Arquivado). O nome tem até 200 caracteres e não pode ficar vazio. O que se escreve é o
+que aparece: o app não acrescenta sigla, UF nem número.
 
 ## Instruções para não humanos
 
@@ -99,12 +99,9 @@ legível não muda ao renomear: é a identidade estável do estudo.
   com `422 TRANSICAO_INVALIDA` ou `403 SEM_PERMISSAO`, venha o pedido da tela ou de um cliente
   qualquer. A tabela de transições é uma só, compartilhada com o Painel, que a usa para decidir
   quais botões desenhar.
-- `PATCH /estudos/:id` aceita `nome` de quem pode editar o estudo no status atual. O servidor
-  recompõe `nome_exibicao` — o rótulo que as telas mostram — sempre que qualquer parte que o compõe
-  chega no pedido (`nome` ou `uf`). `nome_exibicao` não
-  aceita escrita do cliente, e `id_legivel` nunca muda. Como `nome_exibicao` é o nome mais sigla,
-  UF e sequência, e tem o mesmo limite de 200 caracteres, o servidor encolhe a parte do nome quando
-  o rótulo estouraria; o `nome` gravado nunca é truncado.
+- `PATCH /estudos/:id` aceita `nome` de quem pode editar o estudo no status atual. O nome do estudo
+  é sempre o campo `nome`; `nome_exibicao` não aceita escrita do cliente, não vem nas leituras
+  (`GET /estudos` e `GET /estudos/:id`) e não deve ser usado. `id_legivel` nunca muda.
 - As rotas com `/estudos/:id/` exigem membro do estudo ou `admin` do app. Todas — inclusive produtos, documentos, apelo, análise de mercado e
   membros — aplicam as mesmas três regras: estudo excluído responde `404 ESTUDO_NAO_ENCONTRADO`;
   `leitor` recebe `403` em Rascunho e Arquivado; e escrita em estudo Aprovado, Reprovado ou

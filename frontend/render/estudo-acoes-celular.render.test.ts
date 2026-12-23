@@ -30,7 +30,8 @@ test('Cabeçalho do estudo: cada botão de ação é filho direto do urbi-shell-
     assert.deepEqual(x.status.map((s: any) => s.tag), ['urbi-badge', 'urbi-botao'], `header-extra em ${l}px`);
     assert.equal(x.status[0].texto, 'Em análise');
     assert.ok(x.status.every((s: any) => s.diretoNaPagina), `em ${l}px o status não é filho direto do urbi-shell-page`);
-    assert.equal(x.subtitulo, 'Preliminar · Incorporação · sua função: aprovador');
+    assert.equal(x.titulo, 'Pátio Urbitá 1');
+    assert.equal(x.subtitulo, 'Preliminar · Incorporação · DF · sua função: aprovador');
   }
 });
 
@@ -46,6 +47,6 @@ test('Cabeçalho do estudo Avançado: Exportar e Duplicar no slot actions, statu
     assert.deepEqual(x.foraDaPagina, [], `em ${l}px há filho do slot actions fora do urbi-shell-page`);
     assert.deepEqual(x.rotulos, ['Submeter para análise', 'Exportar', 'Duplicar', 'Membros'], `botões do editor em ${l}px`);
     assert.equal(x.status[0]?.texto, 'Rascunho');
-    assert.equal(x.subtitulo, 'Avançado · Incorporação · sua função: editor');
+    assert.equal(x.subtitulo, 'Avançado · Incorporação · DF · sua função: editor');
   }
 });

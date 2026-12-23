@@ -30,6 +30,7 @@ import {
   kpisDaOperacao, ordenarPorSenioridade, LIMIAR_MES_COM_VALOR, type PassoEstrutura,
 } from './funding-estrutura.js';
 import { varianteDoBadge } from './funding-cores.js';
+import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 
 /**
  * Os tipos que entram na lista de operações como linha comum. O Financiamento
@@ -183,12 +184,12 @@ function termosAntecipacao(e: EntradaCartao, valorAntecipado: number | null): Te
  * sinal só no antes), mostra só o "depois", sem riscado e sem seta. */
 function kpisDaSequencia(k: ReturnType<typeof kpisDaOperacao> | null): KpiCartao[] {
   const tir = (antes: number | null, depois: number | null): KpiCartao => ({
-    rotulo: 'TIR alavancada',
+    rotulo: `TIR alavancada ${DEPOIS_DO_FUNDING}`,
     valor: valorPercentual(depois, true),
     ...(antes === null ? {} : { antes: valorPercentual(antes, true) }),
   });
   const exp = (antes: number | null, depois: number | null): KpiCartao => ({
-    rotulo: 'Exposição máxima',
+    rotulo: `Exposição máxima ${DEPOIS_DO_FUNDING}`,
     valor: valorEmReais(depois),
     ...(antes === null ? {} : { antes: valorEmReais(antes) }),
   });

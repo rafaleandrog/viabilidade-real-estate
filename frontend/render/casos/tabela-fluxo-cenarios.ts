@@ -44,7 +44,6 @@ export const caso = {
     'urbi-grid.min',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
-    'urbi-prosa.papel',
     'urbi-slider.label',
     'urbi-slider.max',
     'urbi-slider.min',

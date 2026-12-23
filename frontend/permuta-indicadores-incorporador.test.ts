@@ -1,7 +1,7 @@
 // Decisão do dono: o VGV POTENCIAL conta o projeto inteiro; as métricas de
 // resultado e os outros indicadores mostram o resultado do INCORPORADOR, então
 // tiram do VGV (e da área) o que sai de permuta física. E a aba Cenários mostra
-// o fluxo de caixa REAL do estudo (depois do funding).
+// os indicadores ANTES do funding; só o cartão do fluxo do cenário é depois dele.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,23 +21,24 @@ test('Painel: a área líquida de venda do Avançado usa as linhas com a permuta
   assert.match(fonte('./tela-dashboard.ts'), /areaVendavelTotalLinhas\(linhasReceitaComPermutaReservada\(linhasReceita, linhasCusto\)\)/);
 });
 
-test('Resumo: VGV potencial no card, Margem de caixa e Custo obras / VGV sobre o VGV do incorporador (fiação)', () => {
+test('Resumo: VGV potencial no card, Margem da Proforma e Custo obras / VGV sobre o VGV do incorporador (fiação)', () => {
   const f = fonte('./tela-resumo.ts');
   assert.match(f, /const vgv = c\.vgvTotal;/);
   assert.match(f, /const vgvIncorporador = c\.vgvVendavel;/);
-  assert.match(f, /margemLiquidaPct: vgvIncorporador > 0 \? \(resultado \/ vgvIncorporador\)/);
+  assert.match(f, /margemLiquidaPct: p\.margemPct,/);
   assert.match(f, /custoObrasVgvPct: vgvIncorporador > 0 \? \(custoObras \/ vgvIncorporador\)/);
 });
 
-test('Cenários: cards, gráfico, marcos e cenários salvos leem o fluxo real (fiação)', () => {
+test('Cenários: KPIs, gráfico, marcos e cenários salvos antes do funding; o cartão do fluxo, depois (fiação)', () => {
   const f = fonte('./tela-cenarios.ts');
+  assert.match(f, /kpisDoCenario\(cenario, alterado \? base : null\)/);
+  assert.match(f, /this\._renderMarcos\(cenario\)/);
+  assert.match(f, /this\._renderCenariosSalvos\(base\)/);
+  assert.match(f, /const calc = this\._calc\(\{/);
+  assert.match(f, /cantos\.map\(\(c\) => this\._calc\(c\)\)/);
+  // O cartão do fluxo lê a última linha da tabela, com o saldo em aberto do cenário.
   assert.match(f, /fluxoCalcAposFunding\(calc, this\._fundingCalcDe\(calc\)\?\.noFluxo \?\? null, this\.dataInicio\)/);
-  assert.match(f, /kpisFluxo\(cenarioReal, alterado \? baseReal : null, comFunding\)/);
-  assert.match(f, /const comFunding = this\._fundingCalcDe\(base\) !== null;/);
-  assert.match(f, /this\._renderMarcos\(cenarioReal\)/);
-  // A nota "após funding" só com funding EFETIVO (operações inativas dão `null`).
-  assert.match(f, /const comFunding = this\._fundingCalcDe\(base\) !== null;/);
-  assert.match(f, /this\._renderCenariosSalvos\(baseReal\)/);
-  assert.match(f, /const calc = this\._real\(this\._calc\(/);
-  assert.match(f, /cantos\.map\(\(c\) => this\._real\(this\._calc\(c\)\)\)/);
+  assert.match(f, /this\._kpisDoFluxo\(cenario, alterado \? base : null\)/);
+  // "depois do funding" só com funding EFETIVO (operações inativas dão `null`).
+  assert.match(f, /kpisFluxo\(this\._real\(cenario\), base \? this\._real\(base\) : null, funding !== null, saldoDevedorEmAberto\(funding\)\)/);
 });

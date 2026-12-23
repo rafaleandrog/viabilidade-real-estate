@@ -107,7 +107,7 @@ test('bloco Estrutura de capital: torre na senioridade com o FàP na base, totai
     const maisBaixa = [...s.camadas].sort((p, q) => q.topo - p.topo)[0];
     assert.equal(maisBaixa.id, '2', 'o Financiamento à produção não está na base');
     // Os quatro totais, em milhões com o exato no título.
-    assert.deepEqual(x.totais.map((t: any) => t.rotulo), ['Usos totais', 'Dívida', 'Equity de terceiros', 'Incorporador no pico']);
+    assert.deepEqual(x.totais.map((t: any) => t.rotulo), ['Usos totais', 'Dívida', 'Equity de terceiros', 'Incorporador no pico (depois do funding)']);
     for (const t of x.totais) {
       assert.match(t.valor.replace(/ /g, ' '), /^R\$ [\d.]+,\d mi$/, `total fora do formato: ${t.valor}`);
       assert.match((t.titulo ?? '').replace(/ /g, ' '), /^R\$ [\d.]+,\d\d$/, `total sem o exato no título: ${t.titulo}`);
