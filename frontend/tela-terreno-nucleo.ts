@@ -1,20 +1,30 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
-import { fmtM2 } from './viab-format.js';
+import { fmtM2, fmtNum } from './viab-format.js';
 import {
   urbiVerso, listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo,
-  buscarImovelNucleo, listarImoveis, vincularImovel, desvincularImovel, atualizarEstudo,
+  buscarEstudo, listarImoveis, vincularImovel, desvincularImovel, atualizarEstudo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
-import { somarAreas, somaPendente, type SomaAreas } from './terreno-soma.js';
+import { paraNumero } from './lote-parametros.js';
+import { REGISTRO_UNICO, type RascunhoEstudo } from './premissas-rascunho.js';
+import { gravacaoEmCurso } from './rascunho-gravacao.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import {
+  areaDoTerreno, CAMPOS_COEFICIENTE, cidadesDoTerreno, cidadeUf, coeficientesAPreencher, coeficientesDoTerreno, diferencasDoTerreno,
+  textoDasFaltas, type DiferencaDoTerreno, type ImovelDoTerreno,
+} from './terreno-estudo.js';
+import { lerImoveisDoTerreno } from './terreno-leitura.js';
+import { somarAreas, type SomaAreas } from './terreno-soma.js';
 
 // Seleção do terreno vindo do Núcleo (§4.1/§6.6).
 //   Loteamento   → 1 gleba (single-select)
 //   Incorporação → 1+ lotes (multi-select)
-// O único dado consumido do Núcleo é a ÁREA (+ id_legível para exibição). A área
-// somada é persistida em `estudos.area_terreno_nucleo` para a Proforma consumir
-// em todas as telas (a engine calcula sobre o objeto estudo). Só editável em
+// A área somada dos imóveis é persistida em `estudos.area_terreno_nucleo` e, na
+// Incorporação, a média dos coeficientes do cadastro dos lotes nos dois campos de
+// coeficiente do estudo: são os valores que o cálculo usa. Nome, endereço, cidade e
+// os outros parâmetros só aparecem aqui, lidos pelo vínculo. Só editável em
 // Rascunho por editor+ (o backend de vínculo reforça). Degrada com banner quando
 // a flag de leitura do Núcleo não está concedida (403) — a app não quebra.
 //
@@ -35,6 +45,11 @@ import { somarAreas, somaPendente, type SomaAreas } from './terreno-soma.js';
 // (teto do Núcleo) com um botão "Carregar mais", em vez de Anterior/Próxima.
 // Loteamento (glebas) não usa nada disso e mantém a paginação numérica antiga.
 //
+// Terreno que mudou depois: o estudo não muda sozinho. Com as leituras boas, a
+// diferença entre o terreno de hoje e o estudo vira aviso, com "Atualizar do terreno".
+// Vincular ou desvincular preenche o coeficiente que ninguém escreveu; o que a pessoa
+// escreveu fica, e a diferença também vira aviso (`terreno-estudo.ts` decide).
+//
 // Soma das áreas: se a leitura de QUALQUER imóvel vinculado falhar, nada é
 // gravado (o total anterior fica) e a tela avisa. A pendência não é um campo:
 // é a diferença entre a soma lida agora e a área gravada, por isso sobrevive à
@@ -45,8 +60,9 @@ import { somarAreas, somaPendente, type SomaAreas } from './terreno-soma.js';
 // quando a pessoa troca de aba no meio da gravação. As somas correm uma de cada
 // vez, para que uma leitura antiga não grave depois de uma nova.
 
-// `area: null` é leitura que falhou — nunca confundir com área zero.
-interface ImovelVinculado { vinculoId: number; imovelId: number; rotulo: string; area: number | null; }
+/** O que mudou nos vínculos: diz qual era o terreno antes, para saber se o coeficiente do estudo veio dele. */
+interface Mudanca { entrou?: number; saiu?: ImovelDoTerreno }
+
 interface OpcaoCandidato { valor: string; rotulo: string; }
 
 const POR_PAGINA_GLEBA = 50;
@@ -65,11 +81,15 @@ export class ViabTerrenoNucleo extends LitElement {
   /** Sem abrir a escolha dos terrenos: quem pode editar vê a soma divergente e a refaz. */
   @property({ type: Boolean }) podeRefazer = false;
 
+  /** O que está por salvar no estudo: coeficiente digitado ali não é trocado pelo do terreno. */
+  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
+
   @state() private carregando = true;
   @state() private disponivel = true;
   @state() private motivo = '';
   @state() private opcoes: OpcaoCandidato[] = [];
-  @state() private vinculados: ImovelVinculado[] = [];
+  @state() private vinculados: ImovelDoTerreno[] = [];
   @state() private salvando = false;
 
   // Paginação numérica — só usada pelo ramo Loteamento (gleba).
@@ -176,21 +196,20 @@ export class ViabTerrenoNucleo extends LitElement {
         await this._carregarLotes({ reiniciar: true, seq });
         if (seq !== this._cargaSeq) return;
       }
-      // Detalhe autoritativo (área) dos imóveis já vinculados.
-      const vinculados = await this._resolverVinculados(this._vinculos);
-      if (seq !== this._cargaSeq) return;
-      this.vinculados = vinculados;
     } catch (e: any) {
       if (seq !== this._cargaSeq) return;
       this.disponivel = false;
       this.motivo = e?.message || 'Indisponível';
     }
+    // Também com o módulo fora do ar: o cadastro é do app e continua respondendo.
+    const vinculados = await lerImoveisDoTerreno(this._vinculos);
     if (seq !== this._cargaSeq) return;
+    this.vinculados = vinculados;
     this.carregando = false;
     // Quem mostra os nomes fora daqui não lê de novo. O imóvel que não deu para ler vai pelo número; `null`: nenhum deu.
     const lidos = this.disponivel && this.vinculados.some((v) => v.area !== null);
     this.dispatchEvent(new CustomEvent('viab:imoveis-lidos', {
-      detail: { estudoId, nomes: lidos ? this.vinculados.map((v) => v.rotulo) : null },
+      detail: { estudoId, nomes: lidos ? vinculados.map((v) => v.rotulo) : null, cidades: cidadesDoTerreno(vinculados) },
     }));
   }
 
@@ -329,67 +348,80 @@ export class ViabTerrenoNucleo extends LitElement {
     return Math.max(1, Math.ceil(this._totalItens / POR_PAGINA_GLEBA));
   }
 
-  // Leitura autoritativa de um imóvel. `buscarImovelNucleo` lança também quando a
-  // resposta vem resolvida com `{ erro }`; resposta sem o imóvel (`id`) conta como falha.
-  private async _lerImovel(imovelId: number): Promise<{ rotulo: string; area: number | null }> {
-    try {
-      const im = await buscarImovelNucleo(imovelId);
-      if (im?.id != null) return { rotulo: im.id_legivel || `#${imovelId}`, area: Number(im.area) || 0 };
-    } catch { /* falha: `area: null` abaixo */ }
-    return { rotulo: `#${imovelId}`, area: null };
-  }
-
-  private async _resolverVinculados(vinculos: any[]): Promise<ImovelVinculado[]> {
-    const out: ImovelVinculado[] = [];
-    for (const v of vinculos) {
-      const imovelId = Number(v.imovel_nucleo_id);
-      out.push({ vinculoId: v.id, imovelId, ...(await this._lerImovel(imovelId)) });
-    }
-    return out;
-  }
-
   private _soma(): SomaAreas {
     return somarAreas(this.vinculados.map((v) => v.area));
   }
 
-  // Recalcula a área somada (autoritativa) dos imóveis vinculados ao estudo e
-  // persiste em area_terreno_nucleo. Com uma leitura falha não grava nada.
-  // Devolve se gravou. `estudoId` vem de quem chama, lido antes de qualquer
-  // `await`: `this.estudo` pode já ser outro quando as leituras terminam.
-  private _sincronizar(estudoId: number): Promise<boolean> {
+  /**
+   * Relê o terreno e grava no estudo a área somada e os coeficientes. `estudoId` e o rascunho vêm de
+   * quem chama, lidos antes de qualquer `await`: a tela pode já ser de outro estudo quando as leituras
+   * terminam. Devolve o que mudou de coeficiente, ou `null` se não gravou.
+   */
+  private _sincronizar(estudoId: number, mudanca: Mudanca | 'atualizar' = {}): Promise<string | null> {
+    const rascunho = this.rascunho;
     const anterior = filasDeSoma.get(estudoId) ?? Promise.resolve();
-    const soma = anterior.then(() => this._somarEGravar(estudoId));
+    const soma = anterior.then(() => this._somarEGravar(estudoId, rascunho, mudanca));
     filasDeSoma.set(estudoId, soma);
     return soma;
   }
 
   // Não lança: uma rejeição aqui travaria a fila.
-  private async _somarEGravar(estudoId: number): Promise<boolean> {
+  private async _somarEGravar(estudoId: number, rascunho: RascunhoEstudo | null, mudanca: Mudanca | 'atualizar'): Promise<string | null> {
     try {
       const lista = await listarImoveis(estudoId);
       // Resposta de erro ou lista cortada não é a lista inteira.
-      if (!Array.isArray(lista?.dados) || Number(lista.total ?? 0) > lista.dados.length) return false;
-      const areas: (number | null)[] = [];
-      for (const v of lista.dados) areas.push((await this._lerImovel(Number(v.imovel_nucleo_id))).area);
-      const { total, falhas } = somarAreas(areas);
-      if (falhas > 0) return false;
-      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(estudoId, { area_terreno_nucleo: total }));
-      return !res?.erro;
+      if (!Array.isArray(lista?.dados) || Number(lista.total ?? 0) > lista.dados.length) return null;
+      const imoveis = await lerImoveisDoTerreno(lista.dados);
+      // Com uma leitura falha não grava nada.
+      const { total, falhas } = somarAreas(imoveis.map((i) => i.area));
+      if (falhas > 0) return null;
+      // Um "Salvar alterações" em curso pode estar levando os mesmos campos: este vai depois.
+      if (rascunho) await gravacaoEmCurso(rascunho);
+      const digitado = rascunho?.dados('estudo') ?? {};
+      const coeficientes = await this._coeficientes(estudoId, imoveis, mudanca, digitado);
+      const res = avisarSeGravou(this, ['estudo'], await atualizarEstudo(estudoId, { area_terreno_nucleo: total, ...coeficientes }));
+      if (res?.erro) return null;
+      // O gravado vale: o que estava por salvar no mesmo campo sai. O digitado depois do clique fica.
+      const agora = rascunho?.dados('estudo') ?? {};
+      const substituidos = Object.keys(coeficientes).filter((c) => c in digitado && agora[c] === digitado[c]);
+      if (substituidos.length > 0) rascunho!.descartar('estudo', REGISTRO_UNICO, substituidos);
+      return CAMPOS_COEFICIENTE.filter((c) => c.campo in coeficientes)
+        .map((c) => ` ${c.rotulo}: ${fmtNum(coeficientes[c.campo], 2)}.`).join('');
     } catch {
-      return false;
+      return null;
     }
+  }
+
+  /** Os coeficientes a gravar junto da área. */
+  private async _coeficientes(
+    estudoId: number, imoveis: ImovelDoTerreno[], mudanca: Mudanca | 'atualizar', digitado: Record<string, any>,
+  ): Promise<Record<string, number>> {
+    const novo = coeficientesDoTerreno(imoveis);
+    if (novo.minimo === null && novo.maximo === null) return {};
+    // A linha do servidor, e não a da tela: a vinculação anterior pode ter acabado de gravar.
+    const estudo = await buscarEstudo(estudoId).catch(() => null);
+    if (!estudo || estudo.erro || estudo.tipo_empreendimento !== 'incorporacao') return {};
+    if (mudanca === 'atualizar') {
+      const comDigitado = { ...estudo, ...digitado };
+      return Object.fromEntries(diferencasDoTerreno(comDigitado, imoveis)
+        .filter((d) => d.campo !== 'area_terreno_nucleo').map((d) => [d.campo, d.noTerreno]));
+    }
+    const antes = imoveis.filter((i) => i.imovelId !== mudanca.entrou);
+    if (mudanca.saiu) antes.push(mudanca.saiu);
+    return coeficientesAPreencher(estudo, novo, coeficientesDoTerreno(antes), digitado);
   }
 
   private _avisarTerrenoAlterado() {
     this.dispatchEvent(new CustomEvent('viab:terreno-alterado', { bubbles: true, composed: true }));
   }
 
-  private async _refazerSoma() {
+  /** "Refazer soma" refaz a área; "Atualizar do terreno" traz também os coeficientes, por cima dos do estudo. */
+  private async _gravarDoTerreno(mudanca: Mudanca | 'atualizar') {
     if (this.salvando) return;
     this.salvando = true;
     try {
-      if (await this._sincronizar(this.estudo.id)) {
-        urbiVerso.notificar('Área do terreno atualizada.', 'sucesso');
+      if (await this._sincronizar(this.estudo.id, mudanca) !== null) {
+        urbiVerso.notificar(mudanca === 'atualizar' ? 'Estudo atualizado com os dados do terreno.' : 'Área do terreno atualizada.', 'sucesso');
         this._avisarTerrenoAlterado();
       } else {
         urbiVerso.notificar('A área do terreno não foi atualizada.', 'alerta');
@@ -407,12 +439,12 @@ export class ViabTerrenoNucleo extends LitElement {
     try {
       const res = await vincularImovel(estudoId, imovelId, this._subtipo);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao vincular', 'erro'); return; }
-      const gravou = await this._sincronizar(estudoId);
+      const gravou = await this._sincronizar(estudoId, { entrou: imovelId });
       this._avisarTerrenoAlterado();
       const feito = this._ehLoteamento ? 'Gleba vinculada' : 'Lote vinculado';
       urbiVerso.notificar(
-        gravou ? `${feito}.` : `${feito}, mas a área do terreno não foi atualizada.`,
-        gravou ? 'sucesso' : 'alerta',
+        gravou !== null ? `${feito}.${gravou}` : `${feito}, mas a área do terreno não foi atualizada.`,
+        gravou !== null ? 'sucesso' : 'alerta',
       );
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao vincular', 'erro');
@@ -421,19 +453,18 @@ export class ViabTerrenoNucleo extends LitElement {
     }
   }
 
-  private async _remover(vinculado: ImovelVinculado) {
+  private async _remover(vinculado: ImovelDoTerreno) {
     if (this.salvando) return;
     this.salvando = true;
     const estudoId = this.estudo.id;
     try {
       const res = await desvincularImovel(estudoId, vinculado.vinculoId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao desvincular', 'erro'); return; }
-      const gravou = await this._sincronizar(estudoId);
+      const gravou = await this._sincronizar(estudoId, { saiu: vinculado });
       this._avisarTerrenoAlterado();
-      if (!gravou) {
-        const feito = this._ehLoteamento ? 'Gleba removida' : 'Lote removido';
-        urbiVerso.notificar(`${feito}, mas a área do terreno não foi atualizada.`, 'alerta');
-      }
+      const feito = this._ehLoteamento ? 'Gleba removida' : 'Lote removido';
+      if (gravou === null) urbiVerso.notificar(`${feito}, mas a área do terreno não foi atualizada.`, 'alerta');
+      else if (gravou) urbiVerso.notificar(`${feito}.${gravou}`, 'sucesso');
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao desvincular', 'erro');
     } finally {
@@ -451,58 +482,100 @@ export class ViabTerrenoNucleo extends LitElement {
           Integração com o Núcleo indisponível ou sem permissão de leitura (${this.motivo}).
           Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>,
           ou use o modo <strong>“Inserir novo (manual)”</strong>.
+          ${this._vinculos.length ? `O estudo segue com ${fmtM2(areaDoTerreno(this.estudo))}.` : nothing}
           ${this._refaz && this._vinculos.length ? this._renderRefazer() : nothing}
         </urbi-banner>
-        ${this._vinculos.length
-          ? html`<div class="lista">
-              ${this._vinculos.map((v) => html`<div class="item"><span class="nome">#${v.imovel_nucleo_id}</span></div>`)}
-            </div>`
-          : nothing}
+        ${this.vinculados.length ? this._renderLista(false) : nothing}
       `;
     }
 
     const soma = this._soma();
     // Sem a lista de vínculos no estudo não há o que comparar.
-    const pendente = this._refaz && Array.isArray(this.estudo.imoveis)
-      && somaPendente(soma, this.estudo.area_terreno_nucleo);
+    const diferencas = this._refaz && Array.isArray(this.estudo.imoveis)
+      ? diferencasDoTerreno(this.rascunho?.aplicar('estudo', this.estudo) ?? this.estudo, this.vinculados) : [];
 
     return html`
-      ${this._renderAvisoSoma(soma, pendente)}
+      ${this._renderAviso(soma, diferencas)}
       ${this.vinculados.length === 0
         ? html`<urbi-estado-vazio icone="fa-solid fa-map-location-dot"
             mensagem=${this._ehLoteamento
               ? 'Nenhuma gleba vinculada. Selecione a gleba do estudo abaixo.'
               : 'Nenhum lote vinculado. Adicione os lotes do estudo abaixo.'}></urbi-estado-vazio>`
         : html`
-          <div class="lista">
-            ${this.vinculados.map((v) => html`
-              <div class="item">
-                <span class="nome">${v.rotulo}</span>
-                <span class="area">${v.area === null ? 'indisponível' : fmtM2(v.area)}</span>
-                ${this.editavel
-                  ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"
-                      ?carregando=${this.salvando} @click=${() => this._remover(v)}>Remover</urbi-botao>`
-                  : nothing}
-              </div>`)}
-          </div>
+          ${this._renderLista(this.editavel)}
           <div class="total">
             <span>${soma.falhas ? 'Soma parcial (incompleta)' : 'Área total do terreno'}</span>
             <span>${soma.falhas === this.vinculados.length ? '—' : fmtM2(soma.total)}</span>
           </div>
+          ${this._renderFaltas(soma)}
         `}
 
       ${this.editavel ? this._renderAdd() : nothing}
     `;
   }
 
-  private _renderAvisoSoma(soma: SomaAreas, pendente: boolean) {
-    if (!soma.falhas && !pendente) return nothing;
-    const gravada = fmtM2(Number(this.estudo.area_terreno_nucleo) || 0);
+  private _renderLista(editavel: boolean): TemplateResult {
+    return html`
+      <div class="lista">
+        ${this.vinculados.map((v) => html`
+          <div class="item">
+            <div class="nome">
+              ${v.rotulo}
+              ${v.aConferir ? html`<urbi-badge cor="alerta">A conferir</urbi-badge>` : nothing}
+              ${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}
+              <urbi-botao class="ver-terreno" variante="texto" pequeno icone="fa-solid fa-map-location-dot"
+                .ariaLabel=${`Ver ${v.rotulo} em Terrenos`}
+                @click=${() => urbiVerso.navegarSub(`/terrenos/${v.imovelId}`)}>Ver em Terrenos</urbi-botao>
+            </div>
+            <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area)}</span>
+            ${editavel
+              ? html`<urbi-botao variante="perigo" pequeno icone="fa-solid fa-xmark"
+                  ?carregando=${this.salvando} @click=${() => this._remover(v)}>Remover</urbi-botao>`
+              : nothing}
+          </div>`)}
+      </div>`;
+  }
+
+  /** Endereço, localização e parâmetros do imóvel: só o que existe, uma linha para cada. */
+  private _detalhes(v: ImovelDoTerreno): string[] {
+    if (v.cadastro === undefined) return [v.endereco, 'Não foi possível ler o cadastro deste terreno.'].filter(Boolean);
+    const c = v.cadastro ?? {};
+    const numero = (campo: string) => { const n = paraNumero(c[campo]); return n === null ? '—' : fmtNum(n, 2); };
+    const local = [c.localizacao, cidadeUf(c)].filter(Boolean).join(', ');
+    const parametros = v.tipo === 'lote' && !v.aConferir ? [
+      c.coef_minimo != null || c.coef_maximo != null ? `Coeficiente ${numero('coef_minimo')} a ${numero('coef_maximo')}` : '',
+      c.gabarito_maximo != null ? `Gabarito ${numero('gabarito_maximo')}` : '',
+      c.uos ? `UOS ${c.uos}` : '', c.uso ? `Uso ${c.uso}` : '',
+    ].filter(Boolean).join(' · ') : '';
+    return [v.endereco, local || 'Sem cidade no cadastro', parametros].filter(Boolean);
+  }
+
+  /** Por que o coeficiente não vem do terreno. Com leitura falha, o aviso da soma já diz. */
+  private _renderFaltas(soma: SomaAreas): TemplateResult | typeof nothing {
+    if (this._ehLoteamento || soma.falhas > 0) return nothing;
+    const { faltas } = coeficientesDoTerreno(this.vinculados);
+    if (faltas.length === 0) return nothing;
+    return html`<urbi-prosa class="faltas" papel=${this.vinculados.some((v) => v.aConferir) ? 'alerta' : 'dica'}>
+      Coeficiente não vem do terreno: ${textoDasFaltas(faltas)}. O cadastro fica na aba Terrenos.</urbi-prosa>`;
+  }
+
+  private _renderAviso(soma: SomaAreas, diferencas: DiferencaDoTerreno[]) {
+    if (!soma.falhas && diferencas.length === 0) return nothing;
+    if (soma.falhas) {
+      const removidos = this.vinculados.filter((v) => v.situacao === 'removido').length;
+      return html`<urbi-banner variante="alerta">
+        ${removidos ? `Terrenos removidos do módulo imobiliário: ${removidos} de ${this.vinculados.length}. ` : ''}${
+          soma.falhas > removidos ? `Não foi possível ler ${soma.falhas - removidos} de ${this.vinculados.length} terreno(s). ` : ''}A
+        área do terreno não é atualizada com soma incompleta: o estudo segue com ${fmtM2(areaDoTerreno(this.estudo))}.
+        ${this._refaz && soma.falhas > removidos ? this._renderRefazer() : nothing}
+      </urbi-banner>`;
+    }
+    const valor = (d: DiferencaDoTerreno, v: number) => (d.campo === 'area_terreno_nucleo' ? fmtM2(v) : v > 0 ? fmtNum(v, 2) : 'vazio');
     return html`<urbi-banner variante="alerta">
-      ${soma.falhas
-        ? `Não foi possível ler ${soma.falhas} de ${this.vinculados.length} terreno(s). A área do terreno não é atualizada com soma incompleta: o estudo segue com ${gravada}.`
-        : `A área do terreno não foi atualizada: o estudo usa ${gravada} e a soma dos terrenos vinculados é ${fmtM2(soma.total)}.`}
-      ${this._refaz ? this._renderRefazer() : nothing}
+      O terreno tem dados diferentes dos do estudo.
+      ${diferencas.map((d) => html`<div>${d.rotulo}: ${valor(d, d.noEstudo)} no estudo, ${valor(d, d.noTerreno)} no terreno.</div>`)}
+      <urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"
+        ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno('atualizar')}>Atualizar do terreno</urbi-botao>
     </urbi-banner>`;
   }
 
@@ -510,7 +583,7 @@ export class ViabTerrenoNucleo extends LitElement {
 
   private _renderRefazer(): TemplateResult {
     return html`<urbi-botao slot="acao" variante="secundario" pequeno icone="fa-solid fa-rotate"
-      ?carregando=${this.salvando} @click=${() => this._refazerSoma()}>Refazer soma</urbi-botao>`;
+      ?carregando=${this.salvando} @click=${() => this._gravarDoTerreno({})}>Refazer soma</urbi-botao>`;
   }
 
   private _renderAdd(): TemplateResult {

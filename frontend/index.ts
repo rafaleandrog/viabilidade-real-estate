@@ -10,7 +10,7 @@ import { urbiVerso } from './viabilidade-api.js';
 import { estiloPagina } from './estilos.js';
 
 // Web component raiz da app. O shell monta <app-viabilidade> e injeta window.urbiVerso.
-// Roteamento interno por sub-rota: '/', '/terrenos', '/detalhe/{id}',
+// Roteamento interno por sub-rota: '/', '/terrenos', '/terrenos/{id do imóvel}', '/detalhe/{id}',
 // '/detalhe/{id}/{aba}' e '/detalhe/{id}/{aba}/{subaba}' (#251: a subaba passa a
 // viver na URL, habilitando deep link e histórico do navegador). O vocabulário
 // de aba/subaba é do estudo (Avançado normaliza em tela-avancado) — este parser
@@ -20,6 +20,7 @@ interface Rota {
   tela: 'dashboard' | 'estudo';
   aba?: 'estudos' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes';
   estudoId?: number;
+  terrenoId?: number;    // o terreno a abrir na aba Terrenos.
   abaEstudo?: string;    // guia dentro do estudo. Preliminar: premissas|proforma|graficos|apelo.
                          // Avançado: resumo|empreendimento|viabilidade|custos|fluxo|cenarios|mercado.
   subAbaEstudo?: string; // #251: 2º nível dentro da guia (ex. viabilidade → receitas).
@@ -31,7 +32,7 @@ function parsearSubRota(sub: string): Rota {
     const id = parseInt(partes[1]);
     if (!isNaN(id)) return { tela: 'estudo', estudoId: id, abaEstudo: partes[2], subAbaEstudo: partes[3] };
   }
-  if (partes[0] === 'terrenos') return { tela: 'dashboard', aba: 'terrenos' };
+  if (partes[0] === 'terrenos') return { tela: 'dashboard', aba: 'terrenos', terrenoId: Number(partes[1]) || undefined };
   if (partes[0] === 'benchmarks') return { tela: 'dashboard', aba: 'benchmark' };
   // BUG7-16: Curvas como aba geral — a tela já existia só em telas_config.curvas
   // (Admin → Apps); esta rota nova é a 2ª exposição, mesmo padrão do Benchmark.
@@ -98,6 +99,6 @@ export class AppViabilidade extends LitElement {
         .subAba=${this.rota.subAbaEstudo || ''}
       ></viab-tela-estudo>`;
     }
-    return html`<viab-tela-dashboard .aba=${this.rota.aba || 'estudos'}></viab-tela-dashboard>`;
+    return html`<viab-tela-dashboard .aba=${this.rota.aba || 'estudos'} .terrenoId=${this.rota.terrenoId ?? null}></viab-tela-dashboard>`;
   }
 }

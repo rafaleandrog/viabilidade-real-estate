@@ -9,7 +9,7 @@ import { calcularFluxo } from './fluxo-caixa-motor.js';
 import { impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import { dossieAvancado } from './dossie-montar.js';
-import { areaDoTerreno as areaDoCartao } from './estudo-cartao.js';
+import { areaDoTerreno as areaDoCartao } from './terreno-estudo.js';
 import { ESTUDO_SENSIBILIDADE, PRODUTOS_SENSIBILIDADE } from './fixtures/sensibilidade-catalogo.js';
 import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
 import { indicadoresAoVivo } from './indicadores-ao-vivo.js';

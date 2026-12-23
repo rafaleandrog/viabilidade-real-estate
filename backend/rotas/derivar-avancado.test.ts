@@ -12,6 +12,7 @@ import { calcularFluxo } from '../../frontend/fluxo-caixa-motor.js';
 import { calcularProforma } from '../../frontend/proforma.js';
 import { validarReconciliacaoCamadas } from '../../frontend/fluxo-invariantes.js';
 import esquemaApp from '../../schema.json';
+import { areaDoTerreno } from '../../frontend/terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────
 // Criação de um Avançado a partir de um Preliminar.
@@ -371,7 +372,7 @@ function configDoPlano(estudo: Record<string, any>, plano: PlanoDerivacao) {
   });
   return {
     dataInicio: null, taxaDescontoAa: 12, jurosTabelaAaEstudo: 0,
-    areaTerreno: Number(estudo.terreno_manual_area) || Number(estudo.area_terreno_nucleo) || 0,
+    areaTerreno: areaDoTerreno(estudo),
     cronograma: OPTS.cronograma.map(({ evento, inicio_mes, duracao_meses }) => ({ evento, inicio_mes, duracao_meses })),
     linhasReceita: [{
       id: 1, nome: plano.grupo.nome, fase_label: '', ordem: 0,

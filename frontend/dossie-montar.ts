@@ -35,6 +35,7 @@ import { notaApeloFmt } from './mercado-leitura.js';
 import { secaoTemConteudo, type DadosDossie, type DossieKpi, type DossieSecao, type DossieTabela } from './dossie.js';
 import { nomeDoEstudo } from './estudo-status.js';
 import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 const n = (v: any): number => Number(v) || 0;
 const texto = (v: unknown): string => String(v ?? '').trim();
@@ -228,7 +229,7 @@ export interface EntradaDossieAvancado {
   /** Cenários salvos (`GET /estudos/:id/avancado/cenarios`). */
   cenarios: any[];
   /** `GET /estudos/:id/analise-mercado`: `{ analise, regiao }`; `null` sem resposta. */
-  mercado?: { analise: any; regiao: any } | null;
+  mercado?: { analise: any; regiao: any; localidade?: string } | null;
 }
 
 function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | null {
@@ -236,7 +237,7 @@ function secaoIdentificacaoAvancado(e: EntradaDossieAvancado): DossieSecao | nul
   const area = areaPrivativaTotalLinhas(dados.receitas);
   const unidades = dados.receitas.reduce(
     (s: number, l: any) => s + (l.tipologias ?? []).reduce((si: number, t: any) => si + n(t.quantidade), 0), 0);
-  const terreno = n(estudo?.terreno_manual_area) || n(estudo?.area_terreno_nucleo);
+  const terreno = areaDoTerreno(estudo);
   const kpis: DossieKpi[] = [];
   if (texto(estudo?.uf)) kpis.push({ rotulo: 'UF', valor: texto(estudo.uf) });
   if (texto(estudo?.matricula)) kpis.push({ rotulo: 'Matrícula', valor: texto(estudo.matricula) });
@@ -467,7 +468,7 @@ function secaoMercado(e: EntradaDossieAvancado): DossieSecao | null {
   const regiao = e.mercado?.regiao;
   const local = texto(m?.localidade)
     || (regiao ? `${texto(regiao.nome)}${texto(regiao.uf) ? `/${texto(regiao.uf)}` : ''}` : '')
-    || texto(e.estudo?.uf);
+    || texto(e.mercado?.localidade) || texto(e.estudo?.uf);
   const abr = texto(m?.abrangencia) || 'municipio';
   const limitacoes = texto(m?.resultado?.limitacoes);
   const paragrafos = [

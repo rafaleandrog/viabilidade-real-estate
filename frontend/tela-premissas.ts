@@ -30,6 +30,7 @@ import { RascunhoEstudo, REGISTRO_UNICO, mesmoValor, type EventoRascunho } from 
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { COL, type TipoColuna, LARGURA, colgroup, estiloColunas, larguraMinima, tipoMoeda } from './larguras-coluna.js';
+import { areaDoTerreno, terrenoReal } from './terreno-estudo.js';
 
 const COLUNAS_AREAS_LOT: TipoColuna[] = ['descricao', 'areaSeletor', 'areaCascata', 'calculado', 'calculado', 'calculado'];
 const COLUNAS_AREAS_INC: TipoColuna[] = ['descricao', 'areaCascata', 'areaCascata', 'calculado', 'calculado', 'calculado'];
@@ -881,10 +882,11 @@ export class ViabTelaPremissas extends LitElement {
           <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
           ${!avancado ? html`
             <div class="secao grupo grupo-a">
-              <h4>Terreno</h4>
-              ${this.estudo.origem_terreno === 'nucleo'
+              <h4>${terrenoReal(this.estudo) ? 'Terreno real' : 'Terreno digitado'}</h4>
+              ${terrenoReal(this.estudo)
                 ? html`<viab-terreno-nucleo
-                    .estudo=${this.estudo}
+                    .estudo=${this._salvo}
+                    .rascunho=${this.rascunho}
                     .editavel=${this.editavel && this.estudo.status === 'rascunho'}
                   ></viab-terreno-nucleo>`
                 : html`<div class="grid">
@@ -1402,13 +1404,7 @@ export class ViabTelaPremissas extends LitElement {
       </urbi-banner>`;
   }
 
-  // Área do terreno (mesma regra de proforma.ts/premissas-conversao.ts): do
-  // Núcleo (soma das glebas) quando a origem é Núcleo, senão a manual.
-  private _areaTerreno(): number {
-    return this.form.origem_terreno === 'nucleo'
-      ? (this._num('area_terreno_nucleo') ?? 0)
-      : (this._num('terreno_manual_area') ?? 0);
-  }
+  private _areaTerreno(): number { return areaDoTerreno(this.form); }
 
   private _estadosCascataAreasLot(): Record<string, EstadoLinha> {
     const estados: Record<string, EstadoLinha> = {};

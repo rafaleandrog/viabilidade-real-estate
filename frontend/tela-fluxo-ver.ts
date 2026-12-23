@@ -42,6 +42,7 @@ import {
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   listarFundingOperacoes, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 /**
  * #593 — sinal (`pos`/`neg`) da célula numérica da Proforma do Avançado.
@@ -413,7 +414,7 @@ export class ViabFluxoVer extends LitElement {
       linhasReceita: receitas,
       linhasCusto: d.custos,
       curvas: d.curvas,
-      areaTerreno: Number(this.estudo?.terreno_manual_area) || Number(this.estudo?.area_terreno_nucleo) || 0,
+      areaTerreno: areaDoTerreno(this.estudo),
       ret: d.ret,
       // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
       // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo

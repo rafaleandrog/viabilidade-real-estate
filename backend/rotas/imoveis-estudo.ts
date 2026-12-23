@@ -63,12 +63,13 @@ rotasImoveisEstudo.post('/estudos/:id/imoveis', async (req: Request, res: Respon
     }
 
     // Loteamento: no máximo 1 gleba.
-    const existentes = await req.dados!.listar('estudo_imoveis', { filtros: { estudo_id: estudoId }, por_pagina: 100 });
-    if (estudo.tipo_empreendimento === 'loteamento' && existentes.total >= 1) {
+    // Todos os vínculos, sem teto de página: além dele, um repetido passaria.
+    const existentes = await req.dados!.varrerTudo('estudo_imoveis', { filtros: { estudo_id: estudoId } });
+    if (estudo.tipo_empreendimento === 'loteamento' && existentes.length >= 1) {
       erro(res, 422, 'GLEBA_UNICA', 'Loteamento admite exatamente 1 gleba; remova a atual antes de vincular outra');
       return;
     }
-    if (existentes.dados.some((im) => Number(im.imovel_nucleo_id) === imovelNucleoId)) {
+    if (existentes.some((im) => Number(im.imovel_nucleo_id) === imovelNucleoId)) {
       erro(res, 409, 'IMOVEL_DUPLICADO', 'Este imóvel já está vinculado ao estudo');
       return;
     }

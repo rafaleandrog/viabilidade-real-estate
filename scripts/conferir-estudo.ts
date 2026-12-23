@@ -59,6 +59,7 @@ import {
   camadasDoStack, indicadoresEstrutura, kpisDaOperacao, sequenciaDeEstrutura, totaisDaEstrutura,
   type CamadaStack, type KpisOperacao, type SequenciaEstrutura, type TotaisEstrutura,
 } from '../frontend/funding-estrutura.js';
+import { areaDoTerreno } from '../frontend/terreno-estudo.js';
 
 const BASE = process.env.URBI_BASE || 'https://homolog.urbiverso.com.br';
 const TOKEN = process.env.URBI_TOKEN || '';
@@ -152,7 +153,7 @@ export async function conferir(id: number): Promise<Conferencia> {
     linhasReceita: d.receitas,
     linhasCusto: d.custos,
     curvas: d.curvas,
-    areaTerreno: Number(estudo?.terreno_manual_area) || Number(estudo?.area_terreno_nucleo) || 0,
+    areaTerreno: areaDoTerreno(estudo),
     ret: d.ret,
     // #585: a taxa de tabela é GLOBAL do estudo (aba Viabilidade → Financeiro).
     jurosTabelaAaEstudo: Number(estudo?.juros_tabela_aa_padrao) || 0,
