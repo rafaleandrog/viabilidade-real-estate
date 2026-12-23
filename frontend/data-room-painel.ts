@@ -1,29 +1,39 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { buscarApelo, listarDocumentosEmpreendimento } from './viabilidade-api.js';
-import { precisaCarregar } from './viab-imagem-principal.js';
 import {
-  agruparDataRoom, categoriaIncompleta, categoriaSemTipo, CATEGORIAS_DATA_ROOM, checklistDoPainel, deveRecarregarDataRoom, respostaDaCargaVale,
+  buscarApelo, editarDocumentoEmpreendimento, listarDocumentosEmpreendimento, removerDocumentoEmpreendimento, urbiVerso,
+} from './viabilidade-api.js';
+import { precisaCarregar } from './viab-imagem-principal.js';
+import { formatarData } from './viab-shared.js';
+import {
+  agruparDataRoom, categoriaIncompleta, categoriaVisivel, CATEGORIAS_DATA_ROOM, checklistDoPainel, deveRecarregarDataRoom,
+  ICONE_FAMILIA, respostaDaCargaVale,
   type CategoriaDataRoom, type ItemDataRoom,
 } from './data-room.js';
+import type { SecaoDataRoom } from './documento-regras.js';
+import './data-room-janela.js';
 
-// Data room do estudo — só LÊ os documentos já anexados (Empreendimento e Apelo
-// Comercial) e os agrupa por categoria. Anexar e remover continuam nas telas de origem.
-// #1049: o Avançado não tem mais a página do Apelo; as fontes comerciais que o estudo
-// tiver guardadas seguem listadas, sem atalho nem checklist. (Derivar do Preliminar não
-// copia os documentos do Apelo: um Avançado derivado chega com Comercial vazio.)
+// Data room do estudo: em cada seção, os arquivos e links que a pessoa adicionou, com nome.
+// Adicionar, editar, marcar a imagem principal e remover gravam na hora, com aviso. As
+// fontes do Apelo Comercial aparecem só para leitura: são mantidas na Análise de mercado.
 
 @customElement('viab-data-room')
 export class ViabDataRoom extends LitElement {
   @property({ type: Object }) estudo: any = null;
   /** true quando a sub-aba Data room é a visível; a volta a ela recarrega. */
   @property({ type: Boolean }) ativa = false;
+  /** Quem só lê não vê Adicionar nem as ações que gravam. O servidor confere de novo. */
+  @property({ type: Boolean }) editavel = false;
 
   @state() private carregando = true;
   @state() private docsEmpreendimento: any[] | null = null;
   @state() private docsApelo: any[] | null = null;
   @state() private avisos: string[] = [];
+  /** A janela aberta: adicionar na seção, ou editar o item. */
+  @state() private janela: { secao: SecaoDataRoom; item: ItemDataRoom | null } | null = null;
+  /** O item cuja gravação está em curso: as ações dele esperam. */
+  @state() private ocupado: number | null = null;
   private idCarregado: number | null = null;
   private ativaAntes = false;
   /** Contador de requisição: só a carga mais recente desta instância atualiza a tela. */
@@ -33,11 +43,7 @@ export class ViabDataRoom extends LitElement {
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
     :host { display: block; }
-    .secoes { display: flex; flex-direction: column; gap: 12px; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    li.doc { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-    .nome { color: var(--cor-texto); word-break: break-word; }
-    .tipo { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); }
     p.vazio { margin: 0 0 8px; color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); }
     .check { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--cor-borda); }
     .check li { color: var(--cor-texto-sec); font-size: var(--texto-rotulo, 0.75rem); }
@@ -46,7 +52,6 @@ export class ViabDataRoom extends LitElement {
        O de presente leva rótulo acessível — é a única marca textual desse estado;
        o de pendente é decorativo, porque o sufixo em texto já diz "pendente". */
     .check .marca { margin-right: 6px; }
-    .acoes { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   `];
 
   updated() {
@@ -55,6 +60,7 @@ export class ViabDataRoom extends LitElement {
     if (precisaCarregar(this.estudo?.id, this.idCarregado)) {
       this.idCarregado = this.estudo.id;
       this.cargaConcluida = false;
+      this.janela = null;
       this._carregar();
     } else if (voltou && this.estudo?.id != null) {
       this._carregar();
@@ -83,31 +89,90 @@ export class ViabDataRoom extends LitElement {
     this.carregando = false;
   }
 
-  private _ir(aba: string, sub?: string) {
-    const nome = sub ? 'viab:subaba-topo' : 'viab:aba-topo';
-    const detail = sub ? { aba, sub } : { id: aba };
-    this.dispatchEvent(new CustomEvent(nome, { detail, bubbles: true, composed: true }));
-  }
-
-  private _renderItem(i: ItemDataRoom): TemplateResult {
-    return html`
-      <li class="doc">
-        <span class="nome">${i.nome}</span>
-        <span class="tipo">${i.rotuloTipo}${i.soTexto ? ' · só texto' : ''}</span>
-        ${i.url
-          ? html`<a href=${i.url} target="_blank" rel="noopener">Abrir</a>`
-          : nothing}
-      </li>`;
-  }
-
-  private _renderOndeAnexar(id: CategoriaDataRoom): TemplateResult | typeof nothing {
-    if (id === 'projeto') {
-      return html`<div class="acoes">
-        <span class="tipo">Anexe em Empreendimento › Informações</span>
-        <urbi-botao variante="texto" pequeno @click=${() => this._ir('empreendimento', 'informacoes')}>Ir para Informações</urbi-botao>
-      </div>`;
+  /** Uma gravação direto na lista: avisa, e relê para mostrar o que ficou no servidor. */
+  private async _gravar(id: number, acao: () => Promise<any>, sucesso: string) {
+    if (this.ocupado != null) return;
+    this.ocupado = id;
+    try {
+      const res = await acao();
+      if (!res || res.erro) urbiVerso.notificar(res?.mensagem || 'Não foi possível salvar.', 'erro');
+      else urbiVerso.notificar(sucesso, 'sucesso');
+      await this._carregar();
+    } catch (e: any) {
+      urbiVerso.notificar(e?.message || 'Não foi possível salvar.', 'erro');
+    } finally {
+      this.ocupado = null;
     }
-    return nothing;
+  }
+
+  private _marcarPrincipal(i: ItemDataRoom) {
+    const estudoId = this.estudo.id;
+    return this._gravar(i.id, async () => await editarDocumentoEmpreendimento(estudoId, i.id, { imagem_principal: !i.principal }),
+      i.principal ? 'O estudo ficou sem imagem principal.' : 'Imagem principal atualizada.');
+  }
+
+  private async _remover(i: ItemDataRoom) {
+    const estudoId = this.estudo.id;
+    const sim = await urbiVerso.confirmar({
+      titulo: i.link ? 'Remover link' : 'Remover arquivo',
+      mensagem: `Remover "${i.nome}" do Data room?${i.link ? '' : ' O arquivo é apagado e não dá para desfazer.'}`,
+      rotuloConfirmar: 'Remover', perigo: true,
+    });
+    if (!sim) return;
+    await this._gravar(i.id, async () => await removerDocumentoEmpreendimento(estudoId, i.id),
+      i.link ? 'Link removido.' : 'Arquivo removido.');
+  }
+
+  private _renderAcoes(i: ItemDataRoom): TemplateResult {
+    const espera = this.ocupado != null;
+    // PDF e imagem abrem no navegador; os demais só baixam.
+    const abre = i.link ?? (i.familia === 'pdf' || i.familia === 'imagem' ? i.url : null);
+    const editavel = this.editavel && i.origem === 'empreendimento';
+    // Dois grupos, um em cada ponta: abrir e baixar à esquerda; estrela, lápis e lixeira à
+    // direita, sempre nesta ordem, para cada botão cair na mesma posição em todas as linhas.
+    return html`
+      <urbi-linha justificar="entre">
+        <urbi-linha>
+          ${abre ? this._renderAbrir('Abrir', i, abre) : nothing}
+          ${i.url ? this._renderAbrir('Baixar', i, enderecoParaBaixar(i.url)) : nothing}
+          ${i.origem === 'apelo' ? html`<span>Só leitura</span>` : nothing}
+          ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
+        </urbi-linha>
+        ${editavel ? html`
+          <urbi-linha gap="4px" data-acoes>
+            ${i.familia === 'imagem' && i.disponivel ? html`
+              <urbi-botao variante="fantasma" pequeno icone=${i.principal ? 'fa-solid fa-star' : 'fa-regular fa-star'} ?desabilitado=${espera}
+                .ariaLabel=${i.principal ? `Desmarcar ${i.nome} como imagem principal` : `Usar ${i.nome} como imagem principal`}
+                title=${i.principal ? 'Desmarcar imagem principal' : 'Usar como imagem principal'}
+                @click=${() => this._marcarPrincipal(i)}></urbi-botao>` : nothing}
+            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ?desabilitado=${espera}
+              .ariaLabel=${`Editar ${i.nome}`} title="Editar nome e seção"
+              @click=${() => { this.janela = { secao: i.categoria as SecaoDataRoom, item: i }; }}></urbi-botao>
+            <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" ?desabilitado=${espera}
+              .ariaLabel=${`Remover ${i.nome}`} title="Remover" @click=${() => this._remover(i)}></urbi-botao>
+          </urbi-linha>` : nothing}
+      </urbi-linha>`;
+  }
+
+  /**
+   * Abre o endereço em outra aba, sem dar a ela acesso a esta. É botão, e não `<a>`: a célula é
+   * desenhada dentro da `urbi-tabela`, onde o estilo daqui não chega, e o `href` do `urbi-botao`
+   * abriria nesta aba. A variante `texto` traz a cor de link do tema.
+   */
+  private _renderAbrir(rotulo: 'Abrir' | 'Baixar', i: ItemDataRoom, endereco: string): TemplateResult {
+    return html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`${rotulo} ${i.nome}`}
+      @click=${() => window.open(endereco, '_blank', 'noopener,noreferrer')}>${rotulo}</urbi-botao>`;
+  }
+
+  private _colunas(): any[] {
+    return [
+      { id: 'nome', label: 'Nome', valor: (i: ItemDataRoom) => i.nome,
+        render: (i: ItemDataRoom) => html`<urbi-icone classe=${ICONE_FAMILIA[i.familia]} aria-hidden="true"></urbi-icone> ${i.nome}` },
+      { id: 'tipo', label: 'Tipo', largura: '180px', valor: (i: ItemDataRoom) => i.rotuloTipo,
+        render: (i: ItemDataRoom) => i.principal ? html`${i.rotuloTipo} <urbi-badge cor="info">Imagem principal</urbi-badge>` : i.rotuloTipo },
+      { id: 'data', label: 'Adicionado em', largura: '130px', valor: (i: ItemDataRoom) => formatarData(i.data) },
+      { id: 'acoes', label: 'Ações', semRotuloMobile: true, largura: '240px', valor: () => '', render: (i: ItemDataRoom) => this._renderAcoes(i) },
+    ];
   }
 
   render(): TemplateResult {
@@ -117,20 +182,19 @@ export class ViabDataRoom extends LitElement {
     const grupos = agruparDataRoom(this.docsEmpreendimento, this.docsApelo);
     const indisponiveis = { empreendimento: this.docsEmpreendimento === null, apelo: this.docsApelo === null };
     const lista = checklistDoPainel(grupos, indisponiveis);
+    const colunas = this._colunas();
     return html`
-      ${this.avisos.map((a) => html`<urbi-banner variante="alerta">${a}</urbi-banner>`)}
-      <div class="secoes">
-        ${CATEGORIAS_DATA_ROOM.map(({ id, rotulo }) => html`
+      <urbi-stack>
+        ${this.avisos.map((a) => html`<urbi-banner variante="alerta">${a}</urbi-banner>`)}
+        ${CATEGORIAS_DATA_ROOM.filter(({ id }) => categoriaVisivel(id, grupos[id], indisponiveis)).map(({ id, rotulo }) => html`
           <urbi-card titulo=${rotulo} data-categoria=${id}>
-            ${grupos[id].length
-              ? html`<ul>${grupos[id].map((i) => this._renderItem(i))}</ul>
-                ${categoriaIncompleta(id, indisponiveis)
-                  ? html`<p class="vazio">Pode faltar documento: uma das fontes não carregou.</p>` : nothing}`
-              : html`<p class="vazio">${categoriaSemTipo(id)
-                  ? 'Ainda não há tipo de documento para esta categoria.'
-                  : categoriaIncompleta(id, indisponiveis)
-                    ? 'Não foi possível carregar estes documentos.'
-                    : 'Nenhum documento nesta categoria.'}</p>`}
+            <!-- A vaga existe sempre, mesmo vazia: o cartão só lê "acoes" ao se desenhar, e o
+                 botão que nascesse depois, quando a pessoa passa a poder editar, não apareceria. -->
+            <span slot="acoes">${this.editavel && id !== 'outros' ? html`
+              <urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus"
+                .ariaLabel=${`Adicionar em ${rotulo}`} title="Adicionar arquivo ou link"
+                @click=${() => { this.janela = { secao: id as SecaoDataRoom, item: null }; }}></urbi-botao>` : nothing}</span>
+            ${this._renderItens(id, grupos[id], colunas, categoriaIncompleta(id, indisponiveis))}
             ${lista[id].length ? html`
               <ul class="check">
                 ${lista[id].map((c) => html`
@@ -138,9 +202,26 @@ export class ViabDataRoom extends LitElement {
                     ? html`<urbi-icone class="marca" classe="fa-solid fa-check" role="img" aria-label="Presente:"></urbi-icone>`
                     : c.estado === 'pendente' ? html`<urbi-icone class="marca" classe="fa-regular fa-circle" aria-hidden="true"></urbi-icone>` : nothing} ${c.rotulo}${c.estado === 'pendente' ? ' — pendente' : c.estado === 'indisponivel' ? ' — não verificado' : ''}</li>`)}
               </ul>` : nothing}
-            ${this._renderOndeAnexar(id)}
           </urbi-card>`)}
-      </div>
+      </urbi-stack>
+      ${this.janela && this.editavel ? html`
+        <viab-data-room-janela .estudoId=${this.estudo?.id} .secao=${this.janela.secao} .item=${this.janela.item}
+          @viab:data-room-fechar=${() => { this.janela = null; }}
+          @viab:data-room-gravado=${() => { this.janela = null; this._carregar(); }}></viab-data-room-janela>` : nothing}
     `;
   }
+
+  private _renderItens(id: CategoriaDataRoom, itens: ItemDataRoom[], colunas: any[], incompleta: boolean): TemplateResult {
+    if (!itens.length) {
+      return html`<p class="vazio">${incompleta ? 'Não foi possível carregar estes documentos.' : 'Nenhum arquivo ou link nesta seção.'}</p>`;
+    }
+    return html`
+      <urbi-tabela data-itens=${id} .colunas=${colunas} .linhas=${itens} responsivo="multiline"></urbi-tabela>
+      ${incompleta ? html`<p class="vazio">Pode faltar documento: uma das fontes não carregou.</p>` : nothing}`;
+  }
+}
+
+/** O endereço assinado do arquivo, pedindo para baixar em vez de abrir. */
+export function enderecoParaBaixar(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}download=true`;
 }

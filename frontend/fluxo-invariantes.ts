@@ -976,7 +976,7 @@ export function permutaFisicaPorTipologia(
 // ── #441: reconciliação de camadas (Catálogo × Premissas) ────────────────
 
 /**
- * #441: mapa `tipo_unidade` (catálogo do Avançado, `schema.json:335`) → a
+ * #441: mapa `tipo_unidade` (catálogo do Avançado, `schema.json:343`) → a
  * família de permuta física das Premissas (`permuta_fisica_*` residencial /
  * `permuta_fisica_nr_*` não residencial, split desde a #10). O app não tinha
  * esse mapeamento em nenhum lugar — é uma decisão desta issue, testada:

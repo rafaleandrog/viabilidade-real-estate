@@ -30,6 +30,7 @@ import { validarProdutosParaSubmissao } from '../../frontend/produtos-submissao.
 import { omitirValoresNulos } from './duplicar-utils.js';
 import { coagirNumericosDeclarados, coagirNumericosOuLancar, idDeRota, numeroEstrito } from './coercao-numerica.js';
 import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
+import { capaVemAntes } from '../../frontend/documento-regras.js';
 
 export const rotasEstudos: ReturnType<typeof Router> = Router();
 
@@ -328,9 +329,9 @@ async function anexarImagemPrincipal(req: Request, estudos: any[]): Promise<void
   const docs = await req.dados!.varrerTudo('estudo_documentos', { filtros: { categoria: 'imagem_principal' } });
   const capa = new Map<number, any>();
   for (const d of docs as any[]) {
-    const eid = Number(d.estudo_id), a = capa.get(eid), o = Number(d.ordem) || 0;
+    const eid = Number(d.estudo_id), a = capa.get(eid);
     if (!ids.has(eid) || d.documento == null) continue;
-    if (!a || o < (Number(a.ordem) || 0) || (o === (Number(a.ordem) || 0) && Number(d.id) < Number(a.id))) capa.set(eid, d);
+    if (!a || capaVemAntes(d, a)) capa.set(eid, d);
   }
   const arquivoPorEstudo = new Map<number, number>([...capa].map(([eid, d]) => [eid, Number(d.documento)]));
   for (const e of estudos) {
@@ -400,7 +401,9 @@ export function montarCopiasFilhas(
 //     desse binário é do shell, não desta app: apagar uma das duas cópias pode
 //     levar o arquivo da outra junto. Duplicar o binário de verdade exige um
 //     verbo do SDK que esta sessão NÃO consegue conferir (o pacote é privado e
-//     dá 401 aqui). Fica para decisão do autor, com o obstáculo declarado;
+//     dá 401 aqui). Fica para decisão do autor, com o obstáculo declarado.
+//     Vale também para os LINKS do Data room, que moram em `estudo_documentos`:
+//     a cópia nasce com o Data room vazio, sem copiar metade dele;
 //   · `estudo_membros` — é ACL, não dado do estudo. Copiar a lista concederia
 //     acesso a terceiros a um estudo que eles não sabem que existe, e dispara
 //     notificação. O criador da cópia já entra como editor logo abaixo
