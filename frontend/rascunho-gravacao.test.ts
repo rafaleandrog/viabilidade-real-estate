@@ -280,6 +280,178 @@ test('Preliminar: baixar as unidades leva as permutadas junto no pedido', async 
   assert.equal(r.pendente, false);
 });
 
+const grupo = (id: number) => ({ tipo: 'receita', id, rotulo: `Grupo ${id}` }) as const;
+const alocacao = (id: number, pai: number) => ({ tipo: 'alocacao', id, pai, rotulo: `Alocação ${id}` }) as const;
+
+test('Receitas: o grupo grava o nome, a alocação vai na rota do grupo dela, e id igual não se mistura', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(5, 9), 'unidades', 12, 10);
+  r.mudar(grupo(5), 'nome', 'Torre A', '');
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => [p.metodo, p.rota, p.corpo]), [
+    ['PATCH', '/estudos/7/avancado/fases/5', { nome: 'Torre A' }],
+    ['PATCH', '/estudos/7/avancado/fases/9/alocacoes/5', { unidades: 12 }],
+  ]);
+  assert.deepEqual(res.partes, ['receitas']);
+  assert.equal(r.pendente, false);
+});
+
+test('Receitas: alocação recusada por saldo é tentada de novo só enquanto outra coisa for gravada', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 50, 40);
+  r.mudar(alocacao(2, 9), 'unidades', 60, 40);
+  r.mudar(alocacao(3, 9), 'unidades', 10, 40);
+  let livre = 0;
+  responder = (p) => {
+    if (p.rota.endsWith('/3')) { livre = 30; return {}; }
+    if (p.rota.endsWith('/1') && livre >= 10) return {};
+    return { erro: 'SALDO_EXCEDIDO', mensagem: 'Saldo insuficiente.' };
+  };
+  const res = await gravarRascunho(r, AVANCADO);
+  // 1 e 2 recusadas, 3 grava; 1 passa; 2 é recusada, volta uma vez e desiste.
+  assert.deepEqual(escritas().map((p) => p.rota.split('/').at(-1)), ['1', '2', '3', '1', '2']);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 2', motivo: 'Saldo insuficiente.' }]);
+  assert.equal(res.gravados, 2);
+  assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
+});
+
+/** Recusa como `urbiVerso.api` a entrega: erro lançado, com o código do servidor em `codigo`. */
+const recusa = (codigo: string, mensagem: string) => Object.assign(new Error(mensagem), { status: 422, codigo });
+
+test('Receitas: levar unidades de um grupo a outro grava nas duas ordens, com a recusa lançada', async () => {
+  for (const [ganha, perde] of [[1, 2], [2, 1]]) {
+    pedidos = [];
+    const r = new RascunhoEstudo(7);
+    const unidades: Record<number, number> = { [ganha]: 40, [perde]: 60 };
+    r.mudar(alocacao(ganha, 9), 'unidades', 70, 40);
+    r.mudar(alocacao(perde, 8), 'unidades', 30, 60);
+    responder = (p) => {
+      const id = Number(p.rota.split('/').at(-1));
+      const outra = id === ganha ? unidades[perde] : unidades[ganha];
+      if (outra + p.corpo.unidades > 100) throw recusa('SALDO_EXCEDIDO', 'Saldo insuficiente.');
+      unidades[id] = p.corpo.unidades;
+      return { id, ...p.corpo };
+    };
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.deepEqual([res.gravados, res.falhas, r.pendente], [2, [], false], `ganha ${ganha}`);
+    assert.deepEqual(unidades, { [ganha]: 70, [perde]: 30 });
+    assert.equal(escritas().length, ganha === 1 ? 3 : 2);
+  }
+});
+
+test('Receitas: as duas recusadas de verdade falham com o motivo, com duas tentativas no máximo e sem laço', async () => {
+  for (const codigo of ['SALDO_ESGOTADO', 'SALDO_EXCEDIDO', 'PERMUTA_EXCEDE_ALOCADO']) {
+    pedidos = [];
+    const r = new RascunhoEstudo(7);
+    r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+    r.mudar(alocacao(2, 8), 'unidades', 80, 40);
+    responder = () => { throw recusa(codigo, 'Saldo insuficiente.'); };
+    const res = await gravarRascunho(r, AVANCADO);
+    // Nada foi gravado depois da recusa, então não há segundo pedido.
+    assert.equal(escritas().length, 2, codigo);
+    assert.deepEqual(res.falhas.map((f) => f.motivo), ['Saldo insuficiente.', 'Saldo insuficiente.']);
+    assert.equal(res.gravados, 0);
+    assert.deepEqual(r.pendentes().map((p) => p.id), [1, 2]);
+  }
+});
+
+test('Receitas: recusa lançada — alocação removida sai com aviso; tipologia fora do catálogo é falha da troca', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+  r.mudar(alocacao(2, 9), 'tipologia_id', 3, 1);
+  responder = (p) => { throw recusa(p.rota.endsWith('/1') ? 'ALOCACAO_NAO_ENCONTRADA' : 'TIPOLOGIA_NAO_ENCONTRADA', 'Não encontrada.'); };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(res.avisos.length, 1);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 2', motivo: 'Não encontrada.' }]);
+  assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
+});
+
+test('tipologia, alocação e permuta que diminuem juntas gravam de uma vez, apesar da ordem', async () => {
+  const r = new RascunhoEstudo(7);
+  const salvo = { quantidade: 80, alocadas: 80, permuta: 20 };
+  r.mudar({ tipo: 'tipologia', id: 9, rotulo: 'Tipo 62' }, 'quantidade', 10, 80);
+  r.mudar(alocacao(1, 9), 'unidades', 10, 80);
+  r.mudar({ tipo: 'custo', id: 5, rotulo: 'Permuta' }, 'permuta_quantidade', 5, 20);
+  responder = (p) => {
+    if (p.rota.includes('/tipologias/')) {
+      if (p.corpo.quantidade < salvo.alocadas) throw recusa('SALDO_EXCEDIDO', 'Há mais unidades alocadas.');
+      salvo.quantidade = p.corpo.quantidade;
+    } else if (p.rota.includes('/alocacoes/')) {
+      if (p.corpo.unidades < salvo.permuta) throw recusa('PERMUTA_EXCEDE_ALOCADO', 'Há mais unidades em permuta.');
+      salvo.alocadas = p.corpo.unidades;
+    } else salvo.permuta = p.corpo.permuta_quantidade;
+    return { ...p.corpo };
+  };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual([res.gravados, res.falhas, r.pendente], [3, [], false]);
+  assert.deepEqual(salvo, { quantidade: 10, alocadas: 10, permuta: 5 });
+});
+
+test('Receitas: outro erro lançado falha na hora, sem segunda tentativa', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 70, 40);
+  r.mudar(alocacao(2, 8), 'unidades', 30, 40);
+  responder = (p) => { if (p.rota.endsWith('/1')) throw recusa('DADOS_INVALIDOS', 'Dado inválido.'); return {}; };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => p.rota.split('/').at(-1)), ['1', '2']);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 1', motivo: 'Dado inválido.' }]);
+});
+
+test('Receitas: na troca de tipologia o preço digitado vai no pedido mesmo igual ao salvo', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'tipologia_id', 3, 1);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, 'tipologia_id');
+  r.conciliar('alocacao', { id: 1, tipologia_id: 1, preco_m2: '8000.00' }, 1);
+  assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 3, preco_m2: 8_000 }, 'reler não tira o preço');
+  responder = () => { throw recusa('DADOS_INVALIDOS', 'Dado inválido.'); };
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 3, preco_m2: 8_000 }, 'falhar também não');
+  pedidos = []; responder = () => ({});
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas()[0].corpo, { tipologia_id: 3, preco_m2: 8_000 });
+  assert.equal(r.pendente, false);
+  // De volta à tipologia salva, nada fica pendente.
+  r.mudar(alocacao(1, 9), 'tipologia_id', 1, 3);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, 'tipologia_id');
+  r.mudar(alocacao(1, 9), 'tipologia_id', 3, 3);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000);
+  assert.equal(r.pendente, false);
+});
+
+test('Receitas: alocação removida sai do rascunho com aviso; tipologia removida não leva a alocação', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(alocacao(1, 9), 'unidades', 5, 4);
+  r.mudar(alocacao(2, 9), 'tipologia_id', 3, 1);
+  responder = (p) => ({ erro: p.rota.endsWith('/1') ? 'ALOCACAO_NAO_ENCONTRADA' : 'TIPOLOGIA_NAO_ENCONTRADA', mensagem: 'Não encontrada.' });
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(res.avisos.length, 1);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Alocação 2', motivo: 'Não encontrada.' }]);
+  assert.deepEqual(r.pendentes().map((p) => p.id), [2]);
+});
+
+test('Receitas: unidade quebrada, negativa ou vazia e preço vazio não saem; o resto da alocação sai', async () => {
+  for (const ruim of [1.5, -1, null]) {
+    const r = new RascunhoEstudo(7);
+    pedidos = [];
+    r.mudar(alocacao(1, 9), 'unidades', ruim, 4);
+    r.mudar(alocacao(1, 9), 'preco_m2', 9_000, 8_000);
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.deepEqual(escritas().map((p) => p.corpo), [{ preco_m2: 9_000 }]);
+    assert.equal(res.falhas.length, 1);
+    assert.deepEqual(r.dados('alocacao', 1), { unidades: ruim });
+  }
+  for (const ruim of [-1, null, Number.NaN]) {
+    const r = new RascunhoEstudo(7);
+    pedidos = [];
+    r.mudar(alocacao(1, 9), 'unidades', 5, 4);
+    r.mudar(alocacao(1, 9), 'preco_m2', ruim, 8_000);
+    const res = await gravarRascunho(r, AVANCADO);
+    assert.deepEqual(escritas().map((p) => p.corpo), [{ unidades: 5 }], `preço ${ruim}`);
+    assert.equal(res.falhas.length, 1);
+    assert.deepEqual(r.dados('alocacao', 1), { preco_m2: ruim });
+  }
+});
+
 test('Financiamento à produção: um pedido com o que mudou; campo inválido ou apagado fica com o motivo', async () => {
   const r = new RascunhoEstudo(7);
   const fap = (rotulo: string) => ({ tipo: 'funding', id: 90, rotulo }) as const;

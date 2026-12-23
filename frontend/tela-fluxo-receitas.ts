@@ -1,12 +1,11 @@
 import { LitElement, html, css, nothing, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
-import { fmtR$, fmtPct, fmtM2, fmtPctEntrada } from './viab-format.js';
+import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtM2, fmtPctEntrada } from './viab-format.js';
 import {
   rotuloPeriodo, rotuloMesRelativo, absorcaoMensal, faixasAbsorcao, pctPosChavesDerivado,
   erroFormularioAbsorcao, totalAntesAlocacao, ramoLegadoDeRecebiveis, vgvTipologia,
-  tipologiasDestinoAlocacao, camposDoServidorNaAlocacao,
+  tipologiasDestinoAlocacao,
   type EventoCrono,
 } from './fluxo-shared.js';
 import {
@@ -22,16 +21,19 @@ import {
   type FormularioAbsorcao,
 } from './fluxo-absorcao-editor.js';
 import {
-  urbiVerso, atualizarEstudo,
+  urbiVerso,
   buscarParametrosAvancado, buscarCronogramaAvancado,
   listarFasesAvancado, criarFaseAvancado, atualizarFaseAvancado, removerFaseAvancado,
   listarTipologiasCatalogo, listarCustosAvancado,
-  criarAlocacao, atualizarAlocacao, removerAlocacao,
+  criarAlocacao, removerAlocacao,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
+import { resumoVendas } from './receitas-resumo.js';
+import { LigacaoRascunho } from './rascunho-ligacao.js';
+import { RascunhoEstudo, type EventoRascunho } from './premissas-rascunho.js';
 import { minDaFileira } from './grade-fileira.js';
 import { colgroup, estiloColunas, larguraMinima, tipoMoeda, type TipoColuna } from './larguras-coluna.js';
 
@@ -54,6 +56,11 @@ const COLUNAS_ALOCACAO: TipoColuna[] = [
 // total menos as unidades da própria linha. Ao esgotar as unidades no estudo
 // inteiro, a tipologia some das opções de novas linhas (trava de saldo agregada
 // por estudo, espelhando a do backend). Nada aqui é usado pelo estudo Preliminar.
+//
+// Nome do grupo e alocações vão para o rascunho do estudo e são gravados pelo
+// "Salvar alterações" (`receita` e `alocacao` em `premissas-rascunho.ts`); `fases`
+// guarda só o que está salvo e a tela desenha `_fasesDigitadas()`. Criar, remover e
+// as duas janelas gravam na hora.
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -70,7 +77,10 @@ const PERIODICIDADES = ['mensal'];
 export class ViabFluxoReceitas extends LitElement {
   @property({ type: Object }) estudo: any = null;
   @property({ type: Boolean }) editavel = false;
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
+  private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => this._aoEventoDoRascunho(e));
 
+  /** Os grupos como estão SALVOS. */
   @state() private fases: any[] = [];
   @state() private tipologias: any[] = [];      // catálogo do estudo
   // Linhas de Custos: só para ler a permuta física (Terreno › Preço › Permuta
@@ -83,14 +93,6 @@ export class ViabFluxoReceitas extends LitElement {
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
   @state() private confirmRemover: { tipo: 'fase' | 'alocacao'; fase: any; aloc?: any } | null = null;
-  // Sobe quando um PATCH de alocação é recusado: o `keyed` do seletor de
-  // tipologia recria o elemento, que volta a mostrar o valor gravado em vez
-  // da escolha recusada (o estado não muda, então o lit não reescreveria).
-  @state() private _versaoAloc = 0;
-  // Edições de preço por alocação: a resposta de uma troca de tipologia só
-  // aplica o preço do servidor se nenhuma edição de preço saiu depois dela.
-  private _edicoesPreco = new Map<number, number>();
-
   // Modais
   @state() private modalAbs: any = null;      // fase em edição
   @state() private absForm: FormularioAbsorcao | null = null;
@@ -103,11 +105,12 @@ export class ViabFluxoReceitas extends LitElement {
   @state() private pagForm: any = null;
   @state() private modalErro = '';
   @state() private aplicando = false;
-  // #51 — rascunho local do nome da fase (evita que o re-render/round-trip
-  // sobrescreva o input enquanto o usuário digita). Persiste via botão "Salvar".
-  @state() private draftNome: Record<number, string> = {};
 
-  private carregado = false;
+  private _idCarregado: number | null = null;
+  /** Cada leitura tem a sua vez: a resposta de uma leitura antiga não cobre a nova. */
+  private _seq = 0;
+  /** Sobe a cada gravação imediata desta tela: a leitura que saiu antes dela é refeita. */
+  private _escritas = 0;
   // #458: dedupe do console.warn por Grupo — sem isto, cada re-render (a tela
   // é reativa) reimprimiria o mesmo aviso, afogando o console.
   private _avisadoRamoLegado = new Set<any>();
@@ -115,7 +118,9 @@ export class ViabFluxoReceitas extends LitElement {
   static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .cards { display: flex; flex-direction: column; gap: 16px; }
     .card-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-    .card-cab urbi-input.nome { width: 200px; }
+    .card-cab urbi-input.nome { flex: 1 1 260px; max-width: 460px; }
+    .stat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--cor-erro); }
+    .stat.ok { background: var(--cor-sucesso); }
     .card-cab .espaco { flex: 1; }
 
     /* #48 — table-layout fixo + colgroup (mesmo padrão do #44/Tipologias): cabeçalho
@@ -152,8 +157,11 @@ export class ViabFluxoReceitas extends LitElement {
     .aviso-cat { padding: 8px 0; }
 
     /* Modal de absorção */
-    .abs-grid { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+    .abs-grid { display: grid; grid-template-columns: 1fr 300px; gap: 16px; margin-bottom: 16px; }
     @media (max-width: 760px) { .abs-grid { grid-template-columns: 1fr; } }
+    /* Avisos das janelas e o Resumo não encostam no que vem ao lado. */
+    .nao-aplicada, .nao-aplicado { display: block; margin-bottom: 14px; }
+    .resumo-vendas { margin-top: 16px; }
     .abs-grafico svg { display: block; width: 100%; height: auto; }
     table.abs { width: 100%; border-collapse: collapse; }
     table.abs td, table.abs th {
@@ -201,50 +209,103 @@ export class ViabFluxoReceitas extends LitElement {
   `];
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      this._carregar();
-    }
-    this._abrirPrimeiroGrupo();
-  }
-
-  // O primeiro grupo nasce expandido. O `urbi-card` não tem prop para isso — só
-  // o estado interno que o próprio clique liga —, então ele é ligado uma vez, na
-  // primeira renderização com grupos; depois o usuário manda. Se o primitivo
-  // mudar o nome do estado, o grupo simplesmente nasce recolhido.
-  private _primeiroAberto = false;
-  private _abrirPrimeiroGrupo(): void {
-    if (this._primeiroAberto || this.fases.length === 0) return;
-    const card = this.renderRoot.querySelector('urbi-card[data-grupo]') as any;
-    if (!card) return;
-    // Só conta como feito quando o estado existe: com o card ainda não
-    // atualizado pelo navegador, a próxima renderização tenta de novo.
-    if (!('_expandido' in card)) return;
-    this._primeiroAberto = true;
-    card._expandido = true;
-    card.requestUpdate?.();
-  }
-
-  private async _carregar() {
+    const id = this.estudo?.id ?? null;
+    if (id === null || id === this._idCarregado) return;
+    this._idCarregado = id;
+    this.fases = [];
+    this.tipologias = [];
+    this.custos = [];
+    this.crono = [];
+    this.modalAbs = null;
+    this.confirmAbs = null;
+    this.modalPag = null;
+    this.confirmRemover = null;
     this.carregando = true;
+    void this._carregar();
+  }
+
+  /** Também é chamada pela tela do estudo depois de salvar (`PAGINAS_QUE_RELEEM`): não desmonta o que está na tela. */
+  private async _carregar(): Promise<void> {
+    const id = this._idCarregado;
+    if (id === null) return;
+    const seq = ++this._seq;
+    const { rascunho, _escritas: escritas } = this;
+    const desde = rascunho.versao;
     try {
       const [fases, tipologias, crono, params, custos] = await Promise.all([
-        listarFasesAvancado(this.estudo.id, 'receita'),
-        listarTipologiasCatalogo(this.estudo.id),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        listarCustosAvancado(this.estudo.id).catch(() => null),
+        listarFasesAvancado(id, 'receita'),
+        listarTipologiasCatalogo(id),
+        buscarCronogramaAvancado(id),
+        buscarParametrosAvancado(id),
+        listarCustosAvancado(id).catch(() => null),
       ]);
+      if (seq !== this._seq || id !== this._idCarregado) return;
+      // Um grupo criado, removido ou aplicado durante a leitura pode não estar nela.
+      if (escritas !== this._escritas) return await this._carregar();
       this.custosFalhou = !custos || !!custos.erro;
       this.custos = this.custosFalhou ? [] : (custos.dados || []);
-      if (!fases?.erro) this.fases = fases.dados || [];
       if (!tipologias?.erro) this.tipologias = tipologias.dados || [];
       if (!crono?.erro) this.crono = crono.dados || [];
       if (!params?.erro) this.dataInicio = params.data_inicio_projeto ?? null;
+      if (fases?.erro) urbiVerso.notificar(fases.mensagem || 'Erro ao carregar os grupos', 'erro');
+      else {
+        this.fases = fases.dados || [];
+        rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+        this._conciliar(rascunho, !tipologias?.erro);
+      }
     } catch (e: any) {
+      if (seq !== this._seq) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar receitas', 'erro');
     }
     this.carregando = false;
+  }
+
+  /** Mudança em grupo, alocação ou tipologia que não existe mais sai do rascunho, com aviso. */
+  private _conciliar(rascunho: RascunhoEstudo, catalogoLido: boolean): void {
+    const alocacoes = this.fases.flatMap((f) => f.alocacoes || []);
+    const perdidas = [
+      ...rascunho.conciliarLista('receita', this.fases),
+      ...rascunho.conciliarLista('alocacao', alocacoes),
+    ];
+    if (perdidas.length > 0) {
+      urbiVerso.notificar(`${perdidas.join(', ')}: a linha foi removida, e a mudança nela foi descartada.`, 'alerta');
+    }
+    if (!catalogoLido) return;
+    const trocas = alocacoes.filter((a) => {
+      const nova = rascunho.dados('alocacao', Number(a.id)).tipologia_id;
+      return nova !== undefined && !this._tip(nova);
+    });
+    if (trocas.length === 0) return;
+    for (const a of trocas) rascunho.descartar('alocacao', Number(a.id), ['tipologia_id', 'preco_m2']);
+    urbiVerso.notificar(
+      `${trocas.map((a) => this._tip(a.tipologia_id)?.nome || 'Alocação').join(', ')}: a tipologia escolhida foi removida, e a troca foi descartada.`,
+      'alerta',
+    );
+  }
+
+  private _aoEventoDoRascunho(e: EventoRascunho): void {
+    if (e.tipo !== 'gravado') return;
+    const { tipo, id } = e.registro;
+    const juntar = (linha: any, campos: string[]) => {
+      const nova = { ...linha, ...e.dados };
+      for (const c of campos) if (e.resposta?.[c] !== undefined) nova[c] = e.resposta[c];
+      return nova;
+    };
+    if (tipo === 'receita') {
+      this.fases = this.fases.map((f) => (Number(f.id) === id ? juntar(f, ['nome']) : f));
+    } else if (tipo === 'alocacao') {
+      this.fases = this.fases.map((f) => ({
+        ...f,
+        alocacoes: (f.alocacoes || []).map((a: any) =>
+          (Number(a.id) === id ? juntar(a, ['tipologia_id', 'unidades', 'preco_m2']) : a)),
+      }));
+    }
+  }
+
+  /** Os grupos com o digitado por cima: é o que a tela desenha e soma. */
+  private _fasesDigitadas(): any[] {
+    return this.rascunho.aplicarLista('receita', this.fases)
+      .map((f) => ({ ...f, alocacoes: this.rascunho.aplicarLista('alocacao', f.alocacoes || []) }));
   }
 
   private _tip(id: any): any {
@@ -259,11 +320,11 @@ export class ViabFluxoReceitas extends LitElement {
    * dentro destas alocações (é como o motor as lê) — mesma regra do backend
    * (`saldoTipologiaNoEstudo`).
    */
-  private _saldo(tipologiaId: any): number {
+  private _saldo(tipologiaId: any, fases: any[] = this._digitadas): number {
     const tip = this._tip(tipologiaId);
     if (!tip) return 0;
     let usado = 0;
-    for (const fase of this.fases) {
+    for (const fase of fases) {
       for (const a of (fase.alocacoes || [])) {
         if (Number(a.tipologia_id) === Number(tipologiaId)) {
           usado += n(a.unidades);
@@ -288,16 +349,20 @@ export class ViabFluxoReceitas extends LitElement {
    * por render (as alocações mudam a cada edição).
    */
   private _permuta: Map<number, PermutaDoGrupo> = new Map();
+  /** `_fasesDigitadas()` desta renderização. */
+  private _digitadas: any[] = [];
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando receitas..."></urbi-loading>`;
-    this._permuta = permutaPorGrupo(this.fases, this.tipologias, this.custos);
+    const fases = this._fasesDigitadas();
+    this._digitadas = fases;
+    this._permuta = permutaPorGrupo(fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`
       ${this.custosFalhou ? html`
         <div class="aviso-cat aviso-permuta">
           <urbi-banner variante="alerta">
-            Não foi possível ler os Custos deste estudo: a permuta física não está descontada dos Grupos abaixo. Recarregue a aba para tentar de novo.
+            Não foi possível ler os Custos deste estudo: a permuta física não está descontada dos Grupos nem do Resumo das vendas. Recarregue a aba para tentar de novo.
           </urbi-banner>
         </div>` : nothing}
       ${semCatalogo ? html`
@@ -306,10 +371,10 @@ export class ViabFluxoReceitas extends LitElement {
             Nenhuma tipologia no catálogo. Cadastre as tipologias em <b>Empreendimento → Tipologias</b> antes de alocar vendas.
           </urbi-banner>
         </div>` : nothing}
-      ${this.fases.length === 0 ? html`
+      ${fases.length === 0 ? html`
         <urbi-estado-vazio icone="fa-solid fa-layer-group" mensagem="Nenhum grupo definido"></urbi-estado-vazio>` : nothing}
       <div class="cards">
-        ${this.fases.map((f) => this._renderFase(f))}
+        ${fases.map((f) => this._renderFase(f))}
       </div>
       ${this.editavel ? html`
         <div class="add-linha">
@@ -330,6 +395,7 @@ export class ViabFluxoReceitas extends LitElement {
             <strong>Financeiro</strong>: valem igual para todos os Grupos.
           </span>
         </div>` : nothing}
+      ${fases.length > 0 ? this._renderResumoVendas(fases) : nothing}
       ${this.modalAbs ? this._renderModalAbsorcao() : nothing}
       ${this.confirmAbs ? this._renderConfirmAbsorcao() : nothing}
       ${this.modalPag ? this._renderModalPagamento() : nothing}
@@ -346,27 +412,15 @@ export class ViabFluxoReceitas extends LitElement {
     this._avisarRamoLegadoSeNecessario(f, ramoLegado);
     return html`
       <urbi-card titulo=${f.nome || 'Grupo sem nome'} data-grupo=${f.id}>
-        <!-- O clique que abre e fecha o urbi-card está no cartão INTEIRO (campo de
-             dentro incluído): digitar no nome ou numa alocação recolheria o grupo.
-             Parar a propagação aqui deixa o cabeçalho do cartão como único
-             gatilho do recolher. -->
-        <div class="corpo-grupo" @click=${(e: Event) => e.stopPropagation()}>
         <div class="card-cab">
           <urbi-input class="nome" ?desabilitado=${dis}
-            .valor=${this.draftNome[f.id] ?? (f.nome || '')}
+            .valor=${f.nome || ''}
             placeholder="Nome do grupo"
-            @urbi:input-change=${(e: CustomEvent) => this._editarNome(f, e.detail.valor)}
+            @urbi:input-change=${(e: CustomEvent) => this._mudarNome(f, e.detail.valor)}
           ></urbi-input>
-          ${!dis && this._nomeSujo(f) ? html`
-            <urbi-botao variante="primario" pequeno icone="fa-solid fa-check"
-              @click=${() => this._salvarNome(f)}>Salvar</urbi-botao>` : nothing}
           <span class="espaco"></span>
-          <!-- Com o grupo recolhido as duas leituras ficam fora da vista: o que
-               está pendente aparece aqui, no cabeçalho. -->
-          ${this._aplicado(f, 'absorcao') ? nothing : html`
-            <urbi-badge cor="alerta" class="pendente-absorcao">Absorção não definida</urbi-badge>`}
-          ${this._aplicado(f, 'fluxo') ? nothing : html`
-            <urbi-badge cor="alerta" class="pendente-pagamento">Fluxo de pagamento não definido</urbi-badge>`}
+          ${this._botaoJanela('Absorção de Vendas', 'aplicada', this._aplicado(f, 'absorcao'), 'abrir-absorcao', () => this._abrirAbsorcao(f))}
+          ${this._botaoJanela('Fluxo de Pagamento', 'aplicado', this._aplicado(f, 'fluxo'), 'abrir-pagamento', () => this._abrirPagamento(f))}
           <!-- #458: torna visível qual motor de recebíveis esta linha usa —
                hoje a escolha é invisível, decidida só pela forma do JSON
                (Array.isArray(fp?.componentes), o mesmo teste que
@@ -391,12 +445,6 @@ export class ViabFluxoReceitas extends LitElement {
           <span class="espaco"></span>
           ${this._renderTotaisFase(f, vgv)}
         </div>
-        </div>
-
-        <urbi-grid slot="detalhe" min=${minDaFileira('300px', 2)} class="leituras-grupo" @click=${(e: Event) => e.stopPropagation()}>
-          ${this._renderLeituraAbsorcao(f)}
-          ${this._renderLeituraPagamento(f)}
-        </urbi-grid>
       </urbi-card>
     `;
   }
@@ -406,85 +454,58 @@ export class ViabFluxoReceitas extends LitElement {
     const un = (f.alocacoes || []).reduce((s: number, a: any) => s + n(a.unidades), 0);
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
     const rotulo = lote ? (un === 1 ? 'lote' : 'lotes') : (un === 1 ? 'unidade' : 'unidades');
-    return `${un} ${rotulo} · VGV ${fmtR$(vgv)}`;
+    return `${fmtNum(un)} ${rotulo} · VGV ${fmtR$(vgv)}`;
   }
 
-  // ── Leituras do grupo: o que está gravado, sem abrir a janela ──
-
-  private _botaoEditar(rotulo: string, abrir: () => void): TemplateResult {
-    // O clique não sobe até o cartão: abrir a janela não recolhe o grupo.
+  /**
+   * O botão de uma janela do grupo, com a bolinha: vermelha enquanto ela nunca foi
+   * aplicada, verde depois. O mesmo estado vai em texto no nome acessível e na dica.
+   */
+  private _botaoJanela(rotulo: string, palavra: string, aplicado: boolean, classe: string, abrir: () => void): TemplateResult {
+    const estado = aplicado ? palavra : `ainda não ${palavra}`;
     return html`
-      <urbi-botao variante="secundario" pequeno icone=${this.editavel ? 'fa-solid fa-pen' : 'fa-solid fa-eye'}
-        .ariaLabel=${`${this.editavel ? 'Editar' : 'Ver'} ${rotulo}`}
-        @click=${(e: Event) => { e.stopPropagation(); abrir(); }}>${this.editavel ? 'Editar' : 'Ver'}</urbi-botao>`;
+      <urbi-botao class=${classe} variante="secundario" pequeno .ariaLabel=${`${rotulo}: ${estado}`} title=${`${rotulo}: ${estado}`}
+        @click=${abrir}><span class="stat ${aplicado ? 'ok' : ''}"></span>${rotulo}</urbi-botao>`;
   }
 
-  private _renderLeituraAbsorcao(f: any): TemplateResult {
-    const l = leituraAbsorcao(f.absorcao, this.crono, this.dataInicio);
-    return html`
-      <urbi-stack class="leitura-absorcao">
-        <urbi-linha justificar="entre" alinhar="centro">
-          <urbi-prosa papel="secao">Absorção de vendas deste grupo</urbi-prosa>
-          ${this._botaoEditar('a absorção de vendas', () => this._abrirAbsorcao(f))}
-        </urbi-linha>
-        ${l.estado === 'nao_definida' ? html`
-          <urbi-linha alinhar="centro">
-            <urbi-badge cor="alerta">Não definida</urbi-badge>
-            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique a absorção deste grupo' : 'A absorção deste grupo ainda não foi aplicada'}: sem ela o grupo não vende no fluxo.</urbi-prosa>
-          </urbi-linha>` : html`
-          <urbi-prosa papel="dica">
-            ${l.duracaoMeses > 0
-              ? `Vendas a partir de ${l.inicio}, por ${l.duracaoMeses} ${l.duracaoMeses === 1 ? 'mês' : 'meses'}.`
-              : 'Defina o cronograma para ver a janela de vendas.'}
-            Correção de estoque: ${l.correcaoEstoque ? 'sim' : 'não'}.
-          </urbi-prosa>
-          ${l.uniforme ? html`
-            <urbi-badge cor="info" class="curva-uniforme">Vendas distribuídas por igual na janela</urbi-badge>` : nothing}
-          ${l.preLancamentoSemFase > 0 ? html`
-            <urbi-prosa papel="dica" class="pre-sem-fase">O Grupo traz ${fmtPct(l.preLancamentoSemFase)} de Pré-lançamento gravados, mas o Cronograma não tem essa fase: esse percentual não entra nas vendas e o Pós-chaves já o desconta. Aplicar a janela o zera.</urbi-prosa>` : nothing}
-          ${l.curvaPropria ? html`
-            <urbi-badge cor="info" class="curva-propria">
-              Curva própria (${l.curvaPropria.modo}${l.curvaPropria.pontos ? `, ${l.curvaPropria.pontos} meses` : ''})
-            </urbi-badge>` : html`
-            <urbi-grid min=${minDaFileira('120px', l.faixas.length)} class="faixas-absorcao">
-              ${l.faixas.map((fx) => html`
-                <urbi-kpi rotulo=${fx.rotulo} .valor=${fmtPct(fx.pct)} formato="texto"
-                  title=${fx.derivado ? `${fx.periodo} — o que resta para fechar 100%` : fx.periodo}></urbi-kpi>`)}
-            </urbi-grid>`}
-          ${l.meses.length > 0 ? html`
-            <urbi-grafico-colunas class="curva-absorcao" titulo="Vendas por mês" formato="porcentagem" legenda="nunca" altura="140px"
-              .categorias=${l.meses.map((m) => m.rotulo)}
-              .series=${[{ rotulo: 'Vendido no mês', valores: l.meses.map((m) => m.pct) }]}></urbi-grafico-colunas>` : nothing}`}
-      </urbi-stack>`;
-  }
+  // ── Resumo das vendas: todos os grupos somados ──
 
-  private _renderLeituraPagamento(f: any): TemplateResult {
-    const l = leituraPagamento(f.fluxo_pagamento, n(this.estudo?.juros_tabela_aa_padrao));
+  private _renderResumoVendas(fases: any[]): TemplateResult {
+    const r = resumoVendas(fases, this.tipologias, this.custos, this.crono, this.dataInicio, n(this.estudo?.juros_tabela_aa_padrao));
+    const lote = this.estudo?.tipo_empreendimento === 'loteamento';
+    const nome = (q: number) => `${fmtNum(q)} ${lote ? (q === 1 ? 'lote' : 'lotes') : (q === 1 ? 'unidade' : 'unidades')}`;
+    const semAplicar = fases.filter((f) => !this._aplicado(f, 'absorcao') || !this._aplicado(f, 'fluxo')).length;
     return html`
-      <urbi-stack class="leitura-pagamento">
-        <urbi-linha justificar="entre" alinhar="centro">
-          <urbi-prosa papel="secao">Fluxo de pagamento deste grupo</urbi-prosa>
-          ${this._botaoEditar('o fluxo de pagamento', () => this._abrirPagamento(f))}
-        </urbi-linha>
-        ${l.estado === 'nao_definido' ? html`
-          <urbi-linha alinhar="centro">
-            <urbi-badge cor="alerta">Não definido</urbi-badge>
-            <urbi-prosa papel="dica" inline>${this.editavel ? 'Abra Editar e aplique o plano de pagamento deste grupo.' : 'O plano de pagamento deste grupo ainda não foi aplicado.'}</urbi-prosa>
-          </urbi-linha>` : l.estado === 'plano_antigo' ? html`
-          <urbi-linha alinhar="centro">
-            <urbi-badge cor="alerta">Plano antigo</urbi-badge>
-            <urbi-prosa papel="dica" inline>Plano antigo, reabra${this.editavel ? '' : ' (com permissão de edição)'} e aplique: enquanto estiver assim o cálculo usa o modelo antigo, sem os juros de tabela do estudo.</urbi-prosa>
-          </urbi-linha>` : html`
-          <urbi-grid min=${minDaFileira('120px', l.partes.length)} class="partes-pagamento">
-            ${l.partes.map((p) => html`
-              <urbi-kpi rotulo=${p.rotulo} .valor=${fmtPct(p.pct)} formato="texto"
-                title=${p.detalhes.join(' · ')}></urbi-kpi>`)}
+      <urbi-card class="resumo-vendas" titulo="Resumo das vendas">
+        <urbi-grid sem-expandir min="100%" gap="16px" class="resumo-secoes">
+          <urbi-prosa papel="dica">Soma de todos os Grupos, já com o que está digitado e ainda não foi salvo.${r.permutadas > 0
+            ? ` Fora das vendas: ${nome(r.permutadas)} em permuta física.` : ''}${semAplicar > 0
+            ? ` ${semAplicar === 1 ? 'Um Grupo entra' : `${semAplicar} Grupos entram`} com os valores iniciais de absorção ou pagamento, ainda não aplicados.` : ''}</urbi-prosa>
+          ${r.semCronograma ? html`
+            <urbi-banner variante="info" class="resumo-sem-cronograma">Defina Lançamento, Obra e Pós-obras no Cronograma para ver as vendas por período.</urbi-banner>` : html`
+          <urbi-prosa papel="secao">${lote ? 'Lotes vendidos' : 'Unidades vendidas'} por período</urbi-prosa>
+          <urbi-grid min=${minDaFileira('140px', r.periodos.length + 1 + (r.semAlocar > 0 ? 1 : 0))} class="resumo-periodos">
+            ${r.periodos.map((p) => html`
+              <urbi-kpi rotulo=${`${p.rotulo} · ${fmtPct(p.pct)}`} .valor=${p.unidades} title=${p.periodo}></urbi-kpi>`)}
+            <urbi-kpi class="total-vendido" rotulo="Total vendido" .valor=${r.vendidas}></urbi-kpi>
+            ${r.semAlocar > 0 ? html`
+              <urbi-kpi class="sem-alocar" rotulo="Sem alocar" .valor=${r.semAlocar} variante="alerta"
+                title="Do catálogo de tipologias, ainda fora dos Grupos"></urbi-kpi>` : nothing}
           </urbi-grid>
-          <urbi-stack class="detalhes-pagamento">
-            ${l.partes.map((p) => html`
-              <urbi-prosa papel="dica">${p.rotulo}: ${p.detalhes.join(' · ')}</urbi-prosa>`)}
-          </urbi-stack>`}
-      </urbi-stack>`;
+          ${r.naoVendidas > 0 ? html`
+            <urbi-prosa papel="dica" class="nao-vendidas">${nome(r.naoVendidas)} à venda ${r.naoVendidas === 1 ? 'fica' : 'ficam'} fora das vendas: a curva de absorção não soma 100% nos períodos do Cronograma.</urbi-prosa>` : nothing}
+          <urbi-prosa papel="secao">Como os compradores pagam</urbi-prosa>
+          <urbi-grid min=${minDaFileira('180px', r.formas.length)} class="resumo-pagamento">
+            ${r.formas.map((f) => html`
+              <urbi-kpi rotulo=${`${f.rotulo} · ${fmtPct(f.pct)}`} .valor=${fmtR$Kpi(f.valor)} formato="texto" title=${f.detalhe}></urbi-kpi>`)}
+          </urbi-grid>
+          <urbi-prosa papel="dica">Total recebido ${fmtR$(r.recebido)}, com os juros de tabela e já tirados os descontos. Parcelas incluem a carteira própria; reforços são as parcelas trimestrais, semestrais e anuais.</urbi-prosa>
+          <urbi-grafico-linha class="vendas-acumuladas" titulo=${lote ? 'Lotes vendidos, acumulado' : 'Unidades vendidas, acumulado'}
+            formato="numero" legenda="nunca" altura="320px" min-y="0"
+            .categorias=${r.acumulado.map((p) => p.rotulo)}
+            .series=${[{ rotulo: lote ? 'Lotes vendidos' : 'Unidades vendidas', valores: r.acumulado.map((p) => p.unidades) }]}></urbi-grafico-linha>`}
+        </urbi-grid>
+      </urbi-card>`;
   }
 
   /**
@@ -499,9 +520,9 @@ export class ViabFluxoReceitas extends LitElement {
     }
     const un = this.estudo?.tipo_empreendimento === 'loteamento' ? 'lotes' : 'unidades';
     return html`
-      <span><span class="total-rotulo">Alocado</span><span class="total-valor">${p.unidades} ${un}</span></span>
-      <span><span class="total-rotulo">Em permuta física</span><span class="total-valor">${p.permutadas} ${un} · ${fmtR$(p.vgvPermuta)}</span></span>
-      <span><span class="total-rotulo">À venda</span><span class="total-valor">${p.aVenda} ${un}</span></span>
+      <span><span class="total-rotulo">Alocado</span><span class="total-valor">${fmtNum(p.unidades)} ${un}</span></span>
+      <span><span class="total-rotulo">Em permuta física</span><span class="total-valor">${fmtNum(p.permutadas)} ${un} · ${fmtR$(p.vgvPermuta)}</span></span>
+      <span><span class="total-rotulo">À venda</span><span class="total-valor">${fmtNum(p.aVenda)} ${un}</span></span>
       <span><span class="total-rotulo">VGV à venda</span><span class="total-valor">${fmtR$(p.vgvAVenda)}</span></span>`;
   }
 
@@ -554,34 +575,34 @@ export class ViabFluxoReceitas extends LitElement {
     // #170: as unidades da tipologia cascateiam pelas fases. "Total" é o que
     // ainda estava disponível ao chegar nesta linha (catálogo − vendido acima);
     // "Saldo" é esse total menos as unidades vendidas na própria linha.
-    const total = totalAntesAlocacao(this.fases, this.tipologias, a.id, a.tipologia_id);
+    const total = totalAntesAlocacao(this._digitadas, this.tipologias, a.id, a.tipologia_id);
     const saldo = total - n(a.unidades);
     const permutadas = this._permuta.get(Number(f.id))?.porAlocacao.get(Number(a.id)) ?? 0;
     // Opções: a atual, mais os destinos cujo saldo comporta as unidades desta
     // alocação — a regra com que o servidor aceita a troca.
-    const opcoes = tipologiasDestinoAlocacao(this.fases, this.tipologias, a)
+    const opcoes = tipologiasDestinoAlocacao(this._digitadas, this.tipologias, a)
       .map((t) => ({ valor: String(t.id), rotulo: t.nome || 'Sem nome' }));
     return html`
       <tr>
         <td class="tipo" title=${tip?.nome || nothing}>
-          ${keyed(`${a.id}:${this._versaoAloc}`, html`<urbi-select .valor=${String(a.tipologia_id)} .opcoes=${opcoes} ?desabilitado=${dis}
-            @urbi:select-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { tipologia_id: Number(e.detail.valor) })}
-          ></urbi-select>`)}
+          <urbi-select .valor=${String(a.tipologia_id)} .opcoes=${opcoes} ?desabilitado=${dis}
+            @urbi:select-change=${(e: CustomEvent) => this._trocarTipologia(f, a, Number(e.detail.valor))}
+          ></urbi-select>
         </td>
         <td class="num">${area ? fmtM2(area) : '—'}</td>
-        <td class="num">${tip ? total : '—'}</td>
+        <td class="num">${tip ? fmtNum(total) : '—'}</td>
         <td class="num">
           <viab-num casas-decimais="0" ?desabilitado=${dis}
             .valor=${a.unidades !== null && a.unidades !== undefined ? Number(a.unidades) : null}
-            @urbi:input-numero-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { unidades: e.detail.valor ?? 0 })}
+            @urbi:input-numero-change=${(e: CustomEvent) => this._mudarAlocacao(f, a, 'unidades', e.detail.valor ?? null)}
           ></viab-num>
-          ${permutadas > 0 ? html`<div class="em-permuta" title=${`${permutadas} em permuta física`}>${permutadas} em permuta</div>` : nothing}
+          ${permutadas > 0 ? html`<div class="em-permuta" title=${`${fmtNum(permutadas)} em permuta física`}>${fmtNum(permutadas)} em permuta</div>` : nothing}
         </td>
-        <td class="num"><span class="saldo ${saldo <= 0 ? 'zero' : ''}">${saldo}</span></td>
+        <td class="num"><span class="saldo ${saldo <= 0 ? 'zero' : ''}">${fmtNum(saldo)}</span></td>
         <td class="num">
           <viab-num sufixo="R$/m²" ?desabilitado=${dis}
             .valor=${a.preco_m2 !== null && a.preco_m2 !== undefined ? Number(a.preco_m2) : null}
-            @urbi:input-numero-change=${(e: CustomEvent) => this._salvarAlocacao(f, a, { preco_m2: e.detail.valor ?? 0 })}
+            @urbi:input-numero-change=${(e: CustomEvent) => this._mudarAlocacao(f, a, 'preco_m2', e.detail.valor ?? null)}
           ></viab-num>
         </td>
         <td class="num">${fmtR$(precoUnit, false)}</td>
@@ -597,45 +618,50 @@ export class ViabFluxoReceitas extends LitElement {
 
   // ── CRUD ──
 
+  /** A linha SALVA de um grupo ou alocação: é contra ela que o rascunho compara. */
+  private _faseSalva(id: any): any { return this.fases.find((f) => f.id === id); }
+
+  private _mudarNome(f: any, valor: string): void {
+    const salvo = this._faseSalva(f.id)?.nome ?? '';
+    this.rascunho.mudar({ tipo: 'receita', id: Number(f.id), rotulo: `Nome do grupo ${salvo || 'sem nome'}` }, 'nome', valor, salvo);
+  }
+
+  private _mudarAlocacao(f: any, a: any, campo: 'tipologia_id' | 'unidades' | 'preco_m2', valor: any): void {
+    const salva = this._faseSalva(f.id)?.alocacoes?.find((x: any) => x.id === a.id);
+    const oQue = { tipologia_id: 'Tipologia', unidades: 'Unidades', preco_m2: 'Preço' }[campo];
+    // Trocada a tipologia, o pedido sem preço faria o servidor gravar o do catálogo.
+    const presoA = campo === 'preco_m2' ? 'tipologia_id' : undefined;
+    this.rascunho.mudar({
+      tipo: 'alocacao', id: Number(a.id), pai: Number(f.id),
+      rotulo: `${oQue} de ${this._tip(salva?.tipologia_id)?.nome || 'tipologia'} em ${f.nome || 'grupo sem nome'}`,
+    }, campo, valor, salva?.[campo] ?? null, presoA);
+  }
+
+  /** A troca leva o preço/m² do destino, como o servidor faria; voltar à tipologia salva devolve o preço salvo. */
+  private _trocarTipologia(f: any, a: any, tipologiaId: number): void {
+    const salva = this._faseSalva(f.id)?.alocacoes?.find((x: any) => x.id === a.id);
+    const volta = Number(salva?.tipologia_id) === tipologiaId;
+    this._mudarAlocacao(f, a, 'tipologia_id', tipologiaId);
+    this._mudarAlocacao(f, a, 'preco_m2', volta ? (salva?.preco_m2 == null ? null : n(salva.preco_m2)) : n(this._tip(tipologiaId)?.preco_m2));
+  }
+
+  /** Uma gravação imediata terminou: sobe a conta e diz se a tela ainda está no mesmo estudo. */
+  private _gravouNaHora(estudoId: any): boolean {
+    this._escritas += 1;
+    return this._idCarregado === estudoId;
+  }
+
   private _adicionarFase = async () => {
+    const estudoId = this.estudo.id;
     try {
-      const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(this.estudo.id, { tipo: 'receita' }));
+      const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(estudoId, { tipo: 'receita' }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
-      const criada = { ...res, alocacoes: res.alocacoes || [] };
-      this.fases = [...this.fases, await this._nascerCanonico(criada)];
+      const criada = await this._nascerCanonico(estudoId, { ...res, alocacoes: res.alocacoes || [] });
+      if (this._gravouNaHora(estudoId)) this.fases = [...this.fases, criada];
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar grupo', 'erro');
     }
   };
-
-  private async _salvarFase(f: any, dados: Record<string, any>) {
-    try {
-      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, f.id, dados));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      this.fases = this.fases.map((x) => (x.id === f.id ? { ...x, ...dados } : x));
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
-    }
-  }
-
-  // #51 — edição do nome sem persistir a cada tecla (evita sync que apaga letras).
-  private _editarNome(f: any, valor: string) {
-    this.draftNome = { ...this.draftNome, [f.id]: valor };
-  }
-
-  private _nomeSujo(f: any): boolean {
-    const d = this.draftNome[f.id];
-    return d !== undefined && d !== (f.nome || '');
-  }
-
-  private async _salvarNome(f: any) {
-    const valor = this.draftNome[f.id];
-    if (valor === undefined) return;
-    await this._salvarFase(f, { nome: valor });
-    const { [f.id]: _descartado, ...resto } = this.draftNome;
-    this.draftNome = resto;
-    urbiVerso.notificar('Nome do grupo salvo.', 'sucesso');
-  }
 
   // #49 — estado "aplicado" (verde) por fase, guardado no próprio JSON da seção.
   private _aplicado(f: any, tipo: 'absorcao' | 'fluxo'): boolean {
@@ -661,36 +687,20 @@ export class ViabFluxoReceitas extends LitElement {
   }
 
   private async _adicionarAlocacao(f: any) {
+    const estudoId = this.estudo.id;
     const disponiveis = this._tipologiasDisponiveis(f);
     if (disponiveis.length === 0) { urbiVerso.notificar('Sem tipologias com saldo neste grupo.', 'alerta'); return; }
+    // O servidor confere o saldo SALVO: unidade liberada só no rascunho ainda não vale lá.
+    const livre = disponiveis.find((t) => this._saldo(t.id, this.fases) > 0);
+    if (!livre) { urbiVerso.notificar('Salve as alterações antes: o saldo desta tipologia só está livre no que você digitou.', 'alerta'); return; }
     try {
-      const res = avisarSeGravou(this, ['receitas'], await criarAlocacao(this.estudo.id, f.id, { tipologia_id: disponiveis[0].id, unidades: 0 }));
+      const res = avisarSeGravou(this, ['receitas'], await criarAlocacao(estudoId, f.id, { tipologia_id: livre.id, unidades: 0 }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar alocação', 'erro'); return; }
+      if (!this._gravouNaHora(estudoId)) return;
       this.fases = this.fases.map((x) =>
         x.id === f.id ? { ...x, alocacoes: [...(x.alocacoes || []), res] } : x);
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar alocação', 'erro');
-    }
-  }
-
-  private async _salvarAlocacao(f: any, a: any, dados: Record<string, any>) {
-    const id = Number(a.id);
-    if (dados.preco_m2 !== undefined) this._edicoesPreco.set(id, (this._edicoesPreco.get(id) ?? 0) + 1);
-    const edicoesAntes = this._edicoesPreco.get(id) ?? 0;
-    try {
-      const res = avisarSeGravou(this, ['receitas'], await atualizarAlocacao(this.estudo.id, f.id, a.id, dados));
-      if (res?.erro) { this._versaoAloc++; urbiVerso.notificar(res.mensagem || 'Erro ao salvar', 'erro'); return; }
-      // Da resposta só vem o preço/m² que o servidor grava na troca de
-      // tipologia, e só se o preço não foi editado depois deste pedido; o
-      // resto segue o que foi digitado.
-      const doServidor = camposDoServidorNaAlocacao(dados, res, (this._edicoesPreco.get(id) ?? 0) !== edicoesAntes);
-      this.fases = this.fases.map((x) =>
-        x.id === f.id
-          ? { ...x, alocacoes: x.alocacoes.map((y: any) => (y.id === a.id ? { ...y, ...dados, ...doServidor } : y)) }
-          : x);
-    } catch (e: any) {
-      this._versaoAloc++;
-      urbiVerso.notificar(e?.message || 'Erro ao salvar', 'erro');
     }
   }
 
@@ -712,18 +722,22 @@ export class ViabFluxoReceitas extends LitElement {
 
   private _confirmarRemocao = async () => {
     const c = this.confirmRemover!;
+    const { rascunho } = this;
+    const estudoId = this.estudo.id;
     this.confirmRemover = null;
     try {
-      if (c.tipo === 'fase') {
-        const res = avisarSeGravou(this, ['receitas'], await removerFaseAvancado(this.estudo.id, c.fase.id));
-        if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-        this.fases = this.fases.filter((x) => x.id !== c.fase.id);
-      } else {
-        const res = avisarSeGravou(this, ['receitas'], await removerAlocacao(this.estudo.id, c.fase.id, c.aloc.id));
-        if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-        this.fases = this.fases.map((x) =>
+      const res = c.tipo === 'fase'
+        ? avisarSeGravou(this, ['receitas'], await removerFaseAvancado(estudoId, c.fase.id))
+        : avisarSeGravou(this, ['receitas'], await removerAlocacao(estudoId, c.fase.id, c.aloc.id));
+      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
+      const alocacoes = c.tipo === 'fase' ? (c.fase.alocacoes || []) : [c.aloc];
+      if (c.tipo === 'fase') rascunho.esquecer('receita', Number(c.fase.id));
+      for (const a of alocacoes) rascunho.esquecer('alocacao', Number(a.id));
+      if (!this._gravouNaHora(estudoId)) return;
+      this.fases = c.tipo === 'fase'
+        ? this.fases.filter((x) => x.id !== c.fase.id)
+        : this.fases.map((x) =>
           x.id === c.fase.id ? { ...x, alocacoes: x.alocacoes.filter((y: any) => y.id !== c.aloc.id) } : x);
-      }
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
     }
@@ -771,12 +785,26 @@ export class ViabFluxoReceitas extends LitElement {
     const faixas = faixasAbsorcao(this.crono);
     const posDerivado = pctPosChavesDerivado(this._absorcaoJson().blocos);
     const erroAbs = erroFormularioAbsorcao(f);
+    const aplicada = this._aplicado(this.modalAbs, 'absorcao');
+    const leitura = leituraAbsorcao(this._absorcaoJson(), this.crono, this.dataInicio);
+    const preSemFase = leituraAbsorcao(this.modalAbs?.absorcao, this.crono, this.dataInicio).preLancamentoSemFase;
     // rot: formata o rótulo de período; retorna '—' para faixas vazias (fim < inicio).
     const rot = (fx?: { inicio: number; fim: number }) =>
       fx && fx.fim >= fx.inicio ? rotuloPeriodo(this.dataInicio, fx.inicio, fx.fim - fx.inicio + 1) : '—';
     return html`
       <urbi-modal title="Absorção de vendas" maxWidth="820px" @urbi-modal:close=${() => this.modalAbs = null}>
-        <p class="sec">Distribuído em ${temPre ? '4' : '3'} períodos — ${temPre ? 'Pré-lançamento, ' : ''}Lançamento, Obra e Pós-chaves (calculado automaticamente). Os períodos vêm do Cronograma.</p>
+        <p class="sec">Distribuído em ${temPre ? '4' : '3'} períodos — ${temPre ? 'Pré-lançamento, ' : ''}Lançamento, Obra e Pós-chaves (calculado automaticamente). Os períodos vêm do Cronograma.
+          ${leitura.duracaoMeses > 0
+            ? `Vendas a partir de ${leitura.inicio}, por ${leitura.duracaoMeses} ${leitura.duracaoMeses === 1 ? 'mês' : 'meses'}.`
+            : 'Defina o cronograma para ver a janela de vendas.'}</p>
+        ${aplicada ? nothing : html`
+          <urbi-banner variante="alerta" class="nao-aplicada">${dis
+            ? 'A absorção deste Grupo ainda não foi aplicada.'
+            : 'A absorção deste Grupo ainda não foi aplicada: confira os percentuais e clique em Aplicar.'}</urbi-banner>`}
+        ${leitura.uniforme ? html`
+          <urbi-badge cor="info" class="curva-uniforme">Vendas distribuídas por igual na janela</urbi-badge>` : nothing}
+        ${preSemFase > 0 ? html`
+          <p class="sec pre-sem-fase">O Grupo traz ${fmtPct(preSemFase)} de Pré-lançamento gravados, mas o Cronograma não tem essa fase: esse percentual não entra nas vendas e o Pós-chaves já o desconta. Aplicar a janela o zera.</p>` : nothing}
         <div class="abs-grid">
           <div>
             <table class="abs">
@@ -814,6 +842,10 @@ export class ViabFluxoReceitas extends LitElement {
           </div>
           <div class="abs-grafico">${this._graficoAbsorcao()}</div>
         </div>
+        ${leitura.meses.length > 0 ? html`
+          <urbi-grafico-colunas class="curva-absorcao" titulo="Vendas por mês" formato="porcentagem" legenda="nunca" altura="140px"
+            .categorias=${leitura.meses.map((m) => m.rotulo)}
+            .series=${[{ rotulo: 'Vendido no mês', valores: leitura.meses.map((m) => m.pct) }]}></urbi-grafico-colunas>` : nothing}
 
         ${curva ? html`
           <urbi-banner variante="alerta">
@@ -917,14 +949,16 @@ export class ViabFluxoReceitas extends LitElement {
     this.modalErro = '';
     const invalido = erroFormularioAbsorcao(this.absForm!);
     if (invalido) { this.modalErro = invalido; return; }
+    const alvo = this.modalAbs;
+    const estudoId = this.estudo.id;
     this.aplicando = true;
     try {
       // #49: `aplicado: true` (bola verde) já vem de `absorcaoParaSalvar`.
       const json = this._absorcaoJson();
-      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalAbs.id, { absorcao: json }));
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(estudoId, alvo.id, { absorcao: json }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
-      this.fases = this.fases.map((x) => (x.id === this.modalAbs.id ? { ...x, absorcao: json } : x));
-      this.modalAbs = null;
+      if (this._gravouNaHora(estudoId)) this.fases = this.fases.map((x) => (x.id === alvo.id ? { ...x, absorcao: json } : x));
+      if (this.modalAbs === alvo) this.modalAbs = null;
       urbiVerso.notificar('Absorção de vendas aplicada.', 'sucesso');
     } catch (e: any) {
       this.modalErro = e?.message || 'Erro ao aplicar';
@@ -1068,6 +1102,9 @@ export class ViabFluxoReceitas extends LitElement {
     // criacao, ou rotear o legado pelo adaptador) é decisao de desenho do
     // autor, e esta em issue propria.
     const planoLegado = !Array.isArray(this.modalPag?.fluxo_pagamento?.componentes);
+    const gravado = leituraPagamento(this.modalPag?.fluxo_pagamento, jurosEstudoAA);
+    // Os campos abaixo já mostram o plano; a leitura dele só entra quando diz algo que eles não dizem.
+    const mostraGravado = gravado.foraDosCampos.length > 0 || (gravado.partes.length > 0 && soCanonico);
     return html`
       <urbi-modal title="Fluxo de pagamento" maxWidth="860px" @urbi-modal:close=${() => this.modalPag = null}>
         <div class="pag-grid">
@@ -1087,6 +1124,17 @@ export class ViabFluxoReceitas extends LitElement {
                 componentes que as linhas abaixo não descrevem.</strong> O cálculo usa os
                 componentes gravados, e por isso as linhas abaixo ficam só para leitura.
                 <strong>Aplicar</strong> mantém o plano como está.</p>` : nothing}
+            ${gravado.estado === 'nao_definido' ? html`
+              <urbi-banner variante="alerta" class="nao-aplicado">${this.editavel
+                ? 'O plano de pagamento deste Grupo ainda não foi aplicado: confira as condições e clique em Aplicar.'
+                : 'O plano de pagamento deste Grupo ainda não foi aplicado.'}</urbi-banner>` : nothing}
+            ${mostraGravado ? html`
+              <div class="pag-secao plano-gravado">
+                <h4>Plano gravado</h4>
+                ${gravado.partes.map((p) => html`
+                  <p class="sec"><strong>${p.rotulo} ${fmtPct(p.pct)}</strong>: ${p.detalhes.join(' · ')}</p>`)}
+                ${gravado.foraDosCampos.map((texto) => html`<p class="sec fora-dos-campos">${texto}</p>`)}
+              </div>` : nothing}
             <div class="pag-secao">
               <h4>Condições de entrada</h4>
               <p class="sec">Pagamento no ato — 1 parcela paga no mês da contratação; mais de uma
@@ -1256,13 +1304,13 @@ export class ViabFluxoReceitas extends LitElement {
    * aviso na tela, é melhor do que abortar a criação do Grupo — o usuário
    * pediu um Grupo, e ele existe.
    */
-  private async _nascerCanonico(fase: any): Promise<any> {
+  private async _nascerCanonico(estudoId: number, fase: any): Promise<any> {
     if (Array.isArray(fase?.fluxo_pagamento?.componentes)) return fase;
     try {
       const fluxo = planoDeNascimento(
         fase.fluxo_pagamento, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, fase.id, { fluxo_pagamento: fluxo }));
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(estudoId, fase.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) return fase;
       return { ...fase, fluxo_pagamento: fluxo };
     } catch {
@@ -1274,6 +1322,8 @@ export class ViabFluxoReceitas extends LitElement {
     this.modalErro = '';
     const invalido = erroFormularioPagamento(this.pagForm, this.crono);
     if (invalido) { this.modalErro = invalido; return; }
+    const alvo = this.modalPag;
+    const estudoId = this.estudo.id;
     this.aplicando = true;
     try {
       // #248: `componentes` é o contrato canônico opt-in. O espelho legado
@@ -1284,10 +1334,10 @@ export class ViabFluxoReceitas extends LitElement {
       const fluxo = fluxoPagamentoParaSalvar(
         this.pagForm, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
       );
-      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(this.estudo.id, this.modalPag.id, { fluxo_pagamento: fluxo }));
+      const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(estudoId, alvo.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) { this.modalErro = res.mensagem || 'Erro ao aplicar'; return; }
-      this.fases = this.fases.map((x) => (x.id === this.modalPag.id ? { ...x, fluxo_pagamento: fluxo } : x));
-      this.modalPag = null;
+      if (this._gravouNaHora(estudoId)) this.fases = this.fases.map((x) => (x.id === alvo.id ? { ...x, fluxo_pagamento: fluxo } : x));
+      if (this.modalPag === alvo) this.modalPag = null;
       urbiVerso.notificar('Fluxo de pagamento aplicado.', 'sucesso');
     } catch (e: any) {
       this.modalErro = e?.message || 'Erro ao aplicar';

@@ -41,8 +41,8 @@ test('sem linha de permuta física, nada sai: à venda = alocado', () => {
 
 test('a aba Receitas carrega os Custos e mostra o que sobra à venda (fiação)', () => {
   const fonte = readFileSync(new URL('./tela-fluxo-receitas.ts', import.meta.url), 'utf8');
-  assert.match(fonte, /listarCustosAvancado\(this\.estudo\.id\)/);
-  assert.match(fonte, /permutaPorGrupo\(this\.fases, this\.tipologias, this\.custos\)/);
+  assert.match(fonte, /listarCustosAvancado\(id\)/);
+  assert.match(fonte, /permutaPorGrupo\(fases, this\.tipologias, this\.custos\)/);
   assert.match(fonte, /VGV à venda/);
 });
 

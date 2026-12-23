@@ -18,7 +18,7 @@ const TELAS: Record<string, number[]> = {
   // Financiamento à produção; totais e visão do investidor.
   funding: [4, 2, 2, 2, 4, 4, 2],
   custos: [1, 2, 1, 1, 1],
-  receitas: [2, 4, 4, 2, 4, 2, 2, 2, 4],
+  receitas: [6, 4], // unidades por período; formas de pagamento
   mercado: [2, 2, 3, 5],
   regioes: [5, 2],
   empreendimento: [4], // Informações é uma pilha de blocos; a única fileira é a da faixa

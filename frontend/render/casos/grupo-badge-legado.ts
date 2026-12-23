@@ -56,11 +56,14 @@ export const caso = {
   aceitaNaoReproduzido: [
     'urbi-badge.cor',
     'urbi-card.titulo',
-    'urbi-grid.min',
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
-    'urbi-linha.alinhar',
-    'urbi-linha.justificar',
-    'urbi-prosa.inline',
+    'urbi-grafico-linha.categorias',
+    'urbi-grafico-linha.formato',
+    'urbi-grafico-linha.legenda',
+    'urbi-grafico-linha.minY',
+    'urbi-grafico-linha.series',
+    'urbi-grafico-linha.titulo',
     'urbi-prosa.papel',
     'urbi-botao.ariaLabel',
     'urbi-botao.desabilitado',
@@ -77,7 +80,6 @@ export const caso = {
     const el = document.createElement('viab-fluxo-receitas');
     forcarEstado(el, {
       carregando: false,
-      carregado: true,
       editavel: true,
       fases: [FASE_LEGADO, FASE_CANONICA],
       tipologias: [{ id: 1, nome: 'Tipo 62', quantidade: 80, area_privativa_m2: 62 }],

@@ -9,7 +9,7 @@
 // partes que ele muda em `PARTES`. Ver o contrato em `premissas-rascunho.ts`.
 
 import {
-  atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado, atualizarFundingOperacao,
+  atualizarAlocacao, atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado, atualizarFundingOperacao,
   atualizarParametrosAvancado, atualizarProdutoPreliminar, atualizarTipologia, listarProdutosPreliminar,
 } from './viabilidade-api.js';
 import type { ParteEstudo } from './estudo-alterado.js';
@@ -33,6 +33,7 @@ const PARTES: Record<TipoRegistro, readonly ParteEstudo[]> = {
   tipologia: ['tipologias'],
   produto: ['estudo'],
   receita: ['receitas'],
+  alocacao: ['receitas'],
   custo: ['custos'],
   funding: ['funding'],
 };
@@ -185,6 +186,20 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
     enviar: (corpo) => atualizarProdutoPreliminar(ctx.estudoId, r.id, corpo),
   }),
 
+  // Só o nome do grupo: absorção e pagamento gravam no "Aplicar" das janelas.
+  receita: (r, ctx) => ({
+    dados: r.dados,
+    enviar: (corpo) => atualizarFaseAvancado(ctx.estudoId, r.id, corpo),
+  }),
+
+  alocacao: (r, ctx) => ({
+    ...separarErros(r.dados, {
+      unidades: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? null : 'informe um número inteiro a partir de 0'),
+      preco_m2: (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? null : 'informe um valor a partir de 0'),
+    }),
+    enviar: (corpo) => atualizarAlocacao(ctx.estudoId, r.pai!, r.id, corpo),
+  }),
+
   // Só o Financiamento à produção: as outras operações são gravadas pela janela delas.
   funding: (r, ctx) => ({
     ...separarErros(r.dados, CONFERIR_FINANCIAMENTO),
@@ -192,10 +207,21 @@ const GRAVADORES: Partial<Record<TipoRegistro, Gravador>> = {
   }),
 };
 
+/**
+ * O servidor confere o saldo de unidades a cada gravação: levar unidades de um grupo para
+ * outro só passa se a alocação que diminui for gravada antes, e o mesmo vale entre a
+ * quantidade da tipologia, as alocações e a permuta física. O registro recusado por saldo
+ * volta para o fim da fila e é tentado de novo enquanto outra coisa for gravada.
+ */
+const faltouSaldo = (codigo: unknown): boolean =>
+  ['SALDO_ESGOTADO', 'SALDO_EXCEDIDO', 'PERMUTA_EXCEDE_ALOCADO', 'PERMUTA_SALDO_EXCEDIDO'].includes(String(codigo));
+
 /** A linha que a mudança editava foi removida (o estudo não: esse é falha). */
 export const sumiu = (tipo: TipoRegistro, codigo: unknown): boolean =>
   tipo !== 'estudo' && tipo !== 'parametros' && tipo !== 'cronograma'
-  && typeof codigo === 'string' && codigo !== 'ESTUDO_NAO_ENCONTRADO' && /_NAO_ENCONTRAD[AO]$/.test(codigo);
+  && typeof codigo === 'string' && codigo !== 'ESTUDO_NAO_ENCONTRADO'
+  // A tipologia escolhida saiu do catálogo; a alocação continua lá.
+  && !(tipo === 'alocacao' && codigo === 'TIPOLOGIA_NAO_ENCONTRADA') && /_NAO_ENCONTRAD[AO]$/.test(codigo);
 
 const rotuloDe = (rotulos: Record<string, string>, campos: string[]): string =>
   [...new Set(campos.map((c) => rotulos[c]).filter(Boolean))].join(', ');
@@ -243,10 +269,19 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
     } catch (e: any) { erroProdutos = e?.message || 'não foi possível ler os produtos do estudo'; }
   }
 
-  for (const r of pendentes) {
+  const fila = [...pendentes];
+  const adiados = new Map<RegistroPendente, { gravados: number; motivo: string; campos: string[] }>();
+  /** Recusada por saldo: vai para o fim da fila, e só é tentada de novo se outra coisa for gravada até lá. */
+  const adiar = (r: RegistroPendente, motivo: string, campos: string[]) => {
+    adiados.set(r, { gravados: res.gravados, motivo, campos });
+    fila.push(r);
+  };
+  for (const r of fila) {
     // Removido ou descartado durante a gravação: não há o que mandar.
     if (!rascunho.tem(r.tipo, r.id)) continue;
     if (erroProdutos) { falhar(r, erroProdutos); continue; }
+    const adiado = adiados.get(r);
+    if (adiado && adiado.gravados === res.gravados) { falhar(r, adiado.motivo, {}, adiado.campos); continue; }
     const pedido = GRAVADORES[r.tipo]?.(r, ctx);
     if (!pedido) { falhar(r, 'esta tela ainda não grava por aqui'); continue; }
     if (pedido.bloqueio) { falhar(r, pedido.bloqueio.motivo, pedido.bloqueio.campos); continue; }
@@ -263,6 +298,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         const resposta = await pedido.enviar(corpo);
         if (resposta?.erro) {
           if (sumiu(r.tipo, resposta.erro)) removido(r);
+          else if (faltouSaldo(resposta.erro)) adiar(r, resposta.mensagem || 'erro ao salvar', Object.keys(pedido.dados));
           else falhar(r, resposta.mensagem || 'erro ao salvar', {}, Object.keys(pedido.dados));
           continue;
         }
@@ -273,6 +309,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
       } catch (e: any) {
         // `urbiVerso.api` lança em resposta de erro, com o código do servidor em `codigo`.
         if (sumiu(r.tipo, e?.codigo)) { removido(r); continue; }
+        if (faltouSaldo(e?.codigo)) { adiar(r, e?.message || 'erro ao salvar', Object.keys(pedido.dados)); continue; }
         falhar(r, e?.message || 'erro ao salvar', {}, Object.keys(pedido.dados));
         continue;
       }
