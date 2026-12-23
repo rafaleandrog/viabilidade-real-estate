@@ -499,7 +499,7 @@ export class ViabTelaDashboard extends LitElement {
 
   /**
    * Reproduz exatamente o caminho da aba Proforma do Resumo (`tela-resumo.ts`
-   * `_carregar`/`_recalcular`) — para que o número da listagem nunca divirja
+   * `_aplicar`) — para que o número da listagem nunca divirja
    * do que o usuário vê ao abrir o estudo. Cada linha resolve de forma
    * independente: uma falha não derruba as demais.
    *
