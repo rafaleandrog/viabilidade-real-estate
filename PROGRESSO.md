@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-22 — Rodada 18, achado de QA: falha de leitura não vira tela vazia (issue 1145)
+
+Quando a leitura falhava (`urbiVerso.api` lança), o `catch` só escrevia no console ou notificava, a
+lista ficava vazia e quem tinha estudos lia "Nenhum estudo ainda", convidado a cadastrar de novo.
+
+- `frontend/leitura.ts`: a conferência (`algumaFalhou`) e o aviso (`avisoLeitura`), um só texto.
+- As seis telas da issue: Painel, Curvas, Benchmark, Proforma do Preliminar (e a sensibilidade),
+  Regiões (e a janela de coletas) e Cenários do Avançado.
+- Sem leitura, nada é gravado sozinho (Benchmark não semeia) e o Dossiê do Preliminar não sai sem os
+  dados. A mesma falha em outras telas ficou fora (issue 1153).
+- `frontend/render/falha-leitura.render.test.ts` derruba uma rota por vez em cada tela.
+
+Nada de `schema.json`, migração ou `versao`; nenhum número muda.
+
+---
+
 ## 2026-12-23 — Avisos da instância, parte 4: a versão do SDK sai do package.json (issue 1177)
 
 Só documentos, o gancho de abertura e um comentário de script. Nada do produto muda.

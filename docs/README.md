@@ -135,6 +135,13 @@ No Preliminar, a Proforma sai em PDF e Excel a partir da própria aba. No Avanç
 tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (PDF), que o botão
 **Exportar** do cabeçalho do estudo abre de qualquer página. Ver [Exportação](exportacao).
 
+### Quando a tela não consegue ler
+
+No Painel, nas Curvas, nos Benchmarks, nas Regiões, na Proforma do Preliminar e nos Cenários do
+Avançado, quando a leitura que enche a tela falha (erro do servidor ou falta de rede), a tela mostra o aviso **Não foi possível
+ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
+Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
+
 ## Para administradores
 
 Antes do primeiro estudo: conceda ao app a leitura de **imóveis** (sem ela, só o terreno manual funciona), de

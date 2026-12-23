@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import {
@@ -46,6 +47,8 @@ export class ViabConfigMercado extends LitElement {
   @state() private removerAlvo: any = null;
   @state() private coletasDe: any = null;
   @state() private coletas: any[] = [];
+  @state() private ilegivel = false;
+  @state() private coletasIlegiveis = false;
 
   static styles = [estiloConteudo, css`
     .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -64,12 +67,15 @@ export class ViabConfigMercado extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     try {
       const [r, recentes] = await Promise.all([listarRegioesMercado(), this._lerRecentes()]);
+      this.ilegivel = algumaFalhou(r);
       this.regioes = r?.erro ? [] : (r.dados || []);
       this.recentes = recentes?.regioes ?? null;
       this.janela = recentes?.janela ?? null;
     } catch (e: any) {
+      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar as regiões', 'erro');
     }
     this.carregando = false;
@@ -88,6 +94,7 @@ export class ViabConfigMercado extends LitElement {
 
   render(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando regiões..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('as regiões monitoradas');
     return html`
       <div class="topo">
         <div>
@@ -269,10 +276,13 @@ export class ViabConfigMercado extends LitElement {
   private async _verColetas(r: any) {
     this.coletasDe = r;
     this.coletas = [];
+    this.coletasIlegiveis = false;
     try {
       const res = await listarColetasMercado(r.id);
+      this.coletasIlegiveis = algumaFalhou(res);
       this.coletas = res?.erro ? [] : (res.dados || []);
     } catch (e: any) {
+      this.coletasIlegiveis = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar as coletas', 'erro');
     }
   }
@@ -281,7 +291,7 @@ export class ViabConfigMercado extends LitElement {
     return html`
       <urbi-modal title=${`Coletas — ${this.coletasDe.nome}`} maxWidth="720px"
         @urbi-modal:close=${() => this.coletasDe = null}>
-        ${this.coletas.length === 0
+        ${this.coletasIlegiveis ? avisoLeitura('as coletas desta região') : this.coletas.length === 0
           ? html`<urbi-estado-vazio icone="fa-solid fa-inbox"
               mensagem="Nenhuma coleta registrada para esta região ainda."></urbi-estado-vazio>`
           : this.coletas.map((c) => html`

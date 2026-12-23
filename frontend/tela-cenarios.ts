@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { minDaFileira } from './grade-fileira.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -71,6 +72,7 @@ export class ViabTelaCenarios extends LitElement {
 
   /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
   @state() private fundingIlegivel = false;
+  @state() private ilegivel = false;
   @state() private carregando = true;
   /** O cartão do fluxo do cenário nasce fechado. */
   @state() private fluxoAberto = false;
@@ -192,6 +194,7 @@ export class ViabTelaCenarios extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
+    this.ilegivel = false;
     try {
       const [receitas, custos, curvas, crono, params, bm, cens, operacoes] = await Promise.all([
         listarReceitasAvancado(this.estudo.id),
@@ -205,6 +208,7 @@ export class ViabTelaCenarios extends LitElement {
       ]);
       // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
+      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, bm, cens);
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.crono = crono?.erro ? [] : (crono.dados || []);
       this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
@@ -231,6 +235,7 @@ export class ViabTelaCenarios extends LitElement {
       this.cenarios = cens?.erro ? [] : (cens.dados || []);
       this.cacheCalc.clear();  // baseConfig novo invalida tudo que estava memorizado
     } catch (e: any) {
+      this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar os cenários', 'erro');
     }
     this.carregando = false;
@@ -402,6 +407,7 @@ export class ViabTelaCenarios extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando cenários..."></urbi-loading>`;
+    if (this.ilegivel) return avisoLeitura('os dados deste estudo para os cenários');
     const cfg = this.baseConfig;
     if (!cfg || (cfg.linhasReceita.length === 0 && cfg.linhasCusto.length === 0)) {
       return html`

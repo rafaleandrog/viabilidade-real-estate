@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
 import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS, COR_NIVEL, formatarData } from './viab-shared.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
@@ -190,6 +191,7 @@ export class ViabTelaDashboard extends LitElement {
   @property({ type: String }) aba: 'estudos' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes' = 'estudos';
 
   @state() private estudos: any[] = [];
+  @state() private estudosIlegiveis = false;
   // #406: VGV/Resultado/Margem dos estudos Avançados, preenchidos sob demanda
   // (não bloqueia o primeiro render da tabela — as linhas Preliminar aparecem
   // na hora, as Avançadas mostram "…" até a própria linha resolver).
@@ -451,10 +453,13 @@ export class ViabTelaDashboard extends LitElement {
   private async _carregar() {
     this.carregando = true;
     this.calculosAvancado = {};
+    this.estudosIlegiveis = false;
     try {
       const res = await listarEstudos({});
+      this.estudosIlegiveis = algumaFalhou(res);
       this.estudos = res?.dados || [];
     } catch (e) {
+      this.estudosIlegiveis = true;
       console.error('Erro ao listar estudos:', e);
     }
     this.carregando = false;
@@ -609,14 +614,16 @@ export class ViabTelaDashboard extends LitElement {
                 title=${this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados'}
                 @click=${() => { this.mostrarArquivados = !this.mostrarArquivados; }}
               ></urbi-botao>
-              ${this._podeCriar ? html`
-                <urbi-botao
-                  slot="actions"
-                  variante="primario"
-                  pequeno
-                  icone="fa-solid fa-plus"
-                  @click=${this._abrirForm}
-                >Criar estudo</urbi-botao>` : nothing}`
+              <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
+              ${this.estudosIlegiveis ? nothing : html`
+                ${this._podeCriar ? html`
+                  <urbi-botao
+                    slot="actions"
+                    variante="primario"
+                    pequeno
+                    icone="fa-solid fa-plus"
+                    @click=${this._abrirForm}
+                  >Criar estudo</urbi-botao>` : nothing}`}`
           : nothing}
 
         <urbi-abas
@@ -929,6 +936,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderEstudos(): TemplateResult {
+    if (this.estudosIlegiveis && !this.carregando) return avisoLeitura('os estudos');
     const linhas = this._linhasFiltradas();
     const vazio = !this.carregando && linhas.length === 0;
     const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
