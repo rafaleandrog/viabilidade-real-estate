@@ -44,7 +44,7 @@ const mencoes = (texto: string) => (semComentarios(texto).match(/fmtR\$Mi(?![A-Z
 /**
  * Os consumidores da exceção, e quantas vezes cada um a chama. As linhas de
  * operação montam todo valor em reais por um único ponto (`valorEmReais()`,
- * que põe o exato em 2 casas no título); os totais e a tabela da sequência da
+ * que põe o exato em 2 casas no título); os totais e o retorno por parte da
  * Estrutura de capital usam o MESMO ponto (por `funding-estrutura-dados.ts`,
  * que não chama o formatador direto), e a torre escreve o valor de
  * cada camada com uma chamada própria, com o exato no título e no nome

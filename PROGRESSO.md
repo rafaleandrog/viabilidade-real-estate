@@ -4,6 +4,24 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Funding em três abas (issue 1169)
+
+Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
+
+- A página Funding virou três abas, na URL: **Operações** (quatro indicadores, tabela e o cartão da linha escolhida), **Financiamento à
+  produção** (formulário sempre na tela, liga e desliga, indicadores e alavancagem) e **Estrutura de capital** (totais, visão do
+  investidor, retorno por parte e camadas). O endereço antigo, sem aba, abre Operações.
+- A linha do Financiamento à produção só existe na tabela quando ele está ligado; desligado, os campos seguem visíveis na aba dele.
+- `frontend/retorno-por-parte-dados.ts` é a conta única do Retorno por parte: a Análise Financeira e a aba nova leem dela.
+- Saíram, por ordem da issue, a tabela da sequência e os parágrafos da Estrutura de capital. O "antes e depois" de cada operação
+  continua no cartão dela, agora com o rótulo "(sem → com a operação)": o "antes" não é depois do funding.
+- Falha ao ler as operações mostra o aviso com "Tentar de novo", em vez de uma tabela vazia.
+- O teste `funding-fap-toggle` falhava de vez em quando por uma corrida do harness, não da tela: `scripts/render-check.mjs` gravava a
+  variante de tema de fora, logo após abrir a página, e às vezes no meio da medição do caso. A página agora nasce com a variante.
+- O smoke do celular ganhou as três abas, com zero e quatro operações, valores de nove dígitos e o Financiamento desligado.
+
+Capturas em `historico/rodada-19/funding/`.
+
 ## 2026-12-23 — Tela de Estudos no desenho aprovado (issue 1174)
 
 Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.

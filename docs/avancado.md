@@ -97,7 +97,7 @@ baixo:
      Custos › Obras);
    - **Vendas** — as unidades alocadas nos grupos de Receitas e o preço médio por m² privativo (abre
      Viabilidade › Receitas);
-   - **Funding** — o total captado de terceiros (as camadas da torre da Estrutura de capital, sem a
+   - **Funding** — o total captado de terceiros (as camadas da aba Estrutura de capital, sem a
      do incorporador) e o número de fontes, as operações de funding em vigor (abre Funding).
 3. **Fluxo de Caixa Acumulado** ao lado de **O que falta em cada etapa**: as oito etapas da barra,
    cada uma com o estado (Concluída, Pendente ou A fazer) e a primeira pendência por extenso. O título
