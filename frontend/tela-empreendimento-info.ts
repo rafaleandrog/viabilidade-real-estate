@@ -56,7 +56,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
   static styles = [estiloPrimitivo, estiloConteudo, css`
     .fileira { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; }
     .imagem { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 280px; }
-    .imagem img { display: block; height: 160px; max-width: 260px; object-fit: cover; border-radius: var(--raio, 6px); }
+    .imagem img { display: block; height: 160px; max-width: 260px; object-fit: cover; border-radius: var(--raio-md); }
     .legenda { font-size: var(--texto-rotulo, 0.75rem); color: var(--cor-texto-sec); overflow-wrap: anywhere; text-align: center; }
     .ampliada { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
     .dados { display: flex; flex-wrap: wrap; gap: 16px 32px; }
