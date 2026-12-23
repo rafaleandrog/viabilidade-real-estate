@@ -252,11 +252,15 @@ export class ViabTelaAvancado extends LitElement {
         this.subAtiva = { ...this.subAtiva, [this.aba]: this.subAba };
       }
     }
-    // Voltar do navegador até `/resumo`: a página é a mesma e só a sub-aba some
-    // da URL. Entrar no Resumo por outra página mantém a última aba, como nas demais.
-    if (changed.get('subAba') && !changed.has('aba') && this.aba === 'resumo') {
-      const id = abaResumoValida(this.subAba);
-      if (this.subAtiva.resumo !== id) this.subAtiva = { ...this.subAtiva, resumo: id };
+    // Voltar do navegador até o endereço sem a sub-aba: a página é a mesma e só a
+    // sub-aba some da URL (ou fica uma inválida), então a página abre na primeira.
+    // Entrar numa página por outra mantém a última aba dela.
+    if (changed.get('subAba') && !changed.has('aba')) {
+      const subs = SUBABAS[this.aba];
+      const primeira = subs?.[0].id;
+      if (primeira && !subs!.some((s) => s.id === this.subAba) && this.subAtiva[this.aba] !== primeira) {
+        this.subAtiva = { ...this.subAtiva, [this.aba]: primeira };
+      }
     }
   }
 
