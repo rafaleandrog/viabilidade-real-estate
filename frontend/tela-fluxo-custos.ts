@@ -1249,13 +1249,15 @@ export class ViabFluxoCustos extends LitElement {
   }
 
   private async _adicionar(g: Grupo) {
+    const estudoId = this.estudo.id;
     try {
-      const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(this.estudo.id, {
+      const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(estudoId, {
         grupo: g.id,
         cronograma_evento: g.eventoPadrao,
         ordem: this.custos.filter((c) => c.grupo === g.id).length,
       }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar custo', 'erro'); return; }
+      if (this.estudo?.id !== estudoId) return;
       this.custosSalvos = [...this.custosSalvos, res];
       urbiVerso.notificar('Custo adicionado.', 'sucesso');
     } catch (e: any) {
@@ -1365,10 +1367,11 @@ export class ViabFluxoCustos extends LitElement {
     const id = Number(c.id);
     const nova = { ...c, ...dados };
     // Valor, unidade e o equivalente em R$ andam juntos: de volta à unidade e ao número
-    // que a tela mostrava, os três voltam ao que está gravado.
+    // que a tela mostrava, os três voltam ao que está gravado. Percentual de base ainda zero
+    // não tem o que mostrar: aí vale o número digitado.
     if ('orcamento_valor' in dados || 'orcamento_unidade' in dados) {
       const campos = ['orcamento_valor', 'orcamento_valor_canonico', 'orcamento_unidade'];
-      const mostra = (l: any) => { const v = this._valorExibido(l); return v === null ? null : v.toFixed(CASAS_DECIMAIS_MONETARIAS); };
+      const mostra = (l: any) => { const v = this._valorExibido(l) ?? numeroDaColuna(l.orcamento_valor); return v === null ? null : v.toFixed(CASAS_DECIMAIS_MONETARIAS); };
       if ((nova.orcamento_unidade || 'rs') === (salva.orcamento_unidade || 'rs') && mostra(nova) === mostra(salva)) {
         dados = { ...dados, ...Object.fromEntries(campos.map((k) => [k, salva[k]])) };
       }

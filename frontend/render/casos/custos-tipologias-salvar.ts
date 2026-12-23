@@ -292,6 +292,18 @@ const CENARIOS: Record<string, (raiz: HTMLElement) => Promise<any>> = {
     return { unidade, ancorada, naFase, solta, trava, permuta: { pendente: p.pendente(), valor: await valorNaCelula(terreno, 1, 'orcamento') } };
   },
 
+  /** % sobre uma base que ainda é zero (Obra sem custo): não há como mostrar em R$, mas o número digitado vale. */
+  async semBase(raiz) {
+    const linha = { ...LINHAS[1], id: 12, categoria: 'Gestão da obra', cronograma_evento: 'customizado', orcamento_unidade: 'pct_obra' };
+    const p = await abrirEstudo(raiz, {}, [{ ...linha, orcamento_valor: null }, { ...linha, id: 13, orcamento_valor: '5.00' }]);
+    const obra = await p.ir('custos', 'obra');
+    await digitarNaCelula(obra, 12, 'orcamento', '7');
+    await digitarNaCelula(obra, 13, 'orcamento', '6');
+    const pendente = [p.el._rascunho.dados('custo', 12), p.el._rascunho.dados('custo', 13)];
+    await digitarNaCelula(obra, 13, 'orcamento', '5');
+    return { pendente, devolta: p.el._rascunho.tem('custo', 13), salvo: await p.salvar() };
+  },
+
   async loteamento(raiz) {
     const p = await abrirEstudo(raiz, { tipo_empreendimento: 'loteamento' });
     const t = await p.ir('tipologias');
@@ -321,6 +333,24 @@ const CENARIOS: Record<string, (raiz: HTMLElement) => Promise<any>> = {
     await emitir(t, tip(t, 0, 0), 'urbi:input-numero-change', { valor: 7 });
     await emitir(t, t.shadowRoot.querySelector('td.nome urbi-input'), 'urbi:input-change', { valor: 'x' });
     return { habilitados: Object.keys(campos).filter((k) => !campos[k]), lidos: Object.keys(campos).length, escritas: s.escritas().length, pendente: rascunho.pendente };
+  },
+
+  /** Clicou em Adicionar e trocou de estudo antes da resposta: a linha é do primeiro estudo, não do segundo. */
+  async criadaAntesDaTroca(raiz) {
+    const s = servidorGravacao();
+    const custos = await montarCustos(raiz, 'terreno', { rascunho: new RascunhoEstudo(ESTUDO_ID) });
+    const t = await montarTipologias(raiz, { rascunho: new RascunhoEstudo(ESTUDO_ID) });
+    const soltar: (() => void)[] = [];
+    s.segurar = (x) => (x.metodo === 'POST' ? new Promise<void>((ok) => { soltar.push(ok); }) : undefined);
+    botao(custos, 'Adicionar Custo').click();
+    botao(t, 'Adicionar Tipologia').click();
+    await esperar(() => soltar.length === 2, 'os pedidos saírem');
+    for (const x of [custos, t]) Object.assign(x, { estudo: { ...x.estudo, id: 77 }, rascunho: new RascunhoEstudo(77) });
+    await esperar(() => s.pedidos.some((x) => x.rota.startsWith('/estudos/77/avancado/tipologias')), 'ler o outro estudo');
+    await pausa(30);
+    soltar.forEach((f) => f());
+    await pausa(30);
+    return [custos.custosSalvos, t.tipologiasSalvas].map((l) => l.some((x: any) => x.id >= 900));
   },
 
   /** Os mesmos ids de linha noutro estudo: o digitado no primeiro não aparece no segundo. */

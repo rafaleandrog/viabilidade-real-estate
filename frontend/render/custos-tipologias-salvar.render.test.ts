@@ -120,6 +120,14 @@ test('Custos e Tipologias gravam pelo "Salvar alterações"', { skip: pular ?? f
       assert.deepEqual(x.trava, { antes: 'obra', depois: 'Obra' }, 'a Construção na Obra trava só depois de salva');
       assert.deepEqual(x.permuta, { pendente: false, valor: 9_000_000 });
     },
+    semBase(x) {
+      assert.deepEqual(x.pendente, [{ orcamento_valor: 7 }, { orcamento_valor: 6 }], 'o digitado sumiu porque a base é zero');
+      assert.equal(x.devolta, false);
+      assert.deepEqual(x.salvo, { aviso: SALVAS, gravados: ['custos/12 {"orcamento_valor":7}'] });
+    },
+    criadaAntesDaTroca(x) {
+      assert.deepEqual(x, [false, false], 'a linha criada num estudo entrou na lista de outro');
+    },
     loteamento(x) {
       assert.deepEqual(x.salvo.gravados, ['tipologias/1 {"area_privativa_m2":250.75,"quantidade":41}', 'custos/1 {"orcamento_valor":0,"orcamento_valor_canonico":0}']);
       assert.equal(x.botao, 'desligado');

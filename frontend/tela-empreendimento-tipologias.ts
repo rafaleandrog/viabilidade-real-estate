@@ -281,9 +281,11 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   // ── CRUD (catálogo — nível estudo) ──
 
   private _adicionar = async () => {
+    const estudoId = this.estudo.id;
     try {
-      const res = avisarSeGravou(this, ['tipologias'], await criarTipologia(this.estudo.id, { ordem: this.tipologias.length }));
+      const res = avisarSeGravou(this, ['tipologias'], await criarTipologia(estudoId, { ordem: this.tipologias.length }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar tipologia', 'erro'); return; }
+      if (this.estudo?.id !== estudoId) return;
       this.tipologiasSalvas = [...this.tipologiasSalvas, res];
       urbiVerso.notificar('Tipologia adicionada.', 'sucesso');
     } catch (e: any) {
