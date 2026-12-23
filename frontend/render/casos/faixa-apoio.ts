@@ -49,7 +49,9 @@ export const cascaDe = (estudoEl: Element): any =>
  * Os `urbi-hospedeiro` da casca que dão a borda da tela: o da faixa e os do corpo
  * da página, em volta dela inteira ou de cada sub-aba.
  */
-const hospedeirosDe = (casca: any): HTMLElement[] => [...casca.shadowRoot.querySelectorAll('urbi-hospedeiro')];
+/** Os respiros da casca e os das abas do Funding, que são desenhadas dentro de `viab-funding`. */
+const hospedeirosDe = (casca: any): HTMLElement[] => [casca, casca.shadowRoot.querySelector('viab-funding')]
+  .flatMap((t: any) => [...(t?.shadowRoot?.querySelectorAll('urbi-hospedeiro') ?? [])]);
 
 /** Monta as regras de rolagem, de grade e de respiro nos stubs da casca. Pode repetir. */
 export function rolarComoAPlataforma(estudoEl: Element): void {

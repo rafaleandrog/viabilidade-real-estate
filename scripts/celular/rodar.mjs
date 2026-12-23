@@ -16,7 +16,7 @@
 //   2. sobe o backend do app (`backend/rotas.js`, do `pnpm build`) sobre um
 //      `req.dados` em memória, e serve o frontend (`frontend/index.js`);
 //   3. cria pela API um Preliminar de Incorporação, um de Loteamento e um
-//      Avançado derivado, com três operações de Funding, uma permuta física e
+//      Avançado derivado, com quatro operações de Funding, uma permuta física e
 //      itens no Data room (o framework de arquivos é simulado em memória);
 //   4. abre cada rota num Chromium, em cada largura e em cada esquema, e marca
 //      todo elemento que passa da borda: "rola" (há um ancestral com rolagem
@@ -200,9 +200,10 @@ async function semear() {
   ]) await j('POST', `/estudos/${lot.id}/preliminar/produtos`, p);
   const av = (await j('POST', `/estudos/${inc.id}/derivar-avancado`, {})).estudo;
   for (const op of [
-    { tipo: 'divida', nome: 'CCB para capital de giro', valor: 15_000_000 },
-    { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000 },
-    { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000 },
+    { tipo: 'divida', nome: 'CCB para capital de giro', valor: 15_000_000, cronograma_evento: 'customizado', inicio_mes: 2, taxa_anual: 18, periodo_amortizacao_meses: 30, periodo_carencia_meses: 12, taxa_estruturacao_pct: 2 },
+    { tipo: 'equity', nome: 'Investidor Família Souza', valor: 8_000_000, cronograma_evento: 'customizado', inicio_mes: 4, modo_retorno: 'permuta_financeira', pct_retorno: 9 },
+    { tipo: 'financiamento_producao', nome: 'Plano Empresário', valor: 40_000_000, taxa_anual: 12.5, exposicao_minima: 20, percentual_financiavel: 80, amortizar_com_caixa_disponivel: true },
+    { tipo: 'antecipacao_recebiveis', nome: 'Cessão de recebíveis', inicio_mes: 40, pct_carteira_cedida: 30, taxa_anual: 18 },
   ]) await j('POST', `/estudos/${av.id}/avancado/funding`, op);
   // Permuta física (Terreno › Preço › Permuta física) de 3 unidades da primeira
   // tipologia: sem ela, o rodapé de permuta da aba Receitas e a tabela "Permuta
@@ -320,14 +321,38 @@ async function semear() {
   return { inc: inc.id, lot: lot.id, av: av.id };
 }
 
+const LEITURA_FUNDING = /\/avancado\/funding$/;
+
+/** Roda no navegador: o que não cabe nas tabelas visíveis do Funding, com o primitivo real. */
+function medirTabelasFunding(tela) {
+  const erros = [];
+  const bordas = {};
+  for (const t of tela.shadowRoot.querySelectorAll('urbi-tabela')) {
+    if (!t.getClientRects().length) continue;
+    const nome = t.classList[0];
+    for (const el of t.shadowRoot.querySelectorAll('*')) {
+      const e = getComputedStyle(el);
+      if (/^(TD|TH)$/.test(el.tagName) || /auto|scroll|hidden/.test(e.overflowX)) {
+        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) erros.push(`${nome}: "${el.textContent.trim().slice(0, 40)}" não cabe (${el.scrollWidth} > ${el.clientWidth})`);
+      }
+    }
+    bordas[nome] = [...t.shadowRoot.querySelectorAll('thead th')].map((c) => Math.round(c.getBoundingClientRect().left));
+  }
+  const [a, b] = [bordas['tabela-operacoes'], bordas['tabela-fap']];
+  if (a && b && String(a) !== String(b)) erros.push(`colunas desalinhadas: ${a} × ${b}`);
+  if (!Object.values(bordas).every((x) => x.length)) erros.push(`tabela sem cabeçalho medido: ${JSON.stringify(bordas)}`);
+  return erros;
+}
+
 function rotasPadrao({ inc, lot, av }) {
   const pre = (id) => ['premissas/terreno', 'premissas/custos', 'premissas/permutas', 'premissas/produtos',
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
   const ava = ['resumo', 'empreendimento/informacoes', 'empreendimento/cronograma', 'empreendimento/tipologias',
     'empreendimento/data-room', 'empreendimento/data-room/arquivo', 'empreendimento/data-room/link',
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
-    'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/linha-operacao',
-    'funding/linha-financiamento', 'funding/janela', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
+    'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/operacoes/vazio',
+    'funding/operacoes/nove-digitos', 'funding/linha-operacao', 'funding/linha-financiamento', 'funding/janela',
+    'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -529,33 +554,55 @@ try {
     for (const rota of rotas) {
       problemas.length = 0;
       await pag.goto('about:blank');
+      // Estados do Funding que o estudo semeado não tem. A leitura das operações é
+      // trocada na resposta, sem gravar nada: `vazio` tira as operações e desliga o
+      // Financiamento à produção, `desligado` só o desliga, e `nove-digitos` multiplica
+      // os valores para medir a largura das tabelas.
+      await pag.unroute(LEITURA_FUNDING);
+      const estadoFunding = /\/funding\/[\w-]+\/(vazio|desligado|nove-digitos)$/.exec(rota)?.[1];
+      if (estadoFunding) {
+        await pag.route(LEITURA_FUNDING, async (r) => {
+          if (r.request().method() !== 'GET') return r.continue();
+          const resposta = await r.fetch();
+          const corpo = await resposta.json();
+          const fap = (o) => o.tipo === 'financiamento_producao';
+          if (estadoFunding === 'vazio') corpo.dados = corpo.dados.filter(fap);
+          if (estadoFunding === 'nove-digitos') corpo.dados = corpo.dados.map((o) => (o.valor ? { ...o, valor: Number(o.valor) * 10 + 0.55 } : o));
+          else corpo.dados = corpo.dados.map((o) => (fap(o) ? { ...o, ativo: false } : o));
+          return r.fulfill({ response: resposta, json: corpo });
+        });
+      }
       await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);
       await pag.waitForFunction(() => window.__pronto || window.__erro, null, { timeout: 30_000 });
       const erro = await pag.evaluate(() => window.__erro);
       if (erro) throw new Error(erro);
       await esperarConteudo(pag, rota);
-      // Rodada 18, fase 9b: o Funding é uma página só, com as operações em linhas.
-      // A linha aberta não vem da URL (estado próprio de viab-funding): as rotas
-      // `funding/linha-operacao` e `funding/linha-financiamento` abrem a primeira
-      // operação e a linha do Financiamento à produção, e a sonda mede o detalhe.
+      // A operação escolhida não vem da URL (estado próprio de viab-funding):
+      // `funding/linha-operacao` escolhe a primeira pelo TECLADO (Tab a partir de "Nova
+      // operação" e Enter) e `funding/linha-financiamento` escolhe a do Financiamento à
+      // produção pelo MOUSE, numa célula fora do nome. Só aqui o botão é o de verdade.
       const linhaFunding = /\/funding\/linha-(operacao|financiamento)$/.exec(rota)?.[1];
       if (linhaFunding) {
-        const aberta = await pag.evaluate(async (qual) => {
-          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FUNDING') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
-          const tela = achar(document);
-          const lista = tela?.shadowRoot?.querySelector('urbi-lista.linhas-funding');
-          if (!lista) return { erro: 'a lista de operações não está na página' };
-          const item = (lista.itens ?? []).find((i) => (qual === 'financiamento') === !!i.financiamento);
-          if (!item) return { erro: `a lista não tem a linha pedida (${qual})` };
-          tela.linhaAbertaId = item.id;
-          await tela.updateComplete;
-          await lista.updateComplete;
-          await new Promise((r) => setTimeout(r, 400));
-          const tem = (no) => { for (const el of no.querySelectorAll('*')) { if (el.classList?.contains('detalhe-linha')) return true; if (el.shadowRoot && tem(el.shadowRoot)) return true; } return false; };
-          return { id: item.id, detalhe: tem(lista.shadowRoot ?? lista) || tem(tela.shadowRoot) };
-        }, linhaFunding);
-        if (aberta.erro) throw new Error(`${aberta.erro} em ${rota}`);
-        if (!aberta.detalhe) throw new Error(`o detalhe da linha ${aberta.id} do Funding não apareceu em ${rota}`);
+        const tela = pag.locator('viab-funding');
+        if (linhaFunding === 'operacao') {
+          await tela.locator('urbi-botao.nova-operacao button').focus();
+          await pag.keyboard.press('Tab');
+          const noNome = await tela.locator('urbi-tabela.tabela-operacoes urbi-botao.escolher').first()
+            .evaluate((b) => b.shadowRoot?.activeElement?.tagName === 'BUTTON');
+          if (!noNome) throw new Error(`Tab depois de "Nova operação" não chegou à primeira operação em ${rota}`);
+          await pag.keyboard.press('Enter');
+        } else {
+          await tela.locator('urbi-tabela.tabela-fap').getByText('% do custo').first().click();
+        }
+        await pag.waitForTimeout(400);
+        const cartoes = await tela.locator('.cartao-operacao').count();
+        if (cartoes !== 1) throw new Error(`${cartoes} cartão(ões) da operação escolhida em ${rota}`);
+      }
+      // A tabela do Funding cabe na tela de 1360 sem rolar, sem cortar célula nem título, e a
+      // linha do Financiamento à produção alinha com as outras.
+      if (/\/funding\//.test(rota) && !celular && largura >= 1360) {
+        const erros = await pag.locator('viab-funding').evaluate(medirTabelasFunding);
+        if (erros.length) { falhas += erros.length; for (const e of erros) console.log(`    ERRADO ${largura}px ${tema} ${rota}: ${e}`); }
       }
       // `funding/janela` abre a janela de edição da primeira operação, pelo mesmo
       // caminho do botão "Editar" da linha.
