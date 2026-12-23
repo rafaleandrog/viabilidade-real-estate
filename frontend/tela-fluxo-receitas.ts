@@ -630,11 +630,11 @@ export class ViabFluxoReceitas extends LitElement {
     const salva = this._faseSalva(f.id)?.alocacoes?.find((x: any) => x.id === a.id);
     const oQue = { tipologia_id: 'Tipologia', unidades: 'Unidades', preco_m2: 'Preço' }[campo];
     // Trocada a tipologia, o pedido sem preço faria o servidor gravar o do catálogo.
-    const manter = campo === 'preco_m2' && this.rascunho.dados('alocacao', Number(a.id)).tipologia_id !== undefined;
+    const presoA = campo === 'preco_m2' ? 'tipologia_id' : undefined;
     this.rascunho.mudar({
       tipo: 'alocacao', id: Number(a.id), pai: Number(f.id),
       rotulo: `${oQue} de ${this._tip(salva?.tipologia_id)?.nome || 'tipologia'} em ${f.nome || 'grupo sem nome'}`,
-    }, campo, valor, salva?.[campo] ?? null, manter);
+    }, campo, valor, salva?.[campo] ?? null, presoA);
   }
 
   /** A troca leva o preço/m² do destino, como o servidor faria; voltar à tipologia salva devolve o preço salvo. */

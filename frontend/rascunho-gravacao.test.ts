@@ -400,7 +400,7 @@ test('Receitas: outro erro lançado falha na hora, sem segunda tentativa', async
 test('Receitas: na troca de tipologia o preço digitado vai no pedido mesmo igual ao salvo', async () => {
   const r = new RascunhoEstudo(7);
   r.mudar(alocacao(1, 9), 'tipologia_id', 3, 1);
-  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, true);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, 'tipologia_id');
   r.conciliar('alocacao', { id: 1, tipologia_id: 1, preco_m2: '8000.00' }, 1);
   assert.deepEqual(r.dados('alocacao', 1), { tipologia_id: 3, preco_m2: 8_000 }, 'reler não tira o preço');
   responder = () => { throw recusa('DADOS_INVALIDOS', 'Dado inválido.'); };
@@ -412,7 +412,7 @@ test('Receitas: na troca de tipologia o preço digitado vai no pedido mesmo igua
   assert.equal(r.pendente, false);
   // De volta à tipologia salva, nada fica pendente.
   r.mudar(alocacao(1, 9), 'tipologia_id', 1, 3);
-  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, true);
+  r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000, 'tipologia_id');
   r.mudar(alocacao(1, 9), 'tipologia_id', 3, 3);
   r.mudar(alocacao(1, 9), 'preco_m2', 8_000, 8_000);
   assert.equal(r.pendente, false);

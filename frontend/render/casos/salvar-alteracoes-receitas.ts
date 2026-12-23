@@ -30,7 +30,7 @@ function comReceitas(id: number) {
   e.dados.tipologias = { dados: [
     { id: 1, nome: 'Tipo 62', quantidade: 80, area_privativa_m2: 62, preco_m2: 11_000 },
     { id: 2, nome: 'Tipo 90', quantidade: 40, area_privativa_m2: 90, preco_m2: 14_000 },
-    { id: 3, nome: 'Loja', quantidade: 20, area_privativa_m2: 45, preco_m2: 18_000 },
+    { id: 3, nome: 'Loja', quantidade: 20, area_privativa_m2: 45, preco_m2: '18000.00' },
   ] };
   e.dados.custos.dados = e.dados.custos.dados.filter((c: any) => !c.permuta_tipologia_id);
   const grupo = (gid: number, nome: string, alocacoes: any[]) => ({
