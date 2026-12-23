@@ -14,6 +14,9 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
+import { colgroup, estiloColunas, larguraMinima, type TipoColuna } from './larguras-coluna.js';
+
+const COLUNAS: TipoColuna[] = ['nome', 'mesCalendario', 'mesCalendario', 'periodo', 'acaoTexto'];
 
 // Cronograma do empreendimento — EXCLUSIVO do nível Avançado.
 //
@@ -54,7 +57,7 @@ export class ViabFluxoCronograma extends LitElement {
   @state() private draftFases: Record<number, { nome?: string; inicio_mes?: number; duracao_meses?: number }> = {};
   @state() private salvandoCronograma = false;
 
-  static styles = [estiloPrimitivo, estiloConteudo, css`
+  static styles = [estiloPrimitivo, estiloConteudo, estiloColunas, css`
     .params { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
     /* #430: nota de escopo da duração do Pós-obras — fica sob o nome da fase,
        não ao lado, para não competir com o rótulo. */
@@ -67,7 +70,10 @@ export class ViabFluxoCronograma extends LitElement {
     .campo-data-inicio { display: flex; flex-direction: column; gap: 2px; }
     .nota-dia-ignorado { display: block; font-size: var(--texto-rotulo, 0.75rem); }
 
-    table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.crono { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+    ${larguraMinima('table.crono', COLUNAS)}
+    .evento-label { width: 100%; }
+    table.crono td.evento urbi-input { flex: 1; min-width: 0; }
     table.crono th {
       text-align: left; font-weight: 600; padding: 8px 10px;
       color: var(--cor-texto-sec);
@@ -80,6 +86,10 @@ export class ViabFluxoCronograma extends LitElement {
       font-size: var(--texto-corpo, 0.8125rem);
     }
     table.crono td.evento { white-space: nowrap; }
+    /* Em leitura o nome é texto, e não campo: longo, ele quebra dentro da coluna. */
+    .nome-fase { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    /* No celular a coluna é mais estreita: menos respiro, e "Pré-lançamento" quebra no hífen. */
+    @media (max-width: 600px) { table.crono td.evento { white-space: normal; padding-inline: 4px; } }
     table.crono tbody tr { border-left: 3px solid transparent; }
     .ponto-cor {
       display: inline-block; width: 10px; height: 10px; border-radius: 50%;
@@ -87,31 +97,10 @@ export class ViabFluxoCronograma extends LitElement {
     }
     .evento-label { display: inline-flex; align-items: center; }
     .campo-mes { display: inline-flex; align-items: center; gap: 6px; }
-    /* #245: Início e Duração compartilham este intervalo, e é ele que garante
-       a MESMA largura para os dois campos (critério de aceite da #245),
-       inclusive entre eventos fixos e fases customizadas, que usam este mesmo
-       seletor.
-
-       #583: o teto era 18ch e NÃO cabia o conteúdo. O ".input-wrap" do
-       "viab-num" é um flex de UMA linha com quatro filhos indeformáveis na
-       prática — input (piso de 4ch), stepper, o ".afixo" da unidade e o
-       ".afixo" do mês —, e o mínimo deles soma MAIS que 18ch. Como o
-       ".input-wrap" não declara "overflow" nem "flex-wrap", o excedente não
-       era cortado: era pintado por fora da borda arredondada, que é o
-       "jan/27 saltando do campo" do screenshot.
-
-       O teto sobe para 24ch em vez de os afixos passarem a encolher:
-       "min-width: 0" + "text-overflow: ellipsis" no ".afixo" trocaria o
-       transbordo por um mês AMPUTADO ("jan/2…"), que é perder o dado em
-       silêncio — a mesma classe de defeito que a #245 corrigiu no número. O
-       piso foi MEDIDO no harness (o caso cronograma-sufixo-mes), com valores
-       de 1 a 3 dígitos em 1280/900/600px: com 20ch ainda há campo transbordando,
-       com 21ch já sai limpo. 24ch é esse piso com folga, e continua ABAIXO do
-       "max-content" do ".input-wrap" (~280px) — o que importa porque é o teto,
-       e não o conteúdo, que fixa a largura dos dois campos: enquanto ele
-       morder, Início e Duração medem igual, apesar de "º mês" e "meses"
-       renderem diferente. */
-    .campo-mes viab-num { width: auto; min-width: 10ch; max-width: 24ch; }
+    /* #245, #1165: Início e Duração têm a mesma largura, a da coluna menos o
+       lugar do cadeado, que é reservado também nas linhas sem ele. */
+    .campo-mes { width: 100%; }
+    .campo-mes viab-num { width: calc(100% - 18px); }
     .cadeado { color: var(--cor-texto-sec); font-size: 0.75rem; }
     /* Marcadores do Gantt (estrela no Lançamento, chave no fim da Obra): ícone
        da plataforma dentro de foreignObject, no lugar de emoji em <text>. */
@@ -129,13 +118,8 @@ export class ViabFluxoCronograma extends LitElement {
     .acoes-fase { margin-top: 12px; }
     .acoes-cronograma { display: flex; gap: 8px; margin-bottom: 8px; }
 
-    /* #245: em telas estreitas a soma das colunas (evento + Início + Duração +
-       período) excede a viewport e a PÁGINA ganhava rolagem horizontal. Rolar
-       a tabela, e não o documento, é o mesmo padrão que .gantt-wrap já usa
-       logo abaixo. min-width impede as células de se espremerem a ponto de
-       reintroduzir o truncamento que esta issue corrige. */
+    /* #245: a tabela rola de lado, dentro do contêiner, e não a página. */
     .tabela-wrap { overflow-x: auto; }
-    .tabela-wrap table.crono { min-width: 520px; }
 
     .gantt-wrap { margin: 16px 0; overflow-x: auto; }
     .gantt-wrap svg { display: block; min-width: 560px; width: 100%; height: auto; }
@@ -236,6 +220,7 @@ export class ViabFluxoCronograma extends LitElement {
 
         <div class="tabela-wrap">
         <table class="crono">
+          ${colgroup(COLUNAS, dis)}
           <thead>
             <tr>
               <th>Fase</th>
@@ -246,10 +231,10 @@ export class ViabFluxoCronograma extends LitElement {
             </tr>
           </thead>
           <tbody>
-            <tr><td colspan="5" class="secao-titulo">Fases fixas</td></tr>
+            <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases fixas</td></tr>
             ${this.crono.map((ev) => this._linhaEvento(ev, dataInicio, dis))}
             ${this.fases.length > 0 ? html`
-              <tr><td colspan="5" class="secao-titulo">Fases customizadas</td></tr>
+              <tr><td colspan=${dis ? 4 : 5} class="secao-titulo">Fases customizadas</td></tr>
               ${this.fases.map((f, i) => this._linhaFase(f, i, dataInicio, dis))}
             ` : nothing}
           </tbody>
@@ -422,10 +407,10 @@ export class ViabFluxoCronograma extends LitElement {
     const bloqueado = dis || this.salvandoCronograma;
     return html`
       <tr style="border-left: 3px solid ${cor}">
-        <td class="evento">
+        <td class="evento" title=${nomeExibido || nothing}>
           <span class="evento-label">
             <span class="ponto-cor" style="background:${cor}"></span>
-            ${dis ? html`${f.nome || 'Fase'}` : html`
+            ${dis ? html`<span class="nome-fase">${f.nome || 'Fase'}</span>` : html`
               <urbi-input .valor=${nomeExibido} placeholder="Nome da fase" ?desabilitado=${bloqueado}
                 @urbi:input-change=${(e: CustomEvent) => this._rascunharFase(f, { nome: e.detail.valor })}
               ></urbi-input>`}

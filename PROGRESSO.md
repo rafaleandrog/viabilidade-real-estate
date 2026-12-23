@@ -22,6 +22,31 @@ Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. N
 
 Capturas em `historico/rodada-19/funding/`.
 
+## 2026-12-23 — Largura de coluna: número e título inteiros, com a tabela inteira na tela (issues 1165 e 1159)
+
+A causa era cada tabela inventar as suas larguras (em `ch` ou px, com `overflow: hidden` e quebra no meio da palavra), e o
+`urbi-tabela` tratar `largura` como preferência. Agora há um módulo só, `frontend/larguras-coluna.ts`, com a largura por TIPO de
+coluna: cabe o maior valor realista dela e o título, medida em Chromium com os primitivos do shell e a fonte do tema.
+
+- **Primeira versão corrigida antes do merge:** ela dimensionava para valores irreais e trocava o corte por rolagem. Coluna
+  escondida atrás de rolagem é o mesmo defeito.
+- **Coluna nova em tabela de edição:** use um tipo do módulo; não escreva `ch`/px na tela. Uso diferente é tipo diferente.
+- **Nome é flexível:** fica com a sobra da linha e encolhe até o mínimo (menor no celular) antes de a tabela rolar.
+- **Seletor nos Custos** (`viab-celula tipo="seletor"`): a coluna tem a largura da opção ESCOLHIDA, por uma régua invisível. O
+  navegador usaria a opção mais longa da lista, e uma fase de nome longo empurrava a tabela para fora da tela.
+- **Nome parcial, sempre com `title`:** Tipologia (Receitas) e Distribuição (Custos), exceção do dono; em Custos, também a tipologia
+  da permuta física, a fase no Cronograma e a subcategoria livre de "Outro" (`seletorNome`), por decisão da coordenação da rodada,
+  que o dono pode vetar; e o Nome nas tabelas em que ele não cabe inteiro. Sem isso, Custos › Terreno rolava em 1360px.
+- **Cronograma em leitura:** o nome da fase é texto, e não campo; longo, ele quebra dentro da coluna em vez de passar por cima do Início.
+- **De um bilhão em diante** a coluna de R$ troca para o tipo largo (`tipoMoeda`, `orcamentoBilhao`, `resultadoBilhao`).
+- **Teste:** `frontend/render/larguras-colunas.render.test.ts` reprova corte, coluna sem folga e tabela que não cabe em 1360, 1440 e
+  1920, com primitivos de markup real (`casos/primitivos-fieis.ts`, opção `semStubDe` do `render-check.mjs`) e Montserrat.
+  Estreitar uma coluna de cada tabela reprova; alargar até não caber também.
+- Capturas em `historico/rodada-19/larguras/`, já sem o painel "Resultado ao vivo".
+
+Sem mudança de cálculo, rótulo, dado, `schema.json`, migração ou `versao`.
+
+---
 ## 2026-12-23 — Tela de Estudos no desenho aprovado (issue 1174)
 
 Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
