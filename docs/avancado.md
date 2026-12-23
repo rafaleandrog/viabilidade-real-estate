@@ -35,7 +35,7 @@ oferece; **Duplicar**, a mesma ação do Painel (editor e aprovador), que cria a
 
 ### Salvar alterações
 
-Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Custos (as linhas e o
+Um botão só, no cabeçalho, grava o que mudou em Informações, Cronograma, Tipologias, Receitas (o nome do grupo e as alocações), Custos (as linhas e o
 imposto) e Financeiro, de todas as páginas de uma vez. Ele fica desligado, sem a cor de destaque, quando não há nada por salvar;
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 

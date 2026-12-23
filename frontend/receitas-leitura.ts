@@ -144,7 +144,7 @@ function parcelasNaoMensais(fluxoPagamento: any): string[] {
   const dasLinhas = linhas.flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
     ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
   if (dasLinhas.length > 0 || !Array.isArray(fluxoPagamento?.componentes)) return dasLinhas;
-  // Sem linha que o diga, quem sabe é o componente: a defasagem é o intervalo (`formaPrazoFixo`).
+  // Sem linha que o diga, quem sabe é o componente: no reforço, a defasagem é o intervalo (`componentesDoLegado`).
   return fluxoPagamento.componentes.flatMap((c: any) => (c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
     ? [frase(c.participacaoPct, ({ 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' } as Record<number, string>)[c.defasagemMeses])] : []));
 }
