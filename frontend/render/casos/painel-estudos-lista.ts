@@ -27,7 +27,9 @@ export function criarCaso(nome: string, n: number) {
     nome,
     exigir: [{ seletor: 'urbi-hospedeiro[slot="estudos"]', minimo: 1 }],
     aceitaNaoReproduzido: [
-      'urbi-linha.gap', ...(n ? ['urbi-badge.cor', 'urbi-card.clicavel', 'urbi-grid.expandir', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-prosa.truncar'] : []),
+      'urbi-linha.gap', ...(n ? ['urbi-badge.cor', 'urbi-card.clicavel', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-prosa.truncar'] : []),
+      // Só o cartão lado a lado estica o grid dos números; na lista estreita o arranjo é outro.
+      ...(n && innerWidth > 1000 ? ['urbi-grid.expandir'] : []),
       'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir',
       'urbi-linha.justificar', 'urbi-linha.quebrar', 'urbi-prosa.papel',
       'urbi-botao.icone', 'urbi-botao.variante', 'urbi-shell-page.titulo',
