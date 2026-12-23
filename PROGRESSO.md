@@ -15,6 +15,7 @@ Sem mudança em `schema.json`, migração, `versao` ou campo novo.
   **Refazer soma** (rascunho, quem edita) grava sem desvincular. Rascunho antigo com total divergente também mostra o aviso.
 - A soma gravada parte da lista de vínculos relida do servidor, no estudo em que a ação começou, e uma soma por vez: retrato
   velho da tela, troca de estudo ou leitura atrasada não gravam total parcial nem de outro estudo.
+- `GET /estudos/:id` e `GET /estudos/:id/imoveis` devolvem todos os vínculos, sem teto de 100.
 - As áreas da seção passam a sair com 2 casas (`fmtM2`).
 - Capturas em `historico/rodada-19/terreno-soma/`. Não conferido na instância.
 ## 2026-12-23 — Área aberta da tipologia fora da tela e do cálculo (issue 984)

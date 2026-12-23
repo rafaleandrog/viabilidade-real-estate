@@ -53,9 +53,10 @@ const POR_PAGINA_GLEBA = 50;
 const POR_PAGINA_LOTE = 200; // teto de paginação do Núcleo (docs/shell/nucleo.md § Paginação)
 const DEBOUNCE_BUSCA_MS = 400;
 
-// Fila das somas. É do módulo, e não do componente: `tela-estudo` remonta a
-// seção a cada recarga, e a soma da instância anterior pode ainda estar lendo.
-let filaDeSomas: Promise<unknown> = Promise.resolve();
+// Fila das somas, por estudo. É do módulo, e não do componente: `tela-estudo`
+// remonta a seção a cada recarga, e a soma da instância anterior pode ainda
+// estar lendo.
+const filasDeSoma = new Map<number, Promise<unknown>>();
 
 @customElement('viab-terreno-nucleo')
 export class ViabTerrenoNucleo extends LitElement {
@@ -320,11 +321,11 @@ export class ViabTerrenoNucleo extends LitElement {
   }
 
   // Leitura autoritativa de um imóvel. `buscarImovelNucleo` lança também quando a
-  // resposta vem resolvida com `{ erro }`; resposta vazia conta como falha.
+  // resposta vem resolvida com `{ erro }`; resposta sem o imóvel (`id`) conta como falha.
   private async _lerImovel(imovelId: number): Promise<{ rotulo: string; area: number | null }> {
     try {
       const im = await buscarImovelNucleo(imovelId);
-      if (im) return { rotulo: im.id_legivel || `#${imovelId}`, area: Number(im.area) || 0 };
+      if (im?.id != null) return { rotulo: im.id_legivel || `#${imovelId}`, area: Number(im.area) || 0 };
     } catch { /* falha: `area: null` abaixo */ }
     return { rotulo: `#${imovelId}`, area: null };
   }
@@ -347,8 +348,9 @@ export class ViabTerrenoNucleo extends LitElement {
   // Devolve se gravou. `estudoId` vem de quem chama, lido antes de qualquer
   // `await`: `this.estudo` pode já ser outro quando as leituras terminam.
   private _sincronizar(estudoId: number): Promise<boolean> {
-    const soma = filaDeSomas.then(() => this._somarEGravar(estudoId));
-    filaDeSomas = soma;
+    const anterior = filasDeSoma.get(estudoId) ?? Promise.resolve();
+    const soma = anterior.then(() => this._somarEGravar(estudoId));
+    filasDeSoma.set(estudoId, soma);
     return soma;
   }
 
@@ -356,7 +358,7 @@ export class ViabTerrenoNucleo extends LitElement {
   private async _somarEGravar(estudoId: number): Promise<boolean> {
     try {
       const lista = await listarImoveis(estudoId);
-      // Resposta de erro ou lista cortada pela paginação não é a lista inteira.
+      // Resposta de erro ou lista cortada não é a lista inteira.
       if (!Array.isArray(lista?.dados) || Number(lista.total ?? 0) > lista.dados.length) return false;
       const areas: (number | null)[] = [];
       for (const v of lista.dados) areas.push((await this._lerImovel(Number(v.imovel_nucleo_id))).area);
