@@ -4,6 +4,25 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Largura de coluna: número e título sempre inteiros (issues 1165 e 1159)
+
+A causa era cada tabela inventar as suas larguras (em `ch` ou px, com `overflow: hidden` e quebra no meio da palavra), e o
+`urbi-tabela` tratar `largura` como preferência. Agora há um módulo só, `frontend/larguras-coluna.ts`, com a largura por TIPO de
+coluna, medida em Chromium com os primitivos do shell e a fonte do tema. Faltando espaço, a tabela rola de lado. No
+`urbi-tabela` (Custos) o conteúdo entra numa `<viab-celula>`, que ocupa a largura do tipo e não encolhe.
+
+- **Coluna nova em tabela de edição:** use um tipo do módulo; não escreva `ch`/px na tela.
+- **Teste:** `frontend/render/larguras-colunas.render.test.ts` percorre todas as tabelas, com valores longos, em 1360, 1440 e
+  1920, com primitivos de markup real (`casos/primitivos-fieis.ts`, opção `semStubDe` do `render-check.mjs`) e Montserrat
+  (`frontend/render/fontes/`). Estreitar uma coluna de cada tabela, uma por vez, reprovou nas 10 mutações (as duas tabelas de Tipologias separadas).
+- O teste não pegou um corte de 4px que a medição no app inteiro pegou (Período do Cronograma): a folga dele é pequena.
+- Capturas em `historico/rodada-19/larguras/`. O painel ao vivo continua (sai na 1164): com ele, Tipologias, Custos, Receitas e
+  Produtos rolam mais de lado, porque o Nome passou a mostrar 40 caracteres.
+
+Sem mudança de cálculo, rótulo, dado, `schema.json`, migração ou `versao`.
+
+---
+
 ## 2026-12-23 — Rodada 19: plano na `main`
 
 Só documentação. A lista do que o dono pediu está em `historico/rodada-19/pedidos.md`; o plano, com ordem, decisões e o que a

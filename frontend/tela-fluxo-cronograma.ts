@@ -216,7 +216,7 @@ export class ViabFluxoCronograma extends LitElement {
             <col class=${COL.nome}>
             <col class=${COL.mes}>
             <col class=${COL.mes}>
-            <col class=${COL.texto}>
+            <col class=${COL.periodo}>
             ${!dis ? html`<col class=${COL.acoesDuplas}>` : nothing}
           </colgroup>
           <thead>

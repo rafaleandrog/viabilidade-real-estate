@@ -22,10 +22,16 @@ export const LARGURA = {
   nome: 372,
   /** Seletor ou texto curto (Tipo, Categoria, Período): cabe "Marketing & Publicidade". */
   texto: 240,
-  /** Rótulo fixo de linha (Descrição da cascata de áreas). */
-  descricao: 300,
+  /** Rótulo fixo de linha da cascata de áreas: quebra entre palavras. */
+  descricao: 200,
   /** Seletor de unidade (3 badges) + campo de área, lado a lado. */
-  areaSeletor: 380,
+  areaSeletor: 330,
+  /** Área digitada ou somada na cascata ("1.234.567,89" + m²). */
+  areaCascata: 170,
+  /** Percentual calculado e hectares da cascata. */
+  calculado: 110,
+  /** Período do Cronograma ("jan/37 – dez/46"). */
+  periodo: 190,
   /** Inteiro de até 3 dígitos (Dormitórios). */
   inteiro3: 110,
   /** Inteiro grande, até "12.345" no campo e somas de até 9 dígitos no total. */

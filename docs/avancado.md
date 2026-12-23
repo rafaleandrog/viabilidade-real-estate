@@ -124,6 +124,9 @@ baixo:
 O Resumo acompanha o que é gravado nas outras páginas: voltar a ele depois de editar mostra os
 números novos, sem recarregar.
 
+Nas tabelas de preenchimento (Tipologias, Cronograma, Custos e Receitas), número e título aparecem
+sempre inteiros. Quando as colunas não cabem na tela, a tabela rola de lado, dentro do cartão.
+
 ### Empreendimento
 
 | Sub-aba | O que se informa |

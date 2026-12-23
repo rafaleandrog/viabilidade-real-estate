@@ -79,7 +79,8 @@ O Avançado nasce do que está **salvo**. Com alterações não salvas nas Premi
 
 Quatro sub-abas, cada uma com os campos que valem para o tipo do estudo (Loteamento ou Incorporação).
 No celular, as tabelas de áreas e de produtos mostram cada linha como um bloco, com o rótulo acima de
-cada campo, sem rolagem lateral:
+cada campo, sem rolagem lateral. Nas telas maiores, número e título aparecem sempre inteiros: quando
+as colunas não cabem, a tabela rola de lado, dentro do cartão.
 
 | Sub-aba | O que se informa |
 |---|---|

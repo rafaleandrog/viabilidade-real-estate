@@ -22,8 +22,7 @@ const VALOR = 1_234_567_890.12;
 const UNIDADES = 12_345;
 
 const TIPOLOGIAS = [{
-  id: 1, nome: NOME, tipo_unidade: 'apartamento', area_privativa_m2: 123_456.78,
-  area_privativa_aberta_m2: 0, dormitorios: 99, vagas: 99, quantidade: UNIDADES,
+  id: 1, nome: NOME, tipo_unidade: 'apartamento', area_privativa_m2: 123_456.78, dormitorios: 99, vagas: 99, quantidade: UNIDADES,
 }];
 
 // Dois produtos: um com muitas unidades, outro com o preço longo (VGV

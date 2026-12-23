@@ -15,6 +15,9 @@ export const caso = {
   ],
   aceitaNaoReproduzido: [
     'urbi-banner.variante',
+    // A coluna de ações ficou larga o bastante para os botões aparecerem (#1165).
+    'urbi-botao.ariaLabel',
+    'urbi-botao.pequeno',
     'urbi-botao.icone',
     'urbi-botao.variante',
     'urbi-card.titulo',

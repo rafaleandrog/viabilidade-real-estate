@@ -26,7 +26,7 @@ import './tela-terreno-nucleo.js';
 import './viab-num.js';
 import './viab-imagem-principal.js';
 import { CHAVES_NAO_ENVIADAS, campoMudou, dadosPropagaveis, premissasNaoSalvas, rebasearRascunho, retratoAposSalvar, retratoSalvo } from './premissas-rascunho.js';
-import { COL, LARGURA, estiloColunas } from './larguras-coluna.js';
+import { COL, type TipoColuna, LARGURA, estiloColunas } from './larguras-coluna.js';
 
 type T = 'num' | 'txt';
 type Largura = 'p1' | 'p2' | 'p3';
@@ -177,18 +177,18 @@ const fmtPctAlv = (v: number): string => `${fmtNum(v, 2)}%`;
  * O `<colgroup>`, o `<thead>` e a linha de Total saem TODOS desta lista, então
  * a contagem de células nunca desalinha por esquecimento de um dos três.
  */
-export interface ColunaProduto { chave: string; rotulo: string; classe: string; num?: boolean }
+export interface ColunaProduto { chave: string; rotulo: string; classe: string; tipo: TipoColuna; num?: boolean }
 export function colunasProduto(lot: boolean): ColunaProduto[] {
   return [
-    { chave: 'nome', rotulo: 'Nome', classe: COL.nome },
-    { chave: 'tipo', rotulo: 'Tipo', classe: COL.texto },
-    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: COL.percentual, num: true },
-    { chave: 'unidades', rotulo: 'Unidades', classe: COL.inteiro, num: true },
-    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: COL.inteiro, num: true },
-    { chave: 'areaTotal', rotulo: 'Área total', classe: COL.m2, num: true },
-    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: COL.m2, num: true },
-    { chave: 'preco', rotulo: 'Preço de venda', classe: COL.moedaCampo, num: true },
-    { chave: 'vgv', rotulo: 'VGV', classe: COL.moeda, num: true },
+    { chave: 'nome', rotulo: 'Nome', classe: 'p-nome', tipo: 'nome' },
+    { chave: 'tipo', rotulo: 'Tipo', classe: 'p-tipo', tipo: 'texto' },
+    { chave: 'pct', rotulo: `% da ${rotuloBaseProdutos(lot ? 'loteamento' : 'incorporacao')}`, classe: 'p-pct', tipo: 'percentual', num: true },
+    { chave: 'unidades', rotulo: 'Unidades', classe: 'p-un', tipo: 'inteiro', num: true },
+    { chave: 'unidadesPermutadas', rotulo: 'Unidades permutadas', classe: 'p-uperm', tipo: 'inteiro', num: true },
+    { chave: 'areaTotal', rotulo: 'Área total', classe: 'p-atotal', tipo: 'm2', num: true },
+    { chave: 'area', rotulo: lot ? 'Área média do lote' : 'Área média', classe: 'p-amedia', tipo: 'm2', num: true },
+    { chave: 'preco', rotulo: 'Preço de venda', classe: 'p-preco', tipo: 'moedaCampo', num: true },
+    { chave: 'vgv', rotulo: 'VGV', classe: 'p-vgv', tipo: 'moeda', num: true },
   ];
 }
 
@@ -511,7 +511,7 @@ export class ViabTelaPremissas extends LitElement {
     urbi-banner.aviso-area-negativa { display: block; margin-top: 12px; }
     .area-seletor { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
     .area-seletor urbi-badge { cursor: pointer; flex: 0 0 auto; }
-    .area-valor { width: ${unsafeCSS(LARGURA.m2 - 20)}px; }
+    .area-valor { width: ${unsafeCSS(LARGURA.areaCascata - 20)}px; }
     .area-aviso-ancora { margin: 8px 0 0; color: var(--cor-texto-sec); font-size: 0.85rem; }
     /* Indicador de aproveitamento do coeficiente máximo (#569) — mesma faixa
        de KPIs do Resumo (.kpis), logo abaixo da cascata da Incorporação. */
@@ -1133,8 +1133,8 @@ export class ViabTelaPremissas extends LitElement {
       <div class="prod-rolagem">
       <table class="prod" role="table">
         <colgroup>
-          ${colunas.map((c) => html`<col class=${c.classe}>`)}
-          ${dis ? nothing : html`<col class=${COL.acoes}>`}
+          ${colunas.map((c) => html`<col class="${c.classe} ${COL[c.tipo]}">`)}
+          ${dis ? nothing : html`<col class="p-acao ${COL.acoes}">`}
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -1459,8 +1459,8 @@ export class ViabTelaPremissas extends LitElement {
       <div class="areas-wrap">
         <table class="areas" role="table">
           <colgroup>
-            <col class=${COL.descricao}><col class=${COL.areaSeletor}><col class=${COL.m2}>
-            <col class=${COL.percentual}><col class=${COL.percentual}><col class=${COL.percentual}>
+            <col class=${COL.descricao}><col class=${COL.areaSeletor}><col class=${COL.areaCascata}>
+            <col class=${COL.calculado}><col class=${COL.calculado}><col class=${COL.calculado}>
           </colgroup>
           <thead role="rowgroup">
             <tr role="row">
@@ -1604,8 +1604,8 @@ export class ViabTelaPremissas extends LitElement {
       <div class="areas-wrap">
         <table class="areas" role="table">
           <colgroup>
-            <col class=${COL.descricao}><col class=${COL.m2}><col class=${COL.m2}>
-            <col class=${COL.percentual}><col class=${COL.percentual}><col class=${COL.percentual}>
+            <col class=${COL.descricao}><col class=${COL.areaCascata}><col class=${COL.areaCascata}>
+            <col class=${COL.calculado}><col class=${COL.calculado}><col class=${COL.calculado}>
           </colgroup>
           <thead role="rowgroup">
             <tr role="row">
