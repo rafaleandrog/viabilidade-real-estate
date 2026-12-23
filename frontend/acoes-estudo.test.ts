@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { menuDoEstudo } from './estudo-cartao.js';
 import {
   acoesDoEstudo,
   acoesTransicao,
@@ -118,27 +119,40 @@ function semComentarios(conteudo: string): string {
 }
 const fonte = (arq: string) => semComentarios(readFileSync(new URL(`./${arq}`, import.meta.url), 'utf8'));
 
-test('fiação: o Painel monta as ações da linha por acoesDoEstudo, e Duplicar/Remover dependem dela', () => {
+test('menu do estudo: os itens são os de acoesDoEstudo, em todo status e função', () => {
+  for (const status of STATUS_ESTUDO) for (const _funcao of ['aprovador', 'editor', 'leitor', undefined]) {
+    const acoes = acoesDoEstudo(status, _funcao as any);
+    const itens = menuDoEstudo({ status, _funcao }, false).filter((i) => !i.separador);
+    assert.deepEqual(itens.map((i) => i.id), [
+      'abrir', ...acoes.transicoes.map((t) => `status:${t.para}`),
+      ...(acoes.duplicar ? ['duplicar'] : []), ...(acoes.remover === 'nao' ? [] : ['remover']),
+    ], `${status}/${_funcao}`);
+    const remover = itens.find((i) => i.id === 'remover');
+    if (remover) {
+      assert.equal(remover.desabilitado, acoes.remover === 'desabilitado');
+      assert.equal(remover.rotulo, acoes.motivoRemover ? `Remover (${acoes.motivoRemover})` : 'Remover');
+    }
+    // Durante uma mudança de status, nenhuma transição é clicável.
+    for (const i of menuDoEstudo({ status, _funcao }, true)) if (i.id.startsWith('status:')) assert.equal(i.desabilitado, true);
+  }
+});
+
+test('fiação: Duplicar, Remover e o status só saem do menu do estudo', () => {
   const s = fonte('tela-dashboard.ts');
-  assert.match(s, /const acoes = acoesDoEstudo\(String\(l\.status\), l\._funcao\);/);
-  assert.match(s, /\$\{acoes\.duplicar \? html`\s*<urbi-botao[^>]*icone="fa-solid fa-copy"/);
-  assert.match(s, /\$\{acoes\.remover !== 'nao' \? html`\s*<urbi-botao[^>]*icone="fa-solid fa-trash"\s*\?desabilitado=\$\{acoes\.remover === 'desabilitado'\}/);
-  assert.match(s, /if \(acoes\.remover === 'sim'\) this\.removerAlvo = l;/);
-  // Nenhum outro botão de duplicar/remover estudo solto na tela.
   assert.equal((s.match(/this\._duplicar\(/g) ?? []).length, 1);
   assert.equal((s.match(/this\.removerAlvo = l/g) ?? []).length, 1);
+  assert.equal((s.match(/this\._mudarStatus\(/g) ?? []).length, 1);
   assert.doesNotMatch(s, /acoesTransicao\(/, 'o Painel voltou a montar transições fora de acoesDoEstudo');
 });
 
-test('fiação: Criar estudo só aparece (e só abre) com podeCriarEstudo', () => {
+test('fiação: Novo estudo só aparece (e só abre) com podeCriarEstudo', () => {
   const s = fonte('tela-dashboard.ts');
   assert.match(s, /return podeCriarEstudo\(urbiVerso\.contexto\(\)\?\.nivel\);/);
-  assert.match(s, /\$\{this\._podeCriar \? html`\s*<urbi-botao[\s\S]{0,200}@click=\$\{this\._abrirForm\}\s*>Criar estudo<\/urbi-botao>` : nothing\}/);
+  assert.match(s, /this\._podeCriar \? html`\s*<urbi-botao[\s\S]{0,200}@click=\$\{this\._abrirForm\}\s*>Novo estudo<\/urbi-botao>` : nothing\}/);
   assert.match(s, /private _abrirForm = \(\) => \{\s*if \(!this\._podeCriar\) return;/);
   // Um rótulo só para criar: cabeçalho, janela e estado vazio.
-  assert.match(s, /<urbi-modal title="Criar estudo"/);
-  assert.match(s, /'Clique em “Criar estudo” para criar o primeiro\.'/);
-  assert.doesNotMatch(s, /Novo estudo/);
+  assert.match(s, /<urbi-modal title="Novo estudo"/);
+  assert.match(s, /'Clique em “Novo estudo” para criar o primeiro\.'/);
 });
 
 test('fiação: Cenários do Avançado recebe editavel=_podeEscrever e esconde Salvar e Remover sem ele', () => {

@@ -28,7 +28,7 @@ for (const larguras of [[1360], [390]]) {
     assert.equal(m.antes.linhas, 30);
     assert.equal(m.semAcento.linhas, 2, '"agua" acha "Água Branca" e "Parque das Águas"');
     assert.equal(m.maiuscula.linhas, 1, '"CALL" acha "Calliandra"');
-    assert.equal(m.semResultado.linhas, null, 'sem resultado a tabela some');
+    assert.equal(m.semResultado.linhas, null, 'sem resultado a lista some');
     assert.equal(m.semResultado.vazio, 'Nenhum estudo encontrado');
     assert.equal(m.limpa.linhas, 30, 'limpar a busca devolve a lista');
   });
@@ -43,8 +43,8 @@ for (const larguras of [[1360], [390]]) {
   test(`painel-estudos: 0 estudos em ${larguras[0]}px — estado vazio sem busca`, { skip: pular ?? false }, async () => {
     const [m] = await medir(0, larguras);
     assert.equal(m.antes.linhas, null);
-    assert.equal(m.rotulos.cabecalho, 'Criar estudo');
-    assert.equal(m.rotulos.dica, 'Clique em “Criar estudo” para criar o primeiro.');
+    assert.equal(m.rotulos.cabecalho, 'Novo estudo');
+    assert.equal(m.rotulos.dica, 'Clique em “Novo estudo” para criar o primeiro.');
     assert.ok(m.antes.vazio && m.antes.vazio !== 'Nenhum estudo encontrado', 'o texto de "nenhum estudo" difere do de "nenhum resultado"');
     assert.equal(m.semResultado.vazio, 'Nenhum estudo encontrado');
   });

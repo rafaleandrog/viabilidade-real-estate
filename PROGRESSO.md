@@ -4,6 +4,22 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-23 — Tela de Estudos no desenho aprovado (issue 1174)
+
+Sem mudança em motor, `schema.json`, migração, `versao`, manifesto ou rota. Nenhum número muda.
+
+- A tabela virou um cartão por estudo (`frontend/estudo-cartao.ts`, só primitivos, sem CSS da tela): foto ou ícone do tipo, nome,
+  segunda linha com tipo, nível, criador, áreas e data; VGV, Margem, ROI e status em quatro colunas iguais; menu "⋯" e seta.
+- As ações da antiga coluna estão no menu (`urbi-menu-contexto`), pela mesma `acoesDoEstudo`. Tipo e Status são botões que abrem o
+  mesmo menu; mostrar ou ocultar arquivados mora no de Status.
+- O total do filtro soma o VGV do que está na tela, só depois de tudo calculado, e diz quantos estudos ficaram fora da soma.
+- A 4ª exceção de exibição (`fmtR$Mi`) passou a valer no VGV do cartão e no total do filtro.
+- Abrir a tela lia `/estudos` duas vezes (`connectedCallback` e `updated`), refazendo cada cálculo do Avançado. Agora lê uma.
+- O espelho de UI ganhou o `urbi-menu-contexto`; a sonda do celular aceita nome com reticências que tenha o texto inteiro no `title`.
+
+Falta na plataforma, para ficar igual ao desenho: abas no meio do cabeçalho do `urbi-shell-page` e um papel de `urbi-prosa` de 16 px
+com peso forte. Capturas em `historico/rodada-19/estudos/`.
+
 ## 2026-12-23 — Faixa fixa de indicadores no lugar do painel ao vivo (issue 1164)
 
 Sem mudança em motor, `schema.json`, migração, `versao` ou manifesto.

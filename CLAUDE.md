@@ -1267,7 +1267,9 @@ Git Bash — ver PROGRESSO).
   > **4ª — valores em R$ milhões no Funding, declarada pelo dono em 2026-11-26 (Rodada 16, issue
   > #1005, decisão D12)**: **os cartões de operação e a aba Estrutura de capital do Funding mostram
   > valores em R$ MILHÕES, com uma casa e o sufixo "mi"** — `R$ 20.100.000` aparece como
-  > `R$ 20,1 mi`. (a) É decisão de desenho do dono, não bug, e vale **só** nessas duas superfícies.
+  > `R$ 20,1 mi`. **Desde 2026-12-23 (Rodada 19, issue #1174) vale também na tela de Estudos: no VGV do
+  > cartão e no total do filtro, os dois com o valor exato no `title`.** (a) É decisão de desenho do dono,
+  > não bug, e vale **só** nessas superfícies.
   > (b) **Não vale** na página da operação (que mostra reais cheios), nas tabelas, no Fluxo de Caixa
   > nem na exportação, que seguem em 2 casas; é arredondamento de EXIBIÇÃO, e persistência, entrada e
   > motor não mudam. Diferente da 2ª, valor não finito sai `—`, nunca zero: num KPI sem base, zero
@@ -1276,7 +1278,8 @@ Git Bash — ver PROGRESSO).
   > cascata, por isso a contagem procura a chamada com o parêntese. A trava é
   > `frontend/funding-milhoes.test.ts`: contagem exata por consumidor (os cartões de operação, em
   > `frontend/funding-cartao-dados.ts`, cujo formatador os totais e a tabela da aba Estrutura de
-  > capital reutilizam, e a torre dessa aba, em `frontend/grafico-stack-capital.ts`), uma
+  > capital reutilizam, a torre dessa aba, em `frontend/grafico-stack-capital.ts`, e a tela de Estudos, em
+  > `frontend/estudo-cartao.ts`), uma
   > única ocorrência em `viab-format.ts` (a declaração) e zero no resto do frontend versionado,
   > enumerado por `git ls-files`.
 - Rotas relativas; shell prefixa `/api/viabilidade/`

@@ -32,18 +32,28 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 ### O Painel
 
 A tela inicial tem cinco abas: **Estudos**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
-monitoradas**. A aba **Estudos** lista os estudos aos quais você tem acesso, com uma **busca por
-nome** (sem acento e sem maiúscula: "agua" acha "Água Branca"), filtros por tipo e status — a busca e
-os filtros combinam — e as colunas Nome (com o tipo embaixo), Status, Nível, Área do terreno, Área líquida de venda,
-VGV, Margem, ROI, Atualização e Criador. Sem estudos, ou sem resultado para a busca, a aba mostra um
-aviso, cada caso com o seu texto. No estudo Avançado, a Área líquida de venda já sai sem a área das unidades da permuta
-física, e Margem e ROI são os da Proforma, antes do funding: a Margem é o Resultado dividido pela Receita
-bruta. Na linha de cada estudo ficam as ações que a sua função permite: os botões de transição
-de status, **Duplicar** (para `editor` e `aprovador`) e **Remover** (o `editor` só em Rascunho —
-nos demais status o botão aparece desabilitado, com o motivo; o `aprovador` em qualquer status);
-o `leitor` não vê nenhum dos dois. Clicar na linha abre o estudo, e é no cabeçalho do estudo
-aberto que se **renomeia**. O botão **Criar estudo** só aparece para quem tem nível de escrita ou
-admin no app.
+monitoradas**. A aba **Estudos** mostra um cartão por estudo ao qual você tem acesso. No cartão ficam a
+foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, criador, área do terreno, área
+líquida de venda e data da última atualização; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
+sai em R$ milhões, com uma casa; passar o ponteiro mostra o valor exato e a definição usada. Um "—" quer
+dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. No
+celular os números ficam abaixo do nome.
+
+Acima dos cartões há uma **busca por nome** (sem acento e sem maiúscula: "agua" acha "Água Branca") e
+os filtros **Tipo** e **Status**, que combinam com ela. À direita, a contagem e o VGV somado dos estudos
+que o filtro mostra; estudo sem VGV fica fora da soma, e o texto diz quantos. Os arquivados não aparecem
+até você escolher **Mostrar arquivados** (no menu de Status) ou filtrar por Arquivado. Sem estudos, ou
+sem resultado para a busca, a aba mostra um aviso, cada caso com o seu texto.
+
+No estudo Avançado, a área líquida de venda já sai sem a área das unidades da permuta física, e Margem e
+ROI são os da Proforma, antes do funding: a Margem é o Resultado dividido pela Receita bruta.
+
+Clicar no cartão abre o estudo; pelo teclado, use a seta no fim dele. O botão **⋯** abre o menu com as
+ações que a sua função permite: **Abrir**, as transições de status, **Duplicar** (para `editor` e
+`aprovador`) e **Remover** (o `editor` só em Rascunho — nos demais status o item aparece desabilitado,
+com o motivo; o `aprovador` em qualquer status). O `leitor` só vê **Abrir**. É no cabeçalho do estudo
+aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou admin
+no app.
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
 detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não
@@ -68,7 +78,7 @@ telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 
 ### Criar um estudo
 
-1. Em **Estudos**, clique em **Criar estudo**.
+1. Em **Estudos**, clique em **Novo estudo**.
 2. Informe o nome, a UF, o **tipo de empreendimento** e o **nível de análise**. O nível não muda
    depois; o tipo também não muda; para outro tipo, cria-se um estudo novo.
 3. Escolha a origem do terreno: **Buscar terreno** (Núcleo) ou **Inserir novo** (manual). Se a
