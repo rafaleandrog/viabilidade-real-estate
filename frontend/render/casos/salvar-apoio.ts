@@ -131,6 +131,11 @@ function gravar(s: Servidor, { metodo, rota, corpo }: Escrita): any {
     if (metodo === 'DELETE') { e.produtos = e.produtos.filter((x: any) => x !== p); return { ok: true }; }
     return Object.assign(p, corpo);
   }
+  const operacao = r.resto.match(/^\/avancado\/funding\/(\d+)$/);
+  if (operacao && metodo === 'PATCH') {
+    const o = e.dados.operacoesFunding.dados.find((x: any) => x.id === Number(operacao[1]));
+    return o ? Object.assign(o, corpo) : { erro: true, codigo: 'OPERACAO_NAO_ENCONTRADA', mensagem: 'Operação não encontrada neste estudo' };
+  }
   if (r.resto === '/status') { e.dados.estudo.status = corpo.status; return { ok: true }; }
   return {};
 }

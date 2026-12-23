@@ -149,7 +149,7 @@ const descreverFoco = (e: Element | undefined) => {
   if (campo) return `campo:${campo}`;
   if (e.matches('urbi-botao.nova-operacao')) return 'nova-operacao';
   if (e.matches('urbi-botao.editar')) return 'editar';
-  if (e.matches('urbi-stack.linha-funding')) return `linha:${(e as HTMLElement).dataset.id}`;
+  if (e.matches('urbi-grid.linha-funding')) return `linha:${(e as HTMLElement).dataset.id}`;
   return e.tagName.toLowerCase();
 };
 const ultimoFoco = () => descreverFoco(focados[focados.length - 1]);
@@ -200,37 +200,29 @@ export const caso = {
     // com área zero. Quem confere o trilho é `medir()`, pela prop `secoes`.)
   ],
   aceitaNaoReproduzido: [
-    // O interruptor da aba Financiamento à produção, montada junto (ver
-    // COMPORTAMENTOS em scripts/render-check.mjs).
+    'urbi-abas.abas',
+    'urbi-abas.ativa',
     'urbi-badge.cor',
-    'urbi-banner.variante',
+    'urbi-botao.ariaLabel',
     'urbi-botao.icone',
     'urbi-botao.pequeno',
     'urbi-botao.variante',
+    'urbi-card.titulo',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-input.erro',
     'urbi-input.label',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
+    'urbi-linha.justificar',
     'urbi-modal.title',
     'urbi-nav.ativo',
     'urbi-nav.secoes',
+    'urbi-prosa.papel',
     'urbi-select.label',
     'urbi-select.opcoes',
-    'urbi-toggle.ariaLabel',
-    'urbi-card.titulo',
-    'urbi-grid.min',
-    'urbi-icone.classe',
-    'urbi-kpi.formato',
-    'urbi-kpi.variante',
-    'urbi-linha.alinhar',
-    'urbi-linha.justificar',
-    'urbi-linha.quebrar',
-    'urbi-lista.clicavel',
-    'urbi-lista.indicador',
-    'urbi-lista.itemAtivo',
-    'urbi-lista.itens',
-    'urbi-lista.render_item',
-    'urbi-lista.separador',
-    'urbi-prosa.inline',
-    'urbi-prosa.papel',
+    'urbi-tabela.clicavel',
     'urbi-tabela.colunas',
     'urbi-tabela.linhas',
     'urbi-tabela.responsivo',
@@ -377,7 +369,7 @@ export const caso = {
       corpo: posts[0]?.corpo ?? null,
       janelaFechada: !janelaDe(cr),
       opAberta: cr.linhaAbertaId,
-      grafico: !!linhasDe(cr)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"] viab-funding-grafico-operacao'),
+      grafico: !!linhasDe(cr)?.querySelector('urbi-grid.linha-funding[data-aberta="sim"] viab-funding-grafico-operacao'),
     };
     cr.remove();
 
@@ -450,10 +442,10 @@ export const caso = {
     const pagina = await abrirLinha(ed, DIVIDA.id);
     const paginaLeitura = {
       campos: pagina.querySelectorAll('viab-num, urbi-input, urbi-select, urbi-checkbox').length,
-      termos: pagina.querySelectorAll('urbi-stack.termos-grupo urbi-linha').length,
+      termos: pagina.querySelectorAll('urbi-grid.termos-grupo urbi-linha').length,
       indicadores: pagina.querySelectorAll('urbi-grid.indicadores urbi-kpi').length,
       grafico: !!pagina.querySelector('viab-funding-grafico-operacao'),
-      botoes: botoes(pagina.querySelector('urbi-stack.detalhe-linha')!).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
+      botoes: botoes(pagina.querySelector('urbi-grid.detalhe-linha')!).map((b) => b.textContent?.trim() || b.getAttribute('icone')),
     };
     clicar(pagina.querySelector('urbi-botao.editar'));
     await esperar(ed, 2);
@@ -493,11 +485,11 @@ export const caso = {
     await esperar(ed);
     clicar(porTexto(sr(ed).querySelector('urbi-modal')!, 'Remover'));
     await esperar(ed, 5);
-    // "Nova operação" é `urbi-botao`: o stub dele não é focável (o primitivo
-    // real depende de a plataforma delegar o foco ao botão de dentro), então
-    // aqui vale a chamada de `focus()`, que a espia registra.
+    // "Nova operação" é `urbi-botao`. O real não repassa o foco, e a tela foca o
+    // `<button>` de dentro; o stub não tem esse botão, então a chamada cai no
+    // próprio primitivo, e é ela que a espia registra.
     const remover = {
-      pagina: !!linhasDe(ed)?.querySelector('urbi-stack.linha-funding[data-aberta="sim"]'),
+      pagina: !!linhasDe(ed)?.querySelector('urbi-grid.linha-funding[data-aberta="sim"]'),
       foco: ultimoFoco(),
     };
     ed.remove();
@@ -532,7 +524,7 @@ export const caso = {
     const aberta = await abrirLinha(le, DIVIDA.id);
     const leitor = {
       nova: novaLeitor, janela: janelaLeitor,
-      botoesNaPagina: botoes(aberta.querySelector('urbi-stack.detalhe-linha')!).length,
+      botoesNaPagina: botoes(aberta.querySelector('urbi-grid.detalhe-linha')!).length,
     };
     le.remove();
     montagem.remove();

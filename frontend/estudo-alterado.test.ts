@@ -76,7 +76,7 @@ const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; ex
       criarFaseAvancado: "['receitas']", atualizarFaseAvancado: "['receitas']", removerFaseAvancado: "['receitas']",
       criarAlocacao: "['receitas']", atualizarAlocacao: "['receitas']", removerAlocacao: "['receitas']",
     } },
-  { arquivo: 'tela-funding.ts', tela: 'Funding', exatas: 7,
+  { arquivo: 'tela-funding.ts', tela: 'Funding', exatas: 6,
     partes: {
       criarFundingOperacao: "['funding']", atualizarFundingOperacao: "['funding']", removerFundingOperacao: "['funding']",
     } },

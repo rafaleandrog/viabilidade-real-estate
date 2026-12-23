@@ -524,7 +524,7 @@ test('Funding: cada divergência de funding acende; sem ela, apaga; não lida, n
   for (const codigo of doFunding) {
     const s = estado(limpa({ operacoesFunding: [{ id: 1 }], divergencias: [div(codigo, 'erro', { linha: 'CRI' })] }), 'funding');
     assert.equal(s.estado, 'pendente', codigo);
-    assert.equal(s.pendencias[0].subAba, undefined, codigo);
+    assert.equal(s.pendencias[0].subAba, 'operacoes', codigo);
   }
   assert.equal(estado(limpa({ operacoesFunding: [{ id: 1 }], divergencias: undefined }), 'funding').estado, 'a_fazer');
 });

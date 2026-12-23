@@ -39,7 +39,7 @@
 
 /** Os registros que o rascunho conhece, NA ORDEM em que são gravados. */
 export const ORDEM_GRAVACAO = [
-  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'custo',
+  'estudo', 'parametros', 'cronograma', 'fase', 'tipologia', 'produto', 'receita', 'custo', 'funding',
 ] as const;
 export type TipoRegistro = typeof ORDEM_GRAVACAO[number];
 

@@ -11,12 +11,12 @@ import { NOME_ACESSIVEL_LIGA_DESLIGA } from '../funding-liga-desliga.js';
 
 const pular = await motivoParaPular();
 
-/** O cabeçalho da linha cabe nela: cada peça dentro, sem rolagem, estado depois do interruptor. */
+/** O controle cabe no cartão: cada peça dentro, sem rolagem, estado depois do interruptor. */
 function conferirGeometria(geo: any, onde: string, comToggle: boolean) {
-  assert.ok(geo, `${onde}: a linha do Financiamento à produção não foi achada`);
-  assert.equal(geo.dentro, true, `${onde}: uma peça do cabeçalho saiu da linha: ${JSON.stringify(geo)}`);
-  assert.equal(geo.semRolagem, true, `${onde}: o cabeçalho rola para o lado: ${JSON.stringify(geo)}`);
-  assert.ok(geo.pecas.controle, `${onde}: o controle não está no cabeçalho: ${JSON.stringify(geo)}`);
+  assert.ok(geo, `${onde}: o cartão do Financiamento à produção não foi achado`);
+  assert.equal(geo.dentro, true, `${onde}: uma peça saiu do cartão: ${JSON.stringify(geo)}`);
+  assert.equal(geo.semRolagem, true, `${onde}: o cartão rola para o lado: ${JSON.stringify(geo)}`);
+  assert.ok(geo.pecas.controle, `${onde}: o controle não está no cartão: ${JSON.stringify(geo)}`);
   if (comToggle) {
     assert.ok(geo.pecas.controle.largura > 0, `${onde}: o controle não tem largura: ${JSON.stringify(geo)}`);
     assert.ok(geo.pecas.interruptor?.largura > 0, `${onde}: o interruptor não tem largura: ${JSON.stringify(geo)}`);
@@ -24,7 +24,7 @@ function conferirGeometria(geo: any, onde: string, comToggle: boolean) {
   } else {
     // O stub do `urbi-checkbox` não desenha a caixa (só pinta `rotulo`/`valor`, e
     // a prop real é `label`): a caixa sai com área zero, o mesmo limite do caso
-    // antigo. Aqui se confere só que nada do cabeçalho sai da linha.
+    // antigo. Aqui se confere só que nada sai do cartão.
     assert.equal(geo.pecas.interruptor, undefined, `${onde}: a queda desenhou um interruptor`);
     assert.equal(geo.pecas.estado, undefined, `${onde}: a queda desenhou o texto do estado`);
   }
@@ -73,6 +73,8 @@ test('Financiamento à produção: o interruptor liga, desliga, volta ao gravado
   assert.equal(x.desligar.checked, false);
   assert.equal(x.desligar.estado, 'Desligado');
   assert.equal(x.desligar.aviso, true, 'desligado, o aviso "Desligado — não entra no Fluxo de Caixa" continua');
+  assert.deepEqual([x.inicial.linhaNaTabela, x.desligar.linhaNaTabela], [true, false], 'a linha da tabela só existe com o Financiamento à produção ligado');
+  assert.deepEqual(x.desligar.notificacoes, ['sucesso'], 'desligar grava na hora, com aviso');
   assert.equal(x.desligar.parametrosGuardados, 12.5, 'os parâmetros ficam guardados');
   assert.ok(x.desligar.campos > 0, 'desligado, a aba segue com os campos editáveis');
 
@@ -109,7 +111,7 @@ test('Financiamento à produção: o interruptor liga, desliga, volta ao gravado
   assert.equal(x.leitor.checked, true);
   assert.equal(x.leitor.estado, 'Ligado');
   assert.equal(x.leitor.escritas, 0, 'o leitor não pode gravar');
-  assert.deepEqual(x.leitorVazio, { vazio: true, controle: false });
+  assert.deepEqual(x.leitorVazio, { vazio: true, botoes: 0, controle: false });
 
   // Estudo sem a operação: ela nasce criada e desligada.
   assert.deepEqual(x.criada.posts, [{ tipo: 'financiamento_producao', ativo: false }]);

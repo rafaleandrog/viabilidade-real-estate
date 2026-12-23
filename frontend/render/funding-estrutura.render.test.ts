@@ -93,7 +93,7 @@ test('torre sem camada com valor: o texto no lugar, sem torre', { skip: pular ??
   assert.equal(x?.torres, 0);
 });
 
-test('bloco Estrutura de capital: torre na senioridade com o FàP na base, totais, e a tabela com o texto das linhas', { skip: pular ?? false }, async () => {
+test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais, e o retorno igual ao da Análise Financeira', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'funding-estrutura', larguras: LARGURAS });
   lentesLimpas(a);
   for (const l of LARGURAS) {
@@ -113,27 +113,25 @@ test('bloco Estrutura de capital: torre na senioridade com o FàP na base, totai
       assert.match((t.titulo ?? '').replace(/ /g, ' '), /^R\$ [\d.]+,\d\d$/, `total sem o exato no título: ${t.titulo}`);
     }
     assert.ok(x.larguraTotais && x.larguraTotais.scroll <= x.larguraTotais.client, `os totais transbordaram em ${l}px`);
-    // A tabela: projeto sem funding, um passo por operação, na senioridade.
-    assert.equal(x.tabelas, 1, 'a tabela da sequência não está no bloco');
-    const passos = x.tabelaTexto.map((r: any) => r.passo);
-    assert.equal(passos[0], 'Projeto sem funding');
-    assert.equal(passos.length, 4);
-    // As MESMAS strings dos cartões, por operação.
-    for (const id of ['1', '3']) {
-      const cartao = x.depoisDoCartao[id];
-      assert.ok(cartao && cartao.exposicao, `a linha ${id} não mostrou a exposição`);
-      const linha = x.tabelaTexto[id === '1' ? 2 : 3];
-      assert.equal(linha.exposicao, cartao.exposicao, `exposição da tabela ≠ linha (${id})`);
-      assert.equal(linha.tir, cartao.tir, `TIR da tabela ≠ linha (${id})`);
-    }
-    // A última linha é a estrutura completa: o "incorporador no pico" (a
-    // fixture não tem o empate de antecipações, único caso em que diferem).
-    assert.equal(x.tabelaTexto[3].exposicao, x.totais[3].valor, 'a última linha não é a estrutura completa');
-    // O texto de apoio traz a D9 junto da frase do pagamento pelo contrato, e
-    // não afirma que não há cascata: o Financiamento à produção varre o caixa.
-    assert.match(x.apoio, /ordem de pagamento e a ordem de entrada na comparação\. O app paga todo terceiro pelo contrato/);
-    assert.match(x.apoio, /nenhuma operação recebe menos do que o contrato dela prevê por estar abaixo de outra/);
-    assert.doesNotMatch(x.apoio, /cascata/i, 'o texto de apoio voltou a negar a cascata');
+    assert.equal(x.sequencia, 0, 'a tabela da sequência voltou');
+
+    // Retorno por parte: as MESMAS linhas da Análise Financeira. Aqui o dinheiro
+    // sai em milhões, com o exato no título; MOIC, TIR e payback, no mesmo texto.
+    const reais = ['investimento', 'retornoTotal', 'lucro', 'vpl'];
+    const ordem = ['parte', 'investimento', 'retornoTotal', 'lucro', 'moic', 'tir', 'vpl', 'payback'];
+    const daqui = x.partes.map((p: any, i: number) => ordem.map((c) => (reais.includes(c) && p[c] !== '—' ? x.titulos[i][c] : p[c]).replace(/\u00a0/g, ' ')));
+    assert.equal(daqui.length, 3, 'incorporador, dívida e equity');
+    assert.deepEqual(daqui, x.linhasAf.map((r: string[]) => r.map((t) => t.replace(/\u00a0/g, ' '))), 'Retorno por parte ≠ Análise Financeira');
+    assert.match(x.partes[1].retornoTotal.replace(/\u00a0/g, ' '), /^R\$ [\d.]+,\d mi$/);
+
+    // Visão do investidor: os mesmos números, com a mesma conta.
+    assert.equal(x.visao['Equity Multiple'], x.visaoAf['Equity Multiple']);
+    assert.match(x.visao['Equity Multiple'], /×$/);
+    assert.equal(x.visao['Yield a.a. (sobre a exposição máxima)'], x.visaoAf['Yield a.a. (sobre a exposição máxima)']);
+    const ltvs = (o: Record<string, string>) => Object.entries(o).filter(([k]) => k.startsWith('LTV')).map(([, v]) => v);
+    assert.deepEqual(ltvs(x.ltvs), ltvs(x.visaoAf));
+    assert.equal(ltvs(x.ltvs).length, 2);
+
     // Os totais amarrados às camadas da torre, pelo valor exato (título do total
     // e nome acessível da camada): dívida = FàP + dívida, equity = o investidor,
     // incorporador no pico = a camada do incorporador.

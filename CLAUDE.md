@@ -1277,7 +1277,7 @@ Git Bash — ver PROGRESSO).
   > implementa é `fmtR$Mi` (`frontend/viab-format.ts`) — símbolo próprio, prefixo do formatador da
   > cascata, por isso a contagem procura a chamada com o parêntese. A trava é
   > `frontend/funding-milhoes.test.ts`: contagem exata por consumidor (os cartões de operação, em
-  > `frontend/funding-cartao-dados.ts`, cujo formatador os totais e a tabela da aba Estrutura de
+  > `frontend/funding-cartao-dados.ts`, cujo formatador os totais e o Retorno por parte da aba Estrutura de
   > capital reutilizam, a torre dessa aba, em `frontend/grafico-stack-capital.ts`, e a tela de Estudos, em
   > `frontend/estudo-cartao.ts`), uma
   > única ocorrência em `viab-format.ts` (a declaração) e zero no resto do frontend versionado,

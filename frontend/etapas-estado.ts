@@ -196,20 +196,20 @@ export const MAPA_DIVERGENCIAS: Readonly<Record<string, Regra>> = {
   PERMUTA_FISICA_EXCEDE_ESTOQUE: { etapa: 'custos', subAba: 'terreno',
     texto: (d) => `${nomeOu(d, 'Uma tipologia')}: a permuta física passa do estoque do catálogo` },
 
-  // Funding — a página não tem sub-abas.
-  HORIZONTE_TRUNCA_FUNDING: { etapa: 'funding',
+  // Funding — tudo se resolve na aba Operações, onde está a tabela.
+  HORIZONTE_TRUNCA_FUNDING: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `${nomeOu(d, 'Uma operação')}: a operação termina depois do fim do fluxo` },
-  RETORNO_EQUITY_NEGATIVO: { etapa: 'funding',
+  RETORNO_EQUITY_NEGATIVO: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `${nomeOu(d, 'Um equity')}: o retorno fica negativo${mes(d)}` },
-  EQUITY_SEM_APORTE: { etapa: 'funding',
+  EQUITY_SEM_APORTE: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `${nomeOu(d, 'Um equity')}: tem retorno, mas nenhum aporte` },
-  DIVIDA_NEGATIVA: { etapa: 'funding',
+  DIVIDA_NEGATIVA: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `${nomeOu(d, 'Uma dívida')}: o saldo fica negativo${mes(d)}` },
-  DIVIDA_FINAL_NAO_ZERA: { etapa: 'funding',
+  DIVIDA_FINAL_NAO_ZERA: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `${nomeOu(d, 'Uma dívida')}: o saldo não zera no fim do fluxo` },
-  RETORNO_EQUITY_EXCEDE_RECEITA: { etapa: 'funding',
+  RETORNO_EQUITY_EXCEDE_RECEITA: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `O retorno do equity passa da receita${mes(d)}` },
-  CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING: { etapa: 'funding',
+  CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING: { etapa: 'funding', subAba: 'operacoes',
     texto: (d) => `O caixa acumulado fica negativo${mes(d)}, depois do funding` },
 
   // Resultados — reconciliação interna do motor.
