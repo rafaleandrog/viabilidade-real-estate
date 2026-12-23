@@ -24,8 +24,7 @@ const { ViabTelaPremissas, PERMUTA_UNIDADE } = await import('./tela-premissas.js
 /** Monta a tela com o form dado, sem tocar em rede nem em DOM. */
 function tela(form: Record<string, unknown>) {
   const el: any = new ViabTelaPremissas();
-  el.estudo = { id: 1, tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar' };
-  el.form = form;
+  el.estudo = { id: 1, tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', ...form };
   el.produtos = [];
   el.benchmarks = [];
   return el;

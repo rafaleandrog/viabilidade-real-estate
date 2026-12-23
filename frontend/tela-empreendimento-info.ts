@@ -215,10 +215,12 @@ export class ViabEmpreendimentoInfo extends LitElement {
   private async _arquivo(e: CustomEvent, categoria: string) {
     const file: File | null = e.detail?.arquivo ?? (e.detail?.arquivos?.[0] ?? null);
     if (!file) return;
+    // O estudo pode mudar enquanto o arquivo sobe: o anexo é do estudo em que foi escolhido.
+    const estudoId = this.estudo.id;
     try {
       const up = await uploadDocumentoEmpreendimento(file);
       if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
-      const doc = await anexarDocumentoEmpreendimento(this.estudo.id, {
+      const doc = await anexarDocumentoEmpreendimento(estudoId, {
         upload_id: up.upload_id, categoria, secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name), nome_arquivo: file.name,
       });
       if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }

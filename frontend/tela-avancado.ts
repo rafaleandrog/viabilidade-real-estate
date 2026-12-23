@@ -11,7 +11,7 @@ import './tela-fluxo-receitas.js';
 import './tela-fluxo-custos.js';
 import './tela-fluxo-ver.js';
 import './tela-financeiro.js';
-import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { RascunhoEstudo } from './premissas-rascunho.js';
 import './tela-funding.js';
 import './tela-resumo.js';
 import './tela-analise-mercado.js';
@@ -161,7 +161,7 @@ export const PAGINAS_QUE_RELEEM = [
 export class ViabTelaAvancado extends LitElement {
   /** A linha SALVA do estudo; o que foi digitado e não salvo vem em `rascunho`. */
   @property({ type: Object }) estudo: any = null;
-  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
   // Guardas de edição vêm de tela-estudo (permissão + status); computados aqui
   // para cada tela conforme o mesmo critério de antes da reestruturação.
   @property({ type: Boolean }) podeEditar = false;

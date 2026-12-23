@@ -1,4 +1,4 @@
-import type { RascunhoEstudo } from './premissas-rascunho.js';
+import { RascunhoEstudo } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
@@ -74,7 +74,7 @@ export class ViabTelaPreliminar extends LitElement {
   // Retrato do servidor (ver `estudoSalvo` em tela-premissas.ts): a
   // faixa de indicadores calcula sobre ele, e não sobre o rascunho.
   @property({ attribute: false }) estudoSalvo: Record<string, any> | null = null;
-  @property({ attribute: false }) rascunho: RascunhoEstudo | null = null;
+  @property({ attribute: false }) rascunho: RascunhoEstudo = new RascunhoEstudo(0);
   /** O catálogo guardado aqui é o SALVO: cada produto gravado entra nele. */
   private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho, (e) => {
     if (this._produtos) this._produtos = catalogoAposEvento(this._produtos, e);
@@ -157,14 +157,14 @@ export class ViabTelaPreliminar extends LitElement {
     const id = this.estudo?.id;
     if (id == null) return;
     const rascunho = this.rascunho;
-    const desde = rascunho?.versao ?? 0;
+    const desde = rascunho.versao;
     try {
       const r = await listarProdutosPreliminar(id);
       if (!respostaAindaVale(id, this.estudo?.id)) return;
       // Leitura que falhou não vira "catálogo vazio": o sinal de Premissas fica
       // "a fazer" e a faixa diz o motivo.
       this._falhouProdutos = !r || !!r.erro;
-      if (!this._falhouProdutos) this._produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, r.dados || []);
+      if (!this._falhouProdutos) this._produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r.dados || []);
     } catch (e) {
       console.error(e);
       if (respostaAindaVale(id, this.estudo?.id)) this._falhouProdutos = true;
@@ -198,7 +198,7 @@ export class ViabTelaPreliminar extends LitElement {
   private _memoProforma = new Map<'edicao' | 'salvo', { chave: unknown[]; valor: Proforma }>();
   private _calcular(qual: 'edicao' | 'salvo', estudo: any): Proforma | null {
     if (!estudo || this._produtos === undefined) return null;
-    const versao = qual === 'edicao' ? this.rascunho?.versao : 0;
+    const versao = qual === 'edicao' ? this.rascunho.versao : 0;
     const chave = [estudo, this._produtos, this._aliquotaRet, versao];
     const m = this._memoProforma.get(qual);
     if (m && m.chave.every((v, i) => v === chave[i])) return m.valor;

@@ -610,9 +610,8 @@ export class ViabFluxoCustos extends LitElement {
 
   // #834: regime do imposto sobre a receita — controle global do estudo
   // (`estudos.considerar_ret` escolhe; `ret_pct` ou `imposto_percentual` é a
-  // alíquota). Rascunho + Salvar (A4/#51/#252): `viab-num` não tem estado
-  // próprio de "sujo", então sem rascunho o valor voltaria ao salvo a cada
-  // re-render. O texto só fala em RET quando o regime é RET.
+  // alíquota). O que se muda aqui vai ao rascunho do estudo. O texto só fala em
+  // RET quando o regime é RET.
   private _renderImposto(): TemplateResult {
     const dis = !this.editavel;
     const f = formImpostoComRascunho(this.impostoSalvo, this.rascunho.dados('parametros'));

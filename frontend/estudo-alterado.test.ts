@@ -63,21 +63,15 @@ test('avisarSeGravou: resposta vazia de uma gravação aceita também emite (a t
  * embrulho com partes trocadas por cópia.
  */
 const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; exatas: number }[] = [
-  { arquivo: 'tela-empreendimento-info.ts', tela: 'Informações', exatas: 1,
-    partes: { atualizarEstudo: "['estudo']" } },
   { arquivo: 'tela-terreno-nucleo.ts', tela: 'Informações (terreno do Núcleo)', exatas: 1,
     partes: { atualizarEstudo: "['estudo']" } },
-  { arquivo: 'tela-fluxo-cronograma.ts', tela: 'Cronograma', exatas: 5,
-    partes: {
-      atualizarParametrosAvancado: "['parametros', 'cronograma']",
-      atualizarCronogramaLote: "['cronograma']", criarFaseAvancado: "['cronograma']",
-      atualizarFaseAvancado: "['cronograma']", removerFaseAvancado: "['cronograma']",
-    } },
+  { arquivo: 'tela-fluxo-cronograma.ts', tela: 'Cronograma', exatas: 2,
+    partes: { criarFaseAvancado: "['cronograma']", removerFaseAvancado: "['cronograma']" } },
   { arquivo: 'tela-empreendimento-tipologias.ts', tela: 'Tipologias', exatas: 3,
     partes: { criarTipologia: "['tipologias']", atualizarTipologia: "['tipologias']", removerTipologia: "['tipologias']" } },
-  { arquivo: 'tela-fluxo-custos.ts', tela: 'Custos', exatas: 4,
+  { arquivo: 'tela-fluxo-custos.ts', tela: 'Custos', exatas: 3,
     partes: {
-      atualizarParametrosAvancado: "['parametros']", criarCustoAvancado: "['custos']",
+      criarCustoAvancado: "['custos']",
       atualizarCustoAvancado: "['custos']", removerCustoAvancado: "['custos']",
     } },
   { arquivo: 'tela-fluxo-receitas.ts', tela: 'Receitas', exatas: 9,
@@ -85,8 +79,6 @@ const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; ex
       criarFaseAvancado: "['receitas']", atualizarFaseAvancado: "['receitas']", removerFaseAvancado: "['receitas']",
       criarAlocacao: "['receitas']", atualizarAlocacao: "['receitas']", removerAlocacao: "['receitas']",
     } },
-  { arquivo: 'tela-financeiro.ts', tela: 'Financeiro', exatas: 1,
-    partes: { atualizarEstudo: "['estudo']" } },
   { arquivo: 'tela-funding.ts', tela: 'Funding', exatas: 7,
     partes: {
       criarFundingOperacao: "['funding']", atualizarFundingOperacao: "['funding']", removerFundingOperacao: "['funding']",
@@ -100,12 +92,6 @@ const TELAS: { arquivo: string; tela: string; partes: Record<string, string>; ex
 const SEM_AVISO: { arquivo: string; trecho: string; motivo: string }[] = [
   { arquivo: 'tela-fluxo-custos.ts', trecho: 'await criarCustoAvancado(estudoId, dados)',
     motivo: 'semeadura das linhas obrigatórias, sem valor, feita na carga e não por uma gravação do usuário' },
-  { arquivo: 'tela-empreendimento-info.ts', trecho: 'await uploadDocumentoEmpreendimento(',
-    motivo: 'documento do empreendimento: o contexto não carrega documentos e o cálculo não os lê' },
-  { arquivo: 'tela-empreendimento-info.ts', trecho: 'await anexarDocumentoEmpreendimento(',
-    motivo: 'idem' },
-  { arquivo: 'tela-empreendimento-info.ts', trecho: 'await removerDocumentoEmpreendimento(',
-    motivo: 'idem' },
   { arquivo: 'tela-terreno-nucleo.ts', trecho: 'await vincularImovel(',
     motivo: 'o vínculo em si não entra no cálculo; a área que ele muda é gravada logo depois, por atualizarEstudo, que avisa; se uma leitura falha, nada é gravado e o cálculo não muda' },
   { arquivo: 'tela-terreno-nucleo.ts', trecho: 'await desvincularImovel(',
@@ -121,7 +107,9 @@ const fonte = (arq: string) => readFileSync(new URL(`./${arq}`, import.meta.url)
  * estudo Avançado não passa calada por fora do canal.
  */
 const FORA_DO_CANAL: Record<string, string> = {
-  'tela-estudo.ts': 'a tela do estudo é o PAI de viab-tela-avancado: renomear, status, membros e derivar não entram no cálculo, e um evento dali nem alcançaria o contexto',
+  'rascunho-gravacao.ts': 'o "Salvar alterações" junta as partes do que gravou, e a tela do estudo avisa uma vez, pela casca (teste abaixo)',
+  'tela-empreendimento-info.ts': 'só os anexos gravam daqui: o contexto não carrega documentos e o cálculo não os lê',
+  'tela-estudo.ts': 'a tela do estudo é o PAI de viab-tela-avancado: renomear, status, membros e derivar não entram no cálculo; o que o "Salvar alterações" grava é avisado pela casca (teste abaixo)',
   'tela-premissas.ts': 'Premissas e produtos do Preliminar; a tela não é montada no Avançado',
   'tela-dashboard.ts': 'Painel de estudos, fora do estudo aberto',
   'tela-cenarios.ts': 'cenários salvos não entram no contexto nem nos indicadores',
@@ -225,7 +213,12 @@ test('as partes declaradas nas telas são todas partes que o contexto conhece', 
   }
 });
 
-test('o canal antigo `viab:premissas-change` continua onde estava', () => {
-  assert.match(fonte('tela-financeiro.ts'), /new CustomEvent\('viab:premissas-change'/);
-  assert.match(fonte('tela-fluxo-custos.ts'), /new CustomEvent\('viab:premissas-change'/);
+test('fiação: o "Salvar alterações" avisa pela casca do Avançado, e não pela tela do estudo, que é pai dela', () => {
+  assert.match(fonte('tela-estudo.ts'), /avisarSeGravou\(casca, res\.partes/);
+});
+
+test('o canal antigo `viab:premissas-change` saiu: o digitado mora no rascunho do estudo', () => {
+  const arquivos = execFileSync('git', ['ls-files', 'frontend/*.ts'], { encoding: 'utf8' }).split('\n')
+    .filter((f) => f && !f.endsWith('.test.ts') && !f.includes('/render/')).map((f) => f.replace(/^frontend\//, ''));
+  assert.deepEqual(arquivos.filter((f) => /viab:premissas-(change|salvas)/.test(fonte(f))), []);
 });

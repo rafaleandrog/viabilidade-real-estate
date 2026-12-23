@@ -1,0 +1,238 @@
+// A gravação do "Salvar alterações" contra uma API de mentira: que pedidos saem, em
+// que ordem, o que fica no rascunho e o que o aviso diz.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+interface Pedido { metodo: string; rota: string; corpo: any }
+let pedidos: Pedido[] = [];
+let responder: (p: Pedido) => any = () => ({});
+(globalThis as any).urbiVerso = {
+  api: async (rota: string, opts?: { method?: string; body?: string }) => {
+    const p = { metodo: opts?.method ?? 'GET', rota, corpo: opts?.body ? JSON.parse(opts.body) : undefined };
+    pedidos.push(p);
+    return responder(p);
+  },
+  notificar: () => {},
+};
+
+const { RascunhoEstudo } = await import('./premissas-rascunho.js');
+const { avisoDaGravacao, gravacaoEmCurso, gravarRascunho } = await import('./rascunho-gravacao.js');
+
+const AVANCADO = { id: 7, nivel_analise: 'avancado', tipo_empreendimento: 'loteamento', tem_pre_lancamento: true };
+const LOTE = {
+  id: 8, nivel_analise: 'preliminar', tipo_empreendimento: 'loteamento', origem_terreno: 'manual', terreno_manual_area: 100_000,
+};
+const escritas = () => pedidos.filter((p) => p.metodo !== 'GET');
+const estudo = (rotulo: string) => ({ tipo: 'estudo', id: 0, rotulo }) as const;
+const crono = (rotulo: string) => ({ tipo: 'cronograma', id: 0, rotulo }) as const;
+const fase = (id: number, rotulo = `Fase ${id}`) => ({ tipo: 'fase', id, rotulo }) as const;
+const produto = (id: number, rotulo = `Produto ${id}`) => ({ tipo: 'produto', id, rotulo }) as const;
+const parametro = (rotulo: string) => ({ tipo: 'parametros', id: 0, rotulo }) as const;
+
+beforeEach(() => { pedidos = []; responder = () => ({}); });
+
+test('grava tudo em ordem de dependência, só os campos mudados, e esvazia o rascunho', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(5), 'inicio_mes', 4, 0);
+  r.mudar(crono('Obra'), 'obra.duracao_meses', 30, 24);
+  r.mudar(crono('Obra'), 'obra.inicio_mes', 6, 5);
+  r.mudar(parametro('Data de início'), 'data_inicio_projeto', 'jan/2028', 'jan/2027');
+  r.mudar(estudo('Matrícula'), 'matricula', ' 123 ', null);
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => [p.metodo, p.rota]), [
+    ['PATCH', '/estudos/7'], ['PATCH', '/estudos/7/avancado/parametros'],
+    ['PATCH', '/estudos/7/avancado/cronograma'], ['PATCH', '/estudos/7/avancado/fases/5'],
+  ]);
+  assert.deepEqual(escritas()[0].corpo, { matricula: '123' });
+  assert.deepEqual(escritas()[1].corpo, { data_inicio_projeto: 'jan/2028' });
+  assert.deepEqual(escritas()[2].corpo, { eventos: { obra: { duracao_meses: 30, inicio_mes: 6 } } });
+  assert.deepEqual(escritas()[3].corpo, { inicio_mes: 4 });
+  assert.equal(r.pendente, false);
+  assert.equal(res.gravados, 4);
+  assert.deepEqual(res.partes, ['estudo', 'parametros', 'cronograma']);
+  assert.deepEqual(avisoDaGravacao(res), { mensagem: 'Alterações salvas.', tipo: 'sucesso' });
+});
+
+test('falha 500 em um de dois registros: o outro grava, o rascunho guarda o que falhou e o aviso o nomeia', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(5, 'Fase Clube'), 'inicio_mes', 4, 0);
+  r.mudar(fase(6, 'Fase Portaria'), 'inicio_mes', 9, 0);
+  responder = (p) => (p.rota.endsWith('/5') ? { erro: 'ERRO_INTERNO', mensagem: 'Erro interno.', _http: 500 } : { ok: true });
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(r.tem('fase', 5), true);
+  assert.equal(r.tem('fase', 6), false);
+  const aviso = avisoDaGravacao(res);
+  assert.equal(aviso.tipo, 'erro');
+  assert.equal(aviso.mensagem, 'Não foi salvo: Fase Clube (Erro interno). As outras alterações foram salvas.');
+  assert.deepEqual(res.partes, ['cronograma']);
+});
+
+test('a rede caiu (o pedido estoura): vira falha nomeada, o digitado fica e os outros seguem', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(estudo('Matrícula'), 'matricula', '1', null);
+  r.mudar(fase(6), 'inicio_mes', 9, 0);
+  responder = (p) => { if (p.rota === '/estudos/7') throw new Error('Failed to fetch'); return {}; };
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(res.falhas, [{ rotulo: 'Matrícula', motivo: 'Failed to fetch' }]);
+  assert.deepEqual(r.dados('estudo'), { matricula: '1' });
+  assert.equal(r.tem('fase'), false);
+  assert.equal(gravacaoEmCurso(r), undefined, 'a próxima tentativa não fica presa');
+});
+
+test('clique duplo: a segunda chamada devolve a mesma gravação, com um pedido só', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(estudo('Matrícula'), 'matricula', '1', null);
+  let soltar = (_: any) => {};
+  responder = () => new Promise((ok) => { soltar = ok; });
+  const a = gravarRascunho(r, AVANCADO);
+  const b = gravarRascunho(r, AVANCADO);
+  assert.equal(a, b);
+  await new Promise((ok) => setTimeout(ok, 0));
+  // Editar durante o pedido.
+  r.mudar(estudo('Matrícula'), 'matricula', '12', null);
+  soltar({ id: 7, matricula: '1' });
+  await a;
+  assert.equal(escritas().length, 1);
+  assert.deepEqual(r.dados('estudo'), { matricula: '12' });
+  responder = () => ({});
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas()[1].corpo, { matricula: '12' });
+  assert.equal(r.pendente, false);
+});
+
+test('dois estudos: gravar um não manda nem limpa o rascunho do outro', async () => {
+  const a = new RascunhoEstudo(7);
+  const b = new RascunhoEstudo(9);
+  a.mudar(estudo('Matrícula'), 'matricula', 'A', null);
+  b.mudar(estudo('Matrícula'), 'matricula', 'B', null);
+  await gravarRascunho(a, AVANCADO);
+  assert.deepEqual(escritas().map((p) => [p.rota, p.corpo]), [['/estudos/7', { matricula: 'A' }]]);
+  assert.deepEqual(b.dados('estudo'), { matricula: 'B' });
+});
+
+test('linha removida por outra pessoa: a mudança é descartada com aviso, e não trava os próximos salvamentos', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(5, 'Fase Clube'), 'inicio_mes', 4, 0);
+  r.mudar(fase(6), 'inicio_mes', 4, 0);
+  responder = (p) => (p.rota.endsWith('/5') ? { erro: 'FASE_NAO_ENCONTRADA', mensagem: 'Fase não encontrada' } : {});
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(r.pendente, false);
+  const aviso = avisoDaGravacao(res);
+  assert.equal(aviso.tipo, 'alerta');
+  assert.match(aviso.mensagem, /^Alterações salvas\. Fase Clube: a linha foi removida/);
+});
+
+test('o ESTUDO não encontrado é falha, não descarte: o digitado fica', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(fase(5), 'inicio_mes', 4, 0);
+  responder = () => ({ erro: 'ESTUDO_NAO_ENCONTRADO', mensagem: 'Estudo não encontrado' });
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.equal(r.tem('fase', 5), true);
+  assert.equal(res.falhas.length, 1);
+});
+
+test('linha removida DURANTE a gravação não vira pedido', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(estudo('Matrícula'), 'matricula', '1', null);
+  r.mudar(fase(5), 'inicio_mes', 4, 0);
+  responder = (p) => { if (p.rota === '/estudos/7') r.esquecer('fase', 5); return {}; };
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => p.rota), ['/estudos/7']);
+});
+
+test('campo inválido fica no rascunho com o motivo, e o resto do registro é gravado', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(estudo('Matrícula'), 'matricula', '1', null);
+  r.mudar(estudo('Juros de tabela'), 'juros_tabela_aa_padrao', -5, '12.00');
+  r.mudar(crono('Obra'), 'obra.duracao_meses', null, 24);
+  r.mudar(crono('Lançamento'), 'lancamento.duracao_meses', 3, 2);
+  r.mudar(parametro('Alíquota do RET'), 'ret_pct', 140, 4);
+  const res = await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas().map((p) => p.rota), ['/estudos/7', '/estudos/7/avancado/cronograma']);
+  assert.deepEqual(escritas()[0].corpo, { matricula: '1' });
+  assert.deepEqual(r.dados('estudo'), { juros_tabela_aa_padrao: -5 });
+  assert.deepEqual(r.dados('cronograma'), { 'obra.duracao_meses': null }, 'campo vazio não vira zero');
+  assert.deepEqual(r.dados('parametros'), { ret_pct: 140 });
+  assert.deepEqual(res.falhas.map((f) => f.rotulo), ['Juros de tabela', 'Alíquota do RET', 'Obra']);
+  assert.equal(res.gravados, 2);
+});
+
+test('zero, vazio e nulo chegam distintos à rota do estudo', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(estudo('a'), 'terreno_manual_area', 0, 10);
+  r.mudar(estudo('b'), 'coef_aproveitamento_basico', null, 10);
+  r.mudar(estudo('c'), 'descricao', '   ', 'texto');
+  await gravarRascunho(r, AVANCADO);
+  assert.deepEqual(escritas()[0].corpo, { terreno_manual_area: 0, coef_aproveitamento_basico: null, descricao: null });
+});
+
+test('desligar o Pré-lançamento: a mudança da linha dele sai, e o resto do cronograma grava', async () => {
+  const r = new RascunhoEstudo(7);
+  r.mudar(parametro('Pré-lançamento'), 'tem_pre_lancamento', false, true);
+  r.mudar(crono('Pré-lançamento'), 'pre_lancamento.duracao_meses', 9, 6);
+  r.mudar(crono('Obra'), 'obra.duracao_meses', 30, 24);
+  await gravarRascunho(r, AVANCADO);
+  assert.doesNotMatch(JSON.stringify(escritas()[1].corpo), /pre_lancamento/);
+  assert.match(JSON.stringify(escritas()[1].corpo), /"obra":\{"duracao_meses":30\}/);
+  assert.equal(r.pendente, false);
+});
+
+test('Preliminar: obrigatório vazio recusa as Premissas com o motivo por campo; os produtos gravam', async () => {
+  const r = new RascunhoEstudo(8);
+  r.mudar(estudo('Premissas'), 'terreno_manual_area', null, 100_000);
+  r.mudar(produto(1), 'preco_venda_m2', 900, 800);
+  responder = (p) => (p.metodo === 'GET' ? { dados: [{ id: 1, pct_alv: '100.0000', unidades: 10, unidades_permutadas: 0 }] } : {});
+  const campos: Record<string, string>[] = [];
+  r.assinar((e) => { if (e.tipo === 'falhou') campos.push(e.campos); });
+  const res = await gravarRascunho(r, LOTE);
+  assert.deepEqual(escritas().map((p) => [p.rota, p.corpo]), [['/estudos/8/preliminar/produtos/1', { preco_venda_m2: 900 }]]);
+  assert.match(res.falhas[0].motivo, /campos obrigatórios/);
+  assert.ok('terreno_manual_area' in campos[0]);
+});
+
+test('Preliminar: a soma dos produtos conta o que está pendente, e barra só as Premissas', async () => {
+  const completo = {
+    ...LOTE, custo_infraestrutura_m2: 100, infraestrutura_modo: 'por_m2', area_verde_valor: 0,
+  };
+  const produtos = [{ id: 1, pct_alv: 60, unidades: 10 }, { id: 2, pct_alv: 40, unidades: 5 }];
+  responder = (p) => (p.metodo === 'GET' ? { dados: produtos } : {});
+  const { validarObrigatorios } = await import('./premissas-validacao.js');
+  const obrig = validarObrigatorios(completo, 'loteamento').erros;
+  const base = { ...completo, ...Object.fromEntries(Object.keys(obrig).map((k) => [k, 10])) };
+  const r = new RascunhoEstudo(8);
+  r.mudar(estudo('Premissas'), 'taxa_gestao_pct', 5, 4);
+  r.mudar(produto(2), 'pct_alv', 30, 40);
+  const res = await gravarRascunho(r, base);
+  assert.match(res.falhas[0].motivo, /90%.*precisa ser 100%.*sub-aba Produtos/);
+  assert.equal(r.tem('estudo'), true);
+  assert.equal(r.tem('produto', 2), false, 'o produto grava mesmo assim');
+});
+
+test('Preliminar: sem conseguir ler os produtos, nada é gravado às cegas', async () => {
+  const r = new RascunhoEstudo(8);
+  r.mudar(estudo('Premissas'), 'taxa_gestao_pct', 5, 4);
+  responder = () => ({ erro: 'ERRO', mensagem: 'Erro interno' });
+  const res = await gravarRascunho(r, LOTE);
+  assert.equal(escritas().length, 0);
+  assert.equal(res.falhas.length, 1);
+  assert.equal(r.pendente, true);
+});
+
+test('Preliminar: produto removido por outra pessoa sai com aviso, sem pedido', async () => {
+  const r = new RascunhoEstudo(8);
+  r.mudar(produto(3, 'Produto Lote A'), 'nome', 'B', 'A');
+  responder = () => ({ dados: [] });
+  const res = await gravarRascunho(r, LOTE);
+  assert.equal(escritas().length, 0);
+  assert.equal(r.pendente, false);
+  assert.match(avisoDaGravacao(res).mensagem, /Produto Lote A: a linha foi removida/);
+});
+
+test('Preliminar: baixar as unidades leva as permutadas junto no pedido', async () => {
+  const r = new RascunhoEstudo(8);
+  r.mudar(produto(1), 'unidades', 3, 10);
+  responder = (p) => (p.metodo === 'GET' ? { dados: [{ id: 1, pct_alv: 100, unidades: 10, unidades_permutadas: 5 }] } : {});
+  await gravarRascunho(r, LOTE);
+  assert.deepEqual(escritas()[0].corpo, { unidades: 3, unidades_permutadas: 3 });
+  assert.equal(r.pendente, false);
+});
