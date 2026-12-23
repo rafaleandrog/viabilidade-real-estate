@@ -226,17 +226,19 @@ const CATEGORIA_GESTAO_OBRA = 'Gestão da obra';
 // navegador quem protege é o servidor (o POST é idempotente para a semeadura).
 const semeaduraEmVoo = new Map<number, Promise<any[]>>();
 
-// Devolve a lista de custos do estudo com as obrigatórias garantidas. Só
-// reconsulta o servidor quando a lista local diz que falta alguma — estudo com
-// as três categorias presentes não paga requisição a mais (o que removeu uma
-// delas paga a reconsulta e a recriação, como sempre pagou a recriação).
+// Devolve a lista de custos do estudo, semeando as linhas padrão só no estudo que
+// ainda não tem NENHUMA linha: abrir Custos de um estudo existente não grava nada
+// (#1157). A lista local pode ser velha, então o que falta nela é conferido no
+// servidor antes.
 async function semearObrigatorias(estudoId: number, locais: any[]): Promise<any[]> {
   const falta = (lista: any[]) => Object.entries(LINHAS_OBRIGATORIAS).some(([grupo, obrigs]) =>
     obrigs.some((o) => !lista.some((c) => c.grupo === grupo && c.categoria === o.categoria)));
   let custos = locais;
   if (!falta(custos)) return custos;
   const atual = await listarCustosAvancado(estudoId);
-  if (!atual?.erro) custos = atual.dados || [];
+  if (!atual || atual.erro) return custos;
+  custos = atual.dados || [];
+  if (custos.length > 0) return custos;
   for (const [grupo, obrigatorias] of Object.entries(LINHAS_OBRIGATORIAS)) {
     for (const obrig of obrigatorias) {
       const existe = custos.some((c) => c.grupo === grupo && c.categoria === obrig.categoria);
@@ -320,12 +322,6 @@ export class ViabFluxoCustos extends LitElement {
   private linhasReceita: any[] = [];
   private taxaDesconto = 12;
   private carregado = false;
-
-  // Evento "Obra" do cronograma do empreendimento (fonte do Início/Duração
-  // derivados da linha Construção — #120).
-  private get _eventoObra(): EventoCrono | undefined {
-    return this.crono.find((e) => e.evento === 'obra');
-  }
 
   // Total do grupo Obra excluindo linhas com pct_obra (base para % Obra).
   // `excluirId`: durante a CONVERSÃO de uma linha PARA pct_obra ela ainda está
@@ -494,7 +490,7 @@ export class ViabFluxoCustos extends LitElement {
       ]);
       if (!custos?.erro) {
         this.custos = custos.dados || [];
-        // Garante que as linhas obrigatórias existam no servidor.
+        // Estudo novo, sem nenhuma linha de custo, recebe as linhas padrão.
         if (this.editavel) await this._garantirLinhasObrigatorias();
       }
       if (!curvas?.erro) this.curvas = curvas.dados || [];
@@ -521,9 +517,6 @@ export class ViabFluxoCustos extends LitElement {
         // Placeholder: a base viva de `pct_vgv` sai de `_vgvVendavel()` em `_ctxBase()`.
         vgvVendavel: 0,
       };
-      // Alinha a linha Construção ao cronograma (evento Obra) — depende de crono +
-      // custos já carregados. Editável apenas (#120).
-      if (this.editavel) await this._sincronizarConstrucao();
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao carregar custos', 'erro');
     }
@@ -1013,10 +1006,8 @@ export class ViabFluxoCustos extends LitElement {
           const regime = regimeCronogramaLinha(c);   // #255: fonte única
           if (regime === 'sem_cronograma') return html`<span class="sec">—</span>`;
           if (regime === 'fixo_obra') {
-            // Início derivado do cronograma (evento Obra), bloqueado — #120.
-            const obra = this._eventoObra;
-            const ini = obra ? Number(obra.inicio_mes) : Number(c.inicio_mes) || 0;
-            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, ini)}
+            // O da própria linha, que é o que o cálculo usa; o servidor o acompanha com a Obra.
+            return html`<span class="mes-calc mes-crono">${rotuloMesRelativo(this.dataInicio, Number(c.inicio_mes) || 0)}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
           if (regime === 'fase_ancora') {
@@ -1031,7 +1022,7 @@ export class ViabFluxoCustos extends LitElement {
           }
           return html`
             <viab-num casas-decimais="0" sufixo="º mês" ?desabilitado=${dis}
-              .valor=${Number(c.inicio_mes) || 1}
+              .valor=${Number(c.inicio_mes) || 0}
               @urbi:input-numero-change=${(e: CustomEvent) => this._salvar(c, { inicio_mes: e.detail.valor })}
             ></viab-num>`;
         },
@@ -1042,9 +1033,7 @@ export class ViabFluxoCustos extends LitElement {
           const regime = regimeCronogramaLinha(c);   // #255: fonte única
           if (regime === 'sem_cronograma') return html`<span class="sec">—</span>`;
           if (regime === 'fixo_obra') {
-            // Duração derivada do cronograma (evento Obra), bloqueada — #120.
-            const obra = this._eventoObra;
-            const dur = obra ? Number(obra.duracao_meses) : Number(c.duracao_meses) || 1;
+            const dur = Number(c.duracao_meses) || 1;
             return html`<span class="mes-calc mes-crono">${dur} ${dur === 1 ? 'mês' : 'meses'}
               <urbi-icone class="cadeado" classe="fa-solid fa-lock" title="Derivado do cronograma (Obra)"></urbi-icone></span>`;
           }
@@ -1136,22 +1125,6 @@ export class ViabFluxoCustos extends LitElement {
     return this.curvas.find((k) => Number(k.id) === Number(c.curva_id))?.nome ?? '';
   }
 
-  // Alinha a linha Construção ao cronograma do empreendimento: fixa o evento em
-  // "obra" e copia Início/Duração do evento Obra para o dado persistido, de modo
-  // que o motor de fluxo distribua o custo no mesmo intervalo exibido (bloqueado)
-  // na UI — #120. Idempotente: só faz PATCH quando algo diverge.
-  private async _sincronizarConstrucao() {
-    const obra = this._eventoObra;
-    if (!obra) return;
-    const c = this.custos.find((x) => eConstrucao(x));
-    if (!c) return;
-    const patch: Record<string, any> = {};
-    if ((c.cronograma_evento || '') !== 'obra') patch.cronograma_evento = 'obra';
-    if (Number(c.inicio_mes) !== Number(obra.inicio_mes)) patch.inicio_mes = Number(obra.inicio_mes);
-    if (Number(c.duracao_meses) !== Number(obra.duracao_meses)) patch.duracao_meses = Number(obra.duracao_meses);
-    if (Object.keys(patch).length) await this._salvar(c, patch);
-  }
-
   // #834: regime e alíquotas do imposto — controle global do estudo, salvo via
   // /avancado/parametros, o mesmo endpoint de data_inicio_projeto/
   // taxa_desconto_aa. Recarrega tudo depois, como `_salvarParametros` faz em
@@ -1179,14 +1152,13 @@ export class ViabFluxoCustos extends LitElement {
     }
   }
 
-  // Cria as linhas obrigatórias (de todos os grupos) que ainda não existem.
+  // Cria as linhas padrão (de todos os grupos) do estudo que não tem nenhuma linha.
   // Corretagem nasce sem âncora de cronograma: quem manda no seu calendário é a
   // absorção das vendas, resolvida no motor (#121).
   //
   // #802: single-flight por estudo (`semeaduraEmVoo`) + reconsulta do servidor
   // antes de criar — a lista local foi carregada antes, e outra instância pode
-  // ter semeado nesse intervalo. A existência é conferida pela categoria no
-  // grupo (com ou sem subcategoria), como sempre foi.
+  // ter semeado nesse intervalo.
   private async _garantirLinhasObrigatorias() {
     const estudoId = this.estudo.id;
     let voo = semeaduraEmVoo.get(estudoId);

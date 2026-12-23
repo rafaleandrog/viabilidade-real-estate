@@ -97,11 +97,12 @@ test('#255 permuta física e financeira não têm calendário próprio', () => {
   }
 });
 
-test('#255 exceção #120: Construção é fixa na Obra, ignorando o que a linha declarar', () => {
-  for (const anc of ANCORAS) {
-    const c = { grupo: 'obra', categoria: CATEGORIA_CONSTRUCAO, ...anc.campos };
-    assert.equal(regimeCronogramaLinha(c), 'fixo_obra', `âncora ${anc.nome}`);
-  }
+test('#1157: Construção só é fixa na Obra quando está ancorada nela; nas outras âncoras mostra a da linha', () => {
+  const construcao = (campos: object) => regimeCronogramaLinha({ grupo: 'obra', categoria: CATEGORIA_CONSTRUCAO, ...campos });
+  assert.equal(construcao({ cronograma_evento: 'obra' }), 'fixo_obra');
+  assert.equal(construcao({}), 'customizado', 'criada pela API sem evento: o cálculo usa o mês e a duração da linha');
+  assert.equal(construcao({ cronograma_evento: 'customizado' }), 'customizado');
+  assert.equal(construcao({ cronograma_evento: 'lancamento' }), 'evento_fixo');
 });
 
 test('#255 exceção #120 é por grupo+categoria: "Construção" fora do grupo obra é linha comum', () => {
@@ -118,9 +119,9 @@ test('#255 a ordem das exceções é preservada: Corretagem antes de tudo', () =
   assert.equal(regimeCronogramaLinha(c), 'sem_cronograma');
 });
 
-test('#255 Construção vence fase-âncora (o inverso quebraria o #120)', () => {
-  const c = { grupo: 'obra', categoria: CATEGORIA_CONSTRUCAO, fase_ancora_id: 9 };
-  assert.equal(regimeCronogramaLinha(c), 'fixo_obra');
+test('#1157: fase-âncora vence a Construção, como no servidor', () => {
+  const c = { grupo: 'obra', categoria: CATEGORIA_CONSTRUCAO, cronograma_evento: 'obra', fase_ancora_id: 9 };
+  assert.equal(regimeCronogramaLinha(c), 'fase_ancora');
 });
 
 // ── 4. Robustez — o render chama isto para toda linha, inclusive parcial ────
@@ -144,8 +145,9 @@ function regimeOriginal(c: any): RegimeCronograma {
   const ePermFin = ePrecoTerr && String(c?.subcategoria || '') === SUBCATEGORIA_PERMUTA_FINANCEIRA;
   if (c?.grupo === 'diretos' && c?.categoria === CATEGORIA_CORRETAGEM) return 'sem_cronograma';
   if (ePermFis || ePermFin || (ePrecoTerr && c?.distribuicao_modo && c.distribuicao_modo !== 'fixo')) return 'sem_cronograma';
-  if (c?.grupo === 'obra' && c?.categoria === CATEGORIA_CONSTRUCAO) return 'fixo_obra';
   if (c?.fase_ancora_id) return 'fase_ancora';
+  // #1157: só a Construção ancorada na Obra é fixa.
+  if (c?.grupo === 'obra' && c?.categoria === CATEGORIA_CONSTRUCAO && c?.cronograma_evento === 'obra') return 'fixo_obra';
   if ((c?.cronograma_evento || 'customizado') !== 'customizado') return 'evento_fixo';
   return 'customizado';
 }
