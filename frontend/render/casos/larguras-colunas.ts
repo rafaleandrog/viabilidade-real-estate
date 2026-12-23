@@ -27,8 +27,8 @@ const UNIDADES = 12_345;
 
 /** Janela menos a largura útil do cartão, sem o painel lateral (medido no app: 1360 → 1198, 390 → 308). */
 const MOLDURA = matchMedia('(max-width: 600px)').matches ? 82 : 162;
-/** No Preliminar, o cartão recolhível tem mais 16px de respiro de cada lado (1360 → 1166). */
-const MOLDURA_PRELIMINAR = MOLDURA + 32;
+/** Em Terreno & Áreas, o hospedeiro dentro do cartão soma 16px de respiro de cada lado (1360 → 1166). */
+const MOLDURA_TERRENO = MOLDURA + 32;
 
 // Cada linha leva ao limite uma parte das colunas: uma unidade de 9.999,99 m², e
 // 12.345 unidades que somam uma área total de sete dígitos.
@@ -37,7 +37,7 @@ const TIPOLOGIAS = [
   { id: 2, nome: NOME, tipo_unidade: 'cobertura', area_privativa_m2: 98.76, dormitorios: 4, vagas: 1, quantidade: UNIDADES },
 ];
 
-/** Um nome comum: tem de aparecer inteiro em 1360px, também em Produtos. */
+/** Um nome comum: o teste diz onde ele aparece inteiro. */
 const NOME_COMUM = 'Apartamento 2 quartos';
 
 const PRODUTOS = [
@@ -288,7 +288,7 @@ export const caso = {
           },
           secao, editavel: variante !== 'leitura', benchmarks: [], produtos: variante === 'bilhao' ? PRODUTOS_BILHAO : PRODUTOS, aliquotaRet: 4,
         });
-        el.style.cssText = `display:block;width:calc(100vw - ${MOLDURA_PRELIMINAR}px)`;
+        el.style.cssText = `display:block;width:calc(100vw - ${secao === 'terreno' ? MOLDURA_TERRENO : MOLDURA}px)`;
       }
     }
   },

@@ -543,10 +543,10 @@ export class ViabTelaPremissas extends LitElement {
     /* Larguras por tipo de coluna em larguras-coluna.ts; a rolagem horizontal
        fica no contêiner, nunca no documento (#781, #1165). */
     .prod-rolagem { overflow-x: auto; }
-    /* Dez colunas: a tabela avança sobre o respiro da faixa e, na tela larga, a faixa
-       avança 24px sobre os 32px do cartão aberto, para o Nome ter espaço em 1360px. */
+    /* Dez colunas: a tabela avança sobre o respiro da própria faixa. */
     @media (min-width: 600px) { .prod-rolagem { margin-inline: -14px; } }
-    @media (min-width: 1300px) { .grupo-produtos { margin-inline: -24px; } }
+    /* O respiro já é o do cartão aberto; um urbi-hospedeiro aqui somaria outro e estreitaria o Nome. */
+    .detalhe-produtos { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     table.prod td.calc { color: var(--cor-texto-sec); }
     table.prod td.nome urbi-input { width: 100%; }
     table.prod td.tipo urbi-select { width: 100%; }
@@ -962,15 +962,15 @@ export class ViabTelaPremissas extends LitElement {
       ${this.secao === 'produtos' ? html`
         <urbi-card titulo="Produtos" data-recolhivel="premissas-produtos"
           @click=${(e: Event) => aoClicarCartao(e, 'premissas-produtos')}>
-          <urbi-hospedeiro slot="detalhe" @click=${(e: Event) => e.stopPropagation()}>
-          <div class="secao grupo grupo-a grupo-produtos">
+          <div slot="detalhe" class="detalhe-produtos" @click=${(e: Event) => e.stopPropagation()}>
+          <div class="secao grupo grupo-a">
             <h4>Produtos</h4>
             ${this._renderTabelaProdutos(dis, lot)}
           </div>
           ${this._renderAlocacaoAlv()}
 
           ${this._renderRodapeForm()}
-        </urbi-hospedeiro>
+        </div>
         </urbi-card>
         ${this.confirmRemoverProduto ? this._renderConfirmRemoverProduto() : nothing}
 
