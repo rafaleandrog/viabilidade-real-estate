@@ -55,7 +55,7 @@ async function medida(caso: string) {
   return { m, a };
 }
 
-test('Terrenos: os parâmetros aparecem no lote certo; o detalhe do lote abre a janela, o da gleba não', { skip: pular ?? false }, async () => {
+test('Terrenos: os parâmetros aparecem no lote certo; o detalhe do lote abre a janela deles, o da gleba não', { skip: pular ?? false }, async () => {
   const { m, a } = await medida('painel-terrenos-parametros');
   assert.equal(m.coefMax['LOTE-NORMAL'], '3,5', 'coeficiente máximo do lote com registro' + relato(a));
   assert.equal(m.coefMin['LOTE-NORMAL'], '1', 'coeficiente mínimo do lote com registro' + relato(a));
@@ -71,7 +71,7 @@ test('Terrenos: os parâmetros aparecem no lote certo; o detalhe do lote abre a 
   assert.match(m.vinculo['LOTE-NORMAL'], /Conferido/, 'carimbo bate com o lote de hoje' + relato(a));
   assert.match(m.vinculo['LOTE-COM-SETOR'], /Sem dados/, 'lote sem registro' + relato(a));
   assert.equal(m.modalAntes, false, 'o modal não abre sozinho' + relato(a));
-  assert.equal(m.gleba, false, 'o detalhe da gleba não abre a janela de parâmetros de lote' + relato(a));
+  assert.equal(m.gleba, false, 'o detalhe da gleba não oferece os parâmetros de lote' + relato(a));
   assert.equal(m.modalNoClique, false, 'selecionar um lote mostra o detalhe sem abrir janela' + relato(a));
   assert.equal(m.modalLote, 'LOTE-NORMAL', 'o botão do detalhe abre a janela do lote selecionado' + relato(a));
   assert.equal(m.modalCoefMax, '3.50', 'o modal recebe o registro desse lote' + relato(a));
@@ -243,6 +243,8 @@ test('Terrenos: cadastro de lote e gleba — ler, buscar, gravar por grupo, falh
   assert.deepEqual(Object.keys(m.soCoef).sort(), ['base', 'coef_maximo', 'coef_minimo', 'gabarito_maximo', 'uos', 'uso'], 'só o coeficiente: sem localização' + relato(a));
   assert.deepEqual([m.loteDepois['Localização'], m.loteDepois['Coeficiente (mín. – máx.)']], ['Quadra 305', '1 – 4'], 'os dois salvamentos ficaram' + relato(a));
   assert.deepEqual(m.travados.length, 5, 'vínculo a conferir trava só os parâmetros' + relato(a));
+  assert.deepEqual(Object.keys(m.semMexer).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'Salvar sem mexer não manda parâmetro de lote que mudou' + relato(a));
+  assert.deepEqual(m.relida, { cidade: 'Inhumas', salva: 'Goiânia' }, 'a releitura não apaga o digitado' + relato(a));
   assert.deepEqual(Object.keys(m.comVinculoMudado).sort(), ['base', 'cidade', 'localizacao', 'uf'], 'e a localização grava sem tocar neles' + relato(a));
   assert.deepEqual(m.noAr, { durante: { cidade: 'Anápolis', travada: true }, aberta: 'GLEBA-B', cidade: 'Anápolis', salva: 'Trindade' }, 'o resultado vai para o terreno certo' + relato(a));
   assert.deepEqual(m.conflito, { aberta: false, cidade: 'Rio Verde', aviso: 'Este terreno foi alterado por outra pessoa' }, 'conflito relê e fecha' + relato(a));

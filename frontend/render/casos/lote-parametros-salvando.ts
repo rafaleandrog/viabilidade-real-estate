@@ -34,8 +34,9 @@ export const caso = {
   // O host do modal não tem caixa própria (o `urbi-modal` é fixo), então a âncora visível é outra.
   exigir: [{ seletor: '#ancora-lote', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-modal.title', 'urbi-botao.variante', 'urbi-botao.desabilitado', 'urbi-botao.carregando', 'urbi-input.label', 'urbi-input.placeholder',
-    'urbi-input.desabilitado', 'urbi-banner.variante', 'urbi-select.label', 'urbi-select.opcoes', 'urbi-select.desabilitado',
+    'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-prosa.papel',
+    'urbi-modal.title', 'urbi-botao.variante', 'urbi-botao.desabilitado', 'urbi-botao.carregando',
+    'urbi-banner.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el: any = document.createElement('viab-lote-parametros');

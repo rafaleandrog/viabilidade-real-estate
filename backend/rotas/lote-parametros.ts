@@ -283,7 +283,7 @@ export async function gravarParametros(
   };
 
   // O modal abriu sem registro: se agora existe (outra pessoa cadastrou), o formulário inteiro o sobrescreveria.
-  const jaExiste: ResultadoGravacao = { http: 400, codigo: 'INVARIANTE', mensagem: 'Este lote já recebeu parâmetros de outra pessoa desde que você abriu a edição: recarregue a aba e confira antes de salvar' };
+  const jaExiste: ResultadoGravacao = { http: 400, codigo: 'INVARIANTE', mensagem: 'Este terreno já foi cadastrado por outra pessoa desde que você abriu a edição: recarregue a aba e confira antes de salvar' };
   const existente = await buscar();
   if (existente) return opcoes.esperaAusente ? jaExiste : comRelitura(existente, campos);
   const incompleto = soLocalizacao ? null : carimboFaltando(campos);

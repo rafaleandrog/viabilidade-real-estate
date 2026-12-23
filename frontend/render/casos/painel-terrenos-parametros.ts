@@ -2,11 +2,11 @@
 //
 // Um registro gravado para o lote LOTE-NORMAL (id 3): a tabela tem que mostrar os coeficientes, o
 // gabarito e o status do vínculo DELE, e só dele; clicar num lote abre o DETALHE dele, e é de lá
-// que sai o modal com o registro certo; clicar numa gleba NÃO dá acesso a modal nenhum. Apagar a leitura em `_carregarTerrenos`, o cruzamento por id, o
+// que sai o modal com o registro certo; clicar numa gleba não oferece os parâmetros (só a localização: `painel-terrenos-cadastro`). Apagar a leitura em `_carregarTerrenos`, o cruzamento por id, o
 // `statusVinculo` ou o `@urbi:tabela-click` deixa a suíte de função pura inteira verde e a tela sem o dado.
 
 import '../../tela-dashboard.js';
-import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
+import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, aceitaNaoReproduzidoJanela, montarCaso } from './painel-terrenos-regularizacao.js';
 
 export const REGISTRO = {
   id: 55, imovel_nucleo_id: 3, parcelamento_id: 30, rua: 'Amsterdam', numero_lote: '4910', quadra: null, conjunto: null,
@@ -113,7 +113,7 @@ export async function medirParametros(raiz: HTMLElement): Promise<MedidaParametr
 export const caso = {
   nome: 'painel-terrenos-parametros',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-botao.icone', 'urbi-modal.title', 'urbi-banner.variante'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, ...aceitaNaoReproduzidoJanela, 'urbi-botao.icone', 'urbi-modal.title', 'urbi-banner.variante'],
   montar: montarCaso('ok', [REGISTRO, REGISTRO_ORFAO, REGISTRO_MUDOU]),
   medir: medirParametros,
 };

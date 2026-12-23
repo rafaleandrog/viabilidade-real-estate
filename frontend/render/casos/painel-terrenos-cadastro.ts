@@ -5,7 +5,7 @@
 // função pura (`corpoDoCadastro`, `filtrarTerrenos`, `registrosOrfaos`) estar testada não prova que a tela a chama.
 
 import '../../tela-dashboard.js';
-import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
+import { aceitaNaoReproduzidoComFiltros, montarCaso } from './painel-terrenos-regularizacao.js';
 import { REGISTRO, assentar, botaoDe, linhasDoDetalhe, selecionarTerreno } from './painel-terrenos-parametros.js';
 
 /** Gleba 7 com localização; lote 3 com parâmetros e sem localização. */
@@ -14,7 +14,8 @@ const DA_GLEBA = { id: 60, imovel_nucleo_id: 7, cidade: 'Goiânia', uf: 'GO', lo
 export const caso = {
   nome: 'painel-terrenos-cadastro',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-botao.icone'],
+  // A medida termina com a lista vazia: sem detalhe nem janela na tela.
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, 'urbi-banner.variante'],
   montar: montarCaso('ok', [REGISTRO, DA_GLEBA]),
   async medir(raiz: HTMLElement) {
     const el: any = raiz.querySelector('viab-tela-dashboard');
@@ -112,12 +113,26 @@ export const caso = {
     const loteDepois = (await detalhe('LOTE-NORMAL')).linhas;
 
     // Lote que mudou no módulo: os parâmetros travam, a localização grava.
-    el.parametros = new Map(el.parametros).set(3, { ...banco.get(3), rua: 'Outra' });
+    const mudarNoModulo = () => { el.parametros = new Map(el.parametros).set(3, { ...banco.get(3), rua: 'Outra' }); };
+    mudarNoModulo();
+    await abrir('LOTE-NORMAL');
+    await clicar(/^\s*Salvar/);                          // sem mexer em nada: ainda assim não leva parâmetro
+    const semMexer = puts.at(-1)!.corpo;
+    mudarNoModulo();
     await abrir('LOTE-NORMAL');
     const travados = campos().filter((c) => c.hasAttribute('desabilitado')).map((c) => c.getAttribute('label') ?? c.label);
     await digitar('Cidade', 'Brasília');
     await clicar(/^\s*Salvar/);
     const comVinculoMudado = puts.at(-1)!.corpo;
+
+    // Resposta perdida num terreno que já tem cadastro: o Painel relê o mesmo conteúdo, e o digitado continua.
+    await abrir('GLEBA-A');
+    await digitar('Cidade', 'Inhumas');
+    recusa = new Error('conexão perdida');
+    await clicar(/^\s*Salvar/);
+    const relida = { cidade: campo('Cidade').valor, salva: el.parametros.get(7).cidade };
+    recusa = null;
+    await clicar(/Cancelar/);
 
     // Gravação no ar e a pessoa em outro terreno: o resultado não fecha nem marca a janela do outro.
     let soltar = () => {};
@@ -149,7 +164,7 @@ export const caso = {
 
     return {
       orfaos, gleba, glebaSem, lote, buscas, janelaGleba, vazia, longa, foraDoAr, perdida, glebaSalva, soLocal, soCoef, loteDepois,
-      travados, comVinculoMudado, noAr, conflito, orfaoGleba, listaVazia,
+      travados, semMexer, comVinculoMudado, relida, noAr, conflito, orfaoGleba, listaVazia,
     };
   },
 };
