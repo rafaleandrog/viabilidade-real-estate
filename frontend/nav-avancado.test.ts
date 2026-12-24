@@ -205,10 +205,21 @@ test('Proforma saiu de Resultados: os endereços antigos abrem o Resumo na Profo
       assert.equal(bindingPorSufixo(slotDaPagina(el).pagina, '.aba='), 'proforma');
     }
   }
-  const el = telaAvancado();
-  el.aba = 'fluxo';
-  const abas = bindingPorSufixo(slotDaPagina(el).pagina, '.abas=') as Aba[];
-  assert.deepEqual(abas.map((a) => a.label), ['Fluxo de Caixa', 'Análise Financeira']);
+});
+
+test('Resultados abre o Fluxo de Caixa direto, sem sub-abas, por qualquer endereço', () => {
+  for (const slug of ['fluxo', 'resultados']) {
+    for (const sub of ['', 'fluxo-caixa', 'analise-financeira', 'nao-existe']) {
+      const el = telaAvancado();
+      el.aba = slug;
+      el.subAba = sub;
+      el.updated(new Map([['aba', undefined], ['subAba', undefined]]));
+      const { pagina } = slotDaPagina(el);
+      assert.equal(el.aba, 'fluxo', `/${slug}/${sub}`);
+      assert.match(pagina.strings.join(''), /<viab-fluxo-ver /, `/${slug}/${sub} não abriu o Fluxo de Caixa`);
+      assert.ok(!pagina.strings.some((s) => s.includes('.abas=')), `/${slug}/${sub} ainda tem sub-abas`);
+    }
+  }
 });
 
 test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {

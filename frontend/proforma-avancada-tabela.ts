@@ -1,9 +1,6 @@
 // A tabela da Proforma do Avançado: a leitura econômica do `FluxoCalc` em três
 // colunas (R$ · R$/m² da área privativa · % VGV). Função pura, sem carga própria:
 // quem a desenha é o Resumo, aba Proforma, com as leituras do contexto do estudo.
-//
-// O estilo é exportado porque a Análise Financeira (`tela-fluxo-ver.ts`) desenha
-// as tabelas dela com a mesma classe.
 
 import { html, css, nothing, type TemplateResult } from 'lit';
 import { fmtNum, fmtPctOuIndef, celulaInteira, inteiroExibido, semZeroNegativo, negativoNaProforma } from './viab-format.js';
@@ -40,17 +37,13 @@ export interface DadosDaProforma {
  * (`class="num ${sinal}"`) deixa o caso de render vermelho — que é onde a
  * fiação é medida.
  *
- * #754: a classe tem de acompanhar o TEXTO que a célula publica, não o valor
- * cru — e DUAS tabelas usam esta classe com formatadores diferentes. A Proforma
- * (`tabelaProformaAvancada`) publica `celulaInteira` (inteiro; −0,30 vira "0"), e a
- * Análise Financeira (`_renderAnaliseFinanceira`, em `tela-fluxo-ver.ts`) segue em `fmtR$` (2 casas;
- * −0,30 vira "-R$ 0,30", e todo negativo leva o sinal de menos, inclusive o
- * que arredonda a "-R$ 0,00"). Por isso `exibicao` é OBRIGATÓRIO, sem default:
- * o chamador declara qual formatador a célula usa, e omitir é erro de
- * compilação (TS2554), não um `'inteira'` silencioso pintando de verde um
- * "-R$ 0,30" da Análise Financeira — achado P2 do App do Codex no PR 758.
+ * #754: a classe acompanha o TEXTO que a célula publica (`celulaInteira`, em
+ * inteiros), não o valor cru: −0,30 sai "0", e "0" não é negativo.
  */
-export type ExibicaoR$ = 'inteira' | 'centavos';
+export function sinalLinhaProformaAv(l: Pick<LinhaProformaAv, 'tipo' | 'valor'>): '' | 'pos' | 'neg' {
+  if (l.tipo !== 'receita' && l.tipo !== 'resultado') return '';
+  return inteiroExibido(l.valor) < 0 ? 'neg' : 'pos';
+}
 
 /**
  * #754 — coluna R$/m² da Proforma do Avançado. Exportada para a regra de sinal ficar aferível sem montar a tela:
@@ -107,20 +100,10 @@ export function pctVgvProformaAv(
   return inteiroExibido(l.valor) === 0 ? Math.abs(pct) : pct;
 }
 
-export function sinalLinhaProformaAv(
-  l: Pick<LinhaProformaAv, 'tipo' | 'valor'>,
-  exibicao: ExibicaoR$,
-): '' | 'pos' | 'neg' {
-  if (l.tipo !== 'receita' && l.tipo !== 'resultado') return '';
-  const publicado = exibicao === 'inteira' ? inteiroExibido(l.valor) : l.valor;
-  return publicado < 0 ? 'neg' : 'pos';
-}
-
-
 export const estiloTabelaProforma = css`
     .tabela-wrap { overflow-x: auto; }
-    /* #351: tabela da Proforma e do quadro Livre × real — poucas linhas, sem
-       sticky. #1030/#1031: cada uma vai dentro de .tabela-wrap, que rola na
+    /* #351: tabela da Proforma — poucas linhas, sem
+       sticky. #1030/#1031: ela vai dentro de .tabela-wrap, que rola na
        horizontal quando a tela não comporta as quatro colunas (celular de 360px). */
     table.proforma { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     table.proforma th, table.proforma td {
@@ -274,7 +257,7 @@ export function tabelaProformaAvancada(c: FluxoCalc, d: DadosDaProforma): Templa
           // #593 — mesma decisão do Preliminar (#567): o sinal vai nas TRÊS
           // colunas numéricas, não só na de R$, para que o negativo de uma
           // receita/resultado se leia igual em R$, R$/m² e % VGV.
-          const sinal = sinalLinhaProformaAv(l, 'inteira');
+          const sinal = sinalLinhaProformaAv(l);
           return html`
           <tr class=${`n${l.nivel} ${l.tipo}${l.subgrupo ? ' subgrupo' : ''}`}>
             <td>${l.nome}${l.notaBase ? html` <span class="nota-base">(${l.notaBase})</span>` : ''}</td>

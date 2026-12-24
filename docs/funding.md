@@ -289,8 +289,9 @@ aberto**, quando houver, aparece aqui também.
 produção.
 
 **Retorno por parte.** Uma tabela com o incorporador, cada dívida e cada equity: investimento, retorno total,
-lucro, **MOIC**, TIR a.a., VPL e payback. Os dois blocos têm os mesmos números de **Resultados → Análise
-Financeira** (as definições estão em [Onde o funding aparece](#onde-o-funding-aparece)); lá, em reais cheios.
+lucro, **MOIC**, TIR a.a., VPL e payback. As definições estão em [Onde o funding aparece](#onde-o-funding-aparece). O
+financiamento à produção e a antecipação de recebíveis não entram: nenhum dos dois é investidor do projeto, e o custo
+deles é custo do projeto.
 
 **Camadas por senioridade.** Uma barra só, com a camada mais sênior embaixo e o incorporador no topo —
 financiamento à produção (quando ligado; desligado, não aparece), dívidas, antecipações, equity e, por
@@ -319,15 +320,11 @@ novo, por isso a camada dele não é o total liberado.
 
 - **Resultados → Fluxo de Caixa**: as liberações e aportes como receita, as parcelas e retornos
   como custo, na mesma tabela, e a linha **Fluxo de Caixa Livre (antes do funding)** preserva a
-  leitura desalavancada. Os KPIs do topo desta sub-aba (Resultado, TIR, VPL, Payback e Exposição
-  máxima) leem a última linha, o **Fluxo de Caixa** depois do funding, e dizem isso no rótulo.
+  leitura desalavancada. Os cartões do topo da página (Resultado, Exposição, VPL e
+  Payback) leem a última linha, o **Fluxo de Caixa** depois do funding, e dizem isso no rótulo.
 - **Faixa de indicadores, Resumo, Painel de estudos, Cenários e dossiê**: Resultado, Margem, ROI, TIR,
   VPL, Payback e Exposição máxima são **antes do funding**; as operações não mudam esses números, a
   não ser quando alongam o prazo do fluxo.
-- **Resultados → Análise Financeira**: TIR, VPL e payback do projeto continuam desalavancados; o
-  quadro **Retorno por parte** mostra, para cada dívida e cada equity, o que o investidor põe e
-  recebe — o financiamento à produção e a antecipação de recebíveis não entram ali: nenhum dos dois
-  é investidor do projeto, e o custo deles é custo do projeto.
 - **Resumo → Proforma**: não recebe funding — é a proforma desalavancada; o serviço da dívida aparece
   só como linha informativa, fora das somas. O deságio de uma
   antecipação, portanto, não aparece como despesa financeira na Proforma: ele está no fluxo
@@ -340,7 +337,7 @@ total, juros pagos, lucro, VPL (à taxa de desconto do estudo), TIR mensal e anu
 primeiro mês em que o acumulado do investidor fica em zero ou acima; numa operação que só desembolsa
 a partir de um mês posterior, os meses anteriores já satisfazem essa condição).
 
-Na Análise Financeira do Avançado, o card **Visão do investidor** resume o projeto inteiro em três
+Na aba **Estrutura de capital**, a **Visão do investidor** resume o projeto inteiro em três
 indicadores: **Equity Multiple** (retorno total pago ao equity ÷ aportes de equity; 1,00× é empatar,
 **—** sem equity), **Yield a.a.** (Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ exposição máxima, já que o
 app não modela o capital próprio do incorporador; **—** quando o acumulado nunca fica negativo) e

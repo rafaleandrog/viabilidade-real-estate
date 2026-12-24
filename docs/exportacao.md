@@ -59,18 +59,20 @@ exportação própria.
 
 ### Fluxo de Caixa do Avançado
 
-Na sub-aba **Fluxo de Caixa** de **Resultados**, os botões **CSV** e **PDF** exportam a tabela na
+Em **Resultados**, os botões **CSV** e **PDF** exportam a tabela na
 visão selecionada — mensal ou anual — com a mesma hierarquia da tela: a Receita Bruta (VGV) com as
 divisões por grupo de receitas, os cinco grupos de custos, as operações de funding e o fluxo, mais
 os indicadores (TIR, VPL, payback, exposição máxima, venda bruta, desconto comercial e venda
 líquida contratadas, receita bruta, juros de clientes e carteira máxima) e o relatório de
 reconciliação. No CSV os indicadores vêm ao fim, com o mês da carteira máxima; no PDF vão como
-cartões no topo de cada página. Com funding, TIR, VPL, payback e exposição máxima são os mesmos dos
-cards da tela, lidos no Fluxo de Caixa depois do funding, e saem marcados **(depois do funding)**, com o **Saldo devedor em aberto** quando as operações não quitam até o fim do prazo; no PDF, os gráficos de Fluxo de Caixa Mensal e Acumulado acompanham
-os cards e mostram a mesma série, com o mesmo payback. Quando o estudo tem permuta física declarada, a tabela por
+cartões no topo de cada página. Com funding, TIR, VPL, payback e exposição máxima são lidos no
+Fluxo de Caixa depois do funding, como os cartões da tela, e saem marcados **(depois do funding)**, com o **Saldo devedor em aberto** quando as operações não quitam até o fim do prazo; no PDF, os gráficos de Fluxo de Caixa Mensal e Acumulado acompanham
+os cartões e mostram a mesma série, com o mesmo payback. Quando o estudo tem permuta física declarada, a tabela por
 tipologia (quantidade permutada, quantidade total do catálogo e área permutada) sai junto, da mesma
-fonte da tela. As células monetárias saem em duas casas, com o mesmo limiar de célula vazia da
-tela.
+fonte da tela. Os valores em R$ saem inteiros, célula a célula iguais aos da tela, e o que
+arredonda a zero fica em branco; no CSV o negativo leva o sinal de menos, e na tela e no PDF, parênteses. O total é o
+valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas arredondadas. O relatório de reconciliação
+continua com os centavos, porque é a diferença que ele mede.
 
 A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
@@ -78,8 +80,8 @@ A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
 Um PDF para apresentar o projeto a um investidor, montado do que o estudo já tem, sem redigitar. O
 botão **Dossiê do projeto** fica ao lado de **Exportar PDF** na sub-aba **Proforma** de
-**Resultado** (Preliminar) e ao lado de **CSV** e **PDF** nas sub-abas **Fluxo de Caixa** e
-**Análise Financeira** de **Resultados** (Avançado); nos dois níveis, o botão **Exportar** do
+**Resultado** (Preliminar) e ao lado de **CSV** e **PDF** em
+**Resultados** (Avançado); nos dois níveis, o botão **Exportar** do
 cabeçalho do estudo abre o mesmo dossiê, de qualquer página. Como nos outros PDFs, a janela de impressão
 abre ao clicar e o navegador oferece "Salvar como PDF"; permita pop-ups. Enquanto o dossiê
 de um estudo está sendo montado, um novo clique no mesmo botão não abre outra janela: pede ao
@@ -99,8 +101,8 @@ Cada nível leva as seções que tem, e **seção sem dado não aparece** — ne
 
 Os números são os da tela, pelos mesmos formatadores: o dossiê não recalcula nada que a tela não
 calcule. O Avançado sai sempre do **projeto inteiro** — o filtro de fase e a visão mensal ou anual
-da tabela não o alteram, como nos cards de ROI do projeto e Visão do investidor. Os valores em R$
-saem com duas casas, como nos KPIs do PDF da Proforma, e não nos inteiros da coluna R$ da Proforma.
+da tabela não o alteram. Os valores em R$
+saem com duas casas, como nos KPIs do PDF da Proforma, e não nos inteiros da Proforma e do Fluxo de Caixa.
 Na visão do investidor (Equity Multiple, Yield e LTV), o que a tela mostraria como "—" sai sem a
 linha; nos demais indicadores e nas tabelas sai "—".
 

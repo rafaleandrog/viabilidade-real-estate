@@ -11,9 +11,10 @@ import { dirname, join, resolve } from 'node:path';
 //
 // Pedido do autor (#754, 2026-09-18): a coluna R$ da PROFORMA — Preliminar e
 // Avançado, tela, tabela de sensibilidade, CSV e PDF — sai em INTEIROS. Tudo o
-// mais (persistência, entrada, motor, Fluxo de Caixa, as demais tabelas, os
+// mais (persistência, entrada, motor, as demais tabelas, os
 // textos de detalhe do card, os cards de KPI com a SUA exceção `fmtR$Kpi`, e o
-// rótulo da cascata com a SUA `fmtR$Milhoes`) fica em 2 casas (`CLAUDE.md`
+// rótulo da cascata com a SUA `fmtR$Milhoes` e o Fluxo de Caixa com a SUA
+// `celulaFluxo`) fica em 2 casas (`CLAUDE.md`
 // § Contratos inegociáveis).
 //
 // Mesmo desenho de `frontend/cascata-milhoes.test.ts`, pelo mesmo motivo: a
@@ -24,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 // suíte inteira verde, e o harness de render não lê texto.
 //
 // A lista fecha nos DOIS sentidos, por CONTAGEM EXATA: chamada a menos (alguém
-// devolveu a Proforma a `celula`, 2 casas) e chamada a mais (a exceção vazou
+// devolveu a Proforma a 2 casas) e chamada a mais (a exceção vazou
 // para o Fluxo de Caixa ou para outra tabela) reprovam igual.
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -47,9 +48,7 @@ const ocorrencias = (texto: string, alvo: string) => semComentarios(texto).split
  * · `exportar.ts` — `celulaProforma`: a coluna R$ da Proforma do Preliminar na
  *   tela (a tela a reexporta), na tabela de sensibilidade (`celulaSensibilidade`
  *   delega para ela), no CSV e no PDF — UMA chamada serve as quatro superfícies.
- * · `proforma-avancada-tabela.ts` — a Proforma do Avançado. As tabelas da Análise
- *   Financeira ("Fluxo de Caixa Livre × Fluxo de Caixa" e "ROI do projeto", em
- *   `tela-fluxo-ver.ts`) NÃO são a Proforma e seguem em `fmtR$`.
+ * · `proforma-avancada-tabela.ts` — a Proforma do Avançado.
  * · `viab-format.ts` — a declaração.
  */
 const CONSUMIDORES: { arquivo: string; chamadas: number }[] = [
@@ -69,29 +68,8 @@ test('#754: a exceção de inteiros é chamada EXATAMENTE onde deve, por contage
     assert.equal(
       ocorrencias(fonte(arquivo), 'celulaInteira('), chamadas,
       `${arquivo} deveria chamar celulaInteira ${chamadas}× — a menos significa que a coluna R$ `
-      + 'da Proforma voltou a 2 casas (`celula`); a mais, que a exceção ganhou um call site novo '
+      + 'da Proforma voltou a 2 casas; a mais, que a exceção ganhou um call site novo '
       + 'sem passar por aqui',
-    );
-  }
-});
-
-// Rede de node contra a reversão que ACRESCENTA uma chamada de 2 casas onde a
-// Proforma vive: `celulaProforma` não pode voltar a chamar `celula`, e a
-// tabela do Avançado também não. `exportar.ts` continua chamando
-// `celulaCompartilhada` (= `celula`) UMA vez, em `celulaFx` (Fluxo de Caixa);
-// `tela-fluxo-ver.ts` deixa de chamar `celula(` de vez.
-const CHAMADAS_CELULA: { arquivo: string; alvo: string; chamadas: number; onde: string }[] = [
-  { arquivo: 'frontend/exportar.ts', alvo: 'celulaCompartilhada(', chamadas: 1, onde: '`celulaFx` (CSV/PDF do Fluxo de Caixa)' },
-  { arquivo: 'frontend/proforma-avancada-tabela.ts', alvo: 'celula(', chamadas: 0, onde: 'nenhum — a Proforma do Avançado usa `celulaInteira`' },
-  { arquivo: 'frontend/tela-fluxo-ver.ts', alvo: 'celula(', chamadas: 0, onde: 'nenhum' },
-];
-
-test('#754: a Proforma NÃO voltou a `celula` (2 casas) — rede sempre ligada, sem navegador', () => {
-  for (const { arquivo, alvo, chamadas, onde } of CHAMADAS_CELULA) {
-    assert.equal(
-      ocorrencias(fonte(arquivo), alvo), chamadas,
-      `${arquivo} deveria chamar ${alvo} ${chamadas}× (${onde}). Divergiu: ou a Proforma voltou `
-      + 'a 2 casas, ou entrou um uso novo e legítimo — nos dois o certo é decidir aqui',
     );
   }
 });
@@ -111,7 +89,7 @@ test('#754: a exceção de inteiros NÃO vazou para nenhum outro arquivo do fron
     .filter((f) => ocorrencias(fonte(f), 'celulaInteira') > 0);
   assert.deepEqual(
     vazamentos, [],
-    'a formatação em inteiros vale SÓ na coluna R$ da Proforma — Fluxo de Caixa, demais tabelas, '
+    '`celulaInteira` vale SÓ na coluna R$ da Proforma — Fluxo de Caixa, demais tabelas, '
     + 'cards e cascata seguem cada um com a sua regra (C7 e as duas exceções anteriores)',
   );
 });

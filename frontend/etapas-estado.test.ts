@@ -237,7 +237,7 @@ test('código sem regra não some: cai em Resultados, onde a Reconciliação o m
   for (const sev of ['erro', 'alerta'] as const) {
     const e = limpa({ divergencias: [div('CODIGO_QUE_NAO_EXISTE', sev)] });
     assert.equal(estado(e, 'resultados').estado, 'pendente', sev);
-    assert.equal(estado(e, 'resultados').pendencias[0].subAba, 'fluxo-caixa', sev);
+    assert.equal(estado(e, 'resultados').pendencias[0].subAba, undefined, sev);
   }
 });
 
@@ -534,19 +534,19 @@ test('Funding: cada divergência de funding acende; sem ela, apaga; não lida, n
 test('Resultados: erro de reconciliação acende; sem ele apaga; sem fluxo, a fazer', () => {
   const s = estado(limpa({ divergencias: [div('RECEITA_MENSAL_NAO_RECONCILIA', 'erro', { mes: 3 })] }), 'resultados');
   assert.deepEqual(s.pendencias, [{
-    etapa: 'resultados', codigo: 'RECEITA_MENSAL_NAO_RECONCILIA', subAba: 'fluxo-caixa',
+    etapa: 'resultados', codigo: 'RECEITA_MENSAL_NAO_RECONCILIA',
     mensagem: 'A receita bruta não bate com principal mais juros no mês 4',
   }]);
   assert.equal(estado(limpa(), 'resultados').estado, 'concluida');
   assert.equal(estado(limpa({ fluxo: null }), 'resultados').estado, 'a_fazer');
 });
 
-test('Resultados: todo código de reconciliação leva o clique ao Fluxo de Caixa', () => {
+test('Resultados: todo código de reconciliação leva o clique à página, que é o Fluxo de Caixa', () => {
   const deResultados = Object.entries(MAPA_DIVERGENCIAS).filter(([, r]) => r.etapa === 'resultados').map(([c]) => c);
   assert.equal(deResultados.length, 5);
   for (const codigo of deResultados) {
     const [p] = estado(limpa({ divergencias: [div(codigo, 'erro', { linha: 'Linha', mes: 0 })] }), 'resultados').pendencias;
-    assert.equal(p.subAba, 'fluxo-caixa', codigo);
+    assert.deepEqual([p.etapa, p.subAba], ['resultados', undefined], codigo);
   }
 });
 

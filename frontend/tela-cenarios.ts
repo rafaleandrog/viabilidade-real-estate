@@ -3,7 +3,6 @@ import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import './viab-num.js';
-import { fmtR$ } from './viab-format.js';
 import {
   type EventoCrono, type PeriodoAgregado, periodosAnuais, rotuloMesRelativo, mesRepasse,
   impostoDoEstudoAvancado,
@@ -14,7 +13,7 @@ import {
 } from './fluxo-caixa-motor.js';
 import { marcos, comparacaoCenario, emMilhoes, dominioYEstatico, ESCALA_MILHOES } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
+  estiloFluxoTabela, avisoSaldoEmAberto, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
 } from './fluxo-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL_ANTES, saldoDevedorEmAberto } from './fluxo-real.js';
 import {
@@ -480,20 +479,9 @@ export class ViabTelaCenarios extends LitElement {
     const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
     const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     return html`
-      ${this._renderSaldoEmAberto(doFluxo)}
+      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário')}
       ${this._renderControlesFluxo()}
       ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}`;
-  }
-
-  /**
-   * A tabela fecha o caixa depois do funding sem descontar o que as operações
-   * deixam devendo: sem o aviso, um cenário que não quita parece empatar.
-   */
-  private _renderSaldoEmAberto(cenario: FluxoCalc) {
-    const saldo = saldoDevedorEmAberto(this._fundingCalcDe(cenario));
-    return saldo >= 0.01
-      ? html`<urbi-banner class="aviso-saldo" variante="alerta">Depois do funding, este cenário termina com saldo devedor em aberto de ${fmtR$(saldo)}.</urbi-banner>`
-      : nothing;
   }
 
   private _renderControlesFluxo(): TemplateResult {

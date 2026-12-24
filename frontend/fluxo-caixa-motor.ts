@@ -1848,29 +1848,6 @@ export interface SeriesComponentesCarteira {
   carteiraPropria: number[];
 }
 
-// #349: estes dois mapas ficaram SEM CONSUMIDOR quando a tabela e a exportação
-// deixaram de listar os blocos "Componente · …" e Carteira de clientes. Não são
-// código morto por descuido: as séries que eles rotulam
-// (`receitaPorComponenteMensal`/`carteiraPorComponenteMensal`) continuam sendo
-// calculadas, conservadas e testadas, e a aba "Análise Financeira" da #351 é o
-// destino natural delas. Se a #351 fechar sem usá-los, aí sim vira remoção.
-export const ROTULOS_COMPONENTES_RECEITA: Record<keyof SeriesComponentesReceita, string> = {
-  aVista: 'À vista',
-  tabelaCurta: 'Tabela curta',
-  tabelaLongaObra: 'Tabela longa — Obra',
-  repasse: 'Repasse',
-  aposChaves: 'Após-chaves',
-  carteiraPropria: 'Carteira própria',
-  outros: 'Legado / não classificado',
-};
-
-export const ROTULOS_COMPONENTES_CARTEIRA: Record<keyof SeriesComponentesCarteira, string> = {
-  tabelaCurta: 'Curta',
-  tabelaLongaObra: 'Longa — Obra',
-  saldoARepassar: 'Saldo a repassar',
-  carteiraPropria: 'Carteira própria',
-};
-
 /** #460: os dois destinos declarados para o resíduo de um `ate_marco` sem
  * prazo (`N_s ≤ 0`) — venda contratada no próprio mês do marco ou depois
  * dele. `imediato` é o comportamento de sempre e o default (preserva todo

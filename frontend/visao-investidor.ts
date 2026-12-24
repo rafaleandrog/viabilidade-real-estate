@@ -1,5 +1,5 @@
-// Visão do investidor — agregados puros (sem lit/html) do card da
-// Análise Financeira do Avançado. Sempre do projeto inteiro.
+// Visão do investidor — agregados puros (sem lit/html) do card de Funding ›
+// Estrutura de capital e do Dossiê. Sempre do projeto inteiro.
 //
 // Escolhas de desenho:
 // - O app NÃO modela capital próprio do incorporador. Por isso o Yield usa a

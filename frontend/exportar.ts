@@ -9,12 +9,9 @@
 // `frontend/rotulos-indicador.ts` para o inventário completo.
 import { vgvBrutoDeProforma, type Proforma } from './proforma.js';
 import { rotuloPermutaFisica, rotuloPermutaFinanceira } from './rotulos-permuta.js';
-// #349: `ROTULOS_COMPONENTES_*` saíram daqui junto com os blocos "Componente ·
-// …" e Carteira, que a exportação deixou de listar para espelhar a tabela.
-// Continuam exportados pelo motor e usados por quem ainda os precisa.
 import { type FluxoCalc, type LinhaCalc } from './fluxo-caixa-motor.js';
 import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
-import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celula as celulaCompartilhada, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
+import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celulaFluxo, inteiroExibido, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
 import { type FundingNoFluxo, type FormatoLinhaFinanciamento } from './funding-motor.js'; import { TIPO_LABEL, STATUS_LABEL } from './viab-shared.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
 import { nomeDoEstudo, nomeArquivoDoEstudo } from './estudo-status.js';
@@ -68,7 +65,7 @@ export function ehLinhaReceitaOuResultado(r: Pick<NotacaoLinha, 'tipo' | 'nature
  * (#754, decisão do autor — ver `CLAUDE.md` § Contratos inegociáveis), com a
  * regra de parênteses do Fluxo de Caixa (`negativoContabil`) aplicada ao valor
  * já arredondado: o que publica zero sai "0", nunca "(0)". O Fluxo de Caixa segue em
- * `celula` (2 casas); esta função é o único ponto em que a Proforma diverge.
+ * `celulaFluxo`; esta função é o único ponto em que a Proforma diverge.
  *
  * `sempreExibir` porque a Proforma controla visibilidade por LINHA
  * (`ocultarSeZero`), não por célula perto de zero: um header como "Custo
@@ -417,10 +414,15 @@ export interface LinhaFx {
  * cada uma tinha a sua própria expressão de formatação.
  */
 export function celulaFx(v: number, l: Pick<LinhaFx, 'custo' | 'formato'>, comParenteses: boolean): string {
-  return celulaCompartilhada(v, {
+  return celulaFluxo(v, {
     comParenteses, custo: l.custo,
     formato: l.formato === 'moeda' ? undefined : l.formato,
   });
+}
+
+/** Número em R$ do cabeçalho do CSV (sem símbolo) e do PDF: os inteiros da tabela, e zero sai "0". */
+function numeroDoFluxo(v: number, comSimbolo: boolean): string {
+  return celulaFluxo(v, { comParenteses: false, sempreExibir: true, comSimbolo });
 }
 
 /**
@@ -444,7 +446,7 @@ export function linhasFluxo(c: FluxoCalc, funding: FundingNoFluxo | null = null)
   // VPL é linear no fluxo mensal, então o VPL de um agregado = Σ VPL das suas linhas (#126).
   const somaVpl = (xs: LinhaCalc[]): number => xs.reduce((s, l) => s + l.vpl, 0);
   const vgv = c.receitaBrutaVgv;
-  const pct = (total: number) => (vgv > 0 ? (total / vgv) * 100 : undefined);
+  const pct = (total: number) => (vgv > 0 ? (semZeroNegativo(total) / vgv) * 100 : undefined);
   const totalSerie = (serie: number[]) => serie.reduce((s, v) => s + v, 0);
   const linhas: LinhaFx[] = [];
 
@@ -583,8 +585,8 @@ export function csvFluxo(
       celulaTextoCsv(l.nome, indent),
       l.duracao ? rotuloMesRelativo(dataInicio, l.inicio!) : '',
       l.duracao ? `${l.duracao}m` : '',
-      l.ocultarTotal ? '' : fmtR$(l.total, false),
-      l.vpl !== undefined ? fmtR$(l.vpl, false) : '',
+      l.ocultarTotal ? '' : celulaFx(l.total, { custo: l.custo }, false),
+      l.vpl !== undefined ? celulaFx(l.vpl, { custo: l.custo }, false) : '',
       l.pctVgv !== undefined ? fmtPct(l.pctVgv) : '',
       ...l.mensal.map((v) => celulaFx(v, l, false)),
     ].join(';'));
@@ -593,19 +595,19 @@ export function csvFluxo(
   const k = kpisAposFunding ?? c;
   const sufixo = kpisAposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
   rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
-  rows.push(`VPL${sufixo};${fmtR$(k.vpl, false)}`);
+  rows.push(`VPL${sufixo};${numeroDoFluxo(k.vpl, false)}`);
   rows.push(`Payback${sufixo};${k.paybackData ?? ''}`);
-  rows.push(`Exposição Máxima${sufixo};${fmtR$(k.exposicaoMaxima, false)}`);
-  if (kpisAposFunding && saldoEmAberto >= 0.01) rows.push(`Saldo devedor em aberto;${fmtR$(saldoEmAberto, false)}`);
+  rows.push(`Exposição Máxima${sufixo};${numeroDoFluxo(k.exposicaoMaxima, false)}`);
+  if (kpisAposFunding && inteiroExibido(saldoEmAberto) > 0) rows.push(`Saldo devedor em aberto;${numeroDoFluxo(saldoEmAberto, false)}`);
   // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
   // da tela (tooltip do KPI "VGV Vendável", fluxo-tabela.ts), nunca antes
   // exportadas.
-  rows.push(`Venda Bruta Contratada;${fmtR$(c.vendaBrutaContratada, false)}`);
-  rows.push(`Desconto Comercial;${fmtR$(c.descontoComercial, false)}`);
-  rows.push(`Venda Líquida Contratada;${fmtR$(c.vendaLiquidaContratada, false)}`);
-  rows.push(`Receita Bruta — VGV;${fmtR$(c.receitaBruta, false)}`);
-  rows.push(`Juros de Clientes;${fmtR$(c.jurosClientes, false)}`);
-  rows.push(`Carteira Máxima;${fmtR$(c.carteiraClientesMaxima, false)}`);
+  rows.push(`Venda Bruta Contratada;${numeroDoFluxo(c.vendaBrutaContratada, false)}`);
+  rows.push(`Desconto Comercial;${numeroDoFluxo(c.descontoComercial, false)}`);
+  rows.push(`Venda Líquida Contratada;${numeroDoFluxo(c.vendaLiquidaContratada, false)}`);
+  rows.push(`Receita Bruta — VGV;${numeroDoFluxo(c.receitaBruta, false)}`);
+  rows.push(`Juros de Clientes;${numeroDoFluxo(c.jurosClientes, false)}`);
+  rows.push(`Carteira Máxima;${numeroDoFluxo(c.carteiraClientesMaxima, false)}`);
   rows.push(`Mês da Carteira Máxima;${c.mesCarteiraClientesMaxima === null ? '' : c.meses[c.mesCarteiraClientesMaxima] ?? `M${c.mesCarteiraClientesMaxima + 1}`}`);
   rows.push('');
   rows.push('Relatório de Reconciliação');
@@ -718,18 +720,18 @@ export function htmlFluxo(
     : c;
   const kpis: [string, string][] = [
     [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
-    [`VPL${sufixo}`, fmtR$(k.vpl)],
+    [`VPL${sufixo}`, numeroDoFluxo(k.vpl, true)],
     [`Payback${sufixo}`, k.paybackData ?? '—'],
-    [`Exposição Máx.${sufixo}`, fmtR$(k.exposicaoMaxima)],
-    ...(kpisAposFunding && saldoEmAberto >= 0.01
-      ? [['Saldo devedor em aberto', fmtR$(saldoEmAberto)] as [string, string]] : []),
+    [`Exposição Máx.${sufixo}`, numeroDoFluxo(k.exposicaoMaxima, true)],
+    ...(kpisAposFunding && inteiroExibido(saldoEmAberto) > 0
+      ? [['Saldo devedor em aberto', numeroDoFluxo(saldoEmAberto, true)] as [string, string]] : []),
     // #241: mesmo cálculo-base da tela (tooltip do KPI "VGV Vendável").
-    ['Venda Bruta Contratada', fmtR$(c.vendaBrutaContratada)],
-    ['Desconto Comercial', fmtR$(c.descontoComercial)],
-    ['Venda Líquida Contratada', fmtR$(c.vendaLiquidaContratada)],
-    ['Receita Bruta — VGV', fmtR$(c.receitaBruta)],
-    ['Juros de Clientes', fmtR$(c.jurosClientes)],
-    ['Carteira Máxima', fmtR$(c.carteiraClientesMaxima)],
+    ['Venda Bruta Contratada', numeroDoFluxo(c.vendaBrutaContratada, true)],
+    ['Desconto Comercial', numeroDoFluxo(c.descontoComercial, true)],
+    ['Venda Líquida Contratada', numeroDoFluxo(c.vendaLiquidaContratada, true)],
+    ['Receita Bruta — VGV', numeroDoFluxo(c.receitaBruta, true)],
+    ['Juros de Clientes', numeroDoFluxo(c.jurosClientes, true)],
+    ['Carteira Máxima', numeroDoFluxo(c.carteiraClientesMaxima, true)],
   ];
   const cab = `
     <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>

@@ -1060,8 +1060,8 @@ export class ViabFunding extends LitElement {
   /**
    * A aba Estrutura de capital: o resumo (totais, visão do investidor e retorno
    * por parte) e a torre por senioridade. Só leitura, e nada é simulado aqui.
-   * O retorno por parte e a visão do investidor saem das mesmas funções da
-   * Análise Financeira (`retornoPorParte`, `visaoInvestidor`).
+   * O retorno por parte e a visão do investidor saem das mesmas funções do
+   * Dossiê (`retornoPorParte`, `visaoInvestidor`).
    */
   private _renderEstrutura(d: DadosEstrutura | null): TemplateResult {
     const calc = this.calcDaSequencia;
