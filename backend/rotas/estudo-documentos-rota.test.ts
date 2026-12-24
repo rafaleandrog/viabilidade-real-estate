@@ -11,7 +11,7 @@ import { SECOES_DATA_ROOM, TIPOS_DE_ARQUIVO, LIMITE_LINK, LIMITE_NOME, LIMITE_AR
 // o callback lança, `varrerTudo` devolve por id, `buscar` com `travar` só dentro de
 // transação, e a coluna `arquivo` promove o upload na gravação ou recusa com `ARQUIVOS_…`.
 
-type Upload = { mime: string; status: 'staging' | 'ativo'; expirado?: boolean };
+type Upload = { mime: string; status: 'staging' | 'ativo'; expirado?: boolean; recusa?: [number, string] };
 
 class DadosFake {
   tabelas = new Map<string, Map<number, any>>();
@@ -59,6 +59,7 @@ class DadosFake {
     const u = this.uploads.get(id);
     const recusa = (status: number, codigo: string) => Object.assign(new Error(codigo), { status, codigo });
     if (!u) throw recusa(404, 'ARQUIVOS_NAO_ENCONTRADO');
+    if (u.recusa) throw recusa(...u.recusa);
     if (u.expirado) throw recusa(410, 'ARQUIVOS_UPLOAD_EXPIRADO');
     if (u.status !== 'staging') throw recusa(410, 'ARQUIVOS_UPLOAD_EXPIRADO');
     u.status = 'ativo';
@@ -385,8 +386,11 @@ test('falha no meio: arquivo que não existe, venceu ou já foi usado não deixa
   const c = cenario();
   const usado = c.subir('application/pdf', { status: 'ativo' });
   const vencido = c.subir('application/pdf', { expirado: true });
+  const deOutro = c.subir('application/pdf', { recusa: [403, 'ARQUIVOS_UPLOAD_DE_OUTRO_USUARIO'] });
+  const outroLugar = c.subir('application/pdf', { recusa: [400, 'ARQUIVOS_DESTINO_INVALIDO'] });
   await comRotas(c, async (pedir) => {
-    for (const [id, status, codigo] of [[4040, 404, 'ARQUIVOS_NAO_ENCONTRADO'], [vencido, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'], [usado, 410, 'ARQUIVOS_UPLOAD_EXPIRADO']] as const) {
+    for (const [id, status, codigo] of [[4040, 404, 'ARQUIVOS_NAO_ENCONTRADO'], [vencido, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'], [usado, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'],
+      [deOutro, 403, 'ARQUIVOS_UPLOAD_DE_OUTRO_USUARIO'], [outroLugar, 400, 'ARQUIVOS_DESTINO_INVALIDO']] as const) {
       const r = await pedir('POST', '', { upload_id: id, secao: 'projeto', nome: 'n' });
       assert.deepEqual([r.status, r.j.codigo], [status, codigo]);
       assert.match(r.j.mensagem, /Escolha o arquivo de novo/, 'diz o que fazer, e não o código da plataforma');

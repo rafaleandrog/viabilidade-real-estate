@@ -61,6 +61,15 @@ test('total: não publica soma parcial, e diz quantos ficaram de fora', () => {
 });
 
 test('o aviso de falha concorda com a quantidade', () => {
-  assert.match(avisoDeFalha(1), /^Os números de 1 estudo não puderam/);
-  assert.match(avisoDeFalha(2), /^Os números de 2 estudos não puderam/);
+  assert.match(avisoDeFalha(1, 0), /^Os números de 1 estudo não puderam/);
+  assert.match(avisoDeFalha(2, 0), /^Os números de 2 estudos não puderam/);
+  assert.equal(avisoDeFalha(0, 0), '');
+});
+
+test('só a falha de leitura manda recarregar: a de cálculo se repete com os mesmos dados', () => {
+  assert.match(avisoDeFalha(1, 0), /Recarregue a página/);
+  assert.doesNotMatch(avisoDeFalha(0, 1), /ecarregue/);
+  assert.match(avisoDeFalha(0, 1), /Confira os dados desse estudo\.$/);
+  assert.match(avisoDeFalha(0, 2), /Confira os dados desses estudos\.$/);
+  assert.match(avisoDeFalha(1, 2), /^Os números de 1 estudo .+Recarregue.+Os números de 2 estudos .+Confira/);
 });

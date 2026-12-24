@@ -171,6 +171,9 @@ Avançado, quando a leitura que enche a tela falha (erro do servidor ou falta de
 ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
 Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
 
+Em Estudos, o estudo cujos números não saem mostra “—”, e um aviso acima da lista diz o motivo: se faltou ler os
+dados, recarregue a página; se a conta não fecha com os dados informados, confira os dados do estudo.
+
 ## Para administradores
 
 Antes do primeiro estudo: conceda ao app a leitura de **imóveis** (sem ela, só o terreno manual funciona), de
