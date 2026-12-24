@@ -56,7 +56,7 @@ export class ViabTelaGraficos extends LitElement {
   static styles = [estiloConteudo, css`
     .gr-vazio { padding: 8px 0; }
     .graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .graficos + .graficos { margin-top: 16px; }
+    .graficos + .graficos, .graficos + urbi-card { margin-top: 16px; }
     .medidores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .medidor-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     /* Rodada 12 (handoff §3.1) — faixa de 5 KPIs com denominador visível. */

@@ -44,3 +44,16 @@ test('Loteamento: nenhum token sem valor e nenhum texto invisível na aba com me
   assert.deepEqual(tokensSemValor(a), [], 'token citado pelo CSS não resolve em alguma variante' + relato(a));
   assert.deepEqual(textosInvisiveis(a), [], 'texto pintado da mesma cor do próprio fundo' + relato(a));
 });
+
+test('Gráficos do Loteamento: 16px entre todos os blocos da aba, do primeiro cartão aos medidores', { skip: pular ?? false }, async () => {
+  const a = await verificarRender({ caso: 'medidor-eficiencia-loteamento', larguras: [1360, 390] });
+  for (const largura of ['1360', '390']) {
+    assert.deepEqual(a.extra?.[largura], [
+      { bloco: 'div', vao: 0 },
+      { bloco: 'urbi-banner', vao: 16 },
+      { bloco: 'Cascata do resultado', vao: 16 },
+      { bloco: 'Cadeia de áreas', vao: 16 },
+      { bloco: 'Indicadores vs. benchmark', vao: 16 },
+    ], `${largura}px`);
+  }
+});

@@ -26,6 +26,7 @@
 
 import '../../tela-graficos.js';
 import { forcarEstado } from './dados.js';
+import { medirVaos } from './medir-vaos.js';
 
 /**
  * O MESMO loteamento de `casos/alocacao-areas-loteamento.ts` — gleba de
@@ -150,4 +151,5 @@ export const caso = {
     raiz.appendChild(el);
     await (el as any).updateComplete;
   },
+  medir: (raiz: HTMLElement) => medirVaos(raiz.querySelector('viab-tela-graficos') as HTMLElement),
 };
