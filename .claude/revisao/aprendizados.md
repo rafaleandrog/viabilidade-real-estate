@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v28-e396b25e -->
+<!-- corpus=v28-8f8424d1 -->
 
 # Aprendizados — o que toda lente deste repositório precisa saber antes de olhar o diff
 
@@ -171,8 +171,9 @@ de string não mede comportamento de comando.
 - **`urbiVerso.api` LANÇA em erro**, com o código em `codigo`; não devolve `{ erro }`. Simulador de
   teste que devolve o erro em vez de lançar deixa o teste verde e a instância quebrada.
 - **Erro com `codigo` não prova que nada foi gravado.** `PLATAFORMA_REINICIOU` e 5xx podem vir
-  depois da escrita (`docs/overview.md` do SDK). Recusa certa é 4xx, ou falha antes de escrever;
-  nos outros casos a tela relê antes de deixar salvar de novo.
+  depois da escrita (`docs/overview.md` do SDK). Recusa certa é 4xx de rota que
+  valida tudo antes de escrever; rota que grava em etapas pode recusar com parte já gravada. Fora da
+  recusa certa, a tela relê antes de deixar salvar de novo.
 - **Troca de estudo com pedido em voo.** O que a continuação vai usar (id do estudo, campos, o que a
   pessoa via) é capturado no clique e conferido na volta, antes de pôr a resposta na tela ou de
   gravar. Janela aberta não sobrevive à troca. Vale para "adicionar linha" e para evento de
@@ -185,6 +186,7 @@ de string não mede comportamento de comando.
   `typeof v === 'number'`. Dado de teste com número esconde o defeito.
 - **`focus()` no `urbi-botao` real não faz nada** (ele não delega o foco): foque o `<button>` de
   dentro. O simulador do teste de render esconde isso.
-- **`sdk_min` é o MAIOR nível entre todas as props e verbos usados**, não só o da peça nova.
+- **`sdk_min` é o MAIOR nível entre todas as props e verbos que o app usa para RODAR**, não só o da
+  peça nova. O que só lint, teste ou CI usa não conta (`docs/compatibilidade.md` do SDK).
 - **Caso de render que importa `../../index.js` testa o pacote gerado, não a fonte**, quando já houve
   build (é o caso do CI). O certo é `../../index`, sem extensão.
