@@ -38,5 +38,6 @@ test('#1144 só leitura: nenhuma caixa de seleção de Tipologias e Custos fica 
   // Selo de unidade: só leitura não se apresenta como clicável, e a unidade em uso segue em destaque.
   assert.ok(m!.selosEdicao.total > 1, relato(a));
   assert.equal(m!.selosEdicao.clicaveis, m!.selosEdicao.total, relato(a));
-  assert.deepEqual(m!.selosLeitura, { total: m!.selosEdicao.total, clicaveis: 0, destaque: 1 }, relato(a));
+  assert.deepEqual(m!.selosLeitura, { total: m!.selosEdicao.total, clicaveis: 0, destaque: 1, emUso: ['R$'] }, relato(a));
+  assert.deepEqual(m!.selosEdicao.emUso, [], relato(a));
 });

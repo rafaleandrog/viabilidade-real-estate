@@ -163,10 +163,10 @@ test('nenhuma tela ou exportação lê `nome_exibicao`, e nenhuma nomeia o estud
     const n = semComentario(f).match(/nome_exibicao/g)?.length ?? 0;
     if (n) usos[f] = n;
   }
-  // Só a escrita no servidor e a remoção nas respostas (lista, estudo e PATCH).
+  // Só a escrita no servidor e a remoção nas respostas (lista, estudo, PATCH e status).
   assert.deepEqual(usos, {
     'backend/identificacao.ts': 2,
-    'backend/rotas/estudos.ts': 6,
+    'backend/rotas/estudos.ts': 7,
   });
   for (const f of ['frontend/exportar.ts', 'frontend/dossie-montar.ts', 'frontend/tela-estudo.ts']) {
     assert.doesNotMatch(semComentario(f), /id_legivel/, f);

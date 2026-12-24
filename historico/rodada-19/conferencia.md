@@ -80,7 +80,7 @@ Preliminar continua com os medidores em arco: o pedido falava do Resumo.
 | H3 | Tabela simples com toda operação ativa | entregue | `frontend/tela-funding.ts:1021` | o mesmo | a mesma |
 | H4 | Clicar mostra o cartão embaixo | entregue | `frontend/tela-funding.ts:793` | `frontend/render/funding-operacoes.render.test.ts` | `funding/1360-claro-linha-operacao.png` |
 | H5 | Criar operação continua como está | entregue | janela não mexida | teste de render da janela; retirada não medida, porque nada mudou | — |
-| H6 | Financiamento à produção: formulário fixo com liga e desliga | entregue | `frontend/tela-funding.ts:896` e `:869` | `frontend/render/funding-fap-toggle.render.test.ts` | `funding/1360-claro-financiamento-producao.png` |
+| H6 | Financiamento à produção: formulário fixo com liga e desliga | entregue | `frontend/tela-funding.ts:897` e `:870` | `frontend/render/funding-fap-toggle.render.test.ts` | `funding/1360-claro-financiamento-producao.png` |
 | H7 | Estrutura de capital: só resumo e gráfico | **com diferença** | `frontend/tela-funding.ts:1068` | `frontend/render/funding-estrutura.render.test.ts` | `funding/1360-claro-estrutura.png` |
 
 **H3, o que mudou nesta conferência.** O Financiamento à produção saía numa segunda tabela, com o cabeçalho

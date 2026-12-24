@@ -3,9 +3,10 @@
 Lista para o dono, tela a tela. Faça logado, no computador e num celular. Se algo falhar, anote a tela, o
 aparelho, o tema (claro ou escuro) e o nome do estudo.
 
-**Antes de começar:** publique a release, atualize o app em **Admin → Apps → viabilidade** e confira que a
-versão de schema continua **0.1.43** (a rodada não mudou a versão nem trouxe migração). Para não mexer em
-estudo de verdade, use **Duplicar** num estudo Avançado completo e trabalhe na cópia.
+**Antes de começar:** esta lista vale com a versão da Rodada 19 já instalada na instância de teste. Em
+**Admin → Instaláveis → Apps → viabilidade**, confira que a versão de schema continua **0.1.43** (a rodada não
+mudou a versão nem trouxe migração). Para não mexer em estudo de verdade, use **Duplicar** num estudo Avançado
+completo e trabalhe na cópia.
 
 ## 1. Terreno e estudo
 
@@ -15,7 +16,7 @@ de 20 minutos. Ele cobre a aba **Terrenos**, a criação do estudo pelo terreno,
 
 | Onde | O que fazer | O que tem de aparecer |
 |---|---|---|
-| **Estudos › Novo estudo › Buscar terreno** | Procure uma gleba e depois um lote de verdade. | A lista traz os terrenos do módulo imobiliário, com nome e área. Se vier vazia ou com aviso de acesso, o app está sem permissão para ler o módulo. |
+| **Estudos › Novo estudo**, com a origem **Buscar terreno (Núcleo)** | Procure uma gleba e depois um lote de verdade. | A lista traz os terrenos do módulo imobiliário, com nome e área. Se vier vazia ou com aviso de acesso, o app está sem permissão para ler o módulo. |
 | **Terrenos** | Busque por cidade, rua e quadra. | A lista filtra; o detalhe abre ao lado (no celular, embaixo). |
 
 ## 2. Estudos

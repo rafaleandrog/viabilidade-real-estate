@@ -949,7 +949,7 @@ export class ViabFluxoCustos extends LitElement {
                 ${c.categoria ? html`
                   <span class="orc-badges" role="group" aria-label="Unidade do orçamento">
                     ${unidsFilt.map((u) => html`
-                      <urbi-badge cor=${dis && u.valor !== modo ? 'padrao' : 'info'} ?interativo=${!dis} ?ativo=${u.valor === modo}
+                      <urbi-badge cor=${dis && u.valor !== modo ? 'padrao' : 'info'} ?interativo=${!dis} ?ativo=${u.valor === modo} aria-current=${dis && u.valor === modo ? 'true' : nothing}
                         @click=${() => { if (!dis) this._trocarUnidade(c, u.valor); }}
                       >${u.rotulo}</urbi-badge>`)}
                   </span>

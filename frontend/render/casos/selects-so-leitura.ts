@@ -41,9 +41,9 @@ export interface MedidaSoLeitura {
   /** Caixas de Tipologias (Tipo) e de Custos, como `onde:desabilitado`. */
   leitura: { onde: string; desabilitado: boolean }[];
   edicao: { onde: string; desabilitado: boolean }[];
-  /** Selos de unidade do Orçamento da linha genérica: quantos, quantos clicáveis e quantos em destaque. */
-  selosLeitura: { total: number; clicaveis: number; destaque: number };
-  selosEdicao: { total: number; clicaveis: number; destaque: number };
+  /** Selos de unidade do Orçamento da linha genérica: quantos, quantos clicáveis, quantos em destaque e o rótulo do que se anuncia em uso. */
+  selosLeitura: { total: number; clicaveis: number; destaque: number; emUso: string[] };
+  selosEdicao: { total: number; clicaveis: number; destaque: number; emUso: string[] };
 }
 
 export const caso = {
@@ -133,6 +133,7 @@ export const caso = {
         total: lista.length,
         clicaveis: lista.filter((b) => b.hasAttribute('interativo')).length,
         destaque: lista.filter((b) => b.getAttribute('cor') === 'info').length,
+        emUso: lista.filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.textContent!.trim()),
       };
     };
     const leitura = await medirCom(false);

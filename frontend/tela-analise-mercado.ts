@@ -102,8 +102,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private unidades = 0;
   private carregado = false;
 
-  // Sem CSS próprio (Rodada 18, fase 12): a página é composta só de primitivos
-  // `urbi-*` (grid, linha, prosa, card, kpi, medidor, tabela, banner).
+  // A página é composta só de primitivos `urbi-*` (Rodada 18, fase 12); a única
+  // regra própria é o limite do seletor, abaixo.
   static styles = [estiloPrimitivo, estiloConteudo, css`
     /* O seletor cresce com a maior opção: região de nome longo passava da borda no celular. */
     urbi-select { max-width: 100%; }

@@ -209,7 +209,7 @@ uma diferença que vem de decisão já registrada. Nenhum ficou sem entrega.
 
 Contado pela API nos 26 PRs mergeados entre 1152 e 1206, com o PR 1205:
 
-- **72 rodadas de revisão atestadas**, 71 com o Kimi e uma nativa. Em 17 dos 26 PRs alguma rodada registrou
+- **72 rodadas de revisão atestadas**, 71 com o Kimi e uma nativa. Em 18 dos 26 PRs alguma rodada registrou
   bloqueante; todos foram zerados antes do merge.
 - **App do Codex:** nove P2 em linha, em sete PRs (1185, 1190, 1191, 1194, 1197, 1201 e 1204), e nenhum P1.
 - **Os defeitos foram de estado e de gravação, não de cálculo:** resposta que chega depois da troca de estudo,
@@ -238,14 +238,17 @@ rodada. Aplicar sem nenhuma venda depois da obra não muda mais nada (PR 1207).
 
 ### Fica para o dono
 
-1. Publicar a release, instalar na instância de teste e seguir `verificacao-instancia.md`, começando por
-   `estudo-terreno/roteiro-instancia.md`. Homologar é decisão dele.
-2. Antes de homologar, confirmar que a instância de produção aceita `sdk_min` 109.
+1. Decidir quando publicar a release e instalá-la na instância de teste. Com ela instalada, a lista a seguir é
+   `verificacao-instancia.md`, começando por `estudo-terreno/roteiro-instancia.md`. Homologar também é decisão dele.
+2. A versão exige `sdk_min` 109: a instância de produção precisa aceitá-lo.
 3. **Payback depois do funding** quando o estudo termina devendo: a dívida em aberto não entra na conta, e hoje a
    tela só avisa. Continua assim?
 4. **Teto de crédito do Financiamento à produção:** o cálculo aceita um teto, mas a tela não tem campo para ele.
    Criar o campo ou tirar a regra?
 5. **Alíquota do RET no Painel (#1183):** o Painel usa sempre 4% nos Preliminares, mesmo que o parâmetro mude.
-   Hoje o parâmetro vale 4 e nenhum número está errado.
-6. **Estado da Arte:** interface não tem item próprio. Vale criar um?
-7. Levar à plataforma os pedidos de `historico/rodada-18/pedidos-plataforma.md`.
+   E, no Preliminar, alíquota zero vira 4%: cinco telas leem o parâmetro assim. Hoje ele vale 4 e nenhum número
+   está errado. Corrigir os dois juntos?
+6. **Aprovador em estudo travado (#1150):** a tela deixa o fluxo do Avançado só leitura para todos, mas o
+   servidor aceita a escrita do aprovador e a documentação diz que ele edita. Qual das duas regras vale?
+7. **Estado da Arte (#1080):** interface não tem item próprio. Vale criar um?
+8. Levar à plataforma os pedidos de `historico/rodada-18/pedidos-plataforma.md`.

@@ -937,7 +937,7 @@ rotasEstudos.post('/estudos/:id/status', async (req: Request, res: Response) => 
       'estudo_status_alterado',
       payloadStatusAlterado(atualizado ?? estudo, statusAnterior, novoStatus, req.contexto!.usuario.nome),
     );
-    res.json(atualizado ?? { ...estudo, status: novoStatus });
+    res.json({ ...(atualizado ?? { ...estudo, status: novoStatus }), nome_exibicao: undefined }); // ver GET /estudos
   } catch (e: any) {
     console.error('Erro em POST /estudos/:id/status:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);

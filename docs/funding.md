@@ -61,7 +61,8 @@ funding contam esse valor como caixa.
 
 A **tabela** é uma só, com uma linha para cada operação ativa, e cinco colunas:
 **Tipo**, **Nome**, **Valor** (na antecipação, o percentual da carteira cedida; no financiamento à
-produção, o percentual do custo financiado), **Início** (a fase do cronograma e o mês) e **Taxa / retorno**. As linhas seguem a ordem de senioridade — primeiro o
+produção, o percentual do custo financiado), **Início** (a fase do cronograma e o mês; no financiamento à
+produção, **Obra (Cronograma)**) e **Taxa / retorno**. As linhas seguem a ordem de senioridade — primeiro o
 financiamento à produção, que só tem linha enquanto está **ligado**, depois as dívidas, as antecipações e,
 por fim, o equity; dentro do mesmo tipo, a posição que a operação tem (**Subir** e **Descer**, no cartão, a
 mudam).
