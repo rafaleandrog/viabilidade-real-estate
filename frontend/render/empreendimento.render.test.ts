@@ -215,12 +215,13 @@ test('Informações: soma dos imóveis divergente avisa e refaz sem abrir "Alter
   });
 });
 
-test('Informações: mais de uma principal ou nenhuma, nome hostil e fonte do Apelo sem endereço', opcoes, async () => {
+test('Informações: mais de uma principal ou nenhuma, nome hostil e fontes do Apelo com e sem endereço', opcoes, async () => {
   const x = await lapis();
   assert.deepEqual(x.varias, ['Imagem 2 (principal)', 'Imagem 4 (principal)', 'Imagem 1', 'Imagem 3']);
   assert.deepEqual(x.nenhuma, ['Imagem 1', 'Imagem 2']);
   assert.deepEqual(x.nomeHostil, { legenda: '<img src=x onerror=alert(1)>.png', imagens: 1 });
-  assert.deepEqual(x.apelo, { texto: 'Fonte do Apelo: não abre pelo app', botoes: 0 });
+  assert.deepEqual(x.apelo, [['Abrir', 1], ['Arquivo indisponível', 0], ['Não abriu agora', 0]]);
+  assert.deepEqual(x.releituraApelo, [false, true, 3, false, 3], 'releitura que falha é dita, e a que dá certo tira o aviso');
 });
 
 test('Empreendimento › Cronograma: o Gantt fica entre a data de início e as fases, e redesenha com o rascunho', { skip: pular ?? false }, async () => {

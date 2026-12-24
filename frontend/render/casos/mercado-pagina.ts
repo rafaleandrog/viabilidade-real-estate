@@ -6,6 +6,7 @@
 // está gravado. `frontend/mercado-leitura.test.ts` prova só a leitura pura.
 
 import '../../tela-analise-mercado.js';
+import { render } from 'lit';
 import { CRONO, RECEITAS, ESTUDO } from './dados.js';
 
 const ANALISE = {
@@ -29,9 +30,26 @@ const APELO = {
 };
 
 const DOCUMENTOS = [
-  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'estudo.pdf', documento: 'd7', texto_adicional: null },
+  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'estudo.pdf', documento: 'd7', url: '/u/7?token=t', texto_adicional: null },
   { id: 8, tipo_dado: 'anuncios', nome_arquivo: null, documento: null, texto_adicional: 'Anúncios da região' },
+  { id: 9, tipo_dado: 'mercado', nome_arquivo: 'base.xlsx', documento: 'd9', url: '/u/9?token=t', texto_adicional: null },
+  { id: 10, tipo_dado: 'mercado', nome_arquivo: 'venceu.pdf', documento: null, url: null, texto_adicional: null },
+  { id: 11, tipo_dado: 'mercado', nome_arquivo: 'falhou.pdf', documento: 'd11', url: null, url_falhou: true, texto_adicional: null },
 ];
+
+/** O que a coluna Arquivo oferece em cada fonte: botões com o endereço aberto, ou o motivo de não abrir. */
+function arquivosDasFontes(tabela: any): string[] {
+  const coluna = tabela?.colunas.find((c: any) => c.id === 'arquivo');
+  return (tabela?.linhas ?? []).map((l: any) => {
+    const caixa = document.createElement('div');
+    render(coluna.render(l), caixa);
+    const original = window.open;
+    let aberto = '';
+    window.open = ((url: string, alvo: string, opcoes: string) => { aberto = ` > ${url} ${alvo} ${opcoes}`; return null; }) as any;
+    try { (caixa.querySelector('urbi-botao') as HTMLElement | null)?.click(); } finally { window.open = original; }
+    return (caixa.textContent ?? '').replace(/\s+/g, ' ').trim() + aberto;
+  });
+}
 
 const COLETAS = [
   { titulo: 'Lançamento na Av. das Águas', tipo: 'anuncio', url: 'https://exemplo.test/1', data_coleta: '2026-12-10' },
@@ -175,6 +193,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
         botoesApelo: botoes(nota), botoesFontes: botoes(fontes),
         botoesPagina: botoes(pag).filter((t) => /Analisar|Refazer|Coletar/.test(t)),
         fontes: ((fontes?.querySelector('urbi-tabela') as any)?.linhas ?? []).map((l: any) => `${l.fonte}|${l.tipo}|${l.arquivo}`),
+        abrir: arquivosDasFontes(fontes?.querySelector('urbi-tabela')),
         macro: Array.from(pag?.querySelectorAll('urbi-card[titulo="Indicadores macro"] urbi-kpi') ?? [])
           .map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}`),
         coletas: Array.from(pag?.querySelectorAll('urbi-tabela') ?? []).map((t: any) => t.linhas?.length ?? 0),

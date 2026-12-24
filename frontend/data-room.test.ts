@@ -24,7 +24,7 @@ const novo = (id: number, extra: Record<string, unknown>) => ({
   id, categoria: null, documento: null, nome_arquivo: null, url: null, ordem: id, principal: false, ...extra,
 });
 const apelo = (id: number, tipo_dado: string | null, extra: Record<string, unknown> = {}) => ({
-  id, tipo_dado, nome_arquivo: `p${id}.pdf`, documento: `d${id}`, texto_adicional: null, ...extra,
+  id, tipo_dado, nome_arquivo: `p${id}.pdf`, documento: `d${id}`, url: `/ap/${id}?t=1`, texto_adicional: null, ...extra,
 });
 
 test('ordem e rótulos das categorias', () => {
@@ -83,6 +83,23 @@ test('item novo: seção, nome e tipo; link nunca tem endereço de arquivo', () 
     ['Processo', 'link', null, 'https://a.com/x.png', true],
   ]);
   assert.deepEqual(g.terreno.map((i) => i.disponivel), [false, false]);
+});
+
+test('sem endereço: o que sumiu é indisponível; o que falhou agora continua guardado', () => {
+  const g = agruparDataRoom([
+    novo(1, { secao: 'terreno', documento: 1, url: null, url_falhou: false }),
+    novo(2, { secao: 'terreno', documento: 2, url: null, url_falhou: true }),
+    novo(3, { secao: 'terreno', documento: 3, url: '/u/3', url_falhou: false }),
+    novo(4, { secao: 'terreno', link: 'https://a.com/' }),
+  ], [
+    apelo(5, 'mercado'), apelo(6, 'mercado', { url: null }), apelo(7, 'mercado', { url: null, url_falhou: true }),
+    apelo(8, 'mercado', { documento: null, url: null }), apelo(9, 'mercado', { nome_arquivo: null, documento: null, url: null, texto_adicional: 't' }),
+  ]);
+  const estado = (i: any) => [i.id, i.disponivel, i.falhouAgora];
+  assert.deepEqual(g.terreno.map(estado), [[1, false, false], [2, true, true], [3, true, false], [4, true, false]]);
+  assert.deepEqual(g.comercial.map(estado), [[5, true, false], [6, false, false], [7, true, true], [8, false, false], [9, true, false]]);
+  // A fonte vencida continua atendendo à pendência: ela foi anexada, e a nota já saiu dela.
+  assert.equal(checklistDataRoom(agruparDataRoom([], [apelo(6, 'mercado', { url: null })])).comercial[2].presente, true);
 });
 
 test('fonte só de texto', () => {

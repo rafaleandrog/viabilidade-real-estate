@@ -9,9 +9,10 @@ import { formatarData } from './viab-shared.js';
 import {
   agruparDataRoom, categoriaIncompleta, categoriaVisivel, CATEGORIAS_DATA_ROOM, checklistDoPainel, deveRecarregarDataRoom,
   ICONE_FAMILIA, respostaDaCargaVale,
-  type CategoriaDataRoom, type ItemDataRoom, enderecoParaAbrir,
+  type CategoriaDataRoom, type ItemDataRoom,
 } from './data-room.js';
 import type { SecaoDataRoom } from './documento-regras.js';
+import { acoesDoArquivo } from './arquivo-acoes.js';
 import './data-room-janela.js';
 
 // Data room do estudo: em cada seção, os arquivos e links que a pessoa adicionou, com nome.
@@ -125,17 +126,14 @@ export class ViabDataRoom extends LitElement {
 
   private _renderAcoes(i: ItemDataRoom): TemplateResult {
     const espera = this.ocupado != null;
-    const abre = enderecoParaAbrir(i);
     const editavel = this.editavel && i.origem === 'empreendimento';
     // Dois grupos, um em cada ponta: abrir e baixar à esquerda; estrela, lápis e lixeira à
     // direita, sempre nesta ordem, para cada botão cair na mesma posição em todas as linhas.
     return html`
       <urbi-linha justificar="entre">
         <urbi-linha>
-          ${abre ? this._renderAbrir('Abrir', i, abre) : nothing}
-          ${i.url ? this._renderAbrir('Baixar', i, enderecoParaBaixar(i.url)) : nothing}
+          ${acoesDoArquivo(i)}
           ${i.origem === 'apelo' ? html`<span>Só leitura</span>` : nothing}
-          ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
         </urbi-linha>
         ${editavel ? html`
           <urbi-linha gap="4px" data-acoes>
@@ -151,16 +149,6 @@ export class ViabDataRoom extends LitElement {
               .ariaLabel=${`Remover ${i.nome}`} title="Remover" @click=${() => this._remover(i)}></urbi-botao>
           </urbi-linha>` : nothing}
       </urbi-linha>`;
-  }
-
-  /**
-   * Abre o endereço em outra aba, sem dar a ela acesso a esta. É botão, e não `<a>`: a célula é
-   * desenhada dentro da `urbi-tabela`, onde o estilo daqui não chega, e o `href` do `urbi-botao`
-   * abriria nesta aba. A variante `texto` traz a cor de link do tema.
-   */
-  private _renderAbrir(rotulo: 'Abrir' | 'Baixar', i: ItemDataRoom, endereco: string): TemplateResult {
-    return html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`${rotulo} ${i.nome}`}
-      @click=${() => window.open(endereco, '_blank', 'noopener,noreferrer')}>${rotulo}</urbi-botao>`;
   }
 
   private _colunas(): any[] {
@@ -218,9 +206,4 @@ export class ViabDataRoom extends LitElement {
       <urbi-tabela data-itens=${id} .colunas=${colunas} .linhas=${itens} responsivo="multiline"></urbi-tabela>
       ${incompleta ? html`<p class="vazio">Pode faltar documento: uma das fontes não carregou.</p>` : nothing}`;
   }
-}
-
-/** O endereço assinado do arquivo, pedindo para baixar em vez de abrir. */
-export function enderecoParaBaixar(url: string): string {
-  return `${url}${url.includes('?') ? '&' : '?'}download=true`;
 }

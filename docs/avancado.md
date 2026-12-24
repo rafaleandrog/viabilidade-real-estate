@@ -177,8 +177,8 @@ De cima para baixo:
   avisos e os botões são os das [Premissas do Preliminar](preliminar): **Refazer soma** e **Atualizar do
   terreno**.
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
-  imagens da faixa, com **Abrir** ou **Baixar**. Os arquivos das fontes do Apelo aparecem só pelo nome: não
-  abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.
+  imagens da faixa, com **Abrir** ou **Baixar**, inclusive os arquivos das fontes do Apelo Comercial. Se a
+  releitura da lista falhar, a página mantém a anterior e avisa que ela pode estar desatualizada. Arquivo e link se acrescentam e removem só no Data room.
 
 O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome que já estava digitado em Informações
 e por salvar é descartado.
@@ -191,7 +191,7 @@ um com o seu nome.
 
 - O botão **+**, na linha do título de cada seção, abre uma janela com a escolha entre **Arquivo** e **Link**. O arquivo pode ser PDF,
   imagem (PNG, JPG ou WebP), Word, Excel ou PowerPoint, com até 25 MB; o nome vem do arquivo e você
-  pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`. O nome é
+  pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`; só números não são um endereço. O nome é
   obrigatório e vai até 120 caracteres.
 - Cada item mostra o ícone do tipo, o nome, o tipo e a data em que entrou. PDF, imagem e link têm
   **Abrir**, em outra aba do navegador; todo arquivo tem **Baixar**.
@@ -216,7 +216,8 @@ cobram nada.
 Um arquivo pode deixar de estar disponível, porque a plataforma apaga os anexos do app depois de um
 prazo, contado de quando o arquivo foi gravado: 90 dias, se o administrador da instância não mudar em
 **Admin → Instaláveis → Apps → Viabilidade → Arquivos**. O item continua na lista, com o aviso
-**Arquivo indisponível**, até alguém o remover. Links não vencem.
+**Arquivo indisponível**, até alguém o remover. Links não vencem. O aviso **Não abriu agora** é outra
+coisa: o arquivo continua guardado, e recarregar a página tenta de novo.
 
 Adicionar, editar e remover seguem a permissão de editar o estudo. Quem só lê vê a lista, abre e baixa.
 Se uma das fontes não carregar, a tela avisa que pode faltar documento, e o que depende dela aparece

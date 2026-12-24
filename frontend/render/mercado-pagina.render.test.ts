@@ -13,7 +13,7 @@ const pular = await motivoParaPular();
 interface Medida {
   local?: string;
   frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
-  botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[];
+  botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[]; abrir: string[];
   macro: string[]; coletas: number[];
   medidorPreco: { rotulo: string; min: number; max: number; valor: number; faixas: number } | null; textoPreco: string;
   coletar: { antes: string; depois: string; carregando: boolean; solto: boolean; pedidos: string[]; avisos: string[] };
@@ -37,8 +37,14 @@ test('Mercado: estudo com Apelo mostra a nota, os fatores e as fontes gravadas',
     'um KPI por fator; nota ausente é "—", nunca zero' + relato(a));
   assert.deepEqual(m.escala, { min: 0, max: 100, faixas: ['38 var(--cor-erro)', '63 var(--cor-alerta)', '100 var(--cor-sucesso)'] },
     'o medidor e as faixas de cor na escala de 0 a 100' + relato(a));
-  assert.deepEqual(m.fontes, ['estudo.pdf|Mercado|estudo.pdf', 'Anúncios da região|Anúncios|Só texto'],
+  assert.deepEqual(m.fontes, ['estudo.pdf|Mercado|estudo.pdf', 'Anúncios da região|Anúncios|Só texto',
+    'base.xlsx|Mercado|base.xlsx', 'venceu.pdf|Mercado|venceu.pdf', 'falhou.pdf|Mercado|falhou.pdf'],
     'as fontes anexadas, a de só texto incluída' + relato(a));
+  assert.deepEqual(m.abrir, [
+    'estudo.pdf Abrir > /u/7?token=t _blank noopener,noreferrer', 'Só texto',
+    'base.xlsx Baixar > /u/9?token=t&download=true _blank noopener,noreferrer',
+    'venceu.pdf Arquivo indisponível', 'falhou.pdf Não abriu agora',
+  ], 'cada fonte abre, ou diz por que não' + relato(a));
   assert.ok(m.frase?.includes('apelo comercial de 80 de 100'), 'a frase de leitura cita o apelo' + relato(a));
   assert.ok(m.frase?.includes('acima'), 'a frase compara com o preço de mercado gravado' + relato(a));
   assert.deepEqual(m.macro, ['IPCA (12m)=4,5%', 'Selic=—', 'INCC (12m)=—', 'Focus · IPCA=—', 'Focus · Selic=—'],
@@ -56,7 +62,7 @@ test('Mercado: quem edita vê Recalcular e Adicionar fonte', { skip: pular ?? fa
 test('Mercado: quem só lê vê tudo e nenhum botão de escrita', { skip: pular ?? false }, async () => {
   const { m, a } = await medir('mercado-pagina-leitura');
   assert.equal(m.notaGeral, 80, 'a nota aparece' + relato(a));
-  assert.equal(m.fontes.length, 2, 'as fontes aparecem' + relato(a));
+  assert.equal(m.fontes.length, 5, 'as fontes aparecem' + relato(a));
   assert.deepEqual(m.botoesApelo, [], 'sem Recalcular' + relato(a));
   assert.deepEqual(m.botoesFontes, [], 'sem Adicionar fonte nem Remover' + relato(a));
   assert.deepEqual(m.botoesPagina, [], 'sem Analisar nem Coletar' + relato(a));

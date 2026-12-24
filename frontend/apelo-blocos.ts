@@ -8,6 +8,7 @@ import {
   OPCOES_TIPO_FONTE, type LinhaFonte,
 } from './mercado-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
+import { acoesDoArquivo } from './arquivo-acoes.js';
 
 // Os dois blocos do Apelo Comercial dentro da Análise de mercado (Rodada 18,
 // fase 12), extraídos de da antiga tela do Apelo sem mudar rota nem tabela: as mesmas
@@ -105,7 +106,8 @@ export class ViabApeloFontes extends LitElement {
       { id: 'fonte', label: 'Fonte', valor: (l: LinhaFonte) => l.fonte },
       { id: 'tipo', label: 'Tipo', valor: (l: LinhaFonte) => l.tipo,
         render: (l: LinhaFonte) => html`<urbi-badge cor="info">${l.tipo}</urbi-badge>` },
-      { id: 'arquivo', label: 'Arquivo', valor: (l: LinhaFonte) => l.arquivo },
+      { id: 'arquivo', label: 'Arquivo', valor: (l: LinhaFonte) => l.arquivo,
+        render: (l: LinhaFonte) => html`${l.arquivo} <urbi-linha quebrar>${acoesDoArquivo(l.item, true)}</urbi-linha>` },
     ];
     if (this.editavel) {
       colunas.push({ id: 'acoes', label: 'Ação', valor: () => '', largura: '110px',
