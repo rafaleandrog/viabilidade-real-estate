@@ -13,4 +13,4 @@ sintéticos. Nome do arquivo: `<largura>-<tema>-<tela>.png`, em 1360, 900 e 390 
 | `resultados-vazio` | estudo sem nada preenchido |
 | `cenarios-fluxo` | a tabela do cenário, em inteiros, com o cartão aberto |
 | `loteamento` | um estudo de Loteamento, aberto pela troca de estudo |
-| `pdf-mensal` · `pdf-anual` | a primeira página do PDF (só em 1360) |
+| `pdf-mensal` · `pdf-anual` | a primeira página do PDF (só em 1360; o papel é igual nos dois temas) |
