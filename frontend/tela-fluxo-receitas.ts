@@ -27,6 +27,7 @@ import {
   listarTipologiasCatalogo, listarCustosAvancado,
   criarAlocacao, removerAlocacao,
 } from './viabilidade-api.js';
+import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
@@ -378,7 +379,8 @@ export class ViabFluxoReceitas extends LitElement {
       </div>
       ${this.editavel ? html`
         <div class="add-linha">
-          <urbi-botao variante="secundario" icone="fa-solid fa-plus" @click=${this._adicionarFase}>
+          <urbi-botao variante="secundario" icone="fa-solid fa-plus"
+            ?carregando=${this.criandoGrupo.has(this.estudo?.id)} @click=${this._adicionarFase}>
             Adicionar Grupo
           </urbi-botao>
           <!-- #585 (revisor externo, rodada 6): esta nota é da #477 e dizia que
@@ -651,18 +653,32 @@ export class ViabFluxoReceitas extends LitElement {
     return this._idCarregado === estudoId;
   }
 
+  /** Os estudos com um grupo novo a caminho: trocar de estudo não prende o botão do outro. */
+  private criandoGrupo = new Set<number>();
+
+  private _marcarCriandoGrupo(estudoId: number, criando: boolean): void {
+    if (criando) this.criandoGrupo.add(estudoId); else this.criandoGrupo.delete(estudoId);
+    this.requestUpdate();
+  }
+
   private _adicionarFase = async () => {
     const estudoId = this.estudo.id;
+    // Dois cliques rápidos criariam dois grupos: o segundo só vale depois da resposta do primeiro.
+    if (this.criandoGrupo.has(estudoId)) return;
+    this._marcarCriandoGrupo(estudoId, true);
+    const avisar = avisoDoEstudo(this);
     // Cronograma e juros são os do estudo do clique: depois da resposta a tela pode estar noutro.
     const { crono } = this;
     const juros = Number(this.estudo?.juros_tabela_aa_padrao) || 0;
     try {
       const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(estudoId, { tipo: 'receita' }));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
       const criada = await this._nascerCanonico(estudoId, { ...res, alocacoes: res.alocacoes || [] }, crono, juros);
       if (this._gravouNaHora(estudoId)) this.fases = [...this.fases, criada];
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao criar grupo', 'erro');
+      avisar(e?.message || 'Erro ao criar grupo', 'erro');
+    } finally {
+      this._marcarCriandoGrupo(estudoId, false);
     }
   };
 
@@ -691,19 +707,20 @@ export class ViabFluxoReceitas extends LitElement {
 
   private async _adicionarAlocacao(f: any) {
     const estudoId = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     const disponiveis = this._tipologiasDisponiveis(f);
-    if (disponiveis.length === 0) { urbiVerso.notificar('Sem tipologias com saldo neste grupo.', 'alerta'); return; }
+    if (disponiveis.length === 0) { avisar('Sem tipologias com saldo neste grupo.', 'alerta'); return; }
     // O servidor confere o saldo SALVO: unidade liberada só no rascunho ainda não vale lá.
     const livre = disponiveis.find((t) => this._saldo(t.id, this.fases) > 0);
-    if (!livre) { urbiVerso.notificar('Salve as alterações antes: o saldo desta tipologia só está livre no que você digitou.', 'alerta'); return; }
+    if (!livre) { avisar('Salve as alterações antes: o saldo desta tipologia só está livre no que você digitou.', 'alerta'); return; }
     try {
       const res = avisarSeGravou(this, ['receitas'], await criarAlocacao(estudoId, f.id, { tipologia_id: livre.id, unidades: 0 }));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar alocação', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao criar alocação', 'erro'); return; }
       if (!this._gravouNaHora(estudoId)) return;
       this.fases = this.fases.map((x) =>
         x.id === f.id ? { ...x, alocacoes: [...(x.alocacoes || []), res] } : x);
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao criar alocação', 'erro');
+      avisar(e?.message || 'Erro ao criar alocação', 'erro');
     }
   }
 
@@ -727,12 +744,13 @@ export class ViabFluxoReceitas extends LitElement {
     const c = this.confirmRemover!;
     const { rascunho } = this;
     const estudoId = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     this.confirmRemover = null;
     try {
       const res = c.tipo === 'fase'
         ? avisarSeGravou(this, ['receitas'], await removerFaseAvancado(estudoId, c.fase.id))
         : avisarSeGravou(this, ['receitas'], await removerAlocacao(estudoId, c.fase.id, c.aloc.id));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       const alocacoes = c.tipo === 'fase' ? (c.fase.alocacoes || []) : [c.aloc];
       if (c.tipo === 'fase') rascunho.esquecer('receita', Number(c.fase.id));
       for (const a of alocacoes) rascunho.esquecer('alocacao', Number(a.id));
@@ -742,7 +760,7 @@ export class ViabFluxoReceitas extends LitElement {
         : this.fases.map((x) =>
           x.id === c.fase.id ? { ...x, alocacoes: x.alocacoes.filter((y: any) => y.id !== c.aloc.id) } : x);
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro');
+      avisar(e?.message || 'Erro ao remover', 'erro');
     }
   };
 

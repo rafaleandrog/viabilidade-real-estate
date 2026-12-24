@@ -78,6 +78,14 @@ export const caso = {
     el.estudo = { ...el.estudo, id: 2 };
     await assentar(el);
     saida.trocouEstudoComFalha = imagemDe(el);
+    const aviso = () => el.shadowRoot.querySelector('p.vazio')?.textContent.trim() ?? null;
+    saida.semImagem = [aviso()];
+    for (const doc of [null, { url_falhou: false }, { url_falhou: true }]) {
+      G.urbiVerso.api = async () => ({ dados: doc ? [{ id: 1, documento: 11, url: null, principal: true, ...doc }] : [] });
+      el.estudo = { ...el.estudo, id: el.estudo.id + 1 };
+      await assentar(el);
+      saida.semImagem.push(aviso());
+    }
     el = await montarEm(caixa, 'viab-imagem-principal', 'avancado');
     let soltar!: (v: any) => void;
     G.fetch = () => new Promise((r) => { soltar = r; });

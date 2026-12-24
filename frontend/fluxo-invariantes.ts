@@ -20,13 +20,14 @@
 
 import type { FluxoCalc, ComponentePagamento, ResiduoAteMarco } from './fluxo-caixa-motor.js';
 import {
-  carteiraSaldoSafra, primeiroVencimentoCarteira, componentesIntegradosSafra, componentesPagamento,
+  carteiraSaldoSafra, vencimentosAteMarco, vencimentosPrazoFixo, primeiroVencimentoCarteira, componentesIntegradosSafra, componentesPagamento,
   linhasReceitaComPermutaReservada, vendaBrutaContratadaMensal, vendaLiquidaContratadaMensal,
 } from './fluxo-caixa-motor.js';
 import {
   absorcaoMensal, ePermutaFisica, fimJanelaAbsorcao, pctAbsorcaoEfetivo, ultimoMesFunding,
   unidadesVendaveisTipologia, type AbsorcaoMensal, type EventoCrono, type ImpostoReceita,
 } from './fluxo-shared.js';
+import { temCalendarioProprio } from './fluxo-pagamento-contrato.js';
 import type { FundingCalc } from './funding-motor.js';
 
 export type Severidade = 'erro' | 'alerta';
@@ -773,8 +774,15 @@ export function validarFunding(
  */
 export function inicioAmortizacao(c: ComponentePagamento, safra: number): number {
   if (c.tipo === 'carteira_pos_marco') return primeiroVencimentoCarteira(c, safra) - 1;
+  if (temCalendarioProprio(c)) return vencimentosProprios(c, safra)[0] ?? Infinity;
   if (c.tipo === 'prazo_fixo' || c.tipo === 'ate_marco') return safra + c.defasagemMeses - 1;
   return -Infinity;
+}
+
+/** Os vencimentos do componente que traz o próprio calendário. */
+function vencimentosProprios(c: ComponentePagamento, safra: number): number[] {
+  if (c.tipo === 'ate_marco') return vencimentosAteMarco(c, safra);
+  return c.tipo === 'prazo_fixo' ? vencimentosPrazoFixo(c, safra) : [];
 }
 
 /** Índice do 1º saldo que cresce em relação ao anterior, contado só a partir de
@@ -851,6 +859,12 @@ export function validarComponentesSafra(
     // monotonicidade continua valendo para os tipos que amortizam; o
     // `CARTEIRA_NAO_ZERA` acima continua valendo para todos.
     if (c.tipo === 'concentrado') continue;
+    // Parcela não mensal: o saldo capitaliza entre um vencimento e outro por
+    // desenho, então o que não pode crescer é o saldo de vencimento a vencimento.
+    if (temCalendarioProprio(c)) {
+      const meses = new Set(vencimentosProprios(c, safra));
+      saldos = saldos.filter((s) => meses.has(s.mes));
+    }
     const i = indiceRessurgimento(saldos, inicioAmortizacao(c, safra), tol);
     if (i >= 0) {
       out.push({

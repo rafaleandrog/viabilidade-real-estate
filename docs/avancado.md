@@ -177,8 +177,8 @@ De cima para baixo:
   avisos e os botões são os das [Premissas do Preliminar](preliminar): **Refazer soma** e **Atualizar do
   terreno**.
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
-  imagens da faixa, com **Abrir** ou **Baixar**. Os arquivos das fontes do Apelo aparecem só pelo nome: não
-  abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.
+  imagens da faixa, com **Abrir** ou **Baixar**, inclusive os arquivos das fontes do Apelo Comercial. Se a
+  releitura da lista falhar, a página mantém a anterior e avisa que ela pode estar desatualizada. Arquivo e link se acrescentam e removem só no Data room.
 
 O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome que já estava digitado em Informações
 e por salvar é descartado.
@@ -191,7 +191,7 @@ um com o seu nome.
 
 - O botão **+**, na linha do título de cada seção, abre uma janela com a escolha entre **Arquivo** e **Link**. O arquivo pode ser PDF,
   imagem (PNG, JPG ou WebP), Word, Excel ou PowerPoint, com até 25 MB; o nome vem do arquivo e você
-  pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`. O nome é
+  pode trocar. O link precisa ser um endereço completo, começando com `http://` ou `https://`; só números não são um endereço. O nome é
   obrigatório e vai até 120 caracteres.
 - Cada item mostra o ícone do tipo, o nome, o tipo e a data em que entrou. PDF, imagem e link têm
   **Abrir**, em outra aba do navegador; todo arquivo tem **Baixar**.
@@ -216,7 +216,8 @@ cobram nada.
 Um arquivo pode deixar de estar disponível, porque a plataforma apaga os anexos do app depois de um
 prazo, contado de quando o arquivo foi gravado: 90 dias, se o administrador da instância não mudar em
 **Admin → Instaláveis → Apps → Viabilidade → Arquivos**. O item continua na lista, com o aviso
-**Arquivo indisponível**, até alguém o remover. Links não vencem.
+**Arquivo indisponível**, até alguém o remover. Links não vencem. O aviso **Não abriu agora** é outra
+coisa: o arquivo continua guardado, e recarregar a página tenta de novo.
 
 Adicionar, editar e remover seguem a permissão de editar o estudo. Quem só lê vê a lista, abre e baixa.
 Se uma das fontes não carregar, a tela avisa que pode faltar documento, e o que depende dela aparece
@@ -256,7 +257,8 @@ base; sem custo lançado, sem VGV ou sem área privativa, o número que depende 
 traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
 indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
 estreita), com os gráficos **Custo mensal da obra (R$ milhões)** e **Desembolso acumulado (R$ milhões)**;
-a tabela logo abaixo deles segue em reais. A caixa **Incluir Gestão da obra** soma essa linha aos dois gráficos.
+a tabela logo abaixo deles segue em reais. A caixa **Incluir Gestão da obra** soma essa linha aos dois gráficos:
+as colunas saem empilhadas ou, se houver valor negativo, como um estorno, lado a lado.
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas
@@ -327,7 +329,13 @@ lê o estudo as abre sem poder aplicar.
 - **Fluxo de Pagamento** — os campos da entrada, do parcelamento e do saldo de chaves, com os juros de tabela
   do estudo. Ela avisa quando o plano ainda não foi aplicado ou está num formato antigo. Quando o plano tem
   algo que esses campos não mostram, a janela abre com **Plano gravado**: a divisão do preço e o que cada
-  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais.
+  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais. Parcela
+  trimestral, semestral ou anual vence a cada intervalo, contado do início da obra quando é **ao longo da
+  obra** e da venda quando não é, e continua assim depois de aplicar o plano. Num plano que já tinha sido
+  aplicado como mensal, ela é mensal; a janela mostra **Mensal** na parcela ao longo da obra e, na outra,
+  diz que ela está gravada como trimestral, semestral ou anual e só a primeira espera esse intervalo.
+  Aplicar um plano em formato antigo sem mudar nada mantém os meses em que o dinheiro entra; a exceção é a
+  venda feita depois da obra, que passa a ser paga à vista.
 
 Um Grupo sem absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade. Até lá
 ele entra no cálculo com os valores iniciais: vendas por igual em toda a janela e o plano com que nasceu.
@@ -403,8 +411,8 @@ sub-aba (`…/resultados/<qualquer coisa>`) abre a mesma página, menos o da Pro
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
 tabela e o saldo a repassar e zera no último vencimento de cada safra; o pico é a **carteira
-máxima**. A exceção é a tabela cuja 1ª parcela vence dois ou mais meses depois da venda (o
-parcelamento trimestral, semestral ou anual) com juros: a parcela não paga os juros desses meses de
+máxima**. A exceção é a tabela mensal de prazo fixo cuja 1ª parcela vence dois ou mais meses depois da venda (a
+parcela trimestral, semestral ou anual de um plano aplicado como mensal, por exemplo) com juros: a parcela não paga os juros desses meses de
 carência, o saldo deles fica na carteira — e entra na carteira máxima — no mês do último vencimento,
 e a reconciliação acusa que a carteira não zera. Quando o plano paga a 1ª parcela no próprio mês da venda, essa parcela já abate a
 carteira daquele mês: os juros dela são reconhecidos nesse mês e só a amortização sai do saldo. O

@@ -372,7 +372,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > **Comportamento vigente — NÃO EXISTE promoção de nível (#486).** Um estudo nasce Preliminar ou
 > Avançado e **continua o que nasceu**. Duas metades, cada uma no seu lugar:
 >
-> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:511`;
+> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:519`;
 > - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:204`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
 > quando `criado.nivel_analise === 'avancado'` (`:828`). Nenhuma rota promove.
 >
@@ -754,10 +754,10 @@ O período começa no primeiro mês posterior ao fim da Obra.
 > O que mudou é que `absorcaoMensal` devolve `pctTotal`/`pctDescartado`/`mesesDescartados` ao lado
 > de `pcts` (`frontend/fluxo-shared.ts:365-376`, acumulados em `:424-432` no modo `personalizado`
 > e em `:439-457` no `distribuido`), `calcularFluxo` emite `console.warn`
-> (`avisarAbsorcaoDescartada`, `frontend/fluxo-caixa-motor.ts:2831-2849`) e o painel de Reconciliação acusa
+> (`avisarAbsorcaoDescartada`, `frontend/fluxo-caixa-motor.ts:2910-2928`) e o painel de Reconciliação acusa
 > **`ABSORCAO_NAO_FECHA`** (severidade `erro`, `encontrado:` a absorção efetiva; `esperado:` 100,
 > ou o total que a curva declarou quando houve descarte —
-> `frontend/fluxo-invariantes.ts:343-376` (`divergenciasAbsorcao`), chamada por `validarProduto:418`).
+> `frontend/fluxo-invariantes.ts:383-416` (`divergenciasAbsorcao`), chamada por `validarProduto` em `:463`).
 >
 > 🔴 **Por que ela não podia sair da validação existente.** `validarContratacao`
 > (`pctNoHorizonte`) soma `abs.pcts`, a saída **já truncada** de `absorcaoMensal`: consome a saída
@@ -957,7 +957,7 @@ A configuração informa quanto do estoque do Grupo será vendido em cada perío
 > O que a #477 estabeleceu e **continua valendo**: cada Grupo participa do `jurosClientes` e do
 > `receitaPorComponenteMensal` do estudo independentemente, com sua própria carteira de safras —
 > o motor nunca mistura a carteira de um Grupo com a de outro
-> (`frontend/fluxo-caixa-motor.ts:1108`: cada safra é isolada por linha). O que mudou foi a
+> (`frontend/fluxo-caixa-motor.ts:1127`: cada safra é isolada por linha). O que mudou foi a
 > TAXA que entra nessas carteiras, não o isolamento delas.
 >
 > O papel de `estudos.juros_tabela_aa_padrao` também mudou: era **default de criação** (#477,
@@ -1119,12 +1119,11 @@ Misturar os dois conceitos impede a correta apuração de corretagem, carteira e
 > (`100 − entradas − parcelas`, `:807-817`), sempre no 1º mês após o fim da Obra. O checkbox de
 > juros foi **removido**; a badge de periodicidade também (#342) — linha nova nasce `mensal` e
 > linha legada mantém a periodicidade gravada, que o motor continua lendo
-> (`fluxo-caixa-motor.ts:332-334`).
+> (`fluxo-caixa-motor.ts:516` e `:549`).
 >
-> **O que ainda falta para o modelo econômico:** não há campo de **taxa** nem de **sinal** — é a
-> **#428**. O adaptador `componentesDoLegado` continua fixando `taxaMensal: 0`
-> (`fluxo-caixa-motor.ts:605,617,624,633`) e `sinalPct: 0` (`:604,616,622`), porque o espelho legado
-> não tem onde guardar essas grandezas.
+> **Taxa e sinal:** o adaptador `componentesDoLegado` põe em todo componente financiado a `taxaMensal`
+> da taxa de tabela do estudo (`fluxo-caixa-motor.ts:1051,1070,1078`) e lê o `sinalPct` da linha do
+> parcelamento (`:1069` e `:1076`); a entrada parcelada fica com `sinalPct: 0` (`:1050`).
 >
 > **O que MUDOU na #431:** `fluxoPagamentoParaSalvar` não grava mais
 > `componentes: componentesDoLegado(...)`, e sim `componentesParaSalvar(...)` — que devolve o array
@@ -1133,13 +1132,10 @@ Misturar os dois conceitos impede a correta apuração de corretagem, carteira e
 > estudo 5 de Pinguim (`taxaMensal: 0.0098636`, R$ 1.259.273,59) sobrevive ao "Aplicar". O que ainda
 > não existe é **criar** taxa pela tela.
 >
-> ⚠️ **E não é só o juro: a PERIODICIDADE legada também se perde no "Aplicar".** O mesmo adaptador
-> converte `ao_longo_obra` em `ate_marco` com `defasagemMeses: 1`, **descartando a periodicidade**
-> (`:599-604`); e converte o parcelamento comum em `prazo_fixo` usando a periodicidade **só como
-> defasagem da primeira parcela** — as seguintes voltam a ser mensais (`:606-611`). Como
-> `recebimentoBrutoMensal` passa a preferir os componentes canônicos, uma linha trimestral,
-> semestral ou anual **muda de calendário** ao ser aplicada. O texto acima diz que "o motor continua
-> lendo" a periodicidade gravada, e isso vale **enquanto ninguém abre e aplica o modal**.
+> ✅ **A periodicidade do plano antigo sobrevive ao "Aplicar".** O adaptador grava o calendário no componente:
+> `intervaloMeses` e `inicioMes` no `ate_marco` (`fluxo-caixa-motor.ts:1071`) e `intervaloMeses` no `prazo_fixo`
+> (`:1079`). O plano aplicado antes de esses campos existirem segue pagando todo mês, com a primeira parcela
+> depois do intervalo quando é de prazo fixo; reabri-lo e aplicá-lo de novo não o muda.
 
 ### 11.1 Propriedade do Grupo
 
@@ -1320,7 +1316,7 @@ outra — e **muda os números de estudos existentes**.
 
 | Issue | O que pedia | Onde está |
 |---|---|---|
-| **EVI-010 / #230** | contrato canônico pelas quatro regras de componente | `ComponentePagamento` (`fluxo-caixa-motor.ts:533-564`) |
+| **EVI-010 / #230** | contrato canônico pelas quatro regras de componente | `ComponentePagamento` (`fluxo-caixa-motor.ts:847-908`) |
 | **EVI-012 / #232** | componente de prazo fixo por safra (curta 36, longa 120) | `pagamentosComponenteSafra` `:1058` |
 | **EVI-013 / #233** | componente até marco, 1ª parcela no mês seguinte | mesmo motor, `tipo: 'ate_marco'` |
 | **EVI-014 / #234** | pagamento concentrado e repasse, com juros convencionados | `tipo: 'concentrado'`, `taxaMensal` |
@@ -1344,11 +1340,11 @@ A fronteira é explícita: vendas até o mês da entrega preservam o plano do Gr
 O comprador pode pagar parte diretamente e financiar parte com o banco, mas ambas chegam à incorporadora no mesmo mês.
 
 > ✅ **Comportamento vigente no caminho canônico (#235/#283).** `ehVendaAposChaves`
-> (`frontend/fluxo-caixa-motor.ts:972-974`) marca como Após-chaves toda safra com
-> `safra > mesEntrega`, e `componentesEfetivosSafra` (`:962`) substitui os componentes do Grupo
+> (`frontend/fluxo-caixa-motor.ts:1762-1764`) marca como Após-chaves toda safra com
+> `safra > mesEntrega`, e `componentesEfetivosSafra` (`:1787`) substitui os componentes do Grupo
 > por um único `imediato` de 100% sem desconto — sem sinal futuro, parcela nem repasse para aquela
 > venda. Cada safra é tratada isoladamente: contratos antigos não são afetados. A aplicação por
-> safra está em `calcularRecebiveisComponentes:1096`, via `componentesIntegradosSafra:1030-1043`.
+> safra está em `calcularRecebiveisComponentes` (`:1992`), via `componentesIntegradosSafra` (`:1933`).
 >
 > ⚠️ **Desde a #850 há uma exceção:** com `carteira_pos_marco` (carteira própria) no plano, a
 > venda Após-chaves mantém essa fração financiada, a partir do mês seguinte à venda, e só o resto
@@ -1484,7 +1480,7 @@ Ao fim da absorção:
 > `:826`; consolidação em `:1149-1169`) e reconciliação por componente
 > (`receitaPorComponenteMensal`/`carteiraPorComponenteMensal`, `:1090`/`:1094`, agregadas em
 > `calcularFluxo` `:2070-2076`; invariantes em `validarComponentesSafra`,
-> `frontend/fluxo-invariantes.ts:496`).
+> `frontend/fluxo-invariantes.ts:812`).
 >
 > ⚠️ **O ✅ é do MOTOR, não da INTERFACE.** A §13.7 pede que prazo curto, prazo longo, até marco e
 > saldo para repasse sejam **abertos na tela**, e isso **não** está entregue: os seis
@@ -1636,7 +1632,7 @@ Com taxa zero, o repasse é apenas a soma dos principais.
 
 **Comportamento vigente — divergência conhecida da planilha EVI de 25/09/2026.** O app capitaliza
 o repasse por `mês do pagamento − mês da venda` períodos (`mesesDeJuros` em
-`pagamentosConcentrado`, `frontend/fluxo-caixa-motor.ts:1394-1401`): o principal só rende juros
+`pagamentosConcentrado`, `frontend/fluxo-caixa-motor.ts:1459-1480`): o principal só rende juros
 a partir do mês seguinte à venda. A planilha atual capitaliza `mês do pagamento − mês da venda + 1`:
 `Saldo Para Repasse` recebe a venda e já rende `Juros Saldo Repasse` no próprio mês da venda. Medido
 no estudo Avançado 15 da Pinguim, o repasse do app multiplicado por `(1 + taxa mensal)` reproduz o da
@@ -1747,7 +1743,7 @@ No mesmo mês podem continuar parcelas e repasses de contratos antigos.
 | **EVI-014 / #234** | Repasse concentrado, juros explicitamente convencionados | ✅ no motor — **falta a ENTRADA**: o modal não tem campo de taxa nem de sinal (§11) |
 | **EVI-016 / #236** | Carteira por saldos de safra, não recorrência agregada | ✅ |
 | **EVI-017 / #237** | Receita Bruta = contratado líquido + juros | ✅ |
-| **EVI-020 / #240** | Invariantes por safra e primeiro mês divergente | ✅ `validarComponentesSafra` (`fluxo-invariantes.ts:496`) |
+| **EVI-020 / #240** | Invariantes por safra e primeiro mês divergente | ✅ `validarComponentesSafra` (`fluxo-invariantes.ts:812`) |
 | **EVI-021 / #241** | Exibir bruto, desconto, líquido, principal, juros, parcelas, repasse e carteira | 🟡 **parcial** — o motor produz tudo, mas os 6 "Componente · …" e a carteira por componente **saíram da tabela** (`fluxo-tabela.ts:462-467`); a tela mostra só as séries agregadas |
 
 ## 14. Receita Bruta — VGV
@@ -1874,13 +1870,13 @@ A permuta física:
 >
 > ⚠️ **O valor NÃO é declarado — é derivado, e o texto anterior desta linha dizia o contrário.** A
 > coluna Orçamento dessa linha renderiza **só** a tipologia e a quantidade
-> (`frontend/tela-fluxo-custos.ts:704-716`): não há campo de valor. E `reservarPermutasFisicas`
+> (`frontend/tela-fluxo-custos.ts:705-717`): não há campo de valor. E `reservarPermutasFisicas`
 > calcula o KPI como `quantidade × area_privativa_m2 × preco_m2` da tipologia alocada
-> (`frontend/fluxo-caixa-motor.ts:88`), **sem ler `orcamento_valor`**. Quem procurar uma entrada de
+> (`frontend/fluxo-caixa-motor.ts:89`), **sem ler `orcamento_valor`**. Quem procurar uma entrada de
 > valor ou uma regra de valoração própria não vai achar: elas não existem. O CRUD de tipologias deixou de ler e
 > escrever `unidades_permutadas` (`backend/rotas/avancado.ts:857`, #253); a coluna permanece no
 > schema como dado histórico. O motor resolve a reserva em `reservarPermutasFisicas`
-> (`frontend/fluxo-caixa-motor.ts:58`, chamada em `:1811`) e a projeta de volta nas tipologias uma
+> (`frontend/fluxo-caixa-motor.ts:59`, chamada em `:1811`) e a projeta de volta nas tipologias uma
 > única vez (`:1821-1828`), para que toda função que já lia `t.unidades_permutadas` fique correta
 > sem replicar a reserva. **Sem linha de custo de Permuta física, o KPI é 0** — não há fallback
 > para o campo legado (`:2046-2049`, decisão do autor de 2026-08-02, #267).
@@ -1920,7 +1916,7 @@ base líquida
 > separou os dois na mesma direção: `permuta_financeira_deduzir_imposto` e
 > `permuta_financeira_deduzir_corretagem`, editáveis por linha de custo, defaults `false`/`false`.
 >
-> `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2543`) **subtrai** cada
+> `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2622`) **subtrai** cada
 > série ativada diretamente do recebimento do mês — `max(0, v − (deduzirImposto ? imposto : 0) −
 > (deduzirCorretagem ? corretagem : 0))` — e só então aplica o percentual: é a **subtração direta**
 > que o padrão pede, a dedução não é composta multiplicativamente, e as duas deduções agem cada
@@ -1931,9 +1927,9 @@ base líquida
 >
 > `calcularFluxo` calcula a série ESCOLHIDA pelos dois flags da linha e a série OPOSTA (os dois
 > flags invertidos) para auditoria; a tela oferece dois checkboxes ("Deduzir das permutas
-> financeiras: ☑ corretagem ☑ impostos", `frontend/tela-fluxo-custos.ts:761-777`) e exibe o total
-> da base oposta ao lado deles. As séries de dedução são `impostoMensal` (`:1447`, RET já resolvido
-> como parâmetro **global** do estudo) e `corretagemMensal` (`:1516`, linha de custo obrigatória
+> financeiras: ☑ corretagem ☑ impostos", `frontend/tela-fluxo-custos.ts:1003-1014`) e exibe o total
+> da base oposta ao lado deles. As séries de dedução são `impostoMensal` (`frontend/fluxo-caixa-motor.ts:2476`, RET já resolvido
+> como parâmetro **global** do estudo) e `corretagemMensal` (`:2559`, linha de custo obrigatória
 > "Corretagem de vendas", base **bruto/VGV** — fonte única desde que a #228 removeu a dedução
 > concorrente de `vglLinha`).
 >
@@ -2285,7 +2281,7 @@ O app não deve deslocar recebimentos excedentes para o último mês apenas para
 
 Quando um vencimento ultrapassar o horizonte, o horizonte deve ser ampliado.
 
-> ✅ **Comportamento vigente (#231, #446).** `calcularFluxo` (`frontend/fluxo-caixa-motor.ts:2860`)
+> ✅ **Comportamento vigente (#231, #446).** `calcularFluxo` (`frontend/fluxo-caixa-motor.ts:2939`)
 > dimensiona o horizonte por `max(último mês do Cronograma, último recebível de qualquer linha,
 > último mês de custo, último mês das operações de Funding, 11) + 1`, com `ultimoMesRecebivelLinha`
 > derivando o recebível a partir dos componentes normalizados e `ultimoMesFunding`
@@ -2904,8 +2900,8 @@ Esses fundamentos devem ser preservados.
 
 | A lista dizia | Hoje |
 |---|---|
-| não cria safras | ✅ laço das contratações, `fluxo-caixa-motor.ts:1121` |
-| não calcula PMT | ✅ `pmt` `:666` |
+| não cria safras | ✅ laço das contratações, `fluxo-caixa-motor.ts:2029` |
+| não calcula PMT | ✅ `pmt` `:1259` |
 | não separa prazo fixo de até marco | ✅ `tipo: 'prazo_fixo'` × `'ate_marco'` |
 | não controla o primeiro vencimento | ✅ `defasagemMeses` por componente |
 | não tem descontos como série | ✅ `descontoComercialMensal` (#227) |
@@ -3176,7 +3172,7 @@ com os do estudo.
 | **C4** | **No Avançado, o tempo é em meses relativos 0-based**: mês 0 = `data_inicio_projeto`; o índice do array mensal coincide com o número do mês. **Não há meses negativos.** | `fluxo-caixa-motor.ts` |
 | **C5** | **Permuta física não entra no fluxo** — reduz a área/VGV vendável do incorporador, e no Preliminar ela é medida e valorada pelo total da **sua categoria** no catálogo, capando no VGV bruto dessa categoria (#570). **Permuta financeira é dedução da receita**, % do VGV residencial/não residencial — cada uma sobre o VGV da sua categoria — ou valor fixo. | `proforma.ts`, `formulas.md` |
 | **C6** | **O imposto NÃO segue `regime_tributario`** — a redação anterior desta convenção dizia que sim, e é falso. **Preliminar:** `frontend/proforma.ts:245` escolhe pelo booleano `sujeito_ret` (`aliquota_ret_pct`, default 4) ou, se falso, `imposto_percentual`; o campo `regime_tributario` **não é consultado**. **Avançado:** usa o par global `considerar_ret`/`ret_pct` e ignora os três (§17). Corretagem, marketing e permutas financeiras são deduções da receita antes dos custos. | `formulas.md`, `proforma.ts:245`, schema |
-| **C7** | **Todo valor monetário resultado de fórmula tem 2 casas decimais** — na apresentação, na entrada e no motor. O **valor canônico** de uma premissa multiunidade é o monetário; `% do VGV` e `R$/m²` são representações **derivadas**, que carregam precisão plena internamente e arredondam só para exibir. Contrato do autor, 2026-08-01. **Estado:** `fmtR$` (`viab-format.ts:11-23`) usa 2 casas, a exportação passou a importá-lo em vez de definir formatador próprio (`exportar.ts:16`) e a sensibilidade da Proforma migrou (`tela-proforma.ts:81`, `celulaSensibilidade`, #492). **A #281 fechou com a #449** (2026-08-24): a célula de `fluxo-tabela.ts` e `tela-fluxo-receitas.ts:573-574` (`precoUnit`/`precoTotal`) delegam para `celulaFluxo`/`fmtR$` de `viab-format.ts`; `celulaProformaM2` (`tela-proforma.ts:67`, extraída de método privado pela #567) é a R$/m² — derivada não monetária, `fmtNum` sem casas com a mesma regra de sinal (`negativoContabil`). O **valor canônico** — persistido, digitado e calculado — segue em 2 casas em todo lugar; a **exibição** tem **cinco exceções declaradas**, e nenhuma outra: as três primeiras abaixo, os R$ milhões do Funding e da tela de Estudos (`fmtR$Mi`) e o Fluxo de Caixa em reais inteiros (`celulaFluxo`). Tabela completa (com evidência arquivo:linha) em `formulas.md`. **⚠️ Primeira exceção, do autor em 2026-08-26 (#581):** valor em R$ exibido em **card de KPI** sai **sem casas decimais** (percentual em card, com **uma**), por `fmtR$Kpi` (`frontend/viab-format.ts:52`) — é exibição, não dado: persistência, entrada e motor seguem em 2 casas (a Proforma e o Fluxo de Caixa têm as suas próprias exceções). **Segunda exceção (2026-09-15):** o rótulo de barra da cascata do resultado sai em R$ milhões com uma casa (`fmtR$Milhoes`). **Terceira exceção (#754, 2026-09-18):** a **coluna R$ da Proforma** — Preliminar e Avançado, tela, sensibilidade, CSV e PDF — sai em **inteiros**, por `celulaInteira` (`frontend/viab-format.ts`), chamada por `celulaProforma` (`exportar.ts:76`, reexportada pela tela — na #449 ela delegava para `celula`, e desde a #754 chama `celulaInteira`) e pela Proforma do Avançado (`proforma-avancada-tabela.ts`); as colunas derivadas R$/m² e % VGV da mesma linha herdam o sinal do R$ publicado (`semZeroNegativo`), sem mudar de precisão; como a do Fluxo de Caixa, alcança uma tabela e a sua exportação, porque tela e arquivo compartilham a função e a paridade entre eles é contrato. Trava: `frontend/proforma-inteiros.test.ts`. | `formulas.md`, `viab-format.ts`, `premissas-conversao.ts` |
+| **C7** | **Todo valor monetário resultado de fórmula tem 2 casas decimais** — na apresentação, na entrada e no motor. O **valor canônico** de uma premissa multiunidade é o monetário; `% do VGV` e `R$/m²` são representações **derivadas**, que carregam precisão plena internamente e arredondam só para exibir. Contrato do autor, 2026-08-01. **Estado:** `fmtR$` (`viab-format.ts:11-23`) usa 2 casas, a exportação passou a importá-lo em vez de definir formatador próprio (`exportar.ts:16`) e a sensibilidade da Proforma migrou (`tela-proforma.ts:81`, `celulaSensibilidade`, #492). **A #281 fechou com a #449** (2026-08-24): a célula de `fluxo-tabela.ts` e `tela-fluxo-receitas.ts:610-611` (`precoUnit`/`precoTotal`) delegam para `celulaFluxo`/`fmtR$` de `viab-format.ts`; `celulaProformaM2` (`tela-proforma.ts:67`, extraída de método privado pela #567) é a R$/m² — derivada não monetária, `fmtNum` sem casas com a mesma regra de sinal (`negativoContabil`). O **valor canônico** — persistido, digitado e calculado — segue em 2 casas em todo lugar; a **exibição** tem **cinco exceções declaradas**, e nenhuma outra: as três primeiras abaixo, os R$ milhões do Funding e da tela de Estudos (`fmtR$Mi`) e o Fluxo de Caixa em reais inteiros (`celulaFluxo`). Tabela completa (com evidência arquivo:linha) em `formulas.md`. **⚠️ Primeira exceção, do autor em 2026-08-26 (#581):** valor em R$ exibido em **card de KPI** sai **sem casas decimais** (percentual em card, com **uma**), por `fmtR$Kpi` (`frontend/viab-format.ts:52`) — é exibição, não dado: persistência, entrada e motor seguem em 2 casas (a Proforma e o Fluxo de Caixa têm as suas próprias exceções). **Segunda exceção (2026-09-15):** o rótulo de barra da cascata do resultado sai em R$ milhões com uma casa (`fmtR$Milhoes`). **Terceira exceção (#754, 2026-09-18):** a **coluna R$ da Proforma** — Preliminar e Avançado, tela, sensibilidade, CSV e PDF — sai em **inteiros**, por `celulaInteira` (`frontend/viab-format.ts`), chamada por `celulaProforma` (`exportar.ts:76`, reexportada pela tela — na #449 ela delegava para `celula`, e desde a #754 chama `celulaInteira`) e pela Proforma do Avançado (`proforma-avancada-tabela.ts`); as colunas derivadas R$/m² e % VGV da mesma linha herdam o sinal do R$ publicado (`semZeroNegativo`), sem mudar de precisão; como a do Fluxo de Caixa, alcança uma tabela e a sua exportação, porque tela e arquivo compartilham a função e a paridade entre eles é contrato. Trava: `frontend/proforma-inteiros.test.ts`. | `formulas.md`, `viab-format.ts`, `premissas-conversao.ts` |
 | **C8** | **Teto de aproveitamento é DERIVADO, sem coluna própria** (#569). `areaTerreno × coef_aproveitamento_maximo` é a área privativa vendável máxima; comparada contra a área privativa **TOTAL** (`areaPrivativa` — as 4 parcelas PVT, a MESMA soma que a cascata da Incorporação chama `privativa_total`, `areas-cascata.ts`), **não** contra a área fechada que forma o VGV (C1/A2). Sem coeficiente preenchido (0/vazio) o indicador não se aplica — sai `null`, nunca "0% de aproveitamento". | `proforma.ts` (`calcularProforma`), `tela-premissas.ts` |
 
 ## Anexo B — Dicionário de premissas (campos reais)
@@ -3266,7 +3262,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
 #255; o ramo da fase-âncora da API, por #938). A nota fica pela história.
 
 - **Tela:** as colunas Início e Duração decidem pelo mesmo `regimeCronogramaLinha`
-  (`frontend/tela-fluxo-custos.ts:1009` e `:1040`). Construção, fase-âncora e evento fixo mostram as
+  (`frontend/tela-fluxo-custos.ts:1102` e `:1129`, por `_regime`, `:376-380`). Construção, fase-âncora e evento fixo mostram as
   duas grandezas como calculadas, sem campo editável.
 - **API:** nos dois ramos do PATCH de custos — fase-âncora e evento do cronograma — a âncora atual é
   sempre lida e entregue a `resolverTravamentoCusto` (`backend/rotas/avancado.ts:157`). Um corpo com
@@ -3277,7 +3273,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
 
 **A10 — `distribuicao_modo` não classifica permuta.** `unit_delivery` e `sales_revenue` são
 **curvas de rateio** do Preço do Terreno — receita em caixa e VGV vendido
-(`frontend/tela-fluxo-custos.ts:940-941`). Quem classifica é a **subcategoria**: toda linha
+(`frontend/tela-fluxo-custos.ts:943-944`). Quem classifica é a **subcategoria**: toda linha
 `Preço → Permuta financeira` é tratada como permuta **financeira** pelo motor
 (`ePermutaFinanceira`, `frontend/fluxo-shared.ts:858-860`). A permuta **física** vem da linha de custo
 `Preço → Permuta física` (`permuta_tipologia_id` + `permuta_quantidade`), e **não** de
@@ -3310,7 +3306,7 @@ documento, contra o contrato **C7** do Anexo A.
 **Essa armadilha fechou com a #449** (2026-08-24): `fluxo-tabela.ts:40` e a exportação
 (`exportar.ts:424`, `celulaFx`) chamam a MESMA função de `viab-format.ts` (hoje `celulaFluxo`); a coluna R$ da Proforma
 (`celulaProforma`, `exportar.ts:76` — a tela a reexporta; e `celulaProformaM2`,
-`tela-proforma.ts:67` — ambas extraídas de método privado pela #567) e `tela-fluxo-receitas.ts:573-574`
+`tela-proforma.ts:67` — ambas extraídas de método privado pela #567) e `tela-fluxo-receitas.ts:610-611`
 (`precoUnit`/`precoTotal`) passaram a compartilhar formatador com a tela. A mesma célula sai
 idêntica na tela, no CSV e no PDF — e, desde a #754, a coluna R$ da Proforma sai em **inteiros**
 (`celulaInteira`, terceira exceção de exibição ao C7; `1.234,56` vira `1.235` nos três destinos,
@@ -3326,7 +3322,7 @@ Toda correção de flag precisa valer **na leitura**, não só na criação. →
 
 **A14 — Não existe promoção Preliminar → Avançado, e o conserto dela tem grandeza diferente por
 tipo (#486).** Duas metades, cada uma no seu lugar:
-a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:511`;
+a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:519`;
 e `NIVEL_IMUTAVEL` recusa a alteração no `PATCH` com 422 — `backend/rotas/estudos.ts:204`. Quem
 supuser que existe promoção vai procurar um bug de conversão que não existe — o estado
 `permuta_fisica_modo: 'area_m2'` com nulos é **indistinguível do padrão de criação**

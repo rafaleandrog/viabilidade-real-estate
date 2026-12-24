@@ -25,7 +25,12 @@
  *  - `prazoMeses`, `marcoMes`, `mesPagamento`: as âncoras que já eram
  *    exigidas;
  *  - `carenciaMeses` (carteira_pos_marco, #850): soma no 1º vencimento — ausente
- *    vira `NaN` no horizonte, como `defasagemMeses`.
+ *    vira `NaN` no horizonte, como `defasagemMeses`;
+ *  - `intervaloMeses` e `inicioMes` (ate_marco, opcionais): a parcela que vence a
+ *    cada intervalo desde o início da obra. Vão juntos; sem eles, é todo mês a
+ *    partir da venda;
+ *  - `intervaloMeses` (prazo_fixo, opcional): a parcela trimestral, semestral ou
+ *    anual contada da venda. Sem ele, as parcelas são mensais.
  *
  * ⚠️ Fail-closed: `typeof === 'number'`, nunca `Number(v)`. `Number('')` vale
  * 0, `Number('12')` vale 12 — e o motor não converte: `safra + '12'` é
@@ -48,6 +53,33 @@ function numero(v: unknown): v is number {
 function inteiro(v: unknown): v is number {
   return numero(v) && Number.isInteger(v);
 }
+/** Os intervalos, em meses, de uma parcela que não é mensal: trimestral, semestral e anual. */
+const INTERVALOS_NAO_MENSAIS: readonly unknown[] = [3, 6, 12];
+
+/**
+ * O calendário de um `ate_marco` contado do início da obra: o intervalo entre as
+ * parcelas (1 é a mensal do plano antigo) e o mês da primeira. `null` é o componente
+ * que paga todo mês a partir do seguinte à venda: todo o que foi gravado antes de
+ * estes dois campos existirem, e o que os traga incompletos ou fora do domínio.
+ */
+export function periodicidadeAteMarco(c: unknown): { intervaloMeses: number; inicioMes: number } | null {
+  const comp = c as Record<string, unknown> | null | undefined;
+  if (comp?.tipo !== 'ate_marco' || (comp.intervaloMeses !== 1 && !INTERVALOS_NAO_MENSAIS.includes(comp.intervaloMeses))) return null;
+  if (!inteiro(comp.inicioMes) || comp.inicioMes < 0) return null;
+  return { intervaloMeses: comp.intervaloMeses as number, inicioMes: comp.inicioMes };
+}
+
+/** O intervalo, em meses, de um `prazo_fixo` trimestral, semestral ou anual; `null` é o mensal. */
+export function intervaloPrazoFixo(c: unknown): number | null {
+  const comp = c as Record<string, unknown> | null | undefined;
+  return comp?.tipo === 'prazo_fixo' && INTERVALOS_NAO_MENSAIS.includes(comp.intervaloMeses) ? comp.intervaloMeses as number : null;
+}
+
+/** O componente traz o próprio calendário, e a parcela dele paga os juros de cada mês desde a venda. */
+export function temCalendarioProprio(c: unknown): boolean {
+  return periodicidadeAteMarco(c) !== null || intervaloPrazoFixo(c) !== null;
+}
+
 function percentual(v: unknown): boolean {
   return numero(v) && v >= 0 && v <= 100;
 }
@@ -95,8 +127,18 @@ export function erroComponentePagamento(c: unknown): string | null {
   if (tipo === 'prazo_fixo' && (!inteiro(comp.prazoMeses) || comp.prazoMeses < 1)) {
     return 'prazo_fixo requer prazoMeses inteiro maior que zero';
   }
+  if (tipo === 'prazo_fixo' && comp.intervaloMeses !== undefined && intervaloPrazoFixo(comp) === null) {
+    return 'prazo_fixo com parcelas não mensais requer intervaloMeses 3, 6 ou 12';
+  }
   if (tipo === 'ate_marco' && (!inteiro(comp.marcoMes) || comp.marcoMes < 0)) {
     return 'ate_marco requer marcoMes inteiro não negativo';
+  }
+  if (tipo === 'ate_marco' && (comp.intervaloMeses !== undefined || comp.inicioMes !== undefined)
+    && periodicidadeAteMarco(comp) === null) {
+    return 'ate_marco com calendário próprio requer intervaloMeses 1, 3, 6 ou 12 e inicioMes inteiro não negativo';
+  }
+  if (tipo === 'ate_marco' && inteiro(comp.inicioMes) && comp.inicioMes > (comp.marcoMes as number)) {
+    return 'ate_marco requer inicioMes igual ou anterior ao marcoMes';
   }
   if (!percentual(comp.sinalPct)) return `${tipo} requer sinalPct entre 0 e 100`;
   if (!inteiro(comp.defasagemMeses) || comp.defasagemMeses < 0) {

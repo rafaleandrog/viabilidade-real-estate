@@ -122,7 +122,7 @@ export async function conferir(id: number): Promise<Conferencia> {
 
   if (nivel !== 'avancado') return out;
 
-  // ── Avançado: o FluxoConfig de tela-fluxo-ver.ts:103-147 ──
+  // ── Avançado: o FluxoConfig de tela-fluxo-ver.ts:148-168 ──
   const [receitas, custos, curvas, crono, params, operacoes, tipologias] = await Promise.all([
     GET(`/estudos/${id}/avancado/receitas`),
     GET(`/estudos/${id}/avancado/custos`),

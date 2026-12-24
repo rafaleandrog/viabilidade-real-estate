@@ -33,7 +33,7 @@ const tela = () => document.querySelector('viab-tela-dashboard') as any;
 export const caso = {
   nome: 'painel-estudos-cartoes',
   exigir: [{ seletor: 'urbi-card[data-estudo]', minimo: 5 }],
-  aceitaNaoReproduzido: [
+  aceitaNaoReproduzido: ['urbi-banner.variante', 
     'urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir', 'urbi-avatar.foto', 'urbi-avatar.icone', 'urbi-avatar.nome',
     'urbi-avatar.tamanho', 'urbi-badge.cor', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno',
     'urbi-botao.variante', 'urbi-card.clicavel', 'urbi-grid.expandir', 'urbi-grid.gap', 'urbi-grid.min',
@@ -132,7 +132,15 @@ export const caso = {
     // O total acompanha o filtro; estudo sem VGV fica fora da soma, e o texto diz.
     el.calculosAvancado = { ...CALCULOS, 5: 'indisponivel' };
     await el.updateComplete;
+    const aviso = () => raiz.querySelector('[data-campo="falha"]')?.textContent?.trim() ?? null;
     const totalTodos = total();
+    const falhas = [aviso()];
+    const comFalha = el.calculosAvancado;
+    el.calculosAvancado = { ...CALCULOS, 4: { vgv: 0 }, 5: { vgv: 0 } }; // sem receita não é falha
+    await el.updateComplete;
+    falhas.push(aviso());
+    el.calculosAvancado = comFalha;
+    await el.updateComplete;
     clicar(raiz.querySelector('[data-filtro="status"]'));
     await escolher('aprovado');
     const filtrado = { total: total(), cartoes: raiz.querySelectorAll('urbi-card[data-estudo]').length, rotulo: raiz.querySelector('[data-filtro="status"]')!.textContent!.trim() };
@@ -143,7 +151,7 @@ export const caso = {
     aplicarGeometria(raiz);
     return {
       colunas, fileiras, topos, valores, dicas, longo, cortadas, totalCalculando, peloCartao, pelaSeta, setaChegouAoCartao, peloMenu, doLeitor,
-      leitorNaoDuplica, abrirPeloMenu, confirmar, mudouStatus, totalTodos, filtrado, aninhado,
+      falhas, leitorNaoDuplica, abrirPeloMenu, confirmar, mudouStatus, totalTodos, filtrado, aninhado,
     };
   },
 };

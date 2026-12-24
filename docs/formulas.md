@@ -153,11 +153,15 @@ do repositório: `referencia/padrao-incorporacao.md` (seções 11 a 14 e o anexo
 dourados) e `referencia/inteligencia-evi-incorporacao.md` (o significado econômico). A recorrência da carteira é por safra: com o 1º vencimento no mês seguinte à venda ou depois,
 `saldo_s,s = principal_s`, e `saldo_s,t = saldo_s,t−1 + juros_s,t − pagamento_s,t`; o saldo nunca fica negativo e zera no último
 vencimento, e a reconciliação acusa quando o saldo de um componente que amortiza volta a crescer. Quando a 1ª
-parcela de uma tabela (prazo fixo ou até marco) vence dois ou mais meses depois da venda — o parcelamento trimestral, semestral
-ou anual, por exemplo — e a taxa é maior que zero, a carteira capitaliza os meses de carência, mas a parcela é a de uma
+parcela de uma tabela mensal de prazo fixo vence dois ou mais meses depois da venda — a parcela trimestral, semestral
+ou anual de um plano aplicado como mensal, por exemplo — e a taxa é maior que zero, a carteira capitaliza os meses de carência, mas a parcela é a de uma
 tabela com o 1º vencimento um mês depois da venda e não paga esses juros: o saldo que sobra no último vencimento fica na
 carteira, e a reconciliação o acusa como carteira que não zera. Os juros de cada parcela nunca passam do juro total que o
-plano paga, então nenhum mês recebe juros negativos. Quando a 1ª parcela vence no
+plano paga, então nenhum mês recebe juros negativos. A parcela com calendário próprio — a trimestral, semestral ou anual e
+a mensal ao longo da obra de um plano em formato antigo — vence a cada intervalo: **ao longo da obra**, desde o início da
+obra e só nos meses iguais ou posteriores à venda; em prazo fixo, a partir da venda. Todas têm o mesmo valor:
+`parcela = principal ÷ Σ (1 + taxa)^−(mês do vencimento − mês da venda)`. Ela paga os juros de todos os meses desde a venda, inclusive os
+da carência, e a carteira zera no último vencimento; a que vence no mês da venda não tem juros. Quando a 1ª parcela vence no
 próprio mês da venda, ela já abate o saldo desse mês: `saldo_s,s = principal_s × (1 + taxa) −
 parcela_s,s` — a parcela é a de uma tabela com juros entre vencimentos, então leva um período de
 juros, e só a sua amortização sai do saldo (com taxa zero, `principal_s − parcela_s,s`). O repasse

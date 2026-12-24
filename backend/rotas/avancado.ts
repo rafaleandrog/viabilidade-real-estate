@@ -1714,7 +1714,7 @@ rotasAvancado.get('/estudos/:id/avancado/custos', async (req: Request, res: Resp
 const CAMPOS_CUSTO = ['grupo', 'categoria', 'subcategoria', 'orcamento_valor', 'orcamento_valor_canonico', 'orcamento_unidade', 'curva_id', 'cronograma_evento', 'fase_ancora_id', 'inicio_mes', 'duracao_meses', 'ordem', 'distribuicao_modo', 'permuta_tipologia_id', 'permuta_quantidade', 'permuta_financeira_deduzir_imposto', 'permuta_financeira_deduzir_corretagem'];
 
 // #257: as quatro subcategorias CANÔNICAS da linha `terreno`/`Preço`. Mesma
-// lista que a UI oferece (`frontend/tela-fluxo-custos.ts:58`) — aqui ela vira
+// lista que a UI oferece (`frontend/tela-fluxo-custos.ts:59`) — aqui ela vira
 // contrato, porque `<select>` não é validação: qualquer cliente da API podia
 // gravar subcategoria fora da lista.
 export const SUBCATEGORIAS_PRECO_TERRENO = [
@@ -1724,7 +1724,7 @@ export const SUBCATEGORIAS_PRECO_TERRENO = [
 /**
  * #257: `subcategoria` só é enum na linha `terreno`/`Preço`. Em todo o resto
  * ela é TEXTO LIVRE — a categoria `Outro` (presente nos 5 grupos) usa esse
- * campo para o usuário descrever o custo (`tela-fluxo-custos.ts:625`). Validar
+ * campo para o usuário descrever o custo (`tela-fluxo-custos.ts:911`). Validar
  * a coluna globalmente contra a lista canônica destruiria esse campo, então a
  * regra é obrigatoriamente CONTEXTUAL.
  *

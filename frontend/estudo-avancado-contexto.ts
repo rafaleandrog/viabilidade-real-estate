@@ -118,6 +118,18 @@ export class EstudoAvancadoContexto implements ReactiveController {
   /** Já há uma carga na fila que ainda não começou: uma rajada de gravações vira uma carga só. */
   private _agendada = false;
   private _versao = 0;
+  /**
+   * Houve gravação na linha do estudo que nenhuma leitura confirmou. Só nesse
+   * caso a falha ao relê-la tira os números da tela: gravar custos ou receitas
+   * não muda a linha, e a que já se tem continua boa.
+   */
+  private _linhaEmDuvida = false;
+  /**
+   * O objeto que o hospedeiro tinha quando a linha foi confirmada pela última
+   * vez. Se ele já passou outro, passou a linha devolvida pela gravação (a tela
+   * do estudo só troca o objeto quando o servidor confirma), e ela serve.
+   */
+  private _linhaConfirmada: Record<string, any> | null = null;
 
   constructor(private readonly host: Hospedeiro, private readonly leitores: Leitores = LEITORES_API) {
     host.addController(this);
@@ -149,7 +161,13 @@ export class EstudoAvancadoContexto implements ReactiveController {
     const novoId = estudo?.id ?? null;
     const atualId = this._estudo?.id ?? null;
     this._estudo = estudo ?? null;
-    if (novoId === atualId) return;
+    if (novoId === atualId) {
+      // A linha gravada chegou depois de a releitura dela ter falhado.
+      if (this._estado?.dados.estudoIlegivel && this._estudo !== this._linhaConfirmada) this._adotarLinhaDoHospedeiro();
+      return;
+    }
+    this._linhaEmDuvida = false;
+    this._linhaConfirmada = null;
     this._estado = null;
     this._vencido = false;
     if (novoId != null && this._inscritos.size > 0) void this._enfileirar();
@@ -176,6 +194,8 @@ export class EstudoAvancadoContexto implements ReactiveController {
    */
   recarregar(partes: readonly ParteEstudo[]): Promise<void> {
     if (!partes.some((p) => PARTES_ESTUDO.includes(p))) return this._fila;
+    // Os parâmetros são colunas da linha do estudo.
+    if (partes.includes('estudo') || partes.includes('parametros')) this._linhaEmDuvida = true;
     if (this._inscritos.size === 0 || this._estudo?.id == null) {
       this._vencido = true;
       return this._fila;
@@ -218,6 +238,9 @@ export class EstudoAvancadoContexto implements ReactiveController {
       ? [...RECARGA, ...CARGA_INICIAL.filter((l) => !RECARGA.includes(l) && leituraFalhou(base[l]))]
       : CARGA_INICIAL;
     this._vencido = false;
+    // Uma gravação durante a leitura volta a marcar a dúvida: a resposta pode ser de antes dela.
+    const duvidaAntes = this._linhaEmDuvida;
+    this._linhaEmDuvida = false;
     const respostas = await Promise.all(lista.map((l) => this.leitores[l](estudo).catch((e: any) => ({
       erro: true, mensagem: e?.message || 'Falha de leitura',
     }))));
@@ -226,17 +249,50 @@ export class EstudoAvancadoContexto implements ReactiveController {
     const dados: DadosEstudoAvancado = base ? { ...base } : { estudo } as DadosEstudoAvancado;
     lista.forEach((l, i) => {
       const r = respostas[i];
-      // A linha do estudo que falhou não substitui a que já se tinha (na
-      // primeira carga, a do hospedeiro). Na recarga ela pode estar velha: fica
-      // marcada, e os indicadores saem com o motivo em vez do número anterior.
       if (l === 'estudo') {
-        const falhou = leituraFalhou(r);
-        if (!falhou) dados.estudo = r;
-        dados.estudoIlegivel = falhou && base !== null;
+        if (!leituraFalhou(r)) {
+          dados.estudo = r;
+          dados.estudoIlegivel = false;
+          this._linhaConfirmada = this._linhaEmDuvida ? estudo : this._estudo;
+          return;
+        }
+        // A linha que falhou não substitui a que já se tinha. Se a gravação foi
+        // nela, a do hospedeiro serve quando ele já recebeu a nova; se não
+        // recebeu, a que se tem pode estar velha: fica marcada, e os
+        // indicadores saem com o motivo em vez do número anterior.
+        const duvida = duvidaAntes || this._linhaEmDuvida;
+        if (!base || (duvida && this._estudo !== this._linhaConfirmada)) {
+          dados.estudo = this._estudo!;
+          dados.estudoIlegivel = false;
+          this._linhaConfirmada = this._estudo;
+        } else {
+          dados.estudoIlegivel = duvida;
+          this._linhaEmDuvida = duvida;
+        }
         return;
       }
       (dados as any)[l] = r;
     });
+    this._aplicar(id, dados);
+  }
+
+  /**
+   * Refaz o cálculo com a linha que o hospedeiro acabou de passar, sem nova
+   * leitura. Sai do ciclo de atualização dele antes de avisar os inscritos.
+   */
+  private _adotarLinhaDoHospedeiro(): void {
+    this._fila = this._fila.then(() => {
+      const atual = this._estado;
+      const estudo = this._estudo;
+      // Uma carga que correu nesse meio tempo já resolveu, ou o estudo é outro.
+      if (!atual?.dados.estudoIlegivel || !estudo || atual.estudoId !== estudo.id) return;
+      this._linhaEmDuvida = false;
+      this._linhaConfirmada = estudo;
+      this._aplicar(estudo.id, { ...atual.dados, estudo: estudo as DadosEstudoAvancado['estudo'], estudoIlegivel: false });
+    }).catch((e) => { console.error('Erro ao refazer os indicadores do estudo:', e); });
+  }
+
+  private _aplicar(id: number, dados: DadosEstudoAvancado): void {
     this._versao += 1;
     this._estado = { estudoId: id, dados, indicadores: indicadoresAoVivo(dados), versao: this._versao };
     for (const fn of [...this._inscritos]) fn(this._estado);
