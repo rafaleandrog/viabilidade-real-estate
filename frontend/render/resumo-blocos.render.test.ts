@@ -109,7 +109,7 @@ test('Resumo: a aba vai para a URL, e os endereços antigos abrem a Proforma', {
   assert.deepEqual(m.depoisDoClique, { pagina: 'resumo', aba: 'pendencias' });
   assert.deepEqual(m.enderecos, {
     proformaAntiga: { pagina: 'resumo', aba: 'proforma' },
-    resultados: { pagina: 'fluxo', aba: null },
+    resultados: { pagina: 'fluxo', aba: null, tabelas: 1 },
     indicadores: { pagina: 'resumo', aba: 'indicadores' },
   });
 });

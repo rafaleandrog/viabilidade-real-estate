@@ -24,6 +24,10 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-fluxo-ver');
@@ -31,7 +35,6 @@ export const caso = {
       carregando: false,
       carregado: true,
       calc: fluxo(),
-      vista: 'fluxo-caixa',
       visao: 'mensal',
       colapso: {},
       operacoes: [],

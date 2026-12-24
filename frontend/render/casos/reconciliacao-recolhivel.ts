@@ -21,7 +21,7 @@ export const caso = {
     { seletor: '[data-ok-reconciliacao-muda="sim"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-card.titulo',
+    'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante',
     // Os seletores e os cartões de fase acima da tabela, que não entram no que se mede.
     'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-badge.interativo', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
   ],
@@ -34,10 +34,10 @@ export const caso = {
       dataInicio: DATA_INICIO, taxaDescontoAa: 12, jurosTabelaAaEstudo: 0, cronograma: CRONO,
       linhasReceita: RECEITAS, linhasCusto: CUSTOS, curvas: [], areaTerreno: 4_800, ret: { ativo: true, pct: 4 },
     });
-    const montarVista = async (vista: string, divergencias: unknown[]): Promise<HTMLElement> => {
+    const montarTela = async (divergencias: unknown[]): Promise<HTMLElement> => {
       const el = document.createElement('viab-fluxo-ver');
       forcarEstado(el, {
-        carregando: false, carregado: true, calc: c, vista, visao: 'mensal', colapso: {},
+        carregando: false, carregado: true, calc: c, visao: 'mensal', colapso: {},
         operacoes: [], fundingCalc: null, funding: null, divergencias, permutaFisica: [],
         dados: { receitas: RECEITAS, custos: CUSTOS, curvas: [], tipologias: [], crono: CRONO, dataInicio: DATA_INICIO, taxa: 12 },
       });
@@ -56,8 +56,8 @@ export const caso = {
     };
 
     // 1 · Reconciliação: aberta só com erro; alerta e limpa nascem fechadas.
-    const comErro = await montarVista('fluxo-caixa', [ERRO, ALERTA]);
-    const soAlerta = await montarVista('fluxo-caixa', [ALERTA]);
+    const comErro = await montarTela([ERRO, ALERTA]);
+    const soAlerta = await montarTela([ALERTA]);
     const rec = (el: HTMLElement) => raizDe(el).querySelector('urbi-card.reconciliacao') as any;
     marcar('reconciliacao', rec(comErro)?._expandido === true && rec(soAlerta)?._expandido === false);
 
@@ -67,7 +67,7 @@ export const caso = {
     await (soAlerta as any).updateComplete;
     marcar('reconciliacao-muda', rec(soAlerta)?._expandido === true);
 
-    // Uma vista só fica montada para a medição de geometria.
+    // Uma tela só fica montada para a medição de geometria.
     comErro.remove();
   },
 };

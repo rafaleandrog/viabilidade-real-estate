@@ -1,18 +1,10 @@
-// Caso de render: os 9 `.kpi-card` do Fluxo de Caixa com VALORES DE 9 DÍGITOS
-// (#579 — "o VALOR salta para fora do quadro do KPI").
+// Caso de render: os seis cartões do Fluxo de Caixa com valores de NOVE DÍGITOS
+// (#579: "o valor salta para fora do quadro do KPI").
 //
-// Espelha `tabela-fluxo.ts` (mesmo componente, mesmo fixture de receitas/
-// custos/cronograma) e difere só no `calc`: aqui é `fluxoValoresLongos()`, não
-// `fluxo()`. Caso PRÓPRIO, não uma edição do `tabela-fluxo.ts` existente —
-// aquele caso alimenta as outras ~30 asserções de `tabela-fluxo.render.test.ts`
-// (células da tabela, sensibilidade, cores…), e trocar o `calc` ali mudaria o
-// que elas medem sem relação com esta issue. Este caso mede só a faixa de
-// KPIs (`.fx-kpis`).
-//
-// ⚠️ #596: esta grade já era reusada por `tela-cenarios.ts`, que tinha ali o
-// urbi-kpi "Resultado após custo financeiro". Aquele KPI saiu, e com ele o
-// único `urbi-kpi` que alcançava `.fx-kpis` — hoje a grade só carrega os
-// `.kpi-card` de markup próprio.
+// Espelha `tabela-fluxo.ts` e difere só no `calc`: aqui é `fluxoValoresLongos()`.
+// É um caso próprio porque aquele alimenta as asserções da tabela. A divisão em
+// duas linhas de três depende do `min` do `urbi-grid`, que o stub não reproduz:
+// quem a mede, com os primitivos reais, é `scripts/celular/rodar.mjs`.
 
 import '../../tela-fluxo-ver.js';
 import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, fluxoValoresLongos, forcarEstado } from './dados.js';
@@ -20,8 +12,7 @@ import { CRONO, CUSTOS, DATA_INICIO, RECEITAS, fluxoValoresLongos, forcarEstado 
 export const caso = {
   nome: 'kpis-fluxo-longos',
   exigir: [
-    { seletor: 'div.fx-kpis', minimo: 1 },
-    { seletor: 'div.kpi-card', minimo: 9 },
+    { seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 6 },
   ],
   aceitaNaoReproduzido: [
     'urbi-badge.ativo',
@@ -31,6 +22,10 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-fluxo-ver');
@@ -38,7 +33,6 @@ export const caso = {
       carregando: false,
       carregado: true,
       calc: fluxoValoresLongos(),
-      vista: 'fluxo-caixa',
       visao: 'mensal',
       colapso: {},
       operacoes: [],

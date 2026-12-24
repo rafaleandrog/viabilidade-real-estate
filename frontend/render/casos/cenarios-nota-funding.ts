@@ -10,7 +10,7 @@ import { caso as base } from './tabela-fluxo-cenarios.js';
 export function medirCartaoDoFluxo(raiz: HTMLElement) {
   const sr = (raiz.querySelector('viab-tela-cenarios') as any).shadowRoot as ShadowRoot;
   return {
-    cartoes: sr.querySelectorAll('div.fx-kpis, p.fx-kpis-nota, urbi-kpi').length,
+    cartoes: sr.querySelectorAll('urbi-grid.fileira-kpis, urbi-kpi').length,
     linhasFunding: sr.querySelectorAll('tr[data-linha="funding-entradas"], tr[data-linha="funding-saidas"]').length,
     tabelas: sr.querySelectorAll('table.fx').length,
   };
