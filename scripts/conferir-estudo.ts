@@ -42,7 +42,7 @@ import { somaLegadoAplicavel } from './conferir-legado.js';
 import { vgvAlocacoes, vgvCatalogo } from './conferir-vgv.js';
 import {
   mesRepasse, areaPrivativaTotalLinhas, absorcaoMensal, pctPosChavesDerivado, ePermutaFisica,
-  impostoDoEstudoAvancado,
+  impostoDoEstudoAvancado, textoPayback,
   type EventoCrono,
 } from '../frontend/fluxo-shared.js';
 import {
@@ -306,7 +306,7 @@ function imprimir(c: Conferencia) {
     console.log(`  Resultado (acum.) .... ${R$(k.fluxoAcumulado[k.fluxoAcumulado.length - 1] ?? 0)}`);
     console.log(`  VPL .................. ${R$(k.vpl)}`);
     console.log(`  TIR .................. ${k.tir === null ? 'n/d' : k.tir.toFixed(2) + '% a.a.'}`);
-    console.log(`  Payback .............. ${k.paybackData ?? 'n/d'} (mês ${k.paybackMes === null ? '—' : k.paybackMes + 1})`);
+    console.log(`  Payback .............. ${textoPayback(k)}${k.paybackMes === null ? '' : ` (mês ${k.paybackMes + 1})`}`);
     console.log(`  Exposição máxima ..... ${R$(k.exposicaoMaxima)}`);
     console.log(`  Juros de clientes .... ${R$(k.jurosClientes)}`);
     console.log(`  Carteira máxima ...... ${R$(k.carteiraClientesMaxima)} (mês ${k.mesCarteiraClientesMaxima === null ? '—' : k.mesCarteiraClientesMaxima + 1})`);

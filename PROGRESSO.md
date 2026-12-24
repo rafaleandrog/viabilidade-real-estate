@@ -11,6 +11,7 @@ Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só
 - Os dois gráficos do Avanço da obra (Custos) e a Alavancagem mês a mês (Funding) saem em R$ milhões, com a unidade no título e
   `formato="numero"`, pela mesma divisão de Cenários (`valoresEmMilhoes`). Os da Análise Financeira saem em PR próprio.
 - O texto do payback é um só (`textoPayback`, em `fluxo-shared.ts`): a data; sem data de início, `M+N`; sem payback, `—`.
+  Vale também no Resumo e em `scripts/conferir-estudo.ts`.
   Na visão anual o índice é o do ano, e o mês do projeto viaja em `paybackMesDoProjeto`. Busca em `payback-texto.test.ts`
   reprova texto próprio em tela, exportação ou dossiê.
 - Sobras da rodada: o Grupo novo nasce com o cronograma e os juros do estudo do clique; o servidor falso do "Salvar alterações"

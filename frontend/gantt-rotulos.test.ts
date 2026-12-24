@@ -43,7 +43,7 @@ test('sem fases, a margem mínima', () => {
 });
 
 test('a estimativa cobre a largura medida nas fontes dos temas da plataforma', () => {
-  // Largura do nome a 11px, a maior entre Sora, Montserrat, Chakra Petch e Share Tech Mono.
+  // Largura do nome a 11px, a maior entre Sora, Montserrat, Chakra Petch e uma fonte monoespaçada.
   const medidas: Array<[string, number]> = [
     ['Pré-lançamento', 89.8], ['Condomínio fechado norte', 151.5], [LONGO, 190.1],
   ];

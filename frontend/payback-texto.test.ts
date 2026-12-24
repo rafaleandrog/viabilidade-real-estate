@@ -25,6 +25,7 @@ import { dossieAvancado } from './dossie-montar.js';
   api: async () => ({}), contexto: () => ({}), notificar() {},
 };
 const { ViabFunding } = await import('./tela-funding.js') as any;
+const { ViabTelaResumo } = await import('./tela-resumo.js') as any;
 const { ViabFluxoVer } = await import('./tela-fluxo-ver.js') as any;
 
 const CRONO = [
@@ -95,6 +96,17 @@ test('indicadores do fluxo (kpisFluxo)', () => {
   assert.equal(card(COM), COM.paybackData);
   assert.equal(card(SEM), M);
   assert.equal(card(NUNCA), '—');
+});
+
+test('Resumo: o indicador da aba Indicadores', () => {
+  const card = (c: FluxoCalc) => {
+    const tela = new ViabTelaResumo();
+    return tela._kpis(c, tela._kpisAvancado(c)).find((k: any) => k.chave === 'payback');
+  };
+  assert.equal(card(COM).valor, COM.paybackData);
+  assert.equal(card(SEM).valor, M);
+  assert.equal(card(NUNCA).valor, '—');
+  assert.ok(card(NUNCA).title, 'sem payback a dica diz o motivo');
 });
 
 test('Cenários', () => {
@@ -258,10 +270,10 @@ test('a busca reprova cada forma de texto próprio e aceita as linhas legítimas
   }
 });
 
-test('nenhum arquivo do frontend escreve o payback por conta própria', () => {
-  const arquivos = execFileSync('git', ['ls-files', 'frontend/*.ts'], { encoding: 'utf8' }).split('\n')
+test('nenhum arquivo do frontend nem script escreve o payback por conta própria', () => {
+  const arquivos = execFileSync('git', ['ls-files', 'frontend/*.ts', 'scripts/*.ts'], { encoding: 'utf8' }).split('\n')
     .filter((a) => a && !a.endsWith('.test.ts') && !a.startsWith('frontend/render/') && a !== 'frontend/fluxo-shared.ts');
-  assert.ok(arquivos.includes('frontend/exportar.ts') && arquivos.includes('frontend/dossie-montar.ts'));
+  assert.ok(arquivos.includes('scripts/conferir-estudo.ts') && arquivos.includes('frontend/exportar.ts') && arquivos.includes('frontend/dossie-montar.ts'));
   const achados = arquivos.flatMap((a) => readFileSync(a, 'utf8').split('\n')
     .flatMap((l, i) => (escrevePorConta(l) ? [`${a}:${i + 1}: ${l.trim()}`] : [])));
   assert.deepEqual(achados, []);

@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
-import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
+import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, textoPayback, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
@@ -355,7 +355,7 @@ export class ViabTelaResumo extends LitElement {
       { chave: 'vpl', rotulo: 'VPL', valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
       c.paybackMes === null
         ? { chave: 'payback', rotulo: 'Payback', valor: SEM_VALOR, title: c.mesExposicaoMaxima === null ? 'O fluxo acumulado nunca fica negativo.' : 'O fluxo acumulado não volta a zero.' }
-        : { chave: 'payback', rotulo: 'Payback', valor: c.paybackData ?? `M+${c.paybackMes}`, title: `Mês ${c.paybackMes} a partir do início do projeto.` },
+        : { chave: 'payback', rotulo: 'Payback', valor: textoPayback(c), title: `Mês ${c.paybackMes} a partir do início do projeto.` },
       k.roiPct === null
         ? { chave: 'roi', rotulo: 'ROI', valor: SEM_VALOR, title: 'O estudo ainda não tem custo lançado.' }
         : { chave: 'roi', rotulo: 'ROI', valor: fmtPct(k.roiPct), variante: cor(k.roiPct * 10), title: 'Resultado sobre o custo total.' },
