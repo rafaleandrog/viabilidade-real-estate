@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { calcularProforma } from './proforma.js';
 import { fmtR$, fmtR$Kpi } from './viab-format.js';
 
@@ -27,6 +29,10 @@ import { fmtR$, fmtR$Kpi } from './viab-format.js';
 // chamada a menos (alguém reverteu um card) e chamada a mais (alguém aplicou a
 // exceção onde ela não vale) reprovam igual. Contagem por presença deixaria uma
 // violação nova entrar de carona na entrada antiga.
+
+/** Fonte versionada de `frontend/` (`git ls-files`, nunca o disco: o bundle gerado ficaria no meio), sem os testes. */
+const VERSIONADOS = execFileSync('git', ['ls-files', '-z', '*.ts'], { cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8' })
+  .split('\0').filter((f) => f && !f.endsWith('.test.ts'));
 
 const fonte = (arquivo: string) => readFileSync(new URL(`./${arquivo}`, import.meta.url), 'utf8');
 // A contagem ignora COMENTÁRIOS (//, /* */ e <!-- --> de template) de propósito:
@@ -129,13 +135,10 @@ test('#581 critério 4: em viab-format.ts fmtR$Kpi é só declarada — celulaFl
 
 test('#581 critério 3: nenhum consumidor fora do inventário conhece fmtR$Kpi', () => {
   const declarados = new Set([...CARDS.map((c) => c.arquivo), 'viab-format.ts']);
-  // Cobre também os subdiretórios de frontend/ (fixtures, render, render/casos)
-  // — o glob raso deixava caso de render citar o símbolo sem reprovar.
-  const dirs = ['.', 'fixtures', 'render', 'render/casos'];
-  const inesperados = dirs.flatMap((d) =>
-    readdirSync(new URL(`./${d}/`, import.meta.url))
-      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-      .map((f) => (d === '.' ? f : `${d}/${f}`)))
+  // Cobre também os subdiretórios de frontend/ — o glob raso deixava caso de
+  // render citar o símbolo sem reprovar. Lista vazia não prova nada.
+  assert.ok(VERSIONADOS.includes('viab-format.ts') && VERSIONADOS.some((f) => f.startsWith('render/casos/')), 'a varredura não achou o frontend');
+  const inesperados = VERSIONADOS
     .filter((f) => !declarados.has(f))
     .filter((f) => semComentarios(fonte(f)).includes('fmtR$Kpi'));
   assert.deepEqual(
@@ -171,8 +174,8 @@ const PCT_ENTRADA: { arquivo: string; chamadas: number; motivo: string }[] = [
 test('#581 critério 2: fmtPctEntrada só nos consumidores declarados, nenhum deles card de KPI', () => {
   const esperado = new Map(PCT_ENTRADA.map((p) => [p.arquivo, p.chamadas]));
   const obtido = new Map<string, number>();
-  for (const f of readdirSync(new URL('.', import.meta.url))) {
-    if (!f.endsWith('.ts') || f.endsWith('.test.ts') || f === 'viab-format.ts') continue;
+  for (const f of VERSIONADOS) {
+    if (f === 'viab-format.ts') continue;
     const n = ocorrencias(fonte(f), 'fmtPctEntrada(');
     if (n > 0) obtido.set(f, n);
   }

@@ -132,8 +132,10 @@ test('submissão: caso normal (base positiva, 100%, unidades e preço) passa', a
     { nome: 'Torre A', pct_alv: 60, preco_venda_m2: 10_000, unidades: 50 },
     { nome: 'Torre B', pct_alv: 40, preco_venda_m2: 10_000, unidades: 30 },
   ]);
+  dados.tabelas.get('estudos')!.get(id)!.nome_exibicao = 'INC - PU 2 - DF - 001';
   const r = await submeter(dados, id);
   assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.equal('nome_exibicao' in r.j, false, 'o rótulo antigo do estudo saiu na resposta do status');
   assert.equal(statusDe(dados, id), 'em_analise');
 });
 

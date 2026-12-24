@@ -789,3 +789,31 @@ test('#465 receitaLiquidaDeProformaMensal soma marketing dos DOIS grupos possív
   ];
   assert.deepEqual(receitaLiquidaDeProformaMensal(receitaMensal, linhasCusto, custosRaw), [985_000]);
 });
+
+// ── Payback da operação: só depois do desembolso ─────────────────────────────
+
+/** Série mínima: o que entra no projeto (aporte) e o que sai para o investidor, mês a mês. */
+const serieDe = (entradas: number[], saidas: number[]) => ({
+  operacao: EQUITY_GOLDEN, entradas, saidas, fluxoInvestidor: entradas.map((v, i) => saidas[i] - v),
+  juros: entradas.map(() => 0), saldo: entradas.map(() => 0), tarifas: entradas.map(() => 0),
+});
+const paybackDe = (entradas: number[], saidas: number[]) => indicadoresOperacao(serieDe(entradas, saidas), 12).paybackMes;
+
+test('payback da operação: o acumulado zerado antes do primeiro aporte não conta', () => {
+  assert.equal(paybackDe([0, 0, 100, 0, 0], [0, 0, 0, 40, 70]), 4, 'aporte depois do primeiro mês');
+  assert.equal(paybackDe([100, 0, 0], [0, 50, 50]), 2, 'aporte no mês 0');
+  assert.equal(paybackDe([0, 100, 0, 100, 0, 0], [0, 0, 60, 0, 60, 90]), 5, 'vários aportes');
+  assert.equal(paybackDe([0, 100, 0, 0], [0, 0, 30, 30]), null, 'operação que nunca se paga');
+  assert.equal(paybackDe([0, 100, 0, 80, 0], [0, 0, 110, 0, 90]), 2, 'devolvida antes de um novo aporte');
+  assert.equal(paybackDe([0, 100, 0], [0, 100, 0]), 1, 'aporte e devolução no mesmo mês');
+  assert.equal(paybackDe([0, 0, 0], [0, 0, 0]), null, 'sem desembolso não há payback');
+  assert.equal(paybackDe([], []), null, 'série vazia');
+});
+
+test('payback da operação: a dívida liberada depois do primeiro mês, pelo simulador', () => {
+  const s = simularDivida({ ...DIVIDA_GOLDEN, inicio_mes: 6 }, PRAZO_DIVIDA + 6);
+  const primeiro = s.entradas.findIndex((v) => v > 0);
+  assert.ok(primeiro > 0, 'a massa do teste tem de liberar depois do mês 0');
+  const p = indicadoresOperacao(s, 12).paybackMes;
+  assert.ok(p !== null && p > primeiro, `payback ${p} antes ou no mês da liberação ${primeiro}`);
+});

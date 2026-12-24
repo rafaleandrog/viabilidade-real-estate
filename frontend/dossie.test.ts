@@ -104,6 +104,12 @@ test('Dossiê: dentro de uma seção com conteúdo, a tabela ou a lista vazia ta
   assert.equal(conta(html, /<table\b/g), 0);
 });
 
+test('Dossiê: valor negativo não quebra entre o sinal e o R$', () => {
+  const html = htmlDossie({ ...BASE, secoes: [{ id: 'x', titulo: 'S', tabelas: [{ colunas: ['A', 'B', 'C'], linhas: [['Estresse', '-R$ 1,00', 'R$ 1,00']] }] }] });
+  assert.match(html, /<td class="v neg">-R\$ 1,00<\/td><td class="v">R\$ 1,00<\/td>/);
+  assert.match(html, /td\.neg \{ white-space: nowrap; \}/);
+});
+
 test('secaoTemConteudo: a regra em um lugar só', () => {
   assert.equal(secaoTemConteudo({ id: 'a', titulo: 'A' }), false);
   assert.equal(secaoTemConteudo({ id: 'a', titulo: 'A', kpis: [] }), false);

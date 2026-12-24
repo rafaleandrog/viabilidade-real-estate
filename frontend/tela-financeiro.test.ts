@@ -75,6 +75,12 @@ test('#585 erroJurosTabelaEstudo: 0 e vazio são respostas válidas, não erros'
   assert.equal(erroJurosTabelaEstudo(''), null);
 });
 
+test('a dica das linhas manuais aponta a página pelo nome que ela tem hoje', () => {
+  const fonte = readFileSync(new URL('./tela-financeiro.ts', import.meta.url), 'utf8');
+  assert.match(fonte, /custo financeiro seguem em Custos › Financeiro\./);
+  assert.doesNotMatch(fonte, /Obra → /);
+});
+
 test('#585 FIAÇÃO: a taxa inválida é acusada na tela e recusada na gravação', () => {
   // As duas mutações que o typecheck não pega: tirar o aviso da tela, que
   // acompanha a digitação, e tirar a conferência do gravador, que é quem barra o

@@ -139,7 +139,15 @@ export const caso = {
     el.calculosAvancado = { ...CALCULOS, 4: { vgv: 0 }, 5: { vgv: 0 } }; // sem receita não é falha
     await el.updateComplete;
     falhas.push(aviso());
-    el.calculosAvancado = comFalha;
+    // Falha na CONTA, pelo caminho real: tudo foi lido, e o motor recebe um dado impossível.
+    const apiAntes = g.urbiVerso.api; const erroAntes = console.error;
+    console.error = () => {};
+    g.urbiVerso.api = async (rota: string) => (/cronograma/.test(rota) ? { dados: [null] } : { dados: [] });
+    await el._calcularUmAvancado(ESTUDOS[4], [], el._carga);
+    g.urbiVerso.api = apiAntes; console.error = erroAntes;
+    await el.updateComplete;
+    falhas.push(aviso());
+    el.calculosAvancado = comFalha; el._falhaDeCalculo.clear();
     await el.updateComplete;
     clicar(raiz.querySelector('[data-filtro="status"]'));
     await escolher('aprovado');

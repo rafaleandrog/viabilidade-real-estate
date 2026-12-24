@@ -74,7 +74,10 @@ test('tela de Estudos: cartões alinhados, menu, clique e total', { skip: pular 
     assert.match(m.mudouStatus[0], /\/estudos\/1/);
   });
   await t.test('estudo que não pôde ser calculado é dito na lista, e não só na dica do cartão', () => {
-    assert.deepEqual(m.falhas, ['Os números de 2 estudos não puderam ser calculados agora e aparecem como “—”. Recarregue a página para tentar de novo.', null]);
+    assert.deepEqual(m.falhas, [
+      'Os números de 2 estudos não puderam ser lidos agora e aparecem como “—”. Recarregue a página para tentar de novo.', null,
+      'Os números de 1 estudo não puderam ser calculados com os dados informados e aparecem como “—”. Confira os dados desse estudo.',
+    ]);
   });
   await t.test('o total acompanha o filtro e diz quem ficou fora da soma', () => {
     assert.equal(m.totalCalculando, '5 estudos · calculando o VGV…');

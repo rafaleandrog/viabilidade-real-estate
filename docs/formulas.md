@@ -263,7 +263,7 @@ a leitura `= Resultado`.
 As fórmulas de dívida, equity, financiamento à produção e antecipação de recebíveis estão em
 [Funding](funding). Duas coisas
 que o fluxo de caixa mantém: `fluxo depois do funding = fluxo livre do projeto + entradas de funding −
-saídas de funding`, conferido pela reconciliação da aba Fluxo de Caixa — que também acusa saldo de
+saídas de funding`, conferido pela reconciliação da página Resultados — que também acusa saldo de
 dívida negativo, dívida que não zera no horizonte e caixa acumulado negativo depois do funding; e
 **funding nunca integra a Receita bruta (VGV)**: liberações e aportes aparecem só no bloco de
 funding, e o repasse continua sendo recebimento do cliente.
@@ -349,7 +349,7 @@ Cinco exceções de **exibição**, e só cinco — nenhuma muda o que é persis
 
 | Onde | Casas | Regra |
 |---|---|---|
-| Card de KPI (Resumo, Gráficos, Premissas) | 0 em R$, 1 em % | a figura grande do card; o detalhe e as tabelas seguem em 2 casas |
+| Card de KPI (Resumo, Gráficos, Premissas) e faixa de indicadores | 0 em R$, 1 em % | a figura grande do card; o detalhe e as tabelas seguem em 2 casas |
 | Rótulo das colunas da cascata do resultado (aba Gráficos) | R$ milhões, 1 casa | o valor exato fica no detalhe de cada coluna |
 | Coluna R$ da Proforma (Preliminar e Avançado, tabela de sensibilidade, CSV e PDF) | 0 (inteiros) | tela e arquivo compartilham a mesma célula; `% VGV` e `R$/m²` não mudam de precisão, mas herdam o sinal do R$ publicado |
 | Resumo do cartão da operação e aba Estrutura de capital do Funding; VGV do cartão e total do filtro na tela de Estudos | R$ milhões, 1 casa, com "mi" (`R$ 20,1 mi`) | o valor exato, em 2 casas, fica no detalhe de cada valor (no cartão e no total de Estudos, ao parar o mouse); valor sem base sai "—", nunca zero; no Funding, a tabela de Operações, os termos por etapa e os painéis do cartão seguem em reais cheios |

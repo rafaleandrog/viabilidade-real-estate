@@ -31,8 +31,8 @@ import { varianteDoBadge } from './funding-cores.js';
 import { MODOS_RETORNO, textoAncora } from './funding-janela-dados.js';
 
 /**
- * Os tipos que entram na tabela de operações como linha comum. O Financiamento
- * à produção tem linha à parte, só quando ligado, e aba própria.
+ * Os tipos que a pessoa cria, exclui e reordena. O Financiamento à produção
+ * entra na mesma tabela só quando ligado, e tem aba própria.
  */
 export const TIPOS_DE_CARTAO = ['divida', 'equity', 'antecipacao_recebiveis'] as const;
 export type TipoDeCartao = typeof TIPOS_DE_CARTAO[number];

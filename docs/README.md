@@ -140,7 +140,7 @@ de mercado** (os números do estudo contra os do mercado). A avaliação do imó
 **faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,
 TIR e Exposição máxima (no Preliminar, Resultado e Margem), e muda a cada gravação. O botão **Salvar
 alterações**, no cabeçalho, grava o que se edita nas Premissas do Preliminar e, no Avançado, em Informações,
-Cronograma, Financeiro e no imposto de Custos. Ver
+Cronograma, Tipologias, Receitas, Custos (linhas e imposto), Financeiro e nos campos do Financiamento à produção. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).
 
 ### Endereço das telas
@@ -170,6 +170,9 @@ No Painel, nas Curvas, nos Benchmarks, nas Regiões, na Proforma do Preliminar e
 Avançado, quando a leitura que enche a tela falha (erro do servidor ou falta de rede), a tela mostra o aviso **Não foi possível
 ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
 Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
+
+Em Estudos, o estudo cujos números não saem mostra “—”, e um aviso acima da lista diz o motivo: se faltou ler os
+dados, recarregue a página; se a conta não fecha com os dados informados, confira os dados do estudo.
 
 ## Para administradores
 

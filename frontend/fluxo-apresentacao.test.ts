@@ -559,7 +559,7 @@ test('#447 linha informativa do funding aparece sem linha de custo financeira pr
   assert.ok(informativa, 'com serviço de dívida > 0, a linha informativa tem que existir');
   assert.equal(informativa!.tipo, 'informativo');
   assert.ok(informativa!.nome.includes('efeito do funding'));
-  assert.ok(informativa!.nome.toLowerCase().includes('fluxo de caixa'));
+  assert.ok(informativa!.nome.includes('ver Resultados'));
   assert.ok(Math.abs(informativa!.valor - -totalSaidas) <= 0.01);
 
   // A invariante da #426 não muda com a linha presente: `resultado` é campo

@@ -4,6 +4,33 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-24 — Conferência final da Rodada 19 (issue 1176)
+
+Sem migração, `versao`, `schema.json`, permissão ou dependência nova.
+
+- **Os 43 pedidos do dono, um a um**, com o lugar no código, o teste e a captura, em `historico/rodada-19/conferencia.md`: 39 entregues,
+  4 com diferença que vem de decisão registrada, nenhum faltando.
+- **Funding, aba Operações:** uma tabela só. O Financiamento à produção, quando ligado, é a primeira linha dela, pela ordem de senioridade.
+- **Payback de cada operação do Funding** saía "mês 0" quando o dinheiro entrava depois do primeiro mês: agora só conta depois do primeiro
+  desembolso. Em 3.000 estudos sorteados mudou só o payback que caía antes dele. O payback do projeto não mudou.
+- **Abrir um estudo com o servidor em erro** dizia "não encontrado ou sem acesso". Agora diz que não foi possível abrir, com **Tentar de
+  novo**, e o estudo anterior não fica na tela com o endereço do outro.
+- **Estudo só para leitura:** as unidades do orçamento em Custos e a Correção de estoque aparecem como etiqueta, e não como botão.
+- **Sobras:** a tabela de Produtos do Loteamento rolava de lado antes da hora, por usar o mínimo da Incorporação; o PATCH do estudo
+  devolvia o `nome_exibicao` antigo; a trava de `fmtR$Kpi` enumera o frontend por `git ls-files`; três baterias de `scripts/` perdiam caso
+  certo às vezes, por `printf | grep -q` com `pipefail`.
+- **Tela de Estudos:** o aviso de estudo sem número só manda recarregar quando faltou ler os dados. Se a conta falhou, pede para conferir os
+  dados do estudo, porque recarregar daria no mesmo.
+- **Arquivo recusado** por ter sido enviado por outra pessoa ou para outro lugar do app: a mensagem diz o que fazer, e não o texto da
+  plataforma.
+- **Dossiê:** valor negativo não quebra mais a linha entre o sinal e o R$ (visto só na foto).
+- **Smoke e fotos:** app inteiro em 1360, 900, 390 e 360 px, nos dois temas, sem conteúdo cortado; as imagens finais estão em
+  `historico/rodada-19/final/`. Roteiros novos: `scripts/celular/roteiros/janelas.mjs` e `documentos.mjs`.
+- **Regra que já existia e continua:** aplicar um plano antigo de parcelas periódicas de prazo fixo ainda muda pouco a TIR quando há venda
+  depois da obra, porque o plano aplicado trata essa venda como à vista.
+- **O estudo 82** da instância de teste, só com leitura, saiu idêntico a `historico/rodada-18/base/conferencia.txt`.
+- **Para o dono:** `historico/rodada-19/verificacao-instancia.md`, e as perguntas do fim de `historico/rodada-19/planejamento.md`.
+
 ## 2026-12-24 — Acertos finais da Rodada 19
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São sobras das revisões da rodada.
@@ -27,6 +54,7 @@ Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São s
 - **Análise de mercado**: a falha ao ler o Apelo aparece nos dois cartões, com "Tentar de novo", em vez de "Nenhuma fonte anexada"; a
   coluna Arquivo das fontes não repete o nome que já está na coluna Fonte.
 - Roteiro `scripts/celular/roteiros/acertos.mjs`; capturas em `historico/rodada-19/acertos/`.
+
 ## 2026-12-24 — Resultados só com o Fluxo de Caixa, em reais inteiros (issue 1171)
 
 Sem mudança em rota, `schema.json`, migração, `versao` ou dependência. Nenhum número do motor muda: 300 estudos sorteados com semente
@@ -116,6 +144,7 @@ Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum núme
   primitivos reais.
 
 Capturas em `historico/rodada-19/resumo/`.
+
 ## 2026-12-23 — Terrenos: cidade, UF e localização no app, para lote e gleba (issue 1199)
 
 Sem migração, `versao`, permissão ou dependência nova. `schema.json`: `lote_parametros` ganhou `cidade`, `uf` e `localizacao`.

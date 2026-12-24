@@ -19,7 +19,7 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 | R3 | Retorno por parte e Visão do investidor vão para Funding › Estrutura de capital; o gráfico de contratação e carteira é apagado | dono |
 | R4 | O manifesto **não** leva `"ui": false`. Telas só com peças `urbi-*` | dono |
 | R5 | Na faixa fixa e nas telas de R1, TIR, VPL, payback, exposição e ROI usam a mesma base do Resultado (antes do funding) | coordenação, vetável |
-| R6 | SDK fixado em **131.0.0**, o par exato do shell 0.58.1 que a instância de teste roda (Boot #1184, 2026-12-22). `sdk_min` sobe só até o que o app usar: 103 | coordenação, vetável |
+| R6 | SDK fixado em **131.0.0**, o par exato do shell 0.58.1 que a instância de teste roda (Boot #1184, 2026-12-22). `sdk_min` sobe só até o que o app usar: 103 no plano, **109** no fim (o Resumo usa peças do 104 e do 109) | coordenação, vetável |
 | R7 | A faixa mostra o que está **salvo** e muda ao salvar; totais da própria tela seguem o que está digitado | coordenação, vetável |
 | R8 | Criar e remover linha, anexos, janelas com botão próprio e liga/desliga gravam na hora, com aviso. Edição de campo grava só em "Salvar alterações" | coordenação, vetável |
 | R9 | O que é comum às telas vale também no Preliminar. Lá a faixa tem só Resultado e Margem | coordenação, vetável |
@@ -33,7 +33,7 @@ Em 2026-12-23, depois de ver a 0.1.43, o dono listou 43 mudanças de interface e
 
 ## Etapas e PRs
 
-**24 PRs:** 4 da frente dos avisos do Pinguim e 20 das etapas 1 a 4, que só começaram com os quatro dos avisos na `main`. "+" quer dizer no mesmo PR.
+**24 PRs no plano; foram 26 entregas** (ver § Como terminou): 4 da frente dos avisos do Pinguim e 20 das etapas 1 a 4, que só começaram com os quatro dos avisos na `main`. "+" quer dizer no mesmo PR.
 
 **Como as etapas andam.** Dentro de uma etapa, tudo o que não depende entre si roda ao mesmo tempo. Um PR começa assim que os PRs de que **ele** depende estão na `main`; ele não espera a etapa anterior inteira. O merge é sempre um de cada vez. No máximo **três sessões vivas** ao mesmo tempo, contando implementação, revisão e investigação. O dono preferiu gastar menos a terminar rápido.
 
@@ -169,13 +169,13 @@ Só o que depende daquilo para. Qualquer outra dúvida, a coordenadora decide, r
 |---|---|
 | "Salvar alterações" perder dado digitado | Base própria com testes de falha e de troca de página, antes de chegar às tabelas |
 | Números mudarem sem explicação | R1 e R2 ficam em PRs separados do visual, com antes e depois para a nota da release |
-| Instalação recusada em instância com shell antigo | O `sdk_min` sobe só ao necessário (103). Confirmar a versão da produção antes de homologar |
+| Instalação recusada em instância com shell antigo | O `sdk_min` sobe só ao necessário (109). Confirmar a versão da produção antes de homologar |
 | Tela verde nos testes e diferente do pedido | Item 7 acima e a conferência dos 43 itens no fim |
 | QA dentro da instância | Só depois de uma release instalada. Sem ela, a conferência é no Chromium local, declarada como tal |
 
 ## Fora da rodada
 
-#1153, #1154, #1156, #1158 e as demais issues abertas. Os PRs 1079 e 1100, de outros assuntos, não são tocados.
+#1153, #1154, #1156, #1158 e as demais issues abertas, no plano. Os acertos finais (PR 1207) e a conferência (PR de fechamento) resolveram parte delas: ver § Como terminou. Os PRs 1079 e 1100, de outros assuntos, não são tocados.
 
 ## Achados da #1161
 
@@ -186,3 +186,69 @@ Resultado da investigação, tirado do comentário final da #1161 e do comentár
 - **Erro de cálculo visto só em caso local:** o Resumo mostrava ROI 0,0% em estudo sem custo lançado, quando o certo é "—". Nenhum estudo da instância tinha o caso. Foi consertado com a #1163.
 - **A margem muda também em estudos sem funding** que têm juros de clientes ou desconto comercial, no Resumo, no painel ao vivo, nos Cenários e no dossiê. Passou a ser a da Proforma, com a #1163.
 - **Achada no caminho e fora da rodada:** a #1183 (o Painel ignora o parâmetro da alíquota do RET nos Preliminares).
+
+## Como terminou
+
+**26 entregas**, contra 24 no plano. As duas a mais são pedido do dono de 2026-12-23, sobre a relação entre
+terreno e estudo: #1199 (PR 1202) e #1200 (PR 1204). Fora da conta entraram o registro dos alarmes falsos no
+corpo das lentes (PR 1205) e os acertos finais (PR 1207). A última entrega é a conferência, no PR de fechamento.
+
+| Frente | PRs |
+|---|---|
+| Avisos do Pinguim | 1178, 1179, 1181, 1182 |
+| Etapa 1 | 1152, 1184, 1185, 1186, 1187, 1188 |
+| Etapa 2 | 1189, 1190, 1191, 1192, 1194 |
+| Etapa 3 | 1193, 1195, 1196, 1197, 1198, 1201, 1206 |
+| Terreno real | 1202, 1204 |
+| Etapa 4 | 1203 e o de fechamento |
+
+**O resultado contra a lista do dono** está em `conferencia.md`: 39 dos 43 pedidos entregues como pedidos e 4 com
+uma diferença que vem de decisão já registrada. Nenhum ficou sem entrega.
+
+### O que a rodada mediu
+
+Contado pela API nos 26 PRs mergeados entre 1152 e 1206, com o PR 1205:
+
+- **72 rodadas de revisão atestadas**, 71 com o Kimi e uma nativa. Em 18 dos 26 PRs alguma rodada registrou
+  bloqueante; todos foram zerados antes do merge.
+- **App do Codex:** nove P2 em linha, em sete PRs (1185, 1190, 1191, 1194, 1197, 1201 e 1204), e nenhum P1.
+- **Os defeitos foram de estado e de gravação, não de cálculo:** resposta que chega depois da troca de estudo,
+  mudança descartada enquanto outra gravava, erro lido como "nada foi gravado". As lições estão na § 12 de
+  `.claude/revisao/aprendizados.md`.
+- **Teste verde não viu o que a foto viu:** os PDFs saíam sem cor desde que a plataforma trocou o nome do
+  atributo do tema, e os botões da tabela do Fluxo de Caixa estavam colados nos cartões.
+- **A conferência final ainda achou defeito de conta:** o payback de uma operação do Funding dizia "mês 0" quando
+  o dinheiro entrava depois. Em 7.460 operações sorteadas, 4.496 tinham esse erro.
+- **Smoke final:** 70 rotas em quatro larguras e dois temas, sem conteúdo cortado. Imagens em `final/`.
+- **O estudo 82** da instância de teste, relido só com leitura (`scripts/conferir-estudo.ts`), saiu idêntico a
+  `historico/rodada-18/base/conferencia.txt`. É a conferência que faltava à Rodada 18.
+
+### Regra antiga que continua
+
+Aplicar um plano antigo de parcelas periódicas (trimestral, semestral ou anual) de prazo fixo ainda muda pouco a
+TIR quando há venda depois da obra. O plano aplicado trata essa venda como à vista, e isso já era assim antes da
+rodada. Aplicar sem nenhuma venda depois da obra não muda mais nada (PR 1207).
+
+### Desvios do plano
+
+- O limite de sessões foi de três para quatro e voltou a três, por ordem do dono, no mesmo dia.
+- O Resumo passou a usar peças mais novas da plataforma, e o `sdk_min` terminou em 109, não em 103.
+- A Análise Financeira saiu inteira: alguns números dela não têm outro lugar na tela (lista no `PROGRESSO.md`,
+  issue 1171).
+
+### Fica para o dono
+
+1. Decidir quando publicar a release e instalá-la na instância de teste. Com ela instalada, a lista a seguir é
+   `verificacao-instancia.md`, começando por `estudo-terreno/roteiro-instancia.md`. Homologar também é decisão dele.
+2. A versão exige `sdk_min` 109: a instância de produção precisa aceitá-lo.
+3. **Payback depois do funding** quando o estudo termina devendo: a dívida em aberto não entra na conta, e hoje a
+   tela só avisa. Continua assim?
+4. **Teto de crédito do Financiamento à produção:** o cálculo aceita um teto, mas a tela não tem campo para ele.
+   Criar o campo ou tirar a regra?
+5. **Alíquota do RET no Painel (#1183):** o Painel usa sempre 4% nos Preliminares, mesmo que o parâmetro mude.
+   E, no Preliminar, alíquota zero vira 4%: cinco telas leem o parâmetro assim. Hoje ele vale 4 e nenhum número
+   está errado. Corrigir os dois juntos?
+6. **Aprovador em estudo travado (#1150):** a tela deixa o fluxo do Avançado só leitura para todos, mas o
+   servidor aceita a escrita do aprovador e a documentação diz que ele edita. Qual das duas regras vale?
+7. **Estado da Arte (#1080):** interface não tem item próprio. Vale criar um?
+8. Levar à plataforma os pedidos de `historico/rodada-18/pedidos-plataforma.md`.

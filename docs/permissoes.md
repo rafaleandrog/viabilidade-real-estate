@@ -79,6 +79,10 @@ No Preliminar, as sub-abas de Premissas são editáveis em Rascunho e Em anális
 `aprovador`; em Aprovado e Reprovado ficam em modo de leitura para todos. Em Arquivado só o
 `aprovador` edita; para o `editor` elas aparecem em modo de leitura.
 
+No Avançado, Informações, Data room e Financeiro seguem a mesma regra. Cronograma, Tipologias,
+Custos, Receitas e Funding ficam em modo de leitura na tela, para todos, em Aprovado, Reprovado e
+Arquivado; num Arquivado, o `aprovador` reabre o estudo para mudá-los.
+
 ### Renomear um estudo
 
 Renomeia-se no cabeçalho do estudo aberto: quem pode editar o estudo naquele status pode

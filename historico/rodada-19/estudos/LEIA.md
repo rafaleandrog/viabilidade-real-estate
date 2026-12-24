@@ -9,8 +9,8 @@ as `estreito` saem na altura da página inteira.
 - `seis`, em 1360 px: os seis estudos da referência (`historico/rodada-18/proposta/G-Estudos.png`). Margem e ROI dos três Preliminares saem do
   motor, com custos aproximados, e por isso não coincidem com os da imagem.
 - `vazio`: nenhum estudo.
-- `menu`: o menu "⋯" do terceiro cartão aberto; no celular ele é uma folha embaixo (em 390 px o cartão atrás dela é o de antes do
-  arranjo de `estreito`).
+- `menu`: o menu "⋯" do terceiro cartão aberto; no celular ele é uma folha embaixo, no primeiro cartão (as duas de 390 px foram refeitas em
+  2026-12-24, com `scripts/celular/roteiros/janelas.mjs` e os estudos de exemplo dele).
 - `extremos`, em 1360 px: nome de 62 caracteres, valores longos e negativos, estudo sem receita e estudo cujo cálculo falhou.
 
 A tela antes desta mudança: `historico/rodada-18/final/Estudos.png`.

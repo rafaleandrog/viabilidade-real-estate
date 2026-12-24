@@ -712,7 +712,7 @@ rotasEstudos.patch('/estudos/:id', async (req: Request, res: Response) => {
     const dados = decisao.dados;
 
     const atualizado = await req.dados!.atualizar('estudos', estudoId, dados);
-    res.json(atualizado);
+    res.json({ ...atualizado, nome_exibicao: undefined }); // ver GET /estudos: o nome é `nome`
   } catch (e: any) {
     console.error('Erro em PATCH /estudos/:id:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
@@ -937,7 +937,7 @@ rotasEstudos.post('/estudos/:id/status', async (req: Request, res: Response) => 
       'estudo_status_alterado',
       payloadStatusAlterado(atualizado ?? estudo, statusAnterior, novoStatus, req.contexto!.usuario.nome),
     );
-    res.json(atualizado ?? { ...estudo, status: novoStatus });
+    res.json({ ...(atualizado ?? { ...estudo, status: novoStatus }), nome_exibicao: undefined }); // ver GET /estudos
   } catch (e: any) {
     console.error('Erro em POST /estudos/:id/status:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);

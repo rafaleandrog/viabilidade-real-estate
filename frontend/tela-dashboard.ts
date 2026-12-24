@@ -184,6 +184,8 @@ export class ViabTelaDashboard extends LitElement {
   // (não bloqueia o primeiro render da lista — os cartões Preliminar aparecem
   // na hora, os Avançados mostram "…" até o próprio cálculo resolver).
   @state() private calculosAvancado: Record<number, ResumoListagem | 'indisponivel'> = {};
+  /** Dos `'indisponivel'`, os que foram lidos e falharam na conta: recarregar não resolve. */
+  private readonly _falhaDeCalculo = new Set<number>();
   @state() private carregando = true;
   @state() private filtros: Record<string, string> = {};
   /** Arquivado sai da lista por padrão — é o estado "fora do radar". */
@@ -527,6 +529,7 @@ export class ViabTelaDashboard extends LitElement {
    * nas outras telas; nenhum valor delas entra nas colunas.
    */
   private async _calcularUmAvancado(estudo: any, curvas: any[] | null, carga: number) {
+    let lido = false;
     try {
       const [receitas, custos, crono, params, operacoes] = await Promise.all([
         listarReceitasAvancado(estudo.id),
@@ -567,6 +570,7 @@ export class ViabTelaDashboard extends LitElement {
         // #446: o horizonte cobre a quitação das operações de funding.
         operacoesFunding: ops,
       };
+      lido = true;
       const c = calcularFluxo(config);
 
       const p = proformaAvancado(c, areaPrivativaTotalLinhas(linhasReceita));
@@ -610,6 +614,7 @@ export class ViabTelaDashboard extends LitElement {
     } catch (e) {
       if (carga !== this._carga) return;
       console.error(`Erro ao calcular VGV/Resultado/Margem do estudo ${estudo.id}:`, e);
+      if (lido) this._falhaDeCalculo.add(estudo.id); else this._falhaDeCalculo.delete(estudo.id);
       this.calculosAvancado = { ...this.calculosAvancado, [estudo.id]: 'indisponivel' };
     }
   }
@@ -771,7 +776,9 @@ export class ViabTelaDashboard extends LitElement {
     const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
     const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
     const total = totalDoFiltro(linhas.map((x) => x.r));
-    const falha = avisoDeFalha(linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel').length);
+    const falhos = linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel');
+    const deCalculo = falhos.filter(({ l }) => this._falhaDeCalculo.has(l.id)).length;
+    const falha = avisoDeFalha(falhos.length - deCalculo, deCalculo);
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
       <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">

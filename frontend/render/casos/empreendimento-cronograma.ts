@@ -49,7 +49,7 @@ export const caso = {
   },
   /** Roda no navegador: lê a ordem do cartão e o redesenho do Gantt. */
   async medir(raiz: HTMLElement): Promise<{
-    ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; ganttDepoisFase: string;
+    ordem: string[]; ganttAntesDaTabela: boolean; ganttAntes: string; ganttDepois: string; ganttDepoisFase: string; larguraData: number;
   }> {
     const av = raiz.querySelector('viab-tela-avancado') as any;
     const c = av?.shadowRoot?.querySelector('viab-fluxo-cronograma') as any;
@@ -74,6 +74,7 @@ export const caso = {
     const depoisFase = gantt();
     return {
       ordem,
+      larguraData: (sr?.querySelector('.params urbi-input-data') as HTMLElement).getBoundingClientRect().width,
       ganttAntesDaTabela: ordem.indexOf('gantt') >= 0 && ordem.indexOf('gantt') < ordem.indexOf('fases'),
       ganttAntes: antes,
       ganttDepois: depois,

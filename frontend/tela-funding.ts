@@ -30,6 +30,7 @@ import type { ConfirmacaoJanela, SimulacaoJanela } from './funding-janela.js';
 import { nomePadrao, serieDoGrafico, termosDaOperacao, type TipoDaJanela } from './funding-janela-dados.js';
 import {
   indicadoresEstrutura, sequenciaDeEstrutura, type SequenciaEstrutura,
+  ordenarPorSenioridade,
 } from './funding-estrutura.js';
 import {
   AVISO_SEM_LASTRO, TIPOS_DE_CARTAO, antesEDepois, dadosDoCartao, linhaDaOperacao, operacoesDeCartao, resumoFinanciamento, valorEmReais,
@@ -988,23 +989,24 @@ export class ViabFunding extends LitElement {
     ];
   }
 
-  private _tabela(classe: string, ops: any[]): TemplateResult {
+  private _tabela(ops: any[]): TemplateResult {
     const linhas = ops.map((o) => linhaDaOperacao(
       this._efetiva(o) as OperacaoFunding, this.dataInicio, rotuloTipo(o.tipo)));
-    return html`<urbi-tabela class=${classe} clicavel responsivo="multiline"
+    return html`<urbi-tabela class="tabela-operacoes" clicavel responsivo="multiline"
       .colunas=${this._colunasOperacoes()} .linhas=${linhas}
       @urbi:tabela-click=${(e: CustomEvent) => { const id = e.detail?.linha?.id; if (id) this.linhaAbertaId = String(id); }}
     ></urbi-tabela>`;
   }
 
   /**
-   * A aba Operações: a tabela das operações na ordem de senioridade, a linha fixa
-   * do Financiamento à produção (só ligado) à parte, e o cartão da escolhida.
+   * A aba Operações: uma tabela com toda operação ativa, na ordem de senioridade
+   * (o Financiamento à produção, só ligado, é a mais sênior), e o cartão da escolhida.
    */
   private _renderOperacoes(): TemplateResult {
     const ops = operacoesDeCartao(this.operacoes);
     const fap = this._operacaoFinanciamento();
     const fapLigado = !!fap && fap.ativo !== false;
+    const linhas = fapLigado ? ordenarPorSenioridade([fap, ...ops]) : ops;
     const escolhida = ops.find((o) => String(o.id) === this.linhaAbertaId);
     const fapEscolhido = fapLigado && String(fap.id) === this.linhaAbertaId;
     return html`
@@ -1016,11 +1018,9 @@ export class ViabFunding extends LitElement {
                 ?desabilitado=${this.criando}
                 @click=${() => this._abrirJanela('criar')}>Nova operação</urbi-botao>
             </urbi-linha>` : nothing}
-          ${ops.length ? this._tabela('tabela-operacoes', ops) : html`<urbi-prosa papel="dica" class="sem-operacao">${fapLigado
-            ? 'Nenhuma operação além do Financiamento à produção.'
-            : 'Nenhuma operação de funding. O Fluxo de Caixa é igual ao Livre.'}</urbi-prosa>`}
-          ${fapLigado ? this._tabela('tabela-fap', [fap]) : nothing}
-          ${(ops.length || fapLigado) && !escolhida && !fapEscolhido
+          ${linhas.length ? this._tabela(linhas)
+            : html`<urbi-prosa papel="dica" class="sem-operacao">Nenhuma operação de funding. O Fluxo de Caixa é igual ao Livre.</urbi-prosa>`}
+          ${linhas.length && !escolhida && !fapEscolhido
             ? html`<urbi-prosa papel="dica" class="escolha-uma">Clique numa operação para ver o resumo dela.</urbi-prosa>` : nothing}
         </urbi-grid>
       </urbi-card>

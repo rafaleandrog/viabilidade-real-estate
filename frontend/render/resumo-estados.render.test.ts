@@ -65,7 +65,7 @@ test('com e sem funding, só leitura e Loteamento: os mesmos números; a linha d
     assert.deepEqual(e[nome].kpis, e.normal.kpis, nome);
     assert.deepEqual(semFunding(e[nome].proforma), semFunding(e.normal.proforma), nome);
   }
-  assert.ok(e.normal.proforma.some((l: string[]) => /^Serviço da dívida do funding/.test(l[0])));
+  assert.ok(e.normal.proforma.some((l: string[]) => /^Serviço da dívida do funding.*ver Resultados\)/.test(l[0])));
   assert.ok(!e.fundingIlegivel.proforma.some((l: string[]) => /^Serviço da dívida do funding/.test(l[0])));
 });
 

@@ -254,9 +254,9 @@ export function linhasDe(tela: any): HTMLElement | null {
   return tela?.shadowRoot?.querySelector('urbi-hospedeiro[slot="operacoes"]') ?? null;
 }
 
-/** As linhas desenhadas de todas as tabelas de operação da tela (a do Financiamento à produção é outra tabela). */
+/** As linhas desenhadas da tabela de operações. */
 export function linhasDaTabela(tela: any): HTMLElement[] {
-  return [...(tela.shadowRoot.querySelectorAll('urbi-tabela.tabela-operacoes, urbi-tabela.tabela-fap') as NodeListOf<HTMLElement>)]
+  return [...(tela.shadowRoot.querySelectorAll('urbi-tabela.tabela-operacoes') as NodeListOf<HTMLElement>)]
     .flatMap((t) => [...t.shadowRoot!.querySelectorAll<HTMLElement>('div.linha-render')]);
 }
 

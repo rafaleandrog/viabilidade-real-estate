@@ -45,6 +45,7 @@ export const caso = {
       pagina: !!pagina(),
       apeloAntigo: !!tela.shadowRoot.querySelector('viab-tela-apelo'),
       cartao: !!cartao(),
+      seletorLargura: getComputedStyle(pagina().shadowRoot.querySelector('urbi-select')).maxWidth,
       texto: (cartao()?.textContent ?? '').replace(/\s+/g, ' ').trim(),
       rotas: [...rotas],
       abaAtiva: tela.shadowRoot.querySelector('urbi-abas.etapas')?.ativa ?? null,

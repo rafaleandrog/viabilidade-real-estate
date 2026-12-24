@@ -141,11 +141,16 @@ export function totalDoFiltro(resumos: readonly ResumoDoCartao[]): { texto: stri
   };
 }
 
-/** Quantos estudos da lista ficaram sem número por falha: a dica do "—" não existe no toque. */
-export function avisoDeFalha(falhas: number): string {
-  if (falhas === 0) return '';
-  const quem = falhas === 1 ? 'Os números de 1 estudo não puderam' : `Os números de ${falhas} estudos não puderam`;
-  return `${quem} ser calculados agora e aparecem como “—”. Recarregue a página para tentar de novo.`;
+/**
+ * Quantos estudos da lista ficaram sem número por falha: a dica do "—" não existe no toque.
+ * Só a falha de leitura se resolve recarregando; a de cálculo se repete com os mesmos dados.
+ */
+export function avisoDeFalha(deLeitura: number, deCalculo: number): string {
+  const quem = (n: number) => (n === 1 ? 'Os números de 1 estudo não puderam' : `Os números de ${n} estudos não puderam`);
+  return [
+    deLeitura > 0 ? `${quem(deLeitura)} ser lidos agora e aparecem como “—”. Recarregue a página para tentar de novo.` : '',
+    deCalculo > 0 ? `${quem(deCalculo)} ser calculados com os dados informados e aparecem como “—”. Confira os dados ${deCalculo === 1 ? 'desse estudo' : 'desses estudos'}.` : '',
+  ].filter(Boolean).join(' ');
 }
 
 export interface AcoesDoCartao { abrir: () => void; menu: (gatilho: HTMLElement) => void }

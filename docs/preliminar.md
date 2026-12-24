@@ -53,7 +53,7 @@ mesmo do botão **Dossiê do projeto** da Proforma.
 
 As Premissas são editáveis em Rascunho e Em análise por `editor` e `aprovador`. Num estudo
 Aprovado ou Reprovado as quatro sub-abas de Premissas ficam em modo de leitura para todos; num
-Arquivado a tela deixa digitar, mas só o `aprovador` consegue salvar (ver
+Arquivado só o `aprovador` edita, e para o `editor` elas ficam em modo de leitura (ver
 [Permissões e ciclo de vida](permissoes)).
 
 ### Criar um estudo Avançado a partir deste
@@ -75,8 +75,8 @@ Ao criar, a tela abre o estudo novo e mostra o **relatório da criação**: o qu
 os **alertas** (o que pede conferência) à frente. O relatório aparece uma vez, ao abrir o estudo novo; depois
 de fechado (**Entendi, fechar**) ou ao recarregar a página, ele não volta à tela. Leia-o antes de fechar.
 
-O Avançado nasce do que está **salvo**. Com alterações não salvas nas Premissas, o modal avisa e o botão
-**Criar** fica desabilitado até você salvá-las.
+O Avançado nasce do que está **salvo**. Com alterações não salvas nas Premissas, o app pergunta
+antes; se você seguir sem salvar, o modal avisa que elas ficam de fora do estudo novo.
 
 ### Premissas
 
@@ -221,7 +221,8 @@ Faixa de cinco KPIs com o denominador visível (VGV do incorporador, Resultado f
 VGV de tabela, Margem sobre receita líquida, Custo obras / VGV); a **cascata do resultado**, do VGV
 ao resultado, barra a barra (os rótulos saem em R$ milhões, o valor exato fica no detalhe de cada
 barra; num projeto deficitário o resultado é desenhado abaixo de uma linha do zero, e o rodapé diz a
-escala); a **cadeia de áreas**, do terreno à área vendida, em barras proporcionais; e os indicadores
+escala; clicar em **Custo direto total** abre o detalhe por categoria, com a caixa **Excluir custo de
+aquisição do terreno**); a **cadeia de áreas**, do terreno à área vendida, em barras proporcionais; e os indicadores
 contra benchmark. Um aviso aparece quando a área do catálogo de produtos não fecha com a base
 informada em Terreno & Áreas (a ALV, ou as áreas privativas fechadas) — a mesma falta de
 fechamento que, no cadastro por %, é a soma dos percentuais diferente de 100% e impede salvar as

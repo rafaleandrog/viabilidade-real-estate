@@ -34,7 +34,7 @@ import { CATEGORIA_MANUTENCAO_POS_OBRA } from './fluxo-shared.js';
 //   2. os indicadores de PROJETO já são desalavancados no app, e não por
 //      convenção — por construção: `tir`, `vpl`, `paybackMes` e
 //      `exposicaoMaxima` nascem dentro de `calcularFluxo`
-//      (`fluxo-caixa-motor.ts:3235-3252`), a partir de `fluxoMensal` /
+//      (`fluxo-caixa-motor.ts:3238-3252` e `:3384-3385`), a partir de `fluxoMensal` /
 //      `fluxoAcumulado`, e essa função nunca vê funding — ele é costurado
 //      depois, na tela. Proforma alavancada no meio de indicadores
 //      desalavancados produz uma margem que nenhum outro número reconcilia;
@@ -302,7 +302,7 @@ function itemizar(linhas: LinhaCalc[], destino: LinhaProformaAv[]): number {
 export function linhaInformativaFunding(totalSaidasFunding: number): LinhaProformaAv | null {
   if (Math.abs(totalSaidasFunding) < 0.005) return null;
   return {
-    nome: 'Serviço da dívida do funding (informativo — efeito do funding: ver a aba Fluxo de Caixa)',
+    nome: 'Serviço da dívida do funding (informativo — efeito do funding: ver Resultados)',
     valor: -totalSaidasFunding,
     nivel: 1,
     tipo: 'informativo',

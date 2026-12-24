@@ -84,7 +84,8 @@ contem() {
     printf '  FALHA %s — aviso deveria ser não-bloqueante, mas o exit foi %s\n' "$rotulo" "$obtido"
     return
   fi
-  if printf '%s' "$saida" | grep -qF "$padrao"; then
+  # Sem pipe: com `pipefail`, o `grep -q` que acha cedo mata o `printf` por SIGPIPE e o caso certo sai como FALHA.
+  if grep -qF "$padrao" <<<"$saida"; then
     passou=$((passou + 1))
     printf '  ok   %s\n' "$rotulo"
   else
@@ -289,7 +290,7 @@ if command -v jq > /dev/null 2>&1; then
   # de quebra de linha: com um bloqueante legítimo de outra causa (árvore suja) o padrão fechava
   # com a palavra "bateria" de uma linha `✓` lá em cima e o `reprovou:` da linha de baixo, e o
   # caso acusava um defeito que não existe. Medido ao escrever este próprio caso.
-  if printf '%s\n' "$saida_sem_jq" | grep -qE '^[[:space:]]*- bateria .* reprovou:'; then
+  if grep -qE '^[[:space:]]*- bateria .* reprovou:' <<<"$saida_sem_jq"; then
     falta_sem_jq="$falta_sem_jq nenhuma-bateria-vira-bloqueante"
   fi
   if [ -z "$falta_sem_jq" ]; then

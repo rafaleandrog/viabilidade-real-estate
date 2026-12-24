@@ -23,7 +23,7 @@ import { avisoDaGravacao, avisoDaGravacaoAbandonada, gravacaoEmCurso, gravarRasc
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
 import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
-import { SequenciaDeCargas } from './estudo-carga.js';
+import { SequenciaDeCargas, semAcessoAoEstudo } from './estudo-carga.js';
 import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from './membros-regras.js';
 
 /** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
@@ -73,6 +73,8 @@ export class ViabTelaEstudo extends LitElement {
   }
   private readonly _ligacao = new LigacaoRascunho(this, () => this._rascunho, (e) => this._aoEventoDoRascunho(e));
   @state() private carregando = true;
+  /** A leitura do estudo falhou: não se sabe se ele existe. */
+  @state() private falhaLeitura = false;
   @state() private membros: any[] = [];
   @state() private usuarios: any[] = [];
   @state() private mostrarMembros = false;
@@ -306,6 +308,7 @@ export class ViabTelaEstudo extends LitElement {
     if (!this.estudoId) return;
     const id = this.estudoId;
     this.carregando = true;
+    this.falhaLeitura = false;
     // Só o ÚLTIMO pedido é aplicado (resposta, erro e `carregando`): resposta
     // velha — de outro estudo ou do mesmo, recarregado depois — é descartada.
     const r = rascunhoDoEstudo(id, urbiVerso.usuario?.()?.id);
@@ -314,10 +317,13 @@ export class ViabTelaEstudo extends LitElement {
     if (!carga.ultimo) return;
     if ('erro' in carga) {
       console.error('Erro ao carregar estudo:', carga.erro);
+      this.falhaLeitura = !semAcessoAoEstudo(carga.erro);
+      // O estudo anterior não fica na tela no endereço de outro.
+      if (this.estudo && Number(this.estudo.id) !== Number(id)) { this.estudo = null; this._estudoSalvo = null; }
     } else {
       let estudo = carga.resposta;
       try {
-        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.estudo = null; this._estudoSalvo = null; }
+        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.falhaLeitura = !semAcessoAoEstudo(estudo); this.estudo = null; this._estudoSalvo = null; }
         else {
           // O rascunho é do estudo, não da carga: recarregar (terreno do módulo
           // alterado, troca de status, volta ao estudo) o reencontra.
@@ -356,8 +362,14 @@ export class ViabTelaEstudo extends LitElement {
         <urbi-shell-page titulo="Estudo">
           <urbi-botao-voltar slot="voltar" rotulo="Voltar aos estudos"
             @urbi:voltar=${() => urbiVerso.navegarSub('/')}></urbi-botao-voltar>
-          <urbi-estado-vazio icone="fa-solid fa-file-circle-xmark"
-            mensagem="Estudo não encontrado ou sem acesso."></urbi-estado-vazio>
+          ${this.falhaLeitura ? html`
+            <urbi-estado-vazio icone="fa-solid fa-triangle-exclamation"
+              mensagem="Não foi possível abrir o estudo agora." submensagem="Tente de novo em instantes."></urbi-estado-vazio>
+            <urbi-linha justificar="centro">
+              <urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => this._carregar()}>Tentar de novo</urbi-botao>
+            </urbi-linha>` : html`
+            <urbi-estado-vazio icone="fa-solid fa-file-circle-xmark"
+              mensagem="Estudo não encontrado ou sem acesso."></urbi-estado-vazio>`}
         </urbi-shell-page>`;
     }
 
