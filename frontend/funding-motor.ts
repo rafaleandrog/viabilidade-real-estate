@@ -799,7 +799,7 @@ export interface IndicadoresOperacao {
   tirAnual: number | null;
   vpl: number;
   moic: number;
-  /** 1º mês (0-based) em que o acumulado do investidor fica >= 0. `null` se nunca. */
+  /** 1º mês (0-based), depois do primeiro desembolso, em que o acumulado do investidor fica >= 0. `null` se nunca. */
   paybackMes: number | null;
 }
 
@@ -812,7 +812,7 @@ export interface IndicadoresOperacao {
  *    `vplFluxo`. A planilha aplica `NPV(0,1)` sobre a série MENSAL, ou seja
  *    10% ao mês (≈214% a.a.), o que produz VPL fortemente negativo numa
  *    operação que rende 20% a.a.
- *  · **D10** — o payback é o 1º mês com acumulado >= 0. A fórmula da planilha
+ *  · **D10** — o payback é o 1º mês com acumulado >= 0 depois do desembolso. A fórmula da planilha
  *    (`MATCH(...)+28−1`) soma o deslocamento da linha à resposta e devolve 59
  *    onde o caixa vira positivo no mês 32.
  */
@@ -822,12 +822,15 @@ export function indicadoresOperacao(s: SerieOperacao, taxaDescontoAa: number): I
   const jurosPagos = round2(s.juros.reduce((a, b) => a + b, 0));
 
   let acc = 0;
+  let desembolsado = 0;
   let paybackMes: number | null = null;
   for (let t = 0; t < s.fluxoInvestidor.length; t++) {
     acc = round2(acc + s.fluxoInvestidor[t]);
     // Só conta como payback depois de ter havido desembolso — um fluxo que
-    // começa em zero não "pagou de volta" nada no mês 0.
-    if (paybackMes === null && acc >= 0 && investimentoTotal < 0) paybackMes = t;
+    // começa em zero não "pagou de volta" nada no mês 0. O desembolso é o que já
+    // saiu até o mês `t`, não o do horizonte inteiro.
+    desembolsado = round2(desembolsado + (s.entradas[t] ?? 0));
+    if (paybackMes === null && acc >= 0 && desembolsado > 0) paybackMes = t;
   }
 
   return {

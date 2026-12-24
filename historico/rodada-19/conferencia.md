@@ -4,8 +4,8 @@ Feita em 2026-12-24 sobre a `main` em `801ae0a`, com o app rodando (`scripts/cel
 inteiro em 1360 e 390 px, tema claro, sem conteúdo cortado) e com o código aberto. A lista é a de
 `pedidos.md`.
 
-**Resultado: 38 entregues, 5 entregues com diferença, nenhum faltando.** As cinco diferenças são B3, C1,
-D9, H3 e H7; quatro vêm de decisão já registrada na rodada, e a de H3 fica para o dono julgar.
+**Resultado: 39 entregues, 4 entregues com diferença, nenhum faltando.** As quatro diferenças são B3, C1,
+D9 e H7.
 
 Como ler: "Teste" é o arquivo que fica vermelho quando o que foi pedido é retirado do código. A retirada
 foi feita de verdade, uma por uma, numa cópia do repositório; onde não foi, está dito. "Captura" é
@@ -19,8 +19,8 @@ relativa a esta pasta. Os endereços de linha são os do dia da conferência.
 | B1 | Nome do estudo é só o nome | entregue | `frontend/estudo-status.ts:178`, `backend/identificacao.ts` | `frontend/nome-do-estudo.test.ts` (cobre as telas e os arquivos; a coluna `nome_exibicao`, que ninguém lê, não tem teste próprio) | `nome-do-estudo/1360-claro_.png` |
 | B2 | Sem o painel "Resultado ao vivo" | entregue | não existe mais no código | `frontend/faixa-indicadores.test.ts` (acrescentado nesta conferência) | `faixa/1360-claro-av-obra-topo.png` |
 | B3 | Faixa fixa com quatro números | **com diferença** | `frontend/faixa-indicadores.ts:36` e `:56`, `frontend/tela-avancado.ts:393`, `frontend/tela-preliminar.ts:220` | `frontend/render/faixa-indicadores.render.test.ts` | `faixa/1360-claro-av-obra-rolado.png` |
-| B4 | "Salvar alterações" no topo, em toda tela | entregue | `frontend/tela-estudo.ts:435`, `frontend/rascunho-gravacao.ts` | `frontend/render/salvar-alteracoes.render.test.ts` | `salvar/1360-claro-2-ligado.png` |
-| B5 | Apagado sem mudança, aceso com mudança | entregue | `frontend/tela-estudo.ts:433` | o mesmo | `salvar/1360-claro-1-desligado.png` |
+| B4 | "Salvar alterações" no topo, em toda tela | entregue | `frontend/tela-estudo.ts:447`, `frontend/rascunho-gravacao.ts` | `frontend/render/salvar-alteracoes.render.test.ts` | `salvar/1360-claro-2-ligado.png` |
+| B5 | Apagado sem mudança, aceso com mudança | entregue | `frontend/tela-estudo.ts:446` | o mesmo | `salvar/1360-claro-1-desligado.png` |
 | B6 | Aviso ao salvar | entregue | `frontend/tela-estudo.ts` | o mesmo | `salvar/1360-claro-4-salvo.png` |
 | B7 | Sem os botões de baixo | entregue | não existem mais no código | `frontend/faixa-indicadores.test.ts` (o mesmo) | `faixa/1360-claro-av-obra-topo.png` |
 | B8 | Coluna cabe o número e o título | entregue | `frontend/larguras-coluna.ts` | `frontend/render/larguras-colunas.render.test.ts` | `larguras/` |
@@ -77,15 +77,15 @@ Preliminar continua com os medidores em arco: o pedido falava do Resumo.
 |---|---|---|---|---|---|
 | H1 | Três abas | entregue | `frontend/funding-abas.ts`, `frontend/tela-funding.ts:1155` | `frontend/render/funding-pagina.render.test.ts` (a barra passou a ser conferida nesta conferência: antes, tirar uma aba não acusava) | `funding/1360-claro-operacoes.png` |
 | H2 | KPIs de endividamento e alavancagem | entregue | `frontend/tela-funding.ts:1050` | o mesmo | a mesma |
-| H3 | Tabela simples com toda operação ativa | **com diferença** | `frontend/tela-funding.ts:1019` e `:1022` | o mesmo | a mesma |
-| H4 | Clicar mostra o cartão embaixo | entregue | `frontend/tela-funding.ts:792` | `frontend/render/funding-operacoes.render.test.ts` | `funding/1360-claro-linha-operacao.png` |
+| H3 | Tabela simples com toda operação ativa | entregue | `frontend/tela-funding.ts:1021` | o mesmo | a mesma |
+| H4 | Clicar mostra o cartão embaixo | entregue | `frontend/tela-funding.ts:793` | `frontend/render/funding-operacoes.render.test.ts` | `funding/1360-claro-linha-operacao.png` |
 | H5 | Criar operação continua como está | entregue | janela não mexida | teste de render da janela; retirada não medida, porque nada mudou | — |
 | H6 | Financiamento à produção: formulário fixo com liga e desliga | entregue | `frontend/tela-funding.ts:896` e `:869` | `frontend/render/funding-fap-toggle.render.test.ts` | `funding/1360-claro-financiamento-producao.png` |
 | H7 | Estrutura de capital: só resumo e gráfico | **com diferença** | `frontend/tela-funding.ts:1068` | `frontend/render/funding-estrutura.render.test.ts` | `funding/1360-claro-estrutura.png` |
 
-**H3, a diferença.** O pedido era uma tabela só. O Financiamento à produção aparece, mas numa segunda tabela
-logo abaixo, com o cabeçalho repetido. Foi o que a issue da tela pediu ("linha fixa, separada das demais").
-Juntar as duas é mudança pequena, se o dono preferir.
+**H3, o que mudou nesta conferência.** O Financiamento à produção saía numa segunda tabela, com o cabeçalho
+repetido. Agora é uma linha da mesma tabela, a primeira, porque a ordem é a de senioridade. Desligado, ele
+não tem linha, e continua sem Subir, Descer nem Excluir.
 
 **H7, a diferença.** Além do resumo e do gráfico, a aba traz Retorno por parte e Visão do investidor, por
 decisão do dono (R3, resposta 3 de `pedidos.md`).
@@ -111,12 +111,18 @@ Cada conserto de tela tem teste que fica vermelho sem ele.
 - **Cronograma:** o asterisco de "Data de início do projeto" caía sozinho na linha de baixo.
 - **Textos com nome antigo de página:** a linha do serviço da dívida na Proforma citava a "aba Fluxo de
   Caixa", e a aba Financeiro citava "Obra". Agora dizem Resultados e Custos › Financeiro.
+- **Payback de cada operação do Funding:** saía "mês 0" quando o dinheiro entrava depois do primeiro mês, no
+  cartão da operação, em Retorno por parte e no dossiê. Agora só conta depois do primeiro desembolso. Em 3.000
+  estudos sorteados (7.460 operações), mudou só o payback que caía antes do desembolso, e nenhum outro
+  número. O payback do projeto, antes ou depois do funding, não mudou: ele já esperava o caixa ficar negativo.
+- **Abrir um estudo com o servidor em erro** dizia "Estudo não encontrado ou sem acesso". Agora diz que não foi
+  possível abrir e oferece **Tentar de novo**; e o estudo que estava na tela não fica no endereço do outro.
 - **Guias:** oito guias com frases que não descreviam mais a tela.
 
 ## O que ficou por consertar
 
-- **O payback de cada operação do Funding sai "mês 0" quando o dinheiro entra depois do primeiro mês.** A
-  conta aceita o começo zerado como se já fosse dinheiro devolvido (`frontend/funding-motor.ts:830`; o
-  comentário logo acima diz que não deveria). Aparece no cartão da operação, em Retorno por parte e no
-  dossiê. É uma linha de código, mas muda número que já foi mostrado, por isso não entrou aqui. Não tem
-  relação com o payback do projeto, que está certo.
+- **Falha de leitura em outras telas (#1153).** Custos, Cronograma, Tipologias, Análise de mercado e Receitas
+  avisam que a leitura falhou, mas a tela segue vazia, como se não houvesse dado. Gráficos e Premissas do
+  Preliminar nem avisam.
+- **Valor inválido em campo do estudo ou de região de mercado (#1156)** ainda chega ao banco e volta como erro
+  do servidor, em vez de uma recusa com o motivo.

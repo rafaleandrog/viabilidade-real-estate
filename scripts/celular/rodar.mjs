@@ -383,8 +383,6 @@ function medirTabelasFunding(tela) {
     }
     bordas[nome] = [...t.shadowRoot.querySelectorAll('thead th')].map((c) => Math.round(c.getBoundingClientRect().left));
   }
-  const [a, b] = [bordas['tabela-operacoes'], bordas['tabela-fap']];
-  if (a && b && String(a) !== String(b)) erros.push(`colunas desalinhadas: ${a} × ${b}`);
   if (!Object.values(bordas).every((x) => x.length)) erros.push(`tabela sem cabeçalho medido: ${JSON.stringify(bordas)}`);
   return erros;
 }
@@ -736,8 +734,8 @@ try {
         if (resumo.itens !== 4 || (largura >= 1360 && resumo.linhasBenchmark !== 1)) problemas.push(`benchmark do Resumo em ${resumo.linhasBenchmark} linhas`);
       }
       // A operação escolhida não vem da URL (estado próprio de viab-funding):
-      // `funding/linha-operacao` escolhe a primeira pelo TECLADO (Tab a partir de "Nova
-      // operação" e Enter) e `funding/linha-financiamento` escolhe a do Financiamento à
+      // `funding/linha-operacao` escolhe a segunda pelo TECLADO (dois Tab a partir de "Nova
+      // operação", porque a primeira é o Financiamento à produção, e Enter) e `funding/linha-financiamento` escolhe a do Financiamento à
       // produção pelo MOUSE, numa célula fora do nome. Só aqui o botão é o de verdade.
       const linhaFunding = /\/funding\/linha-(operacao|financiamento)$/.exec(rota)?.[1];
       if (linhaFunding) {
@@ -745,19 +743,19 @@ try {
         if (linhaFunding === 'operacao') {
           await tela.locator('urbi-botao.nova-operacao button').focus();
           await pag.keyboard.press('Tab');
-          const noNome = await tela.locator('urbi-tabela.tabela-operacoes urbi-botao.escolher').first()
+          await pag.keyboard.press('Tab');
+          const noNome = await tela.locator('urbi-tabela.tabela-operacoes urbi-botao.escolher').nth(1)
             .evaluate((b) => b.shadowRoot?.activeElement?.tagName === 'BUTTON');
-          if (!noNome) throw new Error(`Tab depois de "Nova operação" não chegou à primeira operação em ${rota}`);
+          if (!noNome) throw new Error(`Tab depois de "Nova operação" não chegou à segunda operação em ${rota}`);
           await pag.keyboard.press('Enter');
         } else {
-          await tela.locator('urbi-tabela.tabela-fap').getByText('% do custo').first().click();
+          await tela.locator('urbi-tabela.tabela-operacoes').getByText('% do custo').first().click();
         }
         await pag.waitForTimeout(400);
         const cartoes = await tela.locator('.cartao-operacao').count();
         if (cartoes !== 1) throw new Error(`${cartoes} cartão(ões) da operação escolhida em ${rota}`);
       }
-      // A tabela do Funding cabe na tela de 1360 sem rolar, sem cortar célula nem título, e a
-      // linha do Financiamento à produção alinha com as outras.
+      // A tabela do Funding cabe na tela de 1360 sem rolar, sem cortar célula nem título.
       if (/\/funding\//.test(rota) && !celular && largura >= 1360) {
         const erros = await pag.locator('viab-funding').evaluate(medirTabelasFunding);
         if (erros.length) { falhas += erros.length; for (const e of erros) console.log(`    ERRADO ${largura}px ${tema} ${rota}: ${e}`); }

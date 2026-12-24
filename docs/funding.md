@@ -59,12 +59,12 @@ soma das camadas é dívida) e **Exposição máxima (depois do funding)**. Quan
 prazo sem quitar, um aviso logo abaixo diz **Saldo devedor em aberto** e o valor: os números depois do
 funding contam esse valor como caixa.
 
-A **tabela** tem uma linha para cada dívida, equity e antecipação de recebíveis, com cinco colunas:
-**Tipo**, **Nome**, **Valor** (na antecipação, o percentual da carteira cedida), **Início** (a fase do
-cronograma e o mês) e **Taxa / retorno**. As linhas seguem a ordem de senioridade — primeiro as
-dívidas, depois as antecipações, por fim o equity; dentro do mesmo tipo, a posição que a operação tem
-(**Subir** e **Descer**, no cartão, a mudam). O financiamento à produção fica numa linha à parte,
-embaixo, só enquanto está **ligado**; o valor dele é o percentual do custo financiado.
+A **tabela** é uma só, com uma linha para cada operação ativa, e cinco colunas:
+**Tipo**, **Nome**, **Valor** (na antecipação, o percentual da carteira cedida; no financiamento à
+produção, o percentual do custo financiado), **Início** (a fase do cronograma e o mês) e **Taxa / retorno**. As linhas seguem a ordem de senioridade — primeiro o
+financiamento à produção, que só tem linha enquanto está **ligado**, depois as dívidas, as antecipações e,
+por fim, o equity; dentro do mesmo tipo, a posição que a operação tem (**Subir** e **Descer**, no cartão, a
+mudam).
 
 Clicar numa linha — ou chegar ao nome pelo teclado e apertar Enter ou Espaço — **destaca a linha e
 mostra embaixo o cartão dela**. Só uma fica escolhida por vez. Mover a operação mantém a escolha;
@@ -334,8 +334,7 @@ novo, por isso a camada dele não é o total liberado.
 
 Para cada dívida e cada equity o app calcula, na visão do investidor: investimento total, retorno
 total, juros pagos, lucro, VPL (à taxa de desconto do estudo), TIR mensal e anual, MOIC e payback (o
-primeiro mês em que o acumulado do investidor fica em zero ou acima; numa operação que só desembolsa
-a partir de um mês posterior, os meses anteriores já satisfazem essa condição).
+primeiro mês, depois do primeiro desembolso, em que o acumulado do investidor fica em zero ou acima).
 
 Na aba **Estrutura de capital**, a **Visão do investidor** resume o projeto inteiro em três
 indicadores: **Equity Multiple** (retorno total pago ao equity ÷ aportes de equity; 1,00× é empatar,

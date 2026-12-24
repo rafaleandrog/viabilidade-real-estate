@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SequenciaDeCargas } from './estudo-carga.js';
+import { SequenciaDeCargas, semAcessoAoEstudo } from './estudo-carga.js';
 
 // Busca controlável: cada chamada fica pendente até o teste resolvê-la.
 function busca() {
@@ -59,4 +59,13 @@ test('#907: tela-estudo carrega pela sequência e sai se não for o último', ()
   const f = readFileSync(new URL('./tela-estudo.ts', import.meta.url), 'utf8');
   assert.ok(f.includes('this._cargas.carregar(() => buscarEstudo(id))'));
   assert.ok(f.includes('if (!carga.ultimo) return;'));
+});
+
+test('erro do servidor não é "sem acesso": só 403, 404 e os códigos deles são', () => {
+  for (const e of [{ status: 404 }, { status: 403 }, { codigo: 'SEM_PERMISSAO' }, { erro: 'ESTUDO_NAO_ENCONTRADO' }, { codigo: 'ID_INVALIDO', status: 400 }]) {
+    assert.equal(semAcessoAoEstudo(e), true, JSON.stringify(e));
+  }
+  for (const e of [{ status: 500, codigo: 'ERRO_INTERNO' }, { status: 503 }, new TypeError('Failed to fetch'), { erro: 'ERRO_INTERNO' }, undefined]) {
+    assert.equal(semAcessoAoEstudo(e), false, String(e));
+  }
 });

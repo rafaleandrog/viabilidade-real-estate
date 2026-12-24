@@ -50,7 +50,7 @@ test('Funding: clicar numa linha a destaca e mostra o cartão dela embaixo', { s
   assert.deepEqual(x.leitorTabela, { novaOperacao: false, linhas: 3 }, 'leitor: sem Nova operação, com as linhas');
   assert.deepEqual(x.leitorCartao, { escolhida: ['1'], botoes: 0, painel: 8 }, 'leitor: o cartão, sem Editar, Excluir nem setas');
 
-  assert.equal(x.msgLigado, 'Nenhuma operação além do Financiamento à produção.');
+  assert.equal(x.msgLigado, null, 'com o Financiamento à produção ligado há linha, e a tela não diz que está vazia');
   assert.deepEqual(x.linhasLigado, ['2']);
 
   assert.deepEqual(x.janela, {

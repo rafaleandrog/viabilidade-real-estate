@@ -63,7 +63,7 @@ export const caso = {
   nome: 'funding-pagina',
   exigir: [
     { seletor: 'urbi-grid.kpis-funding urbi-kpi', minimo: 4 },
-    // As linhas das duas tabelas (o stub as desenha no shadow dele): três operações e o Financiamento à produção.
+    // As linhas da tabela (o stub as desenha no shadow dele): o Financiamento à produção e três operações.
     { seletor: 'div.linha-render', minimo: 4 },
   ],
   aceitaNaoReproduzido: [
@@ -110,9 +110,7 @@ export const caso = {
       blocos: [...pilha.children].map((c) => `${c.tagName.toLowerCase()}.${c.classList[0]}`),
       kpis: kpis(sr, 'urbi-grid.kpis-funding'),
       linhas: textoDaTabela(sr.querySelector('urbi-tabela.tabela-operacoes')),
-      fap: textoDaTabela(sr.querySelector('urbi-tabela.tabela-fap')),
-      colunasIguais: JSON.stringify((sr.querySelector('urbi-tabela.tabela-operacoes') as any).colunas.map((c: any) => [c.id, c.largura]))
-        === JSON.stringify((sr.querySelector('urbi-tabela.tabela-fap') as any).colunas.map((c: any) => [c.id, c.largura])),
+      tabelas: painel(el)[0].querySelectorAll('urbi-tabela').length,
       escolhida: !!sr.querySelector('.cartao-operacao'),
       abas: ((sr.querySelector('urbi-abas') as any).abas as { label: string }[]).map((a) => a.label),
     };
@@ -145,7 +143,6 @@ export const caso = {
       const s: ShadowRoot = t.shadowRoot;
       const estudo: Record<string, unknown> = {
         linhas: linhasDaTabela(t).map((l) => l.dataset.id),
-        fap: !!s.querySelector('urbi-tabela.tabela-fap'),
         vazia: s.querySelector('.sem-operacao')?.textContent?.trim() ?? null,
         kpis: kpis(s, 'urbi-grid.kpis-funding').map((k) => k[1]),
       };
