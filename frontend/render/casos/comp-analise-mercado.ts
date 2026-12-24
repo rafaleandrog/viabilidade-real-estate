@@ -73,7 +73,7 @@ export const caso = {
       calc: { linhasCusto: [{ grupo: 'obra', total: GRANDE * AREA_PRIVATIVA_TOTAL }] },
       analise: {
         // #579: 9 dígitos do lado MERCADO também — o próprio card compara os
-        // dois lados na mesma caixa (frontend/tela-analise-mercado.ts:449-456).
+        // dois lados na mesma caixa (frontend/tela-analise-mercado.ts:282).
         preco_medio_m2: GRANDE,
         resultado: {
           indicadores: {

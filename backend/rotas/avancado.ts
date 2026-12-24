@@ -1724,7 +1724,7 @@ export const SUBCATEGORIAS_PRECO_TERRENO = [
 /**
  * #257: `subcategoria` só é enum na linha `terreno`/`Preço`. Em todo o resto
  * ela é TEXTO LIVRE — a categoria `Outro` (presente nos 5 grupos) usa esse
- * campo para o usuário descrever o custo (`tela-fluxo-custos.ts:626`). Validar
+ * campo para o usuário descrever o custo (`tela-fluxo-custos.ts:911`). Validar
  * a coluna globalmente contra a lista canônica destruiria esse campo, então a
  * regra é obrigatoriamente CONTEXTUAL.
  *

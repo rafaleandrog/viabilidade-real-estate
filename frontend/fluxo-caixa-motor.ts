@@ -1868,14 +1868,14 @@ const recebidoZerado = (): RecebidoPorForma => ({ sinal: 0, parcelas: 0, reforco
 
 /**
  * A forma de um `prazo_fixo`, pelos CAMPOS dele: o rótulo é texto livre, que a API aceita
- * como vier. Reforço é a parcela trimestral, semestral ou anual, que traz `intervaloMeses`.
- * Primeira parcela no mês da venda é entrada dividida. O plano aplicado antes de o intervalo
+ * como vier. Primeira parcela no mês da venda é entrada dividida, qualquer que seja o intervalo.
+ * Reforço é a parcela trimestral, semestral ou anual, que traz `intervaloMeses`. O plano aplicado antes de o intervalo
  * existir tem só a defasagem de 3, 6 ou 12 meses; como uma carência escrita pela API teria a mesma defasagem, exige também a
  * marca "(legado)" que o app põe no rótulo. O que não casa é `parcelas`.
  */
 export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }): 'sinal' | 'parcelas' | 'reforcos' {
-  if (intervaloPrazoFixo(c) !== null) return 'reforcos';
   if (c.defasagemMeses === 0) return 'sinal';
+  if (intervaloPrazoFixo(c) !== null) return 'reforcos';
   const doApp = typeof c.rotulo === 'string' && c.rotulo.endsWith('(legado)');
   return doApp && [3, 6, 12].includes(Number(c.defasagemMeses)) ? 'reforcos' : 'parcelas';
 }

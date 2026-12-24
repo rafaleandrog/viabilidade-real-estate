@@ -185,9 +185,9 @@ const CONFIG_D: FluxoConfig = {
 /**
  * Roda o motor real para um caso e devolve os quatro KPIs.
  *
- * ⚠️ Esta função é **fiação**, não conta: ela só encadeia `calcularFluxo` →
- * `fundingDoEstudo` → `proformaAvancado` na mesma ordem que a aba Fluxo de
- * Caixa usa (`tela-fluxo-ver.ts:153`, `:159`, `:237`). **Não é mais a ordem do
+ * ⚠️ Esta função é **fiação**, não conta: ela só encadeia o cálculo do fluxo, o
+ * funding (`fundingDoEstudo`, `tela-fluxo-ver.ts:182`), na ordem em que a aba Fluxo
+ * de Caixa os usa, e a proforma. **Não é mais a ordem do
  * Painel**: a #426 tirou `fundingDoEstudo` de `tela-dashboard.ts`, que hoje
  * chama `proformaAvancado` sem funding nenhum. Se esta função reproduzisse a
  * matemática, o teste pararia de vigiar o motor e passaria a vigiar a si mesmo.
