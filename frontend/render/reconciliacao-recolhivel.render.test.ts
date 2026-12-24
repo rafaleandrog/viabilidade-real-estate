@@ -14,12 +14,7 @@ const pular = await motivoParaPular();
 test('Fluxo de Caixa: a Reconciliação abre só com erro, sem corte nem sobreposição', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'reconciliacao-recolhivel', larguras: [1360, 390] });
 
-  // O `.graf` do gráfico mede a largura do SVG (mínimo de 1000px no celular) e é
-  // filho de um `.graf-wrap` com `overflow-x: auto`: o gráfico ROLA por dentro do
-  // cartão, como na Análise Financeira. A sonda acusa o `.graf` (overflow visível)
-  // dentro do scroller; é a rolagem declarada, não corte. Qualquer outra caixa conta.
-  const caixas = Object.values(a.larguras).flatMap((m) => m.transbordoDeCaixa)
-    .filter((t: any) => !/div\.graf-wrap > div\.graf$/.test(t.onde));
+  const caixas = Object.values(a.larguras).flatMap((m) => m.transbordoDeCaixa);
   assert.deepEqual(caixas, [], 'alguma caixa filha ultrapassou o pai' + relato(a));
   assert.equal(contar(a, 'sobreposicao'), 0, 'caixas pintadas se sobrepuseram' + relato(a));
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));

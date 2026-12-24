@@ -625,10 +625,11 @@ try {
           } else await pag.evaluate((r) => window.urbiVerso.navegarSub(r), rota);
           await esperarConteudo(pag, rota);
         },
-        foto: async (passo) => {
+        // `de`: outra janela, como a do PDF que a página abre.
+        foto: async (passo, de = pag) => {
           if (!fotos) return;
           mkdirSync(fotos, { recursive: true });
-          await pag.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
+          await de.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
         },
       });
       if (excecoes.length) throw new Error(`${nome}: exceção na página: ${excecoes.join('; ')}`);
@@ -819,7 +820,9 @@ try {
           const centavos = [...sr.querySelectorAll('table.fx td.num:not(.c6)')].find((c) => c.textContent.includes(','));
           if (centavos) return `a célula "${centavos.textContent.trim()}" tem centavos`;
           const kpis = sr.querySelectorAll('.fileira-kpis urbi-kpi').length;
-          return kpis === 6 ? '' : `${kpis} cartões, e não 6`;
+          if (kpis !== 6) return `${kpis} cartões, e não 6`;
+          const vao = sr.querySelector('.controles').getBoundingClientRect().top - sr.querySelector('.fileira-kpis').getBoundingClientRect().bottom;
+          return vao >= 15 ? '' : `os controles da tabela estão a ${Math.round(vao)}px dos cartões`;
         }, resultados[1]);
         if (erroResultados) throw new Error(`${erroResultados} em ${rota}`);
       }

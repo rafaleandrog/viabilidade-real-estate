@@ -479,9 +479,13 @@ export class ViabTelaCenarios extends LitElement {
     const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
     const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     return html`
-      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário')}
-      ${this._renderControlesFluxo()}
-      ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}`;
+      <urbi-grid sem-expandir min="100%" gap="16px">
+        ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário')}
+        <div>
+          ${this._renderControlesFluxo()}
+          ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}
+        </div>
+      </urbi-grid>`;
   }
 
   private _renderControlesFluxo(): TemplateResult {

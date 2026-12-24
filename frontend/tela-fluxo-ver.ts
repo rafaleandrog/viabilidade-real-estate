@@ -275,11 +275,15 @@ export class ViabFluxoVer extends LitElement {
     // sumia ao trocar de view, escondendo o funding sem avisar.
     const fundingExib = this.funding && periodos ? agregarFundingPorPeriodos(this.funding, periodos) : this.funding;
     return html`
-      ${this._kpis(c)}
-      ${this._renderControles()}
-      ${tabelaFluxo(exib, this.dados?.dataInicio ?? null, this.colapso, (ch) => this._t(ch), fundingExib)}
-      ${relatorioReconciliacao(this.divergencias)}
-      ${tabelaPermutaFisica(this.permutaFisica)}
+      <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
+        ${this._kpis(c)}
+        <div>
+          ${this._renderControles()}
+          ${tabelaFluxo(exib, this.dados?.dataInicio ?? null, this.colapso, (ch) => this._t(ch), fundingExib)}
+          ${relatorioReconciliacao(this.divergencias)}
+          ${tabelaPermutaFisica(this.permutaFisica)}
+        </div>
+      </urbi-grid>
     `;
   }
 

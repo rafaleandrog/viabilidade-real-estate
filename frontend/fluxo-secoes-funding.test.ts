@@ -323,7 +323,7 @@ for (const [padrao, cfg] of PADROES) {
     aoCentavo(nome('Fluxo de Caixa Acumulado (depois do funding)').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Acumulado');
 
     // `FluxoCalc` do motor não é tocado pelo funding: TIR, VPL e Payback dele
-    // são os desalavancados por §8.1 (os da Análise Financeira). Os cards da
+    // são os desalavancados por §8.1 (os da faixa e do Resumo). Os cards da
     // sub-aba Fluxo de Caixa leem a última linha — ver os testes do fim.
     //
     // ⚠️ A comparação é contra um `calcularFluxo(cfg)` SEM `operacoesFunding` —
@@ -445,7 +445,7 @@ test('a página Fluxo de Caixa monta os KPIs pela última linha (fiação)', asy
   const { readFileSync } = await import('node:fs');
   const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /fluxoCalcAposFunding\(c, this\.funding,/);
-  assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*\$\{this\._renderControles\(\)\}/);
+  assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*<div>\s*\$\{this\._renderControles\(\)\}/);
 });
 
 test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs da tela, após funding', async () => {
