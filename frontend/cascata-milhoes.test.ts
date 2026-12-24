@@ -149,7 +149,7 @@ test('a exceção de milhões NÃO vazou para nenhum outro arquivo do frontend',
   assert.deepEqual(
     vazamentos, [],
     'a abreviação em milhões vale só nos consumidores declarados em CONSUMIDORES (rótulo de barra da cascata '
-    + 'e cartão de terreno máximo) — tabela, Fluxo de Caixa e exportação seguem em 2 casas (C7); a Proforma tem a sua própria exceção (#754)',
+    + 'e cartão de terreno máximo) — as demais tabelas seguem em 2 casas (C7); Proforma e Fluxo de Caixa têm as suas próprias exceções, em inteiros',
   );
 });
 

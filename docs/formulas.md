@@ -192,9 +192,9 @@ restante (`100 − participação da carteira`) é recebido à vista no mês da 
 - **Desalavancada.** Nenhum lado do funding entra: nem as saídas (parcelas, retorno ao investidor)
   nem as entradas (liberações, aportes). É a visão econômica do empreendimento, antes de decidir
   como ele é capitalizado, e é o que mantém TIR, VPL e ROI comparáveis entre estudos com e sem
-  funding. O efeito do funding se lê na sub-aba **Fluxo de Caixa**. Por isso **Despesas Financeiras** aqui
+  funding. O efeito do funding se lê em **Resultados**, no Fluxo de Caixa. Por isso **Despesas Financeiras** aqui
   é só o custo que o usuário classificou como financeiro — o rótulo diz "exclui serviço da dívida"
-  —, enquanto na sub-aba **Fluxo de Caixa** "Custos Financeiros" inclui as duas pontas do
+  —, enquanto no Fluxo de Caixa "Custos Financeiros" inclui as duas pontas do
   funding. São visões diferentes de propósito.
 - **Investimento total e ROI** são a mesma fórmula do Preliminar, somando todo o custo do motor.
 - **TIR.** Calculada sobre o fluxo mensal desalavancado, pelo método de Newton-Raphson. Quando ele
@@ -223,8 +223,8 @@ diferença que sobrar depois disso vem do calendário dos custos, não da defini
 
 ### Exposição máxima e payback
 
-Duas grandezas lidas do **Fluxo de Caixa Acumulado livre** (antes do funding) — nos KPIs da sub-aba
-**Fluxo de Caixa** do Avançado, a mesma regra lê o Fluxo de Caixa Acumulado depois do funding:
+Duas grandezas lidas do **Fluxo de Caixa Acumulado livre** (antes do funding) — nos cartões de
+**Resultados** do Avançado, a mesma regra lê o Fluxo de Caixa Acumulado depois do funding:
 
 ```text
 Exposição máxima = menor valor do acumulado, com piso em zero
@@ -337,14 +337,14 @@ canônico (R$, 2 casas)  ──derivação exata──▶  % do VGV, R$/m²   (e
 No fluxo de caixa, as séries mensais são quantizadas a duas casas a cada depósito, e os agregados
 escalares (VGV total, VPL, VGV da permuta física, receita bruta) na saída; a origem que rateia os
 custos em % do VGV segue com precisão plena, de propósito. A visão anual soma as séries mensais sem
-requantizar — a célula é formatada em duas casas, mas o número bruto agregado por período pode
+requantizar — a célula sai em reais inteiros, mas o número bruto agregado por período pode
 carregar mais casas. Os três campos de VGV fecham a identidade
 `VGV vendável = VGV total − VGV da permuta física` porque o terceiro é derivado dos dois já
 publicados.
 
 ### Estado de conformidade
 
-Quatro exceções de **exibição**, e só quatro — nenhuma muda o que é persistido, o motor ou a entrada:
+Cinco exceções de **exibição**, e só cinco — nenhuma muda o que é persistido, o motor ou a entrada:
 
 | Onde | Casas | Regra |
 |---|---|---|
@@ -352,14 +352,14 @@ Quatro exceções de **exibição**, e só quatro — nenhuma muda o que é pers
 | Rótulo das colunas da cascata do resultado (aba Gráficos) | R$ milhões, 1 casa | o valor exato fica no detalhe de cada coluna |
 | Coluna R$ da Proforma (Preliminar e Avançado, tabela de sensibilidade, CSV e PDF) | 0 (inteiros) | tela e arquivo compartilham a mesma célula; `% VGV` e `R$/m²` não mudam de precisão, mas herdam o sinal do R$ publicado |
 | Resumo do cartão da operação e aba Estrutura de capital do Funding; VGV do cartão e total do filtro na tela de Estudos | R$ milhões, 1 casa, com "mi" (`R$ 20,1 mi`) | o valor exato, em 2 casas, fica no detalhe de cada valor (no cartão e no total de Estudos, ao parar o mouse); valor sem base sai "—", nunca zero; no Funding, a tabela de Operações, os termos por etapa e os painéis do cartão seguem em reais cheios |
+| Fluxo de Caixa do Avançado (tabela de Resultados e de Cenários, CSV, PDF e os números que os acompanham) | 0 (inteiros) | tela e arquivos compartilham a mesma célula; o sinal é decidido depois de arredondar, e o que arredonda a zero fica em branco; o total é o valor exato arredondado, e pode diferir em R$ 1 da soma das parcelas arredondadas; as porcentagens seguem com uma casa |
 
 À parte delas, há a **escala dos gráficos**: Avanço da obra (Custos), Alavancagem mês a mês (Funding) e a
 comparação de Cenários desenham as séries em R$ milhões, com "(R$ milhões)" no título, porque o eixo não
 comporta reais cheios. O valor só é dividido, e sai com até três casas; as tabelas seguem em reais.
 
-Tudo o mais — Fluxo de Caixa (tela, CSV e PDF), orçamento de custos, tipologias, parâmetros
-financeiros, preço unitário e total das alocações, as demais tabelas de Resultados — sai em duas
-casas, e cada função de formatação monetária é única entre tela e exportação. Na tabela da
+Tudo o mais — orçamento de custos, tipologias, parâmetros financeiros, preço unitário e total das
+alocações, o relatório de reconciliação — sai em duas casas, e cada função de formatação monetária é única entre tela e exportação. Na tabela da
 Proforma, linha de custo sai entre parênteses; linha de receita ou resultado, só quando o valor é
 de fato negativo; e o valor que se mostra como zero sai `0`, sem parênteses, em qualquer linha.
 

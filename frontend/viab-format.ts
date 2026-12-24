@@ -22,17 +22,15 @@ export function fmtR$(v: number, comSimbolo = true): string {
   return new Intl.NumberFormat('pt-BR', opcoes).format(v || 0);
 }
 /**
- * #581 — a PRIMEIRA exceção declarada ao contrato C7 (hoje são quatro: esta,
- * `fmtR$Milhoes`, `celulaInteira` e `fmtR$Mi` — ver `CLAUDE.md` § Contratos
- * inegociáveis).
+ * #581 — a PRIMEIRA exceção declarada ao contrato C7 (hoje são cinco: esta,
+ * `fmtR$Milhoes`, `celulaInteira`, `fmtR$Mi` e `celulaFluxo` — ver `CLAUDE.md`
+ * § Contratos inegociáveis).
  *
  * Decisão do autor em 2026-08-26 (leva Avançado, item 4): "ajustar valores em
  * R$ nos urbi-kpis para não terem casas decimais". Ela vale **só para o valor
  * exibido no card de KPI** — a figura grande que o card publica. Persistência,
- * entrada, motor, Fluxo de Caixa e as demais tabelas continuam em 2 casas (a
- * Proforma tem a SUA exceção, `celulaInteira`, #754): `R$ 171.448.400` num card
- * e `R$ 171.448.400,00` numa linha do Fluxo de Caixa são O MESMO número, e a
- * diferença é tipográfica.
+ * entrada, motor e as demais tabelas continuam em 2 casas (a Proforma e o Fluxo
+ * de Caixa têm as SUAS exceções, `celulaInteira` e `celulaFluxo`).
  *
  * ⚠️ É uma função PRÓPRIA, e não um segundo parâmetro de `fmtR$`, de propósito.
  * Parâmetro opcional espalharia a exceção por um argumento que qualquer
@@ -75,9 +73,9 @@ export function fmtR$Kpi(v: number): string {
  *
  * ⚠️ É a SEGUNDA exceção declarada ao contrato C7 ("todo valor monetário
  * resultado de fórmula tem 2 casas"), depois de `fmtR$Kpi` (#581). Ela vale
- * **só** para o rótulo que a barra publica: persistência, entrada, motor,
- * Fluxo de Caixa e as demais tabelas continuam em 2 casas (a Proforma tem a
- * SUA exceção, `celulaInteira`, #754) — e o valor exato, com as 2 casas,
+ * **só** para o rótulo que a barra publica: persistência, entrada, motor
+ * e as demais tabelas continuam em 2 casas (a Proforma e o Fluxo de Caixa têm as
+ * SUAS exceções, `celulaInteira` e `celulaFluxo`) — e o valor exato, com as 2 casas,
  * continua acessível no `title` de
  * cada coluna. Ver `CLAUDE.md` § Contratos inegociáveis.
  *
@@ -113,7 +111,7 @@ export function fmtR$Milhoes(v: number): string {
  * resultado de fórmula tem 2 casas"). Decisão do dono para o Funding (as
  * linhas de operação, os totais e a torre da Estrutura de capital) e para a tela
  * de Estudos (o VGV do cartão e o total do filtro). Vale **só** ali: o detalhe
- * aberto da linha, as tabelas, o Fluxo de Caixa e a exportação seguem em reais cheios, com 2 casas. É
+ * aberto da linha e as demais tabelas seguem em reais cheios, com 2 casas. É
  * arredondamento de EXIBIÇÃO; persistência, entrada e motor não mudam.
  *
  * Símbolo próprio pelo mesmo motivo das outras três exceções: a exceção precisa
@@ -151,22 +149,21 @@ export function fmtR$Mi(v: number): string {
  * anteriores, esta ALCANÇA a exportação da Proforma (CSV/PDF): elas
  * compartilham `celulaProforma` com a tela, e a paridade tela×arquivo é
  * contrato (`frontend/proforma-ordem-linhas.test.ts`). O que NÃO muda:
- * persistência, entrada, motor, Fluxo de Caixa (`celula`/`celulaFx`), as
- * demais tabelas e os textos de detalhe dentro do card — tudo em 2 casas.
+ * persistência, entrada, motor, as demais tabelas e os textos de detalhe dentro
+ * do card — tudo em 2 casas; o Fluxo de Caixa tem a SUA exceção (`celulaFluxo`).
  *
- * Símbolo próprio, e não um parâmetro de `celula`/`fmtR$`, pelo mesmo motivo
- * das duas anteriores: a exceção precisa ser **greppável**, e `celula` é a
- * fonte única do Fluxo de Caixa. O inventário de call sites é travado por
+ * Símbolo próprio, e não um parâmetro de `fmtR$`, pelo mesmo motivo
+ * das duas anteriores: a exceção precisa ser **greppável**. O inventário de call sites é travado por
  * contagem exata em `frontend/proforma-inteiros.test.ts`. Não delega para
  * `fmtR$Kpi` de propósito: `kpi-casas-decimais.test.ts` exige exatamente UMA
  * ocorrência dele neste arquivo.
  *
- * Mesma regra de sinal de `celula` (`negativoContabil`), aplicada ao valor
+ * A regra de sinal é a de `negativoContabil`, aplicada ao valor
  * JÁ arredondado — como em `fmtR$Kpi`/`fmtR$Milhoes`: uma receita a −0,3
  * arredonda para 0 e sai `0`, nunca `(0)`; custo sai entre parênteses em
  * qualquer sinal, porque a app grava custo como valor positivo, menos quando
- * também publica 0 (`negativoNaProforma`). `sempreExibir` tem a mesma semântica de `celula`,
- * com o limiar de célula vazia no análogo inteiro (< 0,5).
+ * também publica 0 (`negativoNaProforma`). Sem `sempreExibir`, o que
+ * publica 0 (< 0,5) sai vazio.
  */
 /**
  * #754: o valor que a coluna R$ da Proforma PUBLICA — o inteiro já arredondado e
@@ -213,12 +210,43 @@ export function negativoNaProforma(v: number, ehCusto: boolean): boolean {
 }
 
 export function celulaInteira(v: number, opcoes: OpcoesCelula = { comParenteses: true }): string {
+  return textoInteiro(v, opcoes);
+}
+
+/** O corpo comum das duas células em inteiros: o sinal e o vazio saem do valor já arredondado. */
+function textoInteiro(v: number, opcoes: OpcoesCelula, simbolo = ''): string {
   const arredondado = inteiroExibido(v);
   if (!opcoes.sempreExibir && arredondado === 0) return '';
-  const abs = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  const abs = simbolo + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
     .format(Math.abs(arredondado));
   if (!opcoes.comParenteses) return arredondado < 0 ? `-${abs}` : abs;
   return negativoNaProforma(v, !!opcoes.custo) ? `(${abs})` : abs;
+}
+
+/**
+ * Valor em R$ do **Fluxo de Caixa**, em **inteiros**: `1.234,56` sai `1.235`.
+ * Fonte ÚNICA da tabela (tela de Resultados e o fluxo de Cenários), do CSV e do
+ * PDF, dos números do cabeçalho dos dois arquivos e do saldo devedor em aberto
+ * que acompanha a tabela.
+ *
+ * ⚠️ É a QUINTA exceção declarada ao contrato C7 ("todo valor monetário resultado
+ * de fórmula tem 2 casas"), decisão do dono. É arredondamento de EXIBIÇÃO:
+ * persistência, entrada e motor não mudam. O total publicado é o total certo
+ * arredondado, nunca a soma dos meses já arredondados, então pode diferir em
+ * R$ 1 dela. As porcentagens seguem com uma casa.
+ *
+ * Símbolo próprio pelo mesmo motivo das outras: a exceção precisa ser
+ * **greppável**. O inventário de chamadas é travado por contagem exata em
+ * `frontend/fluxo-inteiros.test.ts`.
+ *
+ * Mês sem movimento sai vazio, e o que arredonda a zero também: −0,30 nunca sai
+ * `(0)`. Valor ausente ou não finito sai vazio. `comParenteses: false` é o sinal
+ * de menos do CSV, que uma planilha lê como número; `comSimbolo` põe o `R$`.
+ */
+export function celulaFluxo(v: number, opcoes: OpcoesCelula & { comSimbolo?: boolean } = { comParenteses: true }): string {
+  if (opcoes.formato === 'percentual') return v ? fmtPct(v * 100) : '';
+  if (opcoes.formato === 'sinal') return v ? 'sim' : '';
+  return textoInteiro(v, opcoes, opcoes.comSimbolo ? 'R$\u00a0' : '');
 }
 
 export const fmtNum = (v: number, d = 0) =>
@@ -262,20 +290,18 @@ export interface OpcoesCelula {
    * quando positiva (o app grava custo como valor positivo). */
   custo?: boolean;
   formato?: FormatoCelula;
-  /** #567: quando true, NÃO some com o valor abaixo de R$ 0,005 — mostra
-   * "0,00"/"(0,00)" em vez de célula vazia. O Fluxo de Caixa usa célula vazia
-   * de propósito (mês sem movimento); a Proforma (`celulaProforma`,
-   * `frontend/exportar.ts` — a tela a reexporta) controla visibilidade por LINHA
-   * (`ocultarSeZero`), não por célula, e uma linha-total que fecha em zero
-   * precisa continuar mostrando "0,00", não sumir. */
+  /** #567: quando true, o que publica zero sai "0", e não célula vazia. O Fluxo
+   * de Caixa usa célula vazia de propósito (mês sem movimento); a Proforma
+   * (`celulaProforma`, `frontend/exportar.ts` — a tela a reexporta) controla
+   * visibilidade por LINHA (`ocultarSeZero`), não por célula, e uma linha-total
+   * que fecha em zero precisa continuar na tabela. */
   sempreExibir?: boolean;
 }
 
 /**
  * #567: núcleo da notação contábil — decide só se o valor entra entre
- * parênteses (sem formatar número), para `celula` (Fluxo de Caixa) e
- * `negativoNaProforma` (as duas Proformas, que não marcam o que publica zero)
- * reusarem a MESMA regra em vez de cada formatação numérica duplicá-la: linha de
+ * parênteses (sem formatar número). Quem a usa é `negativoNaProforma`, que não
+ * marca o que publica zero, nas Proformas e no Fluxo de Caixa: linha de
  * CUSTO sempre entre parênteses (a app grava custo como valor positivo, e a
  * notação contábil marca despesa independente do sinal); linha de
  * receita/resultado só entre parênteses quando o valor é REALMENTE negativo
@@ -283,29 +309,6 @@ export interface OpcoesCelula {
  */
 export function negativoContabil(v: number, ehCusto: boolean): boolean {
   return ehCusto || v < 0;
-}
-
-/**
- * #449: célula do Fluxo de Caixa — FONTE ÚNICA para a tabela (tela) e para
- * CSV/PDF (exportação); antes desta issue cada uma tinha sua própria
- * expressão de formatação e divergiam em casas decimais, limiar de célula
- * vazia e representação do negativo (C7 — `docs/formulas.md`).
- *
- * Regras: 2 casas decimais monetárias (`fmtR$`, contrato C7), célula vazia
- * abaixo de R$ 0,005 (a menos que `sempreExibir`), thousand separator pt-BR.
- * `comParenteses=true` é a notação contábil que a tabela sempre usou:
- * negativo SEMPRE entre parênteses, e positivo também quando `custo=true`
- * (`negativoContabil`, acima). `comParenteses=false` usa sinal de menos
- * (`-100,00`) — o modo que a linha informativa "antes do funding" da
- * exportação usava.
- */
-export function celula(v: number, opcoes: OpcoesCelula = { comParenteses: true }): string {
-  if (opcoes.formato === 'percentual') return v ? fmtPct(v * 100) : '';
-  if (opcoes.formato === 'sinal') return v ? 'sim' : '';
-  if (!opcoes.sempreExibir && (!v || Math.abs(v) < 0.005)) return '';
-  const abs = fmtR$(Math.abs(v), false);
-  if (!opcoes.comParenteses) return v < 0 ? `-${abs}` : abs;
-  return negativoContabil(v, !!opcoes.custo) ? `(${abs})` : abs;
 }
 
 // Interpreta um número no formato pt-BR digitado pelo usuário: "." é separador

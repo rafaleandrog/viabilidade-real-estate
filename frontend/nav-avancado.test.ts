@@ -137,27 +137,48 @@ test('Resumo: a aba vem da URL e a troca volta para ela; o endereço sem sub-aba
   assert.deepEqual(avisos, [['viab:subaba-topo', { aba: 'resumo', sub: 'pendencias' }]], 'a troca de aba não foi para a URL');
 });
 
-test('Resumo: voltar do navegador até o endereço sem sub-aba (ou com uma inválida) mostra a Proforma', () => {
-  const abaNaTela = (el: any) => bindingPorSufixo(slotDaPagina(el).pagina, '.aba=');
-  for (const destino of ['', 'inexistente']) {
-    const el = telaAvancado();
-    el.subAba = 'indicadores';
-    el.updated(new Map([['subAba', '']]));
-    assert.equal(abaNaTela(el), 'indicadores');
-    el.subAba = destino;
-    el.updated(new Map([['subAba', 'indicadores']]));
-    assert.equal(abaNaTela(el), 'proforma', `/resumo/${destino} ficou na aba anterior`);
-  }
-  // Ir a outra página e voltar pela barra mantém a aba, como nas demais páginas.
-  const el = telaAvancado();
-  el.subAba = 'pendencias';
-  el.updated(new Map([['subAba', '']]));
-  el.aba = 'custos'; el.subAba = '';
-  el.updated(new Map([['aba', 'resumo'], ['subAba', 'pendencias']]));
-  el.aba = 'resumo';
-  el.updated(new Map([['aba', 'obra']]));
-  assert.equal(abaNaTela(el), 'pendencias');
-});
+// Cada página com sub-abas: o endereço sem sub-aba abre a primeira delas.
+for (const [slug, id, outra, primeira] of [
+  ['resumo', 'resumo', 'indicadores', 'proforma'],
+  ['empreendimento', 'empreendimento', 'tipologias', 'informacoes'],
+  ['custos', 'obra', 'diretos', 'terreno'],
+  ['viabilidade', 'viabilidade', 'financeiro', 'receitas'],
+  ['funding', 'funding', 'estrutura', 'operacoes'],
+] as const) {
+  test(`${slug}: voltar do navegador até o endereço sem sub-aba (ou com uma inválida) mostra a primeira`, () => {
+    // Resumo e Funding desenham a própria barra e recebem `.aba`; as outras usam o `urbi-abas` daqui.
+    const abaNaTela = (el: any) => {
+      const pagina = slotDaPagina(el).pagina;
+      return bindingPorSufixo(pagina, id === 'resumo' || id === 'funding' ? '.aba=' : '.ativa=');
+    };
+    const abrir = () => {
+      const el = telaAvancado();
+      el.aba = slug;
+      el.updated(new Map([['aba', 'cenarios']]));
+      el.subAba = outra;
+      el.updated(new Map([['subAba', '']]));
+      assert.equal(abaNaTela(el), outra);
+      return el;
+    };
+    for (const destino of ['', 'inexistente']) {
+      const el = abrir();
+      el.subAba = destino;
+      el.updated(new Map([['subAba', outra]]));
+      assert.equal(abaNaTela(el), primeira, `/${slug}/${destino} ficou na aba anterior`);
+      // Avançar do navegador: a sub-aba volta ao endereço, e a tela a segue.
+      el.subAba = outra;
+      el.updated(new Map([['subAba', destino]]));
+      assert.equal(abaNaTela(el), outra, `avançar até /${slug}/${outra}`);
+    }
+    // Ir a outra página e voltar pela barra mantém a aba.
+    const el = abrir();
+    el.aba = 'cenarios'; el.subAba = '';
+    el.updated(new Map([['aba', id], ['subAba', outra]]));
+    el.aba = slug;
+    el.updated(new Map([['aba', 'cenarios']]));
+    assert.equal(abaNaTela(el), outra);
+  });
+}
 
 test('Resumo: leitura de outro estudo que chega depois da troca não entra na tela', async () => {
   const { ViabTelaResumo } = await import('./tela-resumo.js');
@@ -184,10 +205,21 @@ test('Proforma saiu de Resultados: os endereços antigos abrem o Resumo na Profo
       assert.equal(bindingPorSufixo(slotDaPagina(el).pagina, '.aba='), 'proforma');
     }
   }
-  const el = telaAvancado();
-  el.aba = 'fluxo';
-  const abas = bindingPorSufixo(slotDaPagina(el).pagina, '.abas=') as Aba[];
-  assert.deepEqual(abas.map((a) => a.label), ['Fluxo de Caixa', 'Análise Financeira']);
+});
+
+test('Resultados abre o Fluxo de Caixa direto, sem sub-abas, por qualquer endereço', () => {
+  for (const slug of ['fluxo', 'resultados']) {
+    for (const sub of ['', 'fluxo-caixa', 'analise-financeira', 'nao-existe']) {
+      const el = telaAvancado();
+      el.aba = slug;
+      el.subAba = sub;
+      el.updated(new Map([['aba', undefined], ['subAba', undefined]]));
+      const { pagina } = slotDaPagina(el);
+      assert.equal(el.aba, 'fluxo', `/${slug}/${sub}`);
+      assert.match(pagina.strings.join(''), /<viab-fluxo-ver /, `/${slug}/${sub} não abriu o Fluxo de Caixa`);
+      assert.ok(!pagina.strings.some((s) => s.includes('.abas=')), `/${slug}/${sub} ainda tem sub-abas`);
+    }
+  }
 });
 
 test('#718: a página Viabilidade tem só Receitas e Financeiro', () => {

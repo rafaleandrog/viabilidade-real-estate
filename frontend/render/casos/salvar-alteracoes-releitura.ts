@@ -79,7 +79,7 @@ export const caso = {
     await abrir(el, 'custos', 'financeiro');
     await esperarAte(() => !!achar(el.shadowRoot, '.ret-box viab-num'));
     await digitarNumero(el, achar(el.shadowRoot, '.ret-box viab-num'), '6');
-    await abrir(el, 'resultados', 'fluxo-caixa');
+    await abrir(el, 'resultados');
     const pagina = () => tela('viab-fluxo-ver')?.shadowRoot.textContent.replace(/\s+/g, ' ') ?? '';
     await esperarAte(() => pagina().length > 500);
     await pausa(50);

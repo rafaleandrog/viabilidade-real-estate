@@ -93,7 +93,7 @@ test('torre sem camada com valor: o texto no lugar, sem torre', { skip: pular ??
   assert.equal(x?.torres, 0);
 });
 
-test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais, e o retorno igual ao da Análise Financeira', { skip: pular ?? false }, async () => {
+test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais, retorno por parte e visão do investidor', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'funding-estrutura', larguras: LARGURAS });
   lentesLimpas(a);
   for (const l of LARGURAS) {
@@ -115,21 +115,21 @@ test('aba Estrutura de capital: torre na senioridade com o FàP na base, totais,
     assert.ok(x.larguraTotais && x.larguraTotais.scroll <= x.larguraTotais.client, `os totais transbordaram em ${l}px`);
     assert.equal(x.sequencia, 0, 'a tabela da sequência voltou');
 
-    // Retorno por parte: as MESMAS linhas da Análise Financeira. Aqui o dinheiro
+    // Retorno por parte: as linhas de `retornoPorParte`. O dinheiro
     // sai em milhões, com o exato no título; MOIC, TIR e payback, no mesmo texto.
     const reais = ['investimento', 'retornoTotal', 'lucro', 'vpl'];
     const ordem = ['parte', 'investimento', 'retornoTotal', 'lucro', 'moic', 'tir', 'vpl', 'payback'];
     const daqui = x.partes.map((p: any, i: number) => ordem.map((c) => (reais.includes(c) && p[c] !== '—' ? x.titulos[i][c] : p[c]).replace(/\u00a0/g, ' ')));
     assert.equal(daqui.length, 3, 'incorporador, dívida e equity');
-    assert.deepEqual(daqui, x.linhasAf.map((r: string[]) => r.map((t) => t.replace(/\u00a0/g, ' '))), 'Retorno por parte ≠ Análise Financeira');
+    assert.deepEqual(daqui, x.partesEsperadas.map((r: string[]) => r.map((t) => t.replace(/\u00a0/g, ' '))), 'a tabela não publica o retorno por parte calculado');
     assert.match(x.partes[1].retornoTotal.replace(/\u00a0/g, ' '), /^R\$ [\d.]+,\d mi$/);
 
-    // Visão do investidor: os mesmos números, com a mesma conta.
-    assert.equal(x.visao['Equity Multiple'], x.visaoAf['Equity Multiple']);
+    // Visão do investidor: os números de `visaoInvestidor`.
+    assert.equal(x.visao['Equity Multiple'], x.visaoEsperada.multiplo);
     assert.match(x.visao['Equity Multiple'], /×$/);
-    assert.equal(x.visao['Yield a.a. (sobre a exposição máxima)'], x.visaoAf['Yield a.a. (sobre a exposição máxima)']);
+    assert.equal(x.visao['Yield a.a. (sobre a exposição máxima)'], x.visaoEsperada.rendimento);
     const ltvs = (o: Record<string, string>) => Object.entries(o).filter(([k]) => k.startsWith('LTV')).map(([, v]) => v);
-    assert.deepEqual(ltvs(x.ltvs), ltvs(x.visaoAf));
+    assert.deepEqual(ltvs(x.ltvs), x.visaoEsperada.ltvs);
     assert.equal(ltvs(x.ltvs).length, 2);
 
     // Os totais amarrados às camadas da torre, pelo valor exato (título do total

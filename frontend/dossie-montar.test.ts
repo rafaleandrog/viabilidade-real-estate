@@ -231,7 +231,10 @@ test('Avançado: TIR, VPL e Payback do dossiê são os do PDF do Fluxo de Caixa 
   // O PDF sem os KPIs depois do funding publica os do Fluxo de Caixa Livre, a base do dossiê.
   const pdf = htmlFluxo(ESTUDO_AV, calc, 'jan/2027', 'Meses', fundingCalc!.noFluxo, [], []);
   const k = kpis(dossieAvancado(entrada), 'indicadores');
-  for (const [rotuloPdf, valor] of [['TIR', k['TIR']], ['VPL', k['VPL']], ['Payback', k['Payback']], ['Juros de Clientes', k['Juros de clientes']], ['Receita Bruta — VGV', k['Receita Bruta — VGV']]]) {
+  // O PDF do fluxo publica reais inteiros, e o dossiê, centavos: o mesmo número, arredondado.
+  const inteiro = (texto: string) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+    .format(Math.round(Number(texto.replace(/[^\d,-]/g, '').replace(',', '.'))));
+  for (const [rotuloPdf, valor] of [['TIR', k['TIR']], ['VPL', inteiro(k['VPL'])], ['Payback', k['Payback']], ['Juros de Clientes', inteiro(k['Juros de clientes'])], ['Receita Bruta — VGV', inteiro(k['Receita Bruta — VGV'])]]) {
     assert.ok(pdf.includes(`<div class="r">${rotuloPdf}</div><div class="v">${valor}</div>`), `${rotuloPdf} difere do PDF do fluxo`);
   }
 });

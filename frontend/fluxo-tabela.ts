@@ -1,7 +1,7 @@
 import { html, css, nothing, type TemplateResult } from 'lit';
-import { fmtR$, fmtR$Kpi, fmtPct, fmtNum, celula as celulaCompartilhada } from './viab-format.js';
+import { fmtR$Kpi, fmtPct, fmtNum, celulaFluxo, inteiroExibido, semZeroNegativo } from './viab-format.js';
 import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
-import { calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
+import { fileiraKpis, type KpiFileira } from './fileira-kpis.js';
 import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta } from './fluxo-caixa-motor.js';
 import { type FundingNoFluxo } from './funding-motor.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
@@ -11,7 +11,7 @@ import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js
 //
 // Extraídos de tela-fluxo-ver.ts (Etapa 8 · #56) para serem reusados pela aba
 // Cenários sem duplicar as ~150 linhas da tabela mensal (colunas fixas sticky
-// + scroll horizontal) e os 4 KPIs. São funções PURAS: recebem o cálculo do
+// + scroll horizontal) e os KPIs. São funções PURAS: recebem o cálculo do
 // motor + o mapa de colapso + um callback de toggle e devolvem o TemplateResult.
 // O estado de colapso vive no componente hospedeiro (tela-fluxo-ver / cenários).
 // ─────────────────────────────────────────────────────────────────────────
@@ -32,13 +32,13 @@ export const GRUPO_CUSTO_LABEL: Record<string, string> = {
 
 /**
  * Notação contábil da célula: vazio para zero; custos entre parênteses.
- * #449: delega para `celula` de `viab-format.ts` — fonte única com a
+ * #449: delega para `celulaFluxo` de `viab-format.ts` — fonte única com a
  * exportação (`celulaFx`, `frontend/exportar.ts`). `negativoEntreParenteses`
  * aqui é na verdade "linha de custo" (`ehCusto`, no call site) — o nome do
  * parâmetro é preservado para não tocar os ~9 call sites deste arquivo.
  */
 export function celula(v: number, negativoEntreParenteses: boolean): string {
-  return celulaCompartilhada(v, { comParenteses: true, custo: negativoEntreParenteses });
+  return celulaFluxo(v, { comParenteses: true, custo: negativoEntreParenteses });
 }
 
 /** Estilos da tabela + KPIs — o componente hospedeiro os adiciona a `static styles`. */
@@ -58,85 +58,6 @@ export const estiloFluxoTabela = css`
   .reconciliacao-lista li { color: var(--cor-texto-sec); overflow-wrap: anywhere; min-width: 0; }
   .reconciliacao-lista li.erro { color: var(--cor-erro); }
   .reconciliacao-lista strong { color: inherit; }
-
-  /* #579: track alargada de 180 para 210px. Os 9 .kpi-card são markup
-     próprio (sem shadow DOM) — a defesa real contra o VALOR transbordando
-     é o overflow-wrap em .kpi-card .valor, abaixo; a track só dá folga.
-     ATENCAO #596: havia aqui um override de min-width para urbi-kpi, porque o
-     KPI extra de tela-cenarios.ts ("Resultado apos custo financeiro") morava
-     nesta mesma grade. Aquele KPI saiu, e com ele o UNICO urbi-kpi que
-     alcancava .fx-kpis — conferido por grep antes de remover. A regra saiu
-     junto: seletor sem consumidor nao protege nada e ainda da a impressao de
-     que alguem depende dele.
-     (Sem CRASE neste bloco, de proposito: uma crase dentro do template literal
-     de css FECHA o template, e o guard acusa "comentario CSS sem fechar" —
-     apontando para o lugar errado. Aconteceu duas vezes ao escrever este
-     proprio comentario, a segunda na frase que descrevia a armadilha.) */
-  .fx-kpis-nota { margin: 0 0 8px; font-size: 0.8rem; color: var(--cor-texto-sec); }
-  .fx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
-
-  /* #352 (BUG7-44): a variação % (#132) precisa ficar DENTRO da mesma moldura
-     do KPI, mas urbi-kpi (ui/src/urbi-kpi.ts, no monorepo) só declara 4 props
-     (rotulo/valor/variante/formato) e o render() não tem slot — nada de
-     markup filho sobrevive. Overlay por cima também não serve: o layout
-     interno é shadow DOM inacessível a esta folha e sobrepunha o valor
-     (#262). A saída determinística (D7) é abandonar urbi-kpi nesses 6 cards e
-     desenhar com markup + tokens próprios do app — mesmo padrão do .comp de
-     tela-analise-mercado.ts — para rótulo, valor e variação conviverem na
-     mesma caixa, sem depender de slot inexistente. */
-  .kpi-card {
-    background: var(--cor-superficie);
-    border: 1px solid var(--cor-borda);
-    border-radius: 8px;
-    padding: 14px 16px;
-    min-width: 0;
-  }
-  .kpi-card .rotulo {
-    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.4px;
-    color: var(--cor-texto-sec); font-weight: 700;
-  }
-  .kpi-card .valor {
-    font-size: 1.4rem; font-weight: 700;
-    color: var(--cor-texto-forte);
-    margin-top: 4px;
-    /* #579: fmtR$ intercala R$ e o número com um ESPAÇO NÃO-QUEBRÁVEL
-       (Intl.NumberFormat pt-BR/BRL — U+00A0), então "R$ 171.448.400,00" é UM
-       token para o navegador sem overflow-wrap: nada nele quebra sozinho,
-       mesmo com white-space normal (default aqui). Markup próprio, sem
-       shadow DOM — ao contrário do urbi-kpi, esta quebra funciona de
-       verdade (medido, não presumido: frontend/render/kpis-fluxo.render.test.ts). */
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-  /* #1036: no celular os nove cards ficavam um por linha (~1.000px de altura
-     antes da tabela). Abaixo de 600px eles vão em duas colunas, com menos
-     respiro e o valor menor — os cards continuam sendo os mesmos, com a linha
-     de detalhe e a variação dos Cenários, que o urbi-kpi não carrega. */
-  @media (max-width: 599px) {
-    .fx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .kpi-card { padding: 8px 10px; }
-    .kpi-card .valor { font-size: 1rem; margin-top: 2px; }
-    .kpi-var, .kpi-info { margin-top: 3px; }
-  }
-  .kpi-card.erro .valor { color: var(--cor-erro); }
-  .kpi-card.sucesso .valor { color: var(--cor-sucesso); }
-  .kpi-var {
-    margin-top: 6px;
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
-    pointer-events: none;
-  }
-  .kpi-var.melhor { color: var(--cor-sucesso); }
-  .kpi-var.pior { color: var(--cor-erro); }
-  /* Variação indefinida ("n/d"): neutra, e com o motivo no title. */
-  .kpi-var.kpi-nd { color: var(--cor-texto-sec); font-weight: 400; pointer-events: auto; }
-  /* #456: linha de detalhe (% + mês) dos três KPIs derivados — neutra, ao
-     contrário de .kpi-var, que carrega semântica de melhor/pior. */
-  .kpi-info {
-    margin-top: 6px;
-    font-size: 0.72rem;
-    color: var(--cor-texto-sec);
-  }
 
   .fx-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--cor-borda); border-radius: 8px; }
   /* No computador a faixa de indicadores e a barra ficam paradas acima da página: sem
@@ -291,140 +212,52 @@ function resultadoDe(c: FluxoCalc): number {
 }
 
 /**
- * Seta ↑/↓ + variação % de um KPI contra o cenário real (#132). Devolve
- * `nothing` quando não há base (uso normal, fora de Cenários) ou quando a
- * variação é desprezível — ver `calcularVariacao`.
+ * Os KPIs do topo da página, na ordem de leitura: três do caixa, e depois o
+ * retorno do dinheiro e os dois da carteira de clientes. Não repetem a faixa do
+ * estudo, que é do projeto inteiro e antes do funding: sem funding e sem filtro de
+ * fase (`soUmaFase`), Resultado e Exposição seriam os mesmos de lá e não entram. Com funding, os quatro que ele muda dizem
+ * "depois do funding" no rótulo; Juros de clientes e Carteira máxima não dependem
+ * dele. `c` já é o caixa que o rótulo descreve (`fluxoCalcAposFunding`).
+ *
+ * A exposição vai em módulo (é o caixa que falta no pior mês) e sem cor, como na faixa.
  */
-function varKpi(novo: number | null, base: number | null | undefined, maiorMelhor: boolean) {
-  if (base === undefined || base === null) return nothing;
-  const v = calcularVariacao(novo, base, maiorMelhor);
-  if (!v) return nothing;
-  const seta = v.pct > 0 ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down';
-  return html`
-    <span class="kpi-var ${v.melhor ? 'melhor' : 'pior'}"
-      title=${`${v.melhor ? 'Melhor' : 'Pior'} que o cenário real (${v.texto})`}>
-      <urbi-icone classe=${seta}></urbi-icone>${v.texto}
-    </span>
-  `;
+export function kpisFluxo(c: FluxoCalc, aposFunding = false, soUmaFase = false): TemplateResult {
+  const depois = aposFunding ? ' depois do funding' : '';
+  const resultado = resultadoDe(c);
+  const cor = (v: number): KpiFileira['variante'] => (inteiroExibido(v) === 0 ? '' : v > 0 ? 'sucesso' : 'erro');
+  /** O peso do número sobre a Receita Bruta e, quando há, o mês dele: vai na dica do cartão. */
+  const peso = (v: number, mes: number | null = null) => (c.receitaBruta > 0
+    ? `${fmtPct(pctDeReceitaBruta(Math.abs(v), c.receitaBruta))} da Receita Bruta (VGV)${mes === null ? '' : `, em ${c.meses[mes] ?? `M${mes + 1}`}`}`
+    : undefined);
+  const foraDaFaixa: KpiFileira[] = aposFunding || soUmaFase ? [
+    { chave: 'resultado', rotulo: `Resultado${depois}`, valor: fmtR$Kpi(resultado), variante: cor(resultado) },
+    { chave: 'exposicao', rotulo: `Exposição${depois}`, valor: fmtR$Kpi(Math.abs(c.exposicaoMaxima)),
+      title: peso(c.exposicaoMaxima, c.mesExposicaoMaxima) },
+  ] : [];
+  return fileiraKpis([
+    ...foraDaFaixa,
+    { chave: 'vpl', rotulo: `VPL${depois}`, valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
+    { chave: 'payback', rotulo: `Payback${depois}`, valor: textoPayback(c) },
+    { chave: 'juros', rotulo: 'Juros de clientes', valor: fmtR$Kpi(c.jurosClientes), title: peso(c.jurosClientes) },
+    { chave: 'carteira', rotulo: 'Carteira máxima', valor: fmtR$Kpi(c.carteiraClientesMaxima),
+      title: peso(c.carteiraClientesMaxima, c.mesCarteiraClientesMaxima) },
+  ]);
 }
 
 /**
- * Os KPIs do fluxo, incluindo a Receita Bruta canônica (#237).
- *
- * `base` só é passada pela aba Cenários (#132): com ela, Resultado, TIR, VPL e
- * Exposição máxima ganham seta + variação % contra o cenário real (a exposição
- * publica "n/d" quando o cenário real não tem exposição). Payback é
- * uma data, não um escalar comparável — fica sem indicador. Sem `base` o
- * componente renderiza exatamente como antes (aba Fluxo de Caixa e Resumo).
+ * A tabela fecha o caixa depois do funding sem descontar o que as operações
+ * deixam devendo: sem o aviso, um estudo que não quita parece empatar. `lidos`
+ * nomeia os números da tela que leem esse caixa.
  */
-export function kpisFluxo(
-  c: FluxoCalc, base?: FluxoCalc | null, aposFunding = false,
-  /** Saldo devedor das operações no fim do prazo (`saldoDevedorEmAberto`): vai ao lado do Resultado. */
-  saldoEmAberto = 0,
-): TemplateResult {
-  // Todo número depois do funding traz isso no próprio rótulo.
-  const depois = aposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
-  const resultado = resultadoDe(c);
-  const tirTxt = c.tir === null ? '—' : `${fmtPct(c.tir)} a.a.`;
-  const tirVar = c.tir === null ? '' : (c.tir > 0 ? 'sucesso' : 'erro');
-  // #353 (BUG7-45): exposição máxima é min(fluxoAcumulado) com piso em
-  // zero (nunca positiva; 0 quando o acumulado nunca fica negativo) — mas o autor quer a leitura por MAGNITUDE (módulo): exposição
-  // maior (mais dinheiro em risco) é PIOR, mesmo que numericamente mais
-  // negativa. Por isso aqui, ao contrário dos outros KPIs, comparamos
-  // Math.abs() e usamos maiorMelhor = false (magnitude subir é pior).
-  const expMag = Math.abs(c.exposicaoMaxima);
-  const expBaseMag = base ? Math.abs(base.exposicaoMaxima) : undefined;
-  const expVariacao = expBaseMag !== undefined ? calcularVariacao(expMag, expBaseMag, false) : null;
-  // Sem base de comparação, só pinta de erro quando HÁ exposição: com o piso em
-  // zero do motor, projeto sempre positivo mostra R$ 0, que não é alerta.
-  const expVariante = expVariacao ? (expVariacao.melhor ? 'sucesso' : 'erro') : (c.exposicaoMaxima < 0 ? 'erro' : '');
-  // #456: os três indicadores de decisão que a EVI trata como KPI de primeira
-  // classe e que o app só publicava na exportação — juros de clientes,
-  // carteira máxima e o mês/%VGV da exposição. Nada editável, tudo derivado
-  // do que `calcularFluxo` já expõe (`jurosClientes`, `carteiraClientesMaxima`
-  // + `mesCarteiraClientesMaxima`, `mesExposicaoMaxima`). O "VGV" dos três
-  // percentuais é `receitaBruta` (grandeza 6, #229) — é o que corresponde ao
-  // `VGVIncorpIndividual` da EVI, não `vgvTotal`/`vgvVendavel` (ver #456).
-  const pctJuros = pctDeReceitaBruta(c.jurosClientes, c.receitaBruta);
-  const pctCarteira = pctDeReceitaBruta(c.carteiraClientesMaxima, c.receitaBruta);
-  const pctExp = pctDeReceitaBruta(expMag, c.receitaBruta);
-  const mesTxt = (mes: number | null) => mes === null ? '' : ` — ${c.meses[mes] ?? `M${mes + 1}`}`;
-  return html`
-    ${aposFunding ? html`<p class="fx-kpis-nota">Resultado, TIR, VPL, Payback e Exposição máxima são <strong>depois do funding</strong> — a última linha da tabela.</p>` : nothing}
-    <div class="fx-kpis">
-      <div class="kpi-card ${resultado >= 0 ? 'sucesso' : 'erro'}">
-        <div class="rotulo">Resultado${depois}</div>
-        <div class="valor">${fmtR$Kpi(resultado)}</div>
-        ${varKpi(resultado, base ? resultadoDe(base) : undefined, true)}
-        ${aposFunding && saldoEmAberto >= 0.01
-          ? html`<div class="kpi-info">Saldo devedor em aberto: ${fmtR$(saldoEmAberto)}</div>` : nothing}
-      </div>
-      <div class="kpi-card ${tirVar}">
-        <div class="rotulo">TIR${depois}</div>
-        <div class="valor">${tirTxt}</div>
-        ${varKpi(c.tir, base ? base.tir : undefined, true)}
-      </div>
-      <div class="kpi-card ${c.vpl >= 0 ? 'sucesso' : 'erro'}">
-        <div class="rotulo">VPL${depois}</div>
-        <div class="valor">${fmtR$Kpi(c.vpl)}</div>
-        ${varKpi(c.vpl, base ? base.vpl : undefined, true)}
-      </div>
-      <div class="kpi-card">
-        <div class="rotulo">Payback${depois}</div>
-        <div class="valor">${textoPayback(c)}</div>
-      </div>
-      <div class="kpi-card ${expVariante}">
-        <!-- #456 critério 6: o rótulo declara de que fluxo é a exposição. Por
-             padrão é o fluxo LIVRE (desalavancado) — FluxoCalc.exposicaoMaxima
-             do motor nunca inclui funding. Com \`aposFunding\`, \`c\` veio de
-             \`fluxoCalcAposFunding\` e a exposição é a do caixa final. -->
-        <div class="rotulo">Exposição máxima ${aposFunding ? DEPOIS_DO_FUNDING : '(fluxo livre)'}</div>
-        <div class="valor">${fmtR$Kpi(expMag)}</div>
-        ${base && exposicaoSemBase(base.exposicaoMaxima)
-          ? html`<span class="kpi-var kpi-nd" title=${MOTIVO_SEM_BASE} aria-label=${MOTIVO_SEM_BASE}>${TEXTO_VARIACAO_SEM_BASE}</span>`
-          : varKpi(expMag, expBaseMag, false)}
-        <div class="kpi-info">${fmtPct(pctExp)} do VGV${mesTxt(c.mesExposicaoMaxima)}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="rotulo">Juros de clientes</div>
-        <div class="valor">${fmtR$Kpi(c.jurosClientes)}</div>
-        <div class="kpi-info">${fmtPct(pctJuros)} da Receita Bruta</div>
-      </div>
-      <div class="kpi-card">
-        <div class="rotulo">Carteira máxima de clientes</div>
-        <div class="valor">${fmtR$Kpi(c.carteiraClientesMaxima)}</div>
-        <div class="kpi-info">${fmtPct(pctCarteira)} do VGV${mesTxt(c.mesCarteiraClientesMaxima)}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="rotulo">Receita Bruta — VGV</div>
-        <div class="valor">${fmtR$Kpi(c.receitaBruta)}</div>
-        ${varKpi(c.receitaBruta, base ? base.receitaBruta : undefined, true)}
-      </div>
-      <div class="kpi-card"
-        title=${`VGV Total ${fmtR$(c.vgvTotal)} · VGV Permuta Física ${fmtR$(c.vgvPermutaFisica)} · ` +
-          // #241: as três grandezas de contratação (#227/#229) — bruto, desconto
-          // comercial e líquido — não tinham lugar na tela nem na exportação.
-          // Ficam aqui, junto das outras informativas, em vez de virarem 3 KPIs
-          // novos — decisão que segue valendo depois da #456 (que já levou o
-          // grid a 9 cards com os três indicadores novos de decisão).
-          `Venda Bruta Contratada ${fmtR$(c.vendaBrutaContratada)} · ` +
-          `Desconto Comercial ${fmtR$(c.descontoComercial)} · ` +
-          `Venda Líquida Contratada ${fmtR$(c.vendaLiquidaContratada)}`}>
-        <!-- #229: rótulo corrigido — este valor é VGV VENDÁVEL (potencial menos
-             permuta física), não "Receita Bruta" no sentido de recebimento em
-             caixa (#228); "Receita Bruta (VGV)" confundia as duas grandezas. -->
-        <div class="rotulo">VGV Vendável</div>
-        <div class="valor">${fmtR$Kpi(c.vgvVendavel)}</div>
-        ${varKpi(c.vgvVendavel, base ? base.vgvVendavel : undefined, true)}
-      </div>
-    </div>
-  `;
+export function avisoSaldoEmAberto(saldo: number, sujeito: string, lidos: string): TemplateResult | typeof nothing {
+  if (inteiroExibido(saldo) <= 0) return nothing;
+  return html`<urbi-banner class="aviso-saldo" variante="alerta">Depois do funding, ${sujeito} termina devendo ${celulaFluxo(saldo, { comParenteses: false, comSimbolo: true })} às operações (saldo devedor em aberto). ${lidos} não descontam essa dívida.</urbi-banner>`;
 }
 
 /** #189/#229: peso da linha sobre o VGV Vendável — vazio sem base ou linha sem sentido. */
 function pctVgv(total: number, vgv: number, ocultar: boolean): string {
   if (ocultar || vgv <= 0) return '';
-  return fmtPct((total / vgv) * 100);
+  return fmtPct((semZeroNegativo(total) / vgv) * 100);
 }
 
 /**
@@ -548,14 +381,16 @@ function linhaResultado(
   depoisDoFunding = false,
 ): TemplateResult {
   const total = nome.includes('Acumulado') ? valores[valores.length - 1] : valores.reduce((s, v) => s + v, 0);
+  // A cor segue o número publicado: −0,30 sai vazio, e vazio não é negativo.
+  const sinal = (v: number) => (inteiroExibido(v) < 0 ? 'neg' : 'pos');
   return html`
     <tr class="resultado" data-linha=${dataLinha || nothing}>
       <td class="c1">${nome}${depoisDoFunding ? html`<br>${DEPOIS_DO_FUNDING}` : nothing}</td>
       <td class="c2"></td><td class="c3"></td>
-      <td class="c4 num ${total >= 0 ? 'pos' : 'neg'}">${celula(total, false)}</td>
-      <td class="c5 num ${vpl >= 0 ? 'pos' : 'neg'}">${celula(vpl, false)}</td>
+      <td class="c4 num ${sinal(total)}">${celula(total, false)}</td>
+      <td class="c5 num ${sinal(vpl)}">${celula(vpl, false)}</td>
       <td class="c6"></td>
-      ${valores.map((v) => html`<td class="num ${v >= 0 ? 'pos' : 'neg'}">${celula(v, false)}</td>`)}
+      ${valores.map((v) => html`<td class="num ${sinal(v)}">${celula(v, false)}</td>`)}
     </tr>
   `;
 }
@@ -591,8 +426,8 @@ function linhaResultado(
  *     = Fluxo de Caixa Mensal / Acumulado           (alavancado, VPL = c.vpl + vplLiquido)
  *
  * e a identidade que ela passa a AFIRMAR, mês a mês e no total, é
- * `Fluxo de Caixa = Fluxo de Caixa Livre + entradas − saídas` — a mesma do
- * card da aba Análise Financeira e a mesma da planilha.
+ * `Fluxo de Caixa = Fluxo de Caixa Livre + entradas − saídas` — a mesma da
+ * planilha.
  *
  * Com `null` (estudo sem funding) a tabela renderiza **exatamente** como
  * antes: uma seção de fecho só, com os rótulos `Fluxo de Caixa Mensal` /
@@ -647,8 +482,8 @@ export function tabelaFluxo(
   // (`Caixa Livre` → fluxos de funding → `Caixa`):
   //
   //   · o Fluxo de Caixa LIVRE é o desalavancado do motor (`c.fluxoMensal`),
-  //     com o VPL desalavancado (`c.vpl`) — é ele que os KPIs da Análise
-  //     Financeira leem, por §8.1; os KPIs da sub-aba Fluxo de Caixa leem a
+  //     com o VPL desalavancado (`c.vpl`) — é ele que a faixa do estudo e o
+  //     Resumo leem, por §8.1; os KPIs do topo da página leem a
   //     linha de baixo (`fluxoCalcAposFunding`), por pedido do dono;
   //   · o Fluxo de Caixa é o alavancado (`funding.fluxoMensal`), com
   //     `c.vpl + funding.vplLiquido`.

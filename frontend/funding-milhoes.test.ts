@@ -89,7 +89,7 @@ test('a exceção "R$ mi" NÃO vazou para nenhum outro arquivo do frontend', () 
   assert.deepEqual(
     vazamentos, [],
     'o valor em milhões com sufixo "mi" vale só nos consumidores declarados em CONSUMIDORES — '
-    + 'tabela de operações, termos do contrato, Fluxo de Caixa e exportação seguem em 2 casas (C7)',
+    + 'tabela de operações e termos do contrato seguem em 2 casas (C7); Proforma e Fluxo de Caixa têm as suas próprias exceções, em inteiros',
   );
 });
 

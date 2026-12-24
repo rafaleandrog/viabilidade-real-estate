@@ -13,6 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { nothing } from 'lit';
 import { calcularFluxo, aplicarCenario, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
 import { fluxoCalcAposFunding, saldoDevedorEmAberto } from './fluxo-real.js';
@@ -22,7 +23,7 @@ import { indicadoresAoVivo, type DadosEstudoAvancado } from './indicadores-ao-vi
 import { indicadoresDaLinha, diferencasDaSimulacao } from './cenarios-kpis.js';
 import { kpisFaixaAvancado } from './faixa-indicadores.js';
 import { dossieAvancado } from './dossie-montar.js';
-import { fmtR$, fmtPct, fmtPctOuIndef, fmtR$Kpi } from './viab-format.js';
+import { celulaFluxo, fmtR$, fmtPct, fmtPctOuIndef, fmtR$Kpi } from './viab-format.js';
 import { respostasEstudoAvancado } from './fixtures/estudo-avancado-respostas.js';
 
 // O shell é um dublê: responde às leituras do Painel com a fixture do caso.
@@ -210,6 +211,20 @@ test('Cenários: o filtro de fase do cartão do fluxo só muda o fluxo; a linha 
   assert.ok(Math.abs(filtrado.ultimoCalc.vgvTotal * 2 - inteiro.ultimoCalc.vgvTotal) < 1, 'o fluxo não seguiu o filtro');
 });
 
+test('Cenários: com o cartão do fluxo fechado, o fluxo do cenário não é calculado', () => {
+  const d = respostasEstudoAvancado(true);
+  const fluxos = (fluxoAberto: boolean) => {
+    const el = telaCenarios(d, { precoPct: 5, faseFiltro: 'Fase 2', fluxoAberto });
+    const fases: string[] = [];
+    const original = el._calc.bind(el);
+    el._calc = (params: unknown, fase = '') => { fases.push(fase); return original(params, fase); };
+    el.render();
+    return fases.filter((f) => f === 'Fase 2').length;
+  };
+  assert.equal(fluxos(true), 1, 'aberto, o fluxo da fase é calculado uma vez');
+  assert.equal(fluxos(false), 0, 'fechado, o fluxo da fase foi calculado sem aparecer');
+});
+
 // Um financiamento à produção que não quita: depois do funding o caixa fica em
 // zero, e o cenário que perde dinheiro parecia empatar.
 function estudoQueNaoQuita(): any {
@@ -240,10 +255,10 @@ test('cenário salvo que dava zero depois do funding mostra o prejuízo, e o car
   const aberto = valores(telaCenarios(d, { precoPct: -45, custoPct: 15, velPct: -50, fluxoAberto: true }).render());
   const saldo = saldoDevedorEmAberto(funding);
   assert.ok(saldo > 1, 'a operação precisa terminar devendo');
-  assert.ok(aberto.includes(fmtR$(saldo)), 'o saldo devedor em aberto não aparece no cartão do fluxo');
+  assert.ok(aberto.includes(celulaFluxo(saldo, { comParenteses: false, comSimbolo: true })), 'o saldo devedor em aberto não aparece no cartão do fluxo');
 });
 
-test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no rótulo e o saldo devedor em aberto ao lado', () => {
+test('Fluxo de Caixa e Funding: "depois do funding" no rótulo e o saldo devedor em aberto ao lado', () => {
   for (const [d, deve] of [[estudoQueNaoQuita(), true], [respostasEstudoAvancado(true), false]] as const) {
     // Preço baixo deixa a operação sem caixa para quitar.
     if (deve) for (const l of d.receitas.dados) for (const t of l.tipologias) t.preco_m2 *= 0.4;
@@ -256,17 +271,33 @@ test('Fluxo de Caixa, Análise Financeira e Funding: "(depois do funding)" no r�
       calc: c, calcProjeto: c, fundingCalc: f, fundingCalcProjeto: f, funding: f.noFluxo, operacoes: d.operacoesFunding.dados, visao: 'mensal',
       dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: [], tipologias: [], crono: d.cronograma.dados, dataInicio: 'jan/2027', taxa: 12 },
     });
+    // Os cartões leem a última linha da tabela, não o caixa de antes do funding.
+    const publicados = valores(ver._kpis(c));
+    assert.ok(publicados.includes(fmtR$Kpi(f.noFluxo.fluxoAcumulado.at(-1)!)), 'o Resultado não é o da última linha da tabela');
+    assert.ok(!publicados.includes(fmtR$Kpi(c.fluxoAcumulado.at(-1)!)), 'um cartão mostra o caixa de antes do funding');
     const est = Object.assign(new ViabFunding(), { funding: f });
-    for (const [tela, template, minimo] of [
-      ['cartões do Fluxo de Caixa', ver._kpis(c), 5], ['Análise Financeira', ver._renderAnaliseFinanceira(c, c, null), 2],
-      ['KPIs do Funding', est._renderKpis({ kpis: { dividaTotal: 1, equityTerceiros: 0, dividaSobreCapitalPct: 50, exposicaoMaxima: 1 } }), 0],
+    assert.equal(ver._kpis(c).values.at(-1) !== nothing, deve, 'cartões do Fluxo de Caixa: aviso do saldo em aberto');
+    for (const [tela, template, publicado, minimo] of [
+      ['cartões do Fluxo de Caixa', ver._kpis(c), deve ? celulaFluxo(saldo, { comParenteses: false, comSimbolo: true }) : 'aviso', 4],
+      ['KPIs do Funding', est._renderKpis({ kpis: { dividaTotal: 1, equityTerceiros: 0, dividaSobreCapitalPct: 50, exposicaoMaxima: 1 } }), fmtR$(saldo), 0],
     ] as const) {
       const v = valores(template);
-      assert.equal(v.includes(fmtR$(saldo)), deve, `${tela}: saldo em aberto`);
-      assert.ok(v.filter((x) => String(x).trim().endsWith('(depois do funding)')).length >= minimo, `${tela}: rótulos`);
+      assert.equal(v.includes(publicado), deve, `${tela}: saldo em aberto`);
+      assert.ok(v.filter((x) => String(x).trim().endsWith('depois do funding')).length >= minimo, `${tela}: rótulos`);
     }
     assert.ok(valores(est._renderKpis({ kpis: {} })).includes('Exposição máxima (depois do funding)'), 'KPIs do Funding: rótulo');
   }
+});
+
+test('Fluxo de Caixa sem funding: Resultado e Exposição só aparecem com filtro de fase, quando não repetem a faixa', () => {
+  const d: any = respostasEstudoAvancado(true);
+  const c = calcularFluxo(configDe(d));
+  const rotulos = (faseFiltro: string) => {
+    const ver = Object.assign(new ViabFluxoVer(), { calc: c, fundingCalc: null, funding: null, faseFiltro });
+    return valores(ver._kpis(c)).filter((v) => v === 'Resultado' || v === 'Exposição');
+  };
+  assert.deepEqual(rotulos(''), []);
+  assert.deepEqual(rotulos('Fase 2'), ['Resultado', 'Exposição']);
 });
 
 test('dossiê: a tela do Fluxo entrega o fluxo do projeto inteiro, antes do funding', async () => {

@@ -1,5 +1,5 @@
-// Render do "depois do funding" nos cards do Fluxo de Caixa (#1060): a nota acima
-// deles e o aviso em CADA rótulo aparecem com funding efetivo e somem sem ele. A aba
+// Render do "depois do funding" nos cartões do Fluxo de Caixa (#1060, #1171): o aviso
+// no rótulo aparece com funding efetivo e some sem ele. A aba
 // Cenários não tem cartões: nela, só a tabela do fluxo muda. Ver o topo de
 // `casos/kpis-fluxo-apos-funding.ts` e `casos/cenarios-nota-funding.ts`.
 
@@ -22,19 +22,21 @@ async function medir(caso: string) {
   return x;
 }
 
-const COM = {
-  notas: 1, notaAntesDosCards: true,
-  depois: ['Resultado', 'TIR', 'VPL', 'Payback', 'Exposição máxima'].map((r) => `${r} (depois do funding)`),
-  exposicao: ['Exposição máxima (depois do funding)'],
-};
-const SEM = { notas: 0, notaAntesDosCards: false, depois: [], exposicao: ['Exposição máxima (fluxo livre)'] };
+const NUMERO = /^-?R\$ -?[\d.]+$/;
+const cartoes = (x: any[]) => x.map((k) => k.rotulo);
 
-test('Fluxo de Caixa com funding efetivo: nota acima dos cards e cada rótulo "depois do funding"', { skip: pular ?? false }, async () => {
-  assert.deepEqual(await medir('kpis-fluxo-apos-funding'), COM);
+test('Fluxo de Caixa com funding efetivo: seis cartões, e os quatro lidos depois do funding dizem isso', { skip: pular ?? false }, async () => {
+  const x = await medir('kpis-fluxo-apos-funding');
+  assert.deepEqual(cartoes(x), [
+    'Resultado depois do funding', 'Exposição depois do funding', 'VPL depois do funding', 'Payback depois do funding',
+    'Juros de clientes', 'Carteira máxima',
+  ]);
+  for (const k of x) if (!k.rotulo.startsWith('Payback')) assert.match(k.valor, NUMERO, `${k.rotulo}: ${k.valor}`);
 });
 
-test('Fluxo de Caixa sem operação: sem nota, exposição do fluxo livre', { skip: pular ?? false }, async () => {
-  assert.deepEqual(await medir('kpis-fluxo-livre'), SEM);
+test('Fluxo de Caixa sem operação: só os quatro que a faixa do estudo não mostra, sem prometer funding', { skip: pular ?? false }, async () => {
+  assert.deepEqual(cartoes(await medir('kpis-fluxo-livre')),
+    ['VPL', 'Payback', 'Juros de clientes', 'Carteira máxima']);
 });
 
 test('Cenários com funding efetivo: a tabela do cenário traz as seções de funding, sem cartões', { skip: pular ?? false }, async () => {

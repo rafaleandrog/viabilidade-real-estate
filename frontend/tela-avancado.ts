@@ -48,7 +48,7 @@ import { kpisFaixaAvancado, renderFaixa } from './faixa-indicadores.js';
 //   Funding           → Operações · Financiamento à produção · Estrutura de capital,
 //                        as três dentro de um viab-funding só (uma carga, uma simulação)
 //   Custos            → Terreno · Obra · Diretos · Indiretos · Financeiro
-//   Resultados        → Fluxo de Caixa · Análise Financeira
+//   Resultados        → Fluxo de Caixa, sem sub-abas
 //   Cenários          → Simulação de cenários (sliders + fluxo do cenário)
 //   Análise de mercado→ Projeto × mercado (#199)
 //
@@ -101,8 +101,8 @@ const IDS_TOPO = PAGINAS.map((a) => a.id) as AbaTopo[];
 // (deep links e favoritos antigos). O mapa vive aqui porque o vocabulário de
 // páginas é desta tela.
 // #350: mesmo padrão para a página renomeada de "Fluxo de Caixa" para
-// "Resultados" — id interno 'fluxo' preservado (rota, estado e SUBABAS da
-// #351 dependem dele), slug público 'resultados', e 'fluxo' segue aceito como
+// "Resultados" — id interno 'fluxo' preservado (rota e estado dependem
+// dele), slug público 'resultados', e 'fluxo' segue aceito como
 // alias. As demais páginas têm slug = id.
 const SLUG_POR_ID: Partial<Record<AbaTopo, string>> = { obra: 'custos', fluxo: 'resultados' };
 const ID_POR_SLUG: Record<string, AbaTopo> = { custos: 'obra', resultados: 'fluxo' };
@@ -135,14 +135,8 @@ const SUBABAS: Partial<Record<AbaTopo, SubAba[]>> = {
     { id: 'receitas',   label: 'Receitas',   icone: 'fa-solid fa-hand-holding-dollar' },
     { id: 'financeiro', label: 'Financeiro', icone: 'fa-solid fa-percent' },
   ],
-  // #351: Resultados (id interno 'fluxo') em abas que leem o MESMO
-  // `viab-fluxo-ver`, com a prop `vista` — um único componente carrega e roda
-  // `calcularFluxo` uma vez por aba ativa, em vez de telas repetindo
-  // fetch e motor e podendo divergir entre si.
-  fluxo: [
-    { id: 'fluxo-caixa',        label: 'Fluxo de Caixa',      icone: 'fa-solid fa-money-bill-transfer' },
-    { id: 'analise-financeira', label: 'Análise Financeira',  icone: 'fa-solid fa-chart-line' },
-  ],
+  // Resultados não tem sub-abas: a página é o Fluxo de Caixa. Endereço antigo com
+  // sub-aba (`/resultados/<qualquer coisa>`) abre a mesma página.
   // Funding em 3 abas. A barra é desenhada por `viab-funding`, que é um só para
   // as três; aqui a lista serve para a sub-aba entrar e sair da URL.
   funding: ABAS_FUNDING,
@@ -238,7 +232,6 @@ export class ViabTelaAvancado extends LitElement {
     viabilidade: 'receitas',
     funding: 'operacoes',
     obra: 'terreno',
-    fluxo: 'fluxo-caixa', // #351: Resultados abre no Fluxo de Caixa, como antes das sub-abas
   };
 
   // #251: quando a URL traz uma subaba válida para a página ativa, ela vira a
@@ -252,11 +245,15 @@ export class ViabTelaAvancado extends LitElement {
         this.subAtiva = { ...this.subAtiva, [this.aba]: this.subAba };
       }
     }
-    // Voltar do navegador até `/resumo`: a página é a mesma e só a sub-aba some
-    // da URL. Entrar no Resumo por outra página mantém a última aba, como nas demais.
-    if (changed.get('subAba') && !changed.has('aba') && this.aba === 'resumo') {
-      const id = abaResumoValida(this.subAba);
-      if (this.subAtiva.resumo !== id) this.subAtiva = { ...this.subAtiva, resumo: id };
+    // Voltar do navegador até o endereço sem a sub-aba: a página é a mesma e só a
+    // sub-aba some da URL (ou fica uma inválida), então a página abre na primeira.
+    // Entrar numa página por outra mantém a última aba dela.
+    if (changed.get('subAba') && !changed.has('aba')) {
+      const subs = SUBABAS[this.aba];
+      const primeira = subs?.[0].id;
+      if (primeira && !subs!.some((s) => s.id === this.subAba) && this.subAtiva[this.aba] !== primeira) {
+        this.subAtiva = { ...this.subAtiva, [this.aba]: primeira };
+      }
     }
   }
 
@@ -414,10 +411,9 @@ export class ViabTelaAvancado extends LitElement {
       case 'empreendimento':
       case 'viabilidade':
       case 'obra':
-      // #351: 'fluxo' (Resultados) ganhou sub-abas e passou a usar o mesmo
-      // chassi das outras páginas com mais de uma seção.
-      case 'fluxo':
         return this._renderComAbas(this.aba);
+      case 'fluxo':
+        return html`<viab-fluxo-ver .estudo=${this.estudo}></viab-fluxo-ver>`;
       case 'cenarios':
         // Cenários (Etapa 8 · #56): simulação de deltas (preço/custo) sobre o
         // fluxo. Componente exclusivo do Avançado; o Preliminar mantém sua aba
@@ -491,12 +487,6 @@ export class ViabTelaAvancado extends LitElement {
         default:
           return html`<viab-fluxo-receitas .estudo=${this.estudo} .rascunho=${this.rascunho} .editavel=${this._editavelFluxo}></viab-fluxo-receitas>`;
       }
-    }
-    if (topo === 'fluxo') {
-      // A vista escolhe o que `viab-fluxo-ver` renderiza do MESMO cálculo:
-      // tabela+KPIs ou os indicadores e gráficos.
-      const vista = sub === 'analise-financeira' ? 'analise' : 'fluxo-caixa';
-      return html`<viab-fluxo-ver .estudo=${this.estudo} .vista=${vista}></viab-fluxo-ver>`;
     }
     if (topo === 'obra') {
       // Uma instância do componente por grupo (aba). Cada uma carrega seus

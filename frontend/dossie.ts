@@ -8,12 +8,12 @@
 // Contratos que o documento herda das outras exportações (`frontend/exportar.ts`):
 //   · todo texto vindo de dado passa por `escaparHtml`;
 //   · só token de cor (`var(--cor-*)`), com o tema claro da página (`cssTemaClaro`) embutido e
-//     `data-theme="light"` no `<html>` — a janela de impressão não herda as variáveis do shell;
+//     o papel claro no `<html>` (`ATRIBUTOS_PAPEL_CLARO`) — a janela de impressão não herda as variáveis do shell;
 //   · borda escrita como `border: 1px solid` + `border-color: var(--cor-*)` à parte.
 //
 // Seção sem dado NÃO é emitida — nem o título. A decisão mora aqui (`secaoTemConteudo`), e não nos
 // montadores, para valer igual no Preliminar e no Avançado.
-import { cssTemaClaro, rotuloTipo, rotuloStatus } from './exportar.js';
+import { ATRIBUTOS_PAPEL_CLARO, cssTemaClaro, rotuloTipo, rotuloStatus } from './exportar.js';
 import { escaparHtml } from './viab-format.js';
 
 /** Um indicador: rótulo e valor, o valor já formatado como a tela o publica. */
@@ -94,7 +94,7 @@ function htmlSecao(s: DossieSecao): string {
 export function htmlDossie(dados: DadosDossie, temaCss = ''): string {
   const secoes = dados.secoes.filter(secaoTemConteudo).map(htmlSecao).join('');
   const titulo = escaparHtml(dados.nome);
-  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${titulo} — Dossiê do projeto</title>
+  return `<!doctype html><html lang="pt-BR" ${ATRIBUTOS_PAPEL_CLARO}><head><meta charset="utf-8"><title>${titulo} — Dossiê do projeto</title>
   <style>${temaCss}</style>
   <style>
     @page { size: A4 portrait; margin: 14mm; }

@@ -15,7 +15,7 @@ calendário do empreendimento, e o app soma tudo mês a mês. As vendas seguem u
 um fluxo de pagamento (sinal, parcelas, resíduo nas chaves); os custos seguem curvas de distribuição
 sobre as fases do cronograma; o funding entra e sai conforme as operações cadastradas. Do fluxo
 mensal saem a Proforma do Avançado — a mesma hierarquia de linhas do Preliminar, para os dois níveis
-se compararem — e a Análise Financeira.
+se compararem — e os indicadores do Resumo.
 
 O nível é escolhido na criação e não muda depois. As premissas estáticas do Preliminar não aparecem
 aqui: o que existe é o que se descreve abaixo.
@@ -85,8 +85,8 @@ na hora, sem recarregar a página. O que se grava fora do cálculo — documento
 cenários salvos e a análise de mercado — é relido ao sair da página onde aconteceu.
 
 Links antigos continuam abrindo a página certa: `…/obra` abre Custos, `…/fluxo` abre Resultados,
-`…/fluxo/proforma` e `…/resultados/proforma` abrem a Proforma, no Resumo, e
-um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
+`…/fluxo/proforma` e `…/resultados/proforma` abrem a Proforma, no Resumo, qualquer outra sub-aba de Resultados abre o
+Fluxo de Caixa, e um endereço de página que não existe mais (como `…/apelo`) abre o Resumo.
 
 ### Faixa de indicadores
 
@@ -376,18 +376,33 @@ presente dessas parcelas à taxa de desconto. A página tem três abas:
 senioridade). **Nova operação** e **Editar** abrem a janela com etapas onde a operação é criada ou editada. As regras de cada tipo estão em
 [Funding](funding).
 
+**Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). O filtro de fase do Fluxo de Caixa não muda os três.
+
 ### Resultados
 
-| Sub-aba | O que mostra |
-|---|---|
-| **Fluxo de Caixa** | Os KPIs do fluxo — Resultado, TIR, VPL, Payback e Exposição máxima lidos na última linha da tabela, o **Fluxo de Caixa** depois das despesas financeiras e do funding (sem funding, é o mesmo que o Fluxo de Caixa Livre; com funding, cada card leva **(depois do funding)** no rótulo e, quando as operações chegam ao fim do prazo sem quitar, o card de Resultado traz **Saldo devedor em aberto**) —, a tabela mensal ou anual de todas as entradas e saídas (com as operações de funding dentro dela), a **Reconciliação do estudo** (recolhida, com o resumo sempre à vista; ela se abre sozinha quando há divergência de erro) e a tabela da permuta física. Exporta em **CSV** e **PDF** na visão escolhida, com os mesmos indicadores dos cards (marcados "depois do funding" quando o estudo tem funding). |
-| **Análise Financeira** | O quadro **Fluxo de Caixa Livre × Fluxo de Caixa** e os gráficos **Contratação, Receita Bruta, Carteira e Repasse**, **Fluxo de Caixa** e **Fluxo de Caixa Acumulado**; **TIR a.a.**, **VPL** à taxa de desconto e **Payback** do projeto, calculados sobre o Fluxo de Caixa Livre (antes do funding); o **ROI do projeto**; e o **Retorno por parte** (o que cabe a cada operação de funding, com o **MOIC** de cada uma); e a **Visão do investidor** (Equity Multiple, Yield e LTV, sempre do projeto inteiro, mesmo com filtro de fase). |
+A página abre direto no **Fluxo de Caixa**. De cima para baixo:
 
-**Visão do investidor.** Três indicadores, todos do projeto inteiro e sem valores em R$. **Equity Multiple** é o retorno total pago ao equity ÷ os aportes de equity (1,00× é empatar; **—** sem equity). **Yield a.a.** é o Fluxo de Caixa Livre médio por ano, do início do estudo ao último mês com fluxo livre, ÷ a exposição máxima: o app não modela o capital próprio do incorporador, então o denominador é o caixa que o projeto de fato precisou (**—** quando o acumulado nunca fica negativo). **LTV** é o principal liberado de cada dívida ÷ o VGV potencial, uma linha por dívida ou financiamento à produção (**—** sem dívida, ou quando o VGV potencial é zero). Veja também [Funding](funding).
+- **Cartões**, que não repetem os da faixa de indicadores. Com funding são seis: **Resultado**, **Exposição**, **VPL** e
+  **Payback**, lidos na última linha da tabela, o caixa depois das despesas financeiras e do funding, e marcados **depois
+  do funding**; e **Juros de clientes** e **Carteira máxima**, que não dependem dele. Sem funding são quatro: Resultado e
+  Exposição seriam os mesmos da faixa. Com o filtro de uma fase são sempre seis, os daquela fase. O peso da Exposição, dos Juros de clientes e da Carteira máxima sobre a Receita
+  Bruta e, quando há, o mês deles aparecem ao passar o mouse.
+- **Saldo devedor em aberto**, um aviso que só aparece quando as operações chegam ao fim do prazo sem quitar: Resultado,
+  VPL e Payback depois do funding não descontam essa dívida.
+- A **tabela mensal ou anual** de todas as entradas e saídas, com as operações de funding dentro dela e o filtro por
+  fase. Os valores em R$ saem inteiros; as porcentagens, com uma casa. Mês sem movimento, ou com menos de cinquenta
+  centavos, fica em branco. O total é o valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas
+  arredondadas.
+- A **Reconciliação do estudo**, recolhida, com o resumo sempre à vista; ela se abre sozinha quando há divergência de
+  erro.
+- A tabela da **permuta física**, quando há permuta.
 
-**Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos KPIs da sub-aba **Fluxo de Caixa**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o card diz **Exposição máxima (depois do funding)**.
+Os botões **CSV** e **PDF** exportam a tabela na visão escolhida, com os mesmos números da tela. O endereço antigo com
+sub-aba (`…/resultados/<qualquer coisa>`) abre a mesma página, menos o da Proforma, que abre o Resumo.
 
-**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** na faixa de indicadores, no Resumo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece na sub-aba Fluxo de Caixa (e no CSV e no PDF dela), na Análise Financeira, na página Funding, no cartão do fluxo de caixa dos Cenários e na seção de funding do dossiê, sempre com o aviso. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
+**Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos cartões de **Resultados**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o cartão diz **Exposição depois do funding**.
+
+**Antes e depois do funding.** Resultado, Margem, ROI, TIR, VPL, Payback e Exposição máxima do estudo, onde cada tela os mostra, são **antes do funding** na faixa de indicadores, no Resumo, no Painel de estudos, nos Cenários e no dossiê. O **depois do funding** aparece em Resultados (e no CSV e no PDF dela), na página Funding, no cartão do fluxo de caixa dos Cenários e na seção de funding do dossiê, sempre com o aviso. Uma operação que termina devendo deixa o caixa mais alto do que o projeto gerou: por isso o **Saldo devedor em aberto** (a soma do que as operações ainda devem no último mês) aparece ao lado do resultado depois do funding.
 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
@@ -436,7 +451,7 @@ a tabela traz o caminho para chegar ao número da planilha. A conversão do VPL 
 | Indicador | No app | Na planilha | Para comparar |
 |---|---|---|---|
 | **Resultado** | Desalavancado: não deduz os juros do financiamento à produção. A linha informativa **Serviço da dívida do funding** é o total das saídas de todas as operações de funding (principal, juros e retorno), não só os juros; o valor dos juros está no **Total de juros** do resumo do Financiamento à produção, na página Funding. | Deduz esses juros no Resultado. | Subtraia do Resultado do app o **Total de juros** do financiamento à produção. |
-| **Exposição máxima** | O pior ponto do fluxo acumulado **livre** (desalavancado), com piso em zero, em todo o período — inclusive nos meses anteriores ao lançamento. | O pior ponto do caixa **alavancado**, só nos meses a partir do lançamento. | Na tabela mensal da sub-aba Fluxo de Caixa, leia o menor valor da linha **Fluxo de Caixa Acumulado** (a última linha da tabela, depois do funding) a partir do mês do lançamento. Os KPIs e gráficos de fluxo livre não servem para esta comparação. |
+| **Exposição máxima** | O pior ponto do fluxo acumulado **livre** (desalavancado), com piso em zero, em todo o período — inclusive nos meses anteriores ao lançamento. | O pior ponto do caixa **alavancado**, só nos meses a partir do lançamento. | Na tabela mensal de Resultados, leia o menor valor da linha **Fluxo de Caixa Acumulado** (a última linha da tabela, depois do funding) a partir do mês do lançamento. Os KPIs e gráficos de fluxo livre não servem para esta comparação. |
 | **VPL** | O início do planejamento é o mês de índice 0: o fluxo do mês de índice `i` é descontado `(1 + tm)^(i + 1)`. | A origem do tempo é o lançamento (mês 0). | Multiplique o VPL do app por `(1 + tm)^(n + 1)`, com `n` o número de meses entre o início do planejamento e o lançamento. A **TIR** não depende da origem. |
 | **Séries mensais** | O VPL total e por linha, sem a série de FC descontado mês a mês. Não há um endividamento total consolidado de todas as operações de funding; para o financiamento à produção, o resumo da página Funding traz o **Pico do saldo devedor** e o mês em que ocorre. | **FC descontado** mês a mês e **Endividamento total**. | Para um estudo cuja única dívida é o financiamento à produção, leia o **Pico do saldo devedor** na página Funding; fora disso não há equivalente. |
 

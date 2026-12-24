@@ -1,13 +1,13 @@
 // Casos de render da #1036: componentes de LEITURA legíveis no celular.
-//   · `leitura-celular-kpis`    — a faixa de 9 KPIs do Fluxo de Caixa, compacta
-//     em duas colunas (antes, um card por linha, ~1.000px de altura);
+//   · `leitura-celular-kpis`    — os seis cartões do Fluxo de Caixa com funding, à vista e
+//     dentro da tela (a divisão em colunas é do `urbi-grid` real, medida no smoke);
 //   · `leitura-celular-cascata` — a cascata do resultado deitada (uma linha por
 //     etapa), com o Resultado à vista sem rolagem lateral e a linha expansível
 //     respondendo ao clique como a coluna do desktop;
 //   · `leitura-celular-graficos` — os gráficos de linha do Resumo com rótulos
 //     de eixo de ~10px (antes, 6px: viewBox de 900 espremido em 560px).
 
-import { caso as baseKpis } from './tabela-fluxo.js';
+import { caso as baseKpis } from './tabela-fluxo-funding.js';
 import { caso as baseCascata } from './grafico-cascata.js';
 import { caso as baseResumo } from './kpis-resumo.js';
 
@@ -23,12 +23,12 @@ const acharTodos = (no: ParentNode, sel: string): Element[] => {
 export const casoKpis = {
   ...baseKpis,
   nome: 'leitura-celular-kpis',
-  async medir(raiz: HTMLElement): Promise<{ alturaFaixa: number; colunas: number }> {
-    const faixa = acharTodos(raiz, 'div.fx-kpis')[0] as HTMLElement;
-    const cards = [...faixa.querySelectorAll('.kpi-card')] as HTMLElement[];
+  async medir(raiz: HTMLElement): Promise<{ cartoes: number; foraDaTela: number }> {
+    const faixa = acharTodos(raiz, 'urbi-grid.fileira-kpis')[0] as HTMLElement;
+    const cards = [...faixa.querySelectorAll('urbi-kpi')] as HTMLElement[];
     return {
-      alturaFaixa: Math.round(faixa.getBoundingClientRect().height),
-      colunas: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size,
+      cartoes: cards.length,
+      foraDaTela: cards.filter((c) => c.getBoundingClientRect().right > window.innerWidth + 1).length,
     };
   },
 };

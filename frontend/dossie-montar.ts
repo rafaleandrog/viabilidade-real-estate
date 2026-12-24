@@ -347,8 +347,8 @@ function secaoCenariosAvancado(e: EntradaDossieAvancado): DossieSecao | null {
 
 /**
  * A estrutura de funding: as operações cadastradas, o fluxo livre contra o alavancado e, quando há
- * dívida ou equity, o retorno por parte — os mesmos cards da Análise Financeira e da aba Funding,
- * sobre o projeto inteiro. Sem operação nenhuma, a seção some.
+ * dívida ou equity, o retorno por parte — os mesmos números da aba Funding ›
+ * Estrutura de capital, sobre o projeto inteiro. Sem operação nenhuma, a seção some.
  */
 function secaoFunding(e: EntradaDossieAvancado): DossieSecao | null {
   if (e.operacoes.length === 0) return null;

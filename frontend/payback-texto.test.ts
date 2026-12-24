@@ -2,7 +2,7 @@
 //
 // Com data de início, a data; sem data, "M+20"; sem payback, "—". Cada
 // superfície é exercitada pela sua própria função (gráfico, indicadores,
-// Cenários, CSV, PDF, dossiê, Funding e Análise Financeira), não por uma cópia:
+// Cenários, CSV, PDF, dossiê e Funding), não por uma cópia:
 // o defeito típico é uma delas voltar a escrever o texto por conta própria.
 
 import { test } from 'node:test';
@@ -26,7 +26,6 @@ import { dossieAvancado } from './dossie-montar.js';
 };
 const { ViabFunding } = await import('./tela-funding.js') as any;
 const { ViabTelaResumo } = await import('./tela-resumo.js') as any;
-const { ViabFluxoVer } = await import('./tela-fluxo-ver.js') as any;
 
 const CRONO = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -92,7 +91,7 @@ test('gráfico: data e mês relativo, só o mês relativo, ou nenhum marco', () 
 });
 
 test('indicadores do fluxo (kpisFluxo)', () => {
-  const card = (c: FluxoCalc) => /Payback<\/div>\s*<div class="valor">([^<]*)</.exec(textoDe(kpisFluxo(c)))![1];
+  const card = (c: FluxoCalc) => /data-kpi=payback[^>]*?valor=([^\s>]*)/s.exec(textoDe(kpisFluxo(c)))![1];
   assert.equal(card(COM), COM.paybackData);
   assert.equal(card(SEM), M);
   assert.equal(card(NUNCA), '—');
@@ -199,17 +198,6 @@ function achar(v: any, ok: (x: any) => boolean): any {
   }
   return null;
 }
-
-test('Análise Financeira: a linha de cada parte', () => {
-  const tela = new ViabFluxoVer();
-  const linha = (paybackMes: number | null, data: string | null) => textoDe(tela._linhaTranche({
-    nome: 'Sócio', rotuloTipo: 'Equity', investimento: null, retornoTotal: null, lucro: null, moic: null, tirPct: null, vpl: null, paybackMes,
-  }, data));
-  assert.ok(linha(20, null).includes('M+20'));
-  assert.ok(linha(20, 'jan/2027').includes(rotuloMesRelativo('jan/2027', 20)));
-  assert.ok(!linha(null, null).includes('M+'));
-  assert.match(linha(null, null), />—<\/td>\s*<\/tr>\s*$/, 'a última coluna é o payback');
-});
 
 test('dossiê: indicadores, cenários salvos e operações', () => {
   const dossie = (dataInicio: string | null) => {

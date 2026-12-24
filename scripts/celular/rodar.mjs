@@ -400,7 +400,8 @@ function rotasPadrao({ inc, lot, av }) {
     'empreendimento/data-room/leitor', 'empreendimento/data-room/vazio', 'obra/terreno', 'obra/obra', 'obra/diretos', 'obra/indireto', 'obra/financeiro',
     'viabilidade/receitas', 'viabilidade/financeiro', 'funding/operacoes', 'funding/operacoes/vazio',
     'funding/operacoes/nove-digitos', 'funding/linha-operacao', 'funding/linha-financiamento', 'funding/janela',
-    'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'fluxo/fluxo-caixa', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
+    'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'resultados', 'resultados/anual', 'resultados/sem-funding',
+    'resultados/prejuizo', 'resultados/vazio', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
   return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
@@ -628,10 +629,11 @@ try {
           } else await pag.evaluate((r) => window.urbiVerso.navegarSub(r), rota);
           await esperarConteudo(pag, rota);
         },
-        foto: async (passo) => {
+        // `de`: outra janela, como a do PDF que a página abre.
+        foto: async (passo, de = pag) => {
           if (!fotos) return;
           mkdirSync(fotos, { recursive: true });
-          await pag.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
+          await de.screenshot({ path: join(fotos, `${largura}-${tema}-${passo}.png`) });
         },
       });
       if (excecoes.length) throw new Error(`${nome}: exceção na página: ${excecoes.join('; ')}`);
@@ -658,7 +660,8 @@ try {
       // Financiamento à produção, `desligado` só o desliga, e `nove-digitos` multiplica
       // os valores para medir a largura das tabelas.
       await pag.unroute(LEITURA_FUNDING);
-      const estadoFunding = /\/funding\/[\w-]+\/(vazio|desligado|nove-digitos)$/.exec(rota)?.[1];
+      const estadoFunding = /\/funding\/[\w-]+\/(vazio|desligado|nove-digitos)$/.exec(rota)?.[1]
+        ?? (/\/resultados\/sem-funding$/.test(rota) ? 'vazio' : undefined);
       if (estadoFunding) {
         await pag.route(LEITURA_FUNDING, async (r) => {
           if (r.request().method() !== 'GET') return r.continue();
@@ -671,10 +674,10 @@ try {
           return r.fulfill({ response: resposta, json: corpo });
         });
       }
-      // Estados do Resumo que o estudo semeado não tem, do mesmo jeito: `vazio` tira tudo o que foi
+      // Estados do Resumo e de Resultados que o estudo semeado não tem, do mesmo jeito: `vazio` tira tudo o que foi
       // preenchido, e `prejuizo` triplica os custos.
       await pag.unroute(LEITURAS_RESUMO);
-      const estadoResumo = /\/resumo\/[\w-]+\/(vazio|prejuizo|zero|terreno-real)$/.exec(rota)?.[1];
+      const estadoResumo = /\/(?:resumo\/[\w-]+|resultados)\/(vazio|prejuizo|zero|terreno-real)$/.exec(rota)?.[1];
       // `terreno-real`: o terreno vem do cadastro (o vínculo já está semeado), com a área em texto como o
       // banco a entrega, sem área digitada, e custa por m² de terreno.
       await pag.unroute(LEITURA_ESTUDO);
@@ -789,11 +792,48 @@ try {
         });
         if (erroSimulado) throw new Error(`${erroSimulado} em ${rota}`);
       }
-      if (/\/cenarios\/fluxo$/.test(rota)) await pag.evaluate(async () => {
-        const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
-        achar(document).shadowRoot.querySelector('urbi-botao.fluxo-alternar').click();
-        await new Promise((r) => setTimeout(r, 600));
-      });
+      if (/\/cenarios\/fluxo$/.test(rota)) {
+        const erroFluxo = await pag.evaluate(async () => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-TELA-CENARIOS') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const tela = achar(document);
+          const botao = tela?.shadowRoot.querySelector('urbi-botao.fluxo-alternar');
+          if (!botao) return 'o botão que mostra o fluxo não está na página';
+          botao.click();
+          await new Promise((r) => setTimeout(r, 600));
+          if (!tela.shadowRoot.querySelectorAll('table.fx tbody tr').length) return 'o cartão do fluxo não abriu';
+          const abaixo = tela.shadowRoot.querySelector('.fluxo-blocos .aviso-saldo') ?? tela.shadowRoot.querySelector('.fluxo-blocos .controles');
+          const vao = abaixo.getBoundingClientRect().top - botao.getBoundingClientRect().bottom;
+          return vao >= 15 ? '' : `os controles da tabela estão a ${Math.round(vao)}px do botão que recolhe o fluxo`;
+        });
+        if (erroFluxo) throw new Error(`${erroFluxo} em ${rota}`);
+      }
+      // Resultados: a tabela do fluxo (ou o estado vazio) tem de estar na página, em reais inteiros;
+      // `anual` troca as colunas pelo botão da tela, e o endereço antigo da Análise Financeira abre o mesmo.
+      const resultados = /\/(?:resultados(?:\/([\w-]+))?|fluxo\/analise-financeira)$/.exec(rota);
+      if (resultados && rota.includes('/detalhe/')) {
+        const erroResultados = await pag.evaluate(async (estado) => {
+          const achar = (no) => { for (const el of no.querySelectorAll('*')) { if (el.tagName === 'VIAB-FLUXO-VER') return el; if (el.shadowRoot) { const f = achar(el.shadowRoot); if (f) return f; } } return null; };
+          const sr = achar(document)?.shadowRoot;
+          if (!sr) return 'o Fluxo de Caixa não está na página';
+          if (estado === 'vazio') return sr.querySelector('urbi-estado-vazio') && !sr.querySelector('table.fx') ? '' : 'o estudo vazio devia mostrar só o estado vazio';
+          const colunas = () => sr.querySelectorAll('table.fx thead th').length;
+          const mensal = colunas();
+          if (!mensal) return 'a tabela do fluxo não está na página';
+          if (estado === 'anual') {
+            [...sr.querySelectorAll('.controles urbi-badge')].find((b) => b.textContent.trim() === 'Anual')?.click();
+            await new Promise((r) => setTimeout(r, 600));
+            if (colunas() >= mensal) return 'a visão Anual não reagrupou as colunas';
+          }
+          const centavos = [...sr.querySelectorAll('table.fx td.num:not(.c6)')].find((c) => c.textContent.includes(','));
+          if (centavos) return `a célula "${centavos.textContent.trim()}" tem centavos`;
+          const kpis = sr.querySelectorAll('.fileira-kpis urbi-kpi').length;
+          const esperados = estado === 'sem-funding' ? 4 : 6; // Resultado e Exposição só entram com funding: sem ele, repetiriam a faixa
+          if (kpis !== esperados) return `${kpis} cartões, e não ${esperados}`;
+          const vao = sr.querySelector('.controles').getBoundingClientRect().top - sr.querySelector('.fileira-kpis').getBoundingClientRect().bottom;
+          return vao >= 15 ? '' : `os controles da tabela estão a ${Math.round(vao)}px dos cartões`;
+        }, resultados[1]);
+        if (erroResultados) throw new Error(`${erroResultados} em ${rota}`);
+      }
       if (/\/cenarios(\/(simulado|fluxo))?$/.test(rota) && !rota.includes('/proforma/')) {
         const m = await pag.evaluate(medirCenarios);
         console.log(`  ${largura}px ${tema} cenários: ${JSON.stringify(m)}`);

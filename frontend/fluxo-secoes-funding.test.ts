@@ -24,10 +24,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calcularFluxo, tirFluxo, type FluxoConfig, type FluxoCalc } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, type OperacaoFunding, type FundingNoFluxo } from './funding-motor.js';
-import { tabelaFluxo, chavesColapso, kpisFluxo, fluxoCalcAposFunding } from './fluxo-tabela.js';
-import { linhasFluxo } from './exportar.js';
-import { fmtR$ } from './viab-format.js';
-const fmtR$Exp = (v: number) => fmtR$(v, false);
+import { nothing } from 'lit';
+import { tabelaFluxo, chavesColapso, kpisFluxo, avisoSaldoEmAberto, fluxoCalcAposFunding } from './fluxo-tabela.js';
+import { linhasFluxo, celulaFx } from './exportar.js';
+import { fmtR$Kpi } from './viab-format.js';
 
 const CRONO = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -323,7 +323,7 @@ for (const [padrao, cfg] of PADROES) {
     aoCentavo(nome('Fluxo de Caixa Acumulado (depois do funding)').vpl, c.vpl + funding.vplLiquido, 'Fluxo de Caixa Acumulado');
 
     // `FluxoCalc` do motor não é tocado pelo funding: TIR, VPL e Payback dele
-    // são os desalavancados por §8.1 (os da Análise Financeira). Os cards da
+    // são os desalavancados por §8.1 (os da faixa e do Resumo). Os cards da
     // sub-aba Fluxo de Caixa leem a última linha — ver os testes do fim.
     //
     // ⚠️ A comparação é contra um `calcularFluxo(cfg)` SEM `operacoesFunding` —
@@ -390,12 +390,11 @@ test('#592 (O2) "recolher/expandir tudo" alcança os dois blocos de funding', ()
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// KPIs da sub-aba Fluxo de Caixa leem a ÚLTIMA linha (depois do funding)
+// KPIs da página Fluxo de Caixa leem a ÚLTIMA linha (depois do funding)
 // ─────────────────────────────────────────────────────────────────────────
-// Pedido do dono: os cards da sub-aba Fluxo de Caixa mostram o que aparece na
-// última linha da tabela — o Fluxo de Caixa depois das despesas financeiras e
-// do funding —, não o Fluxo de Caixa Livre. `fluxoCalcAposFunding` é quem
-// troca a série; a sub-aba Análise Financeira continua desalavancada.
+// Pedido do dono: os cards do Fluxo de Caixa mostram o que aparece na última
+// linha da tabela — o Fluxo de Caixa depois das despesas financeiras e do
+// funding —, não o Fluxo de Caixa Livre. `fluxoCalcAposFunding` é quem troca a série.
 
 for (const [padrao, cfg] of PADROES) {
   test(`KPIs após funding (${padrao}): Resultado e VPL são os da última linha da tabela`, () => {
@@ -417,25 +416,43 @@ for (const [padrao, cfg] of PADROES) {
     assert.equal(final.vgvVendavel, c.vgvVendavel);
     assert.notEqual(c.vpl, final.vpl);
 
-    // Cada um dos cinco números depois do funding diz isso no próprio rótulo.
-    const textos = textosDoTemplate(kpisFluxo(final, null, true, 1_500.5));
-    assert.equal(textos.filter((t) => t.trim() === '(depois do funding)').length, 5);
-    assert.ok(textos.includes(fmtR$(1_500.5)), 'o saldo em aberto não aparece ao lado do Resultado');
-    assert.equal(textosDoTemplate(kpisFluxo(final, null, true, 0)).length, textos.length - 1, 'sem saldo, a linha não aparece');
+    // Cada número que o funding muda diz isso no próprio rótulo, e só ele; o valor é o do caixa final.
+    const textos = textosDoTemplate(kpisFluxo(final, true));
+    for (const rotulo of ['Resultado depois do funding', 'Exposição depois do funding', 'VPL depois do funding', 'Payback depois do funding']) {
+      assert.ok(textos.includes(rotulo), `falta o cartão "${rotulo}"`);
+    }
+    assert.equal(textos.filter((t) => t.includes('depois do funding')).length, 4);
+    assert.ok(textos.includes(fmtR$Kpi(final.fluxoAcumulado.at(-1)!)), 'o Resultado não é o da última linha');
+    assert.ok(textos.includes(fmtR$Kpi(final.vpl)), 'o VPL não é o da última linha');
+    assert.ok(textos.includes(fmtR$Kpi(Math.abs(final.exposicaoMaxima))), 'a exposição não é a do caixa final');
+    // Na faixa do estudo a exposição não tem cor; aqui também não.
+    const cartoes = (kpisFluxo(final, true).values.at(-1) as { values: unknown[] }[]).map((k) => k.values);
+    assert.equal(cartoes.find((v) => v[0] === 'exposicao')![3], '', 'a exposição saiu colorida, e na faixa ela não é');
+    assert.equal(cartoes.find((v) => v[0] === 'vpl')![3], final.vpl > 0 ? 'sucesso' : 'erro');
   });
 }
 
-test('KPIs após funding: sem funding devolve o próprio cálculo, e o rótulo segue "fluxo livre"', () => {
+test('KPIs após funding: sem funding devolve o próprio cálculo, e nenhum rótulo promete funding', () => {
   const c = calcularFluxo(INCORPORACAO);
   assert.equal(fluxoCalcAposFunding(c, null, 'jan/2027'), c);
-  assert.ok(textosDoTemplate(kpisFluxo(c)).some((t) => t.includes('(fluxo livre)')));
+  const textos = textosDoTemplate(kpisFluxo(c));
+  assert.ok(textos.includes('VPL') && textos.includes('Payback'));
+  // Sem funding, os dois seriam os mesmos números da faixa do estudo.
+  assert.ok(!textos.some((t) => /Resultado|Exposição/.test(t)));
+  assert.ok(!textos.some((t) => t.includes('funding')));
 });
 
-test('a sub-aba Fluxo de Caixa monta os KPIs pela última linha (fiação)', async () => {
+test('saldo devedor em aberto: aviso em reais inteiros, e nenhum quando arredonda a zero', () => {
+  const aviso = textosDoTemplate(avisoSaldoEmAberto(1_500.5, 'o estudo', 'Resultado, VPL e Payback'));
+  assert.ok(aviso.includes('R$\u00a01.501') && aviso.includes('Resultado, VPL e Payback'));
+  for (const nada of [0, 0.3, -5, NaN]) assert.equal(avisoSaldoEmAberto(nada, 'o estudo', 'Resultado'), nothing, String(nada));
+});
+
+test('a página Fluxo de Caixa monta os KPIs pela última linha (fiação)', async () => {
   const { readFileSync } = await import('node:fs');
   const fonte = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.match(fonte, /fluxoCalcAposFunding\(c, this\.funding,/);
-  assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*\$\{this\._renderControles\(\)\}/);
+  assert.match(fonte, /\$\{this\._kpis\(c\)\}\s*<div>\s*\$\{this\._renderControles\(\)\}/);
 });
 
 test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs da tela, após funding', async () => {
@@ -445,7 +462,7 @@ test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs 
   const csv = csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final);
   const vpl = csv.split('\n').find((l) => l.startsWith('VPL (depois do funding);'));
   assert.ok(vpl, 'o CSV não publica o VPL após funding');
-  assert.ok(vpl!.endsWith(fmtR$Exp(final.vpl)), vpl);
+  assert.ok(vpl!.endsWith(`;${celulaFx(final.vpl, { custo: false }, false)}`), vpl);
   // Sem os KPIs após funding, a exportação fica como antes.
   assert.ok(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], []).split('\n').some((l) => l.startsWith('VPL;')));
   const html = htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final);
@@ -453,7 +470,7 @@ test('exportação da sub-aba Fluxo de Caixa: CSV e PDF publicam os mesmos KPIs 
   // O saldo devedor em aberto acompanha os KPIs depois do funding, e só eles.
   assert.ok(!html.includes('Saldo devedor em aberto'));
   assert.match(htmlFluxo({ id_legivel: 'X' }, c, 'jan/2027', 'Meses', funding, [], [], '', final, 1_500.5), /Saldo devedor em aberto/);
-  assert.match(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final, 1_500.5), /Saldo devedor em aberto;R\$ 1\.500,50|Saldo devedor em aberto;1\.500,50/);
+  assert.match(csvFluxo({ id_legivel: 'X' }, c, 'jan/2027', funding, [], [], final, 1_500.5), /Saldo devedor em aberto;1\.501/);
   const fonte = (await import('node:fs')).readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
   assert.equal((fonte.match(/this\._kpisExportaveis\(\), saldoDevedorEmAberto\(this\.fundingCalc\)\)/g) ?? []).length, 2, 'CSV e PDF passam os KPIs da tela');
 });

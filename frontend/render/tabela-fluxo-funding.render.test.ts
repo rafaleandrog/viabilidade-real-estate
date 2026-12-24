@@ -24,7 +24,9 @@ import {
 const pular = await motivoParaPular();
 
 test('#592 tabela com funding: as duas seções de fecho chegam ao DOM, na ordem', { skip: pular ?? false }, async () => {
-  const a = await verificarRender({ caso: 'tabela-fluxo-funding' });
+  // Janela alta: a tabela rola por dentro, e o harness conta como oculta a linha
+  // que só a rolagem alcança dentro de um `urbi-grid` (igual ao caso de Cenários).
+  const a = await verificarRender({ caso: 'tabela-fluxo-funding', altura: 1200 });
 
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));

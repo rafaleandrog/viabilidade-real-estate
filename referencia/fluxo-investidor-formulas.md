@@ -256,7 +256,7 @@ retorno.
 > **Decisão do autor, 2026-08-22.** Não é restauração do clamp que existia em
 > `capital-stack-motor.ts` antes da #355 — aquele era um `Math.max(0, …)` seco, **sem memória de
 > déficit**, e teria produzido um total pago maior. O precedente interno do clamp (sem a memória) é
-> o `Math.max(0, …)` de `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2627`, a que `permutaFinanceiraLiquidaMensal` delega). Implementação:
+> o `Math.max(0, …)` de `permutaFinanceiraDeduzidaMensal` (`frontend/fluxo-caixa-motor.ts:2543`, a que `permutaFinanceiraLiquidaMensal` delega). Implementação:
 > `simularEquity` (`funding-motor.ts:720`).
 
 **Decisão D8 — as premissas do projeto não são redigitadas.** A aba `equity` da planilha pede de
@@ -465,7 +465,7 @@ puro), nunca `proformaAvancado` nem `fundingDoEstudo`.
 **Quem usa o quê (decisão do dono, Rodada 19).** Resumo, faixa do topo, Painel, Cenários e dossiê
 publicam Resultado, Margem, ROI, TIR, VPL, payback e exposição **antes do funding**, com Resultado e
 Margem da Proforma. O resultado do funding que as montagens acima calculam só chega à tela em Fluxo de
-Caixa, Análise Financeira e Funding, no cartão de fluxo dos Cenários e na seção de funding do dossiê.
+Caixa e Funding, no cartão de fluxo dos Cenários e na seção de funding do dossiê.
 
 ### 9.3 A consequência de não unificar — declarada
 

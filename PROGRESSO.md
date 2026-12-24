@@ -24,6 +24,31 @@ Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São s
 - **"Sair sem salvar"** com pedido já enviado diz que parte foi salva, em vez de "Alterações salvas"; a leitura antiga que chega depois da
   releitura não desenha mais o valor de antes na Análise de mercado (falta em `tela-fluxo-ver.ts` e `tela-cenarios.ts`).
 - Roteiro `scripts/celular/roteiros/acertos.mjs`; capturas em `historico/rodada-19/acertos/`.
+## 2026-12-24 — Resultados só com o Fluxo de Caixa, em reais inteiros (issue 1171)
+
+Sem mudança em rota, `schema.json`, migração, `versao` ou dependência. Nenhum número do motor muda: 300 estudos sorteados com semente
+fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `main` e aqui.
+
+- **A Análise Financeira saiu** e Resultados abre direto no Fluxo de Caixa, sem sub-abas. O endereço antigo abre a mesma página, e o da
+  Proforma continua abrindo o Resumo. Retorno por parte e Visão do investidor ficam em Funding e no Dossiê; ROI e os dois gráficos, no Resumo.
+- **Sem outro lugar na tela**: os cartões Receita Bruta e VGV Vendável, a TIR depois do funding, a conta aberta do ROI, o gráfico
+  Contratação, Receita, Carteira e Repasse e a versão anual dos gráficos. A TIR depois do funding e a venda bruta, o desconto e a venda
+  líquida contratada continuam no CSV e no PDF.
+- **Seis cartões com funding**: Resultado, Exposição, VPL e Payback "depois do funding", Juros de clientes e Carteira máxima. **Sem
+  funding são quatro**: Resultado e Exposição repetiriam a faixa do topo (com filtro de fase voltam, porque a faixa é do projeto inteiro). O saldo devedor em aberto virou um aviso abaixo deles, que diz
+  quais números não descontam a dívida.
+- **Os três PDFs (Proforma, Fluxo de Caixa e Dossiê) saíam sem cor na instância**: o shell 0.57.4 trocou `:root[data-theme="light"]` por
+  `:root[data-esquema="claro"]`, e `cssTemaClaro` só procurava o antigo. Agora aceita os dois, e o roteiro do smoke confere as cores do PDF.
+- **Exposição máxima sem sinal** no CSV e no PDF, como na tela. Na versão anterior os dois arquivos a mostravam negativa.
+- **Quinta exceção de exibição**: os valores em R$ do Fluxo de Caixa saem inteiros na tela, em Cenários, no CSV e no PDF, por
+  `celulaFluxo` (`frontend/viab-format.ts`). O sinal é decidido depois de arredondar. A trava é `frontend/fluxo-inteiros.test.ts`, que
+  compara as três superfícies célula a célula. O relatório de Reconciliação continua com centavos: é a diferença que ele mede.
+- O fluxo do cenário só é calculado com o cartão aberto, e o voltar do navegador até a página sem sub-aba abre a primeira dela.
+- A foto mostrou os botões da tabela colados nos cartões, com todos os testes verdes: agora há 16px, e o smoke mede.
+- A página do smoke não avisa o app quando o endereço muda pelo navegador. Quem testar o voltar precisa ouvir `hashchange`, como faz
+  `scripts/celular/roteiros/resultados.mjs`; sem isso a tela fica parada e o roteiro não mede nada.
+
+Capturas em `historico/rodada-19/resultados/`.
 
 ## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
 

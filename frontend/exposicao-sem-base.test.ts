@@ -1,13 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcularFluxo, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { kpisFluxo } from './fluxo-tabela.js';
 import { exposicaoSemBase, TEXTO_VARIACAO_SEM_BASE } from './cenario-variacao.js';
 
 // #910 (decisão do dono): com o piso em zero, um cenário de referência sem
 // exposição tem base 0 e a variação da exposição não se define. A tela publica
-// "n/d" em vez de deixar a célula em branco — na tabela de Cenários e no card
-// "Exposição máxima (fluxo livre)" quando ele compara com o cenário real.
+// "n/d" em vez de deixar a célula em branco, na tabela de Cenários.
 
 const CRONO = [
   { evento: 'planejamento', inicio_mes: 0, duracao_meses: 6 },
@@ -31,15 +29,6 @@ const cfg = (linhasReceita: unknown[], linhasCusto: unknown[]): FluxoConfig => (
   jurosTabelaAaEstudo: 0, linhasReceita, linhasCusto,
 } as unknown as FluxoConfig);
 
-type TR = { values?: unknown[] };
-function textosDoTemplate(no: unknown, saida: string[] = []): string[] {
-  if (typeof no === 'string') { saida.push(no); return saida; }
-  if (Array.isArray(no)) { for (const x of no) textosDoTemplate(x, saida); return saida; }
-  const tr = no as TR;
-  if (tr && Array.isArray(tr.values)) for (const v of tr.values) textosDoTemplate(v, saida);
-  return saida;
-}
-
 test('#910 n/d: exposicaoSemBase reconhece só a base zerada', () => {
   assert.equal(exposicaoSemBase(0), true);
   assert.equal(exposicaoSemBase(-0), true);
@@ -49,20 +38,6 @@ test('#910 n/d: exposicaoSemBase reconhece só a base zerada', () => {
   assert.equal(exposicaoSemBase(null), false);
   assert.equal(exposicaoSemBase(undefined), false);
   assert.equal(exposicaoSemBase(Number.NaN), false);
-});
-
-test('#910 n/d fiação: o card de exposição comparado a uma base sem exposição publica "n/d"', () => {
-  const semExposicao = calcularFluxo(cfg([receita(12)], []));
-  const comExposicao = calcularFluxo(cfg([receita(20)], [custo(1_000_000, 0, 3)]));
-  assert.ok(Object.is(semExposicao.exposicaoMaxima, 0));
-  assert.ok(comExposicao.exposicaoMaxima < 0);
-
-  const comBaseZero = textosDoTemplate(kpisFluxo(comExposicao, semExposicao));
-  assert.ok(comBaseZero.includes(TEXTO_VARIACAO_SEM_BASE), 'base sem exposição: o card tem de publicar "n/d"');
-
-  // Base com exposição: variação normal, sem "n/d". Sem base: nem variação nem "n/d".
-  assert.ok(!textosDoTemplate(kpisFluxo(semExposicao, comExposicao)).includes(TEXTO_VARIACAO_SEM_BASE));
-  assert.ok(!textosDoTemplate(kpisFluxo(comExposicao)).includes(TEXTO_VARIACAO_SEM_BASE));
 });
 
 test('#910 n/d fiação: a diferença de exposição na aba Cenários publica "n/d" com base sem exposição', async () => {

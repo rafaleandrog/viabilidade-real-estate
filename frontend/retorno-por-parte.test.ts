@@ -1,22 +1,7 @@
-// #594 — ROI geral do projeto + abertura por parte (incorporador e cada tranche
-// de dívida/equity) na aba Resultados → Análise Financeira.
-//
-// ⚠️ O QUE ESTE ARQUIVO PROVA, E O QUE ELE NÃO CONSEGUE PROVAR.
-//
-// Ele cobre a MATEMÁTICA e a SELEÇÃO: que o ROI exibido é o mesmo número da
-// coluna ROI do Painel de estudos, que o financiamento à produção fica de fora
-// da abertura, e que operação criada e não configurada não produz NaN nem
-// Infinity. Ele NÃO prova que a tela chama alguma dessas coisas — teste de
-// função pura nunca prova fiação, e essa é a classe de defeito nº 1 do
-// `CLAUDE.md` (sete PRs da Rodada 9 tiveram o bloqueante aí, nenhum no
-// cálculo). Quem prova a fiação é `frontend/render/retorno-por-parte.render.test.ts`,
-// que monta a aba em Chromium e EXIGE as linhas na tela; apagar
-// `_renderRetornoPorParte` da `_renderAnaliseFinanceira` deixa esta suíte
-// inteira verde e derruba aquela.
-//
-// A única exceção é o teste de leitura de fonte no fim: ele existe porque
-// "nenhuma fórmula nova nasce nesta tela" (critério de aceite 4) é uma
-// propriedade do TEXTO do componente, não do valor que ele devolve.
+// Retorno por parte (incorporador e cada tranche de dívida e equity) e o cálculo
+// do PROJETO INTEIRO que o Dossiê lê: a matemática e a seleção. Quem prova que a
+// tela mostra a tabela é o caso de render `funding-estrutura`, e quem prova o
+// Dossiê é `dossie-avancado.test.ts`.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +13,7 @@ import {
   fundingDoEstudo, indicadoresOperacao, tranchesDeInvestimento,
   type FundingCalc, type OperacaoFunding,
 } from './funding-motor.js';
-import { roiProjetoAnalise, ViabFluxoVer } from './tela-fluxo-ver.js';
+import { ViabFluxoVer } from './tela-fluxo-ver.js';
 import { retornoPorParte } from './retorno-por-parte-dados.js';
 
 const CRONO: EventoCrono[] = [
@@ -45,14 +30,7 @@ const PAGAMENTO = {
   repasse: [{ pct: 30, mesesAposObra: 3 }],
 };
 
-/**
- * Critério de aceite 9 (paridade Avançado): a aba Análise Financeira e a tela
- * de Funding são as MESMAS nos dois padrões — `tela-fluxo-ver.ts` não ramifica
- * por `tipo_empreendimento` em lugar nenhum, e o teste de fonte no fim deste
- * arquivo trava isso. Estes dois estudos existem para o exercício ser real
- * mesmo assim: a Incorporação vende unidades de uma torre, o Loteamento vende
- * lotes, e as duas passam pela mesma cadeia motor → funding → abertura.
- */
+/** Os dois padrões passam pela mesma cadeia motor → funding → abertura: um vende unidades, o outro vende lotes. */
 const RECEITAS_INCORPORACAO = [{
   id: 1, nome: 'Torre A', fase_label: 'lancamento',
   tipologias: [{ id: 1, quantidade: 80, area_privativa_m2: 62, preco_m2: 11_000 }],
@@ -112,61 +90,6 @@ const TRES_OPERACOES: OperacaoFunding[] = [
     modo_retorno: 'resultado_final', pct_retorno: 25,
   },
 ];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Critério 1 — o ROI da Análise Financeira é o MESMO da coluna do Painel
-// ─────────────────────────────────────────────────────────────────────────────
-
-for (const [padrao, receitas] of [
-  ['Incorporação', RECEITAS_INCORPORACAO],
-  ['Loteamento', RECEITAS_LOTEAMENTO],
-] as const) {
-  test(`#594 critério 1 (${padrao}): o ROI da Análise Financeira é numericamente idêntico ao do Painel de estudos`, () => {
-    const c = fluxo(receitas);
-    const area = areaPrivativaTotalLinhas(receitas);
-
-    // O caminho do PAINEL DE ESTUDOS, transcrito de `tela-dashboard.ts`
-    // (`_calcularUmAvancado`: `proformaAvancado(c, area)` → `p.roiPct`, guardado
-    // em `calculosAvancado[id].roiPct` e publicado pela coluna `roi`).
-    const roiPainel = proformaAvancado(c, area).roiPct;
-    // O caminho da ANÁLISE FINANCEIRA.
-    const roiAnalise = roiProjetoAnalise(c, area);
-
-    assert.equal(roiAnalise, roiPainel);
-    // Sem esta linha o teste passaria com os dois em zero — e zero é
-    // exatamente o valor que um ROI quebrado produziria nos dois lados.
-    //
-    // #611: `roiPainel`/`roiAnalise` viraram `number | null` — o estudo do
-    // teste tem investimento real, então o valor tem de estar DEFINIDO antes
-    // de medir a magnitude.
-    assert.notEqual(roiPainel, null, `ROI indefinido: o estudo do teste não exercita o denominador`);
-    assert.ok(Math.abs(roiPainel!) > 1, `ROI degenerado (${roiPainel}): o estudo do teste não exercita o denominador`);
-  });
-}
-
-test('#594 critério 1 / #611: sem investimento não há ROI — null, nunca zero inventado, NaN ou Infinity', () => {
-  // Estudo com receita e SEM nenhuma linha de custo direto/indireto:
-  // `investimentoTotal` = 0, o denominador não existe.
-  const c = calcularFluxo({
-    dataInicio: 'jan/2027', taxaDescontoAa: 12, cronograma: CRONO,
-    jurosTabelaAaEstudo: 0,
-    linhasReceita: RECEITAS_INCORPORACAO, linhasCusto: [], curvas: [],
-    areaTerreno: 40_000, ret: { ativo: false, pct: 0 },
-  });
-  const p = proformaAvancado(c, areaPrivativaTotalLinhas(RECEITAS_INCORPORACAO));
-  assert.equal(p.investimentoTotal, 0);
-  const roi = roiProjetoAnalise(c, areaPrivativaTotalLinhas(RECEITAS_INCORPORACAO));
-  // #611: desde que `proformaAvancado`/`roiProjetoAnalise` passaram a devolver
-  // `null` com denominador ausente (em vez de 0), esta é a MESMA garantia que
-  // o título já prometia — só que o valor mudou de "0 seguro" para "null
-  // seguro". `Number.isFinite(null)` é `false`, então a checagem de
-  // NaN/Infinity agora é "é null, ou é finito" — nunca as duas coisas erradas.
-  assert.ok(roi === null || Number.isFinite(roi), 'o ROI virou NaN/Infinity sem denominador');
-  // A tela NÃO publica "0,0%" aqui, e agora o VALOR já reflete isso:
-  // `_renderRoiProjeto` troca por "—" quando `medido` é falso (critério de
-  // aceite 5), e `medido` é exatamente `roi !== null`.
-  assert.equal(roi, null);
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Critérios 2, 3 e 9 — a abertura por parte, e quem NÃO é parte
@@ -262,18 +185,6 @@ test('#594 critério 7: operação criada e NÃO configurada (valor 0) não gera
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Critérios 4, 5 e 9 — propriedades do TEXTO do componente
-// ─────────────────────────────────────────────────────────────────────────────
-
-const TELA = readFileSync(new URL('./tela-fluxo-ver.ts', import.meta.url), 'utf8');
-// Contar substring crua deixaria um comentário citando o símbolo compensar a
-// remoção da chamada real — a mesma armadilha que `kpi-casas-decimais.test.ts`
-// documenta. Comentário fora, então, antes de contar.
-const semComentarios = TELA
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .replace(/^[ \t]*\/\/.*$/gm, '');
-
 test('retornoPorParte: o incorporador só tem retorno, e cada tranche repete indicadoresOperacao', () => {
   const c = fluxo(RECEITAS_INCORPORACAO, TRES_OPERACOES);
   const f = funding(c, TRES_OPERACOES)!;
@@ -306,61 +217,20 @@ test('retornoPorParte: sem funding o resíduo é a soma do fluxo livre; tranche 
   assert.equal(linhas[1].moic, null);
 });
 
-test('#594 critério 4: Análise Financeira e Funding leem `retornoPorParte`, e nenhuma das duas recalcula', () => {
-  assert.ok(semComentarios.includes('retornoPorParte({\n      funding: fundingProjeto,'),
-    'a Análise Financeira parou de ler `retornoPorParte` com o funding do projeto inteiro');
+test('#594 critério 4: o Funding lê `retornoPorParte` e `visaoInvestidor`, e não recalcula', () => {
   const telaFunding = readFileSync(new URL('./tela-funding.ts', import.meta.url), 'utf8');
   assert.ok(telaFunding.includes('retornoPorParte({ funding: this.funding,'), 'o Funding parou de ler `retornoPorParte`');
   assert.ok(telaFunding.includes('visaoInvestidor({'), 'o Funding parou de ler `visaoInvestidor`');
-  assert.equal(semComentarios.includes('indicadoresOperacao('), false, 'a Análise Financeira voltou a montar a tranche por conta própria');
-  // Nenhuma aritmética de indicador de investidor no arquivo: TIR, MOIC e VPL
-  // são de `funding-motor.ts`, e a tela só formata.
-  for (const proibido of [/\bmoic\s*\(/, /\btirAnual\s*\(/, /\btirMensal\s*\(/, /\bvplFluxo\s*\(/]) {
-    assert.ok(
-      !proibido.test(semComentarios),
-      `\`tela-fluxo-ver.ts\` passou a chamar ${proibido} — indicador de investidor é de funding-motor.ts`,
-    );
-  }
-});
-
-test('#594 critério 1: o ROI da tela sai de `roiProjetoAnalise`, e não de uma divisão local', () => {
-  assert.ok(semComentarios.includes('roiProjetoAnalise(cProjeto, area)'), 'a tela parou de chamar `roiProjetoAnalise`');
-  // `investimentoTotal` só pode aparecer como LEITURA (`p.investimentoTotal`),
-  // nunca como denominador de uma conta escrita aqui.
-  assert.ok(
-    !/\/\s*[\w.]*investimentoTotal/.test(semComentarios),
-    '`tela-fluxo-ver.ts` passou a dividir por `investimentoTotal` — é o segundo ROI que a #443 proíbe',
-  );
-});
-
-test('#594 critério 5: a tela rotula MOIC como MOIC, e diz por que o incorporador sai sem ROI', () => {
-  assert.ok(semComentarios.includes('>MOIC<'), 'o cabeçalho da coluna MOIC sumiu');
-  assert.ok(!/>\s*ROI\s*<\/th>/.test(semComentarios), 'uma coluna de MOIC foi rotulada "ROI"');
-  assert.ok(
-    /não modela o capital próprio/.test(TELA),
-    'a tela deixou de explicar por que o incorporador sai sem ROI — "—" sem explicação é o que o critério 5 proíbe',
-  );
-});
-
-test('#594 critério 9: a Análise Financeira não ramifica por padrão (Loteamento × Incorporação)', () => {
-  assert.ok(
-    !semComentarios.includes('tipo_empreendimento'),
-    '`tela-fluxo-ver.ts` passou a ramificar por `tipo_empreendimento` — a aba deixaria de ser a mesma nos dois padrões',
-  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Achado P1 do App de revisão (PR 650) — o filtro de fase NÃO move o projeto
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// ⚠️ O defeito que estes testes barram é o mais caro deste PR, e ele não estava
-// no cálculo nem na fiação: estava na ESCOLHA DO INSUMO. `_recalcular` recorta
-// as linhas de RECEITA pela fase selecionada e mantém TODOS os custos — o que é
-// correto para a tabela e os gráficos, que mostram a fase, e é ruína para um
-// card que se anuncia como "do projeto". Com uma fase selecionada, o ROI da
-// Análise Financeira deixaria de bater com a coluna do Painel de estudos
-// (critério de aceite 1) e as tranches mudariam de valor porque alguém mexeu
-// num controle de EXIBIÇÃO.
+// `_recalcular` recorta as linhas de RECEITA pela fase escolhida e mantém TODOS
+// os custos: é o certo para a tabela, e errado para o Dossiê, que é do projeto
+// inteiro. Com uma fase selecionada, o ROI e o retorno por parte dele mudariam
+// porque alguém mexeu num controle de EXIBIÇÃO.
 //
 // Estes testes chamam `_recalcular()` na classe REAL — o mesmo método privado
 // que `_carregar()` e o seletor de fase disparam —, no molde de
@@ -395,18 +265,18 @@ test('#594 P1: o filtro de fase move `calc`, e NÃO move `calcProjeto`', () => {
   const semFiltro = telaComDuasFases('');
   const comFiltro = telaComDuasFases('lancamento');
 
-  const area = areaPrivativaTotalLinhas(RECEITAS_DUAS_FASES);
-  const roiPainel = proformaAvancado(semFiltro.calcProjeto, area).roiPct;
+  const roi = (c: FluxoCalc) => proformaAvancado(c, areaPrivativaTotalLinhas(RECEITAS_DUAS_FASES)).roiPct;
+  const doProjeto = roi(semFiltro.calcProjeto);
+  assert.ok(doProjeto !== null && Math.abs(doProjeto) > 1, 'a fixture não exercita o ROI');
 
   // O filtro precisa MESMO mudar a exibição, senão o teste não exercita nada.
   assert.notEqual(
-    roiProjetoAnalise(comFiltro.calc, area), roiProjetoAnalise(semFiltro.calc, area),
+    roi(comFiltro.calc), roi(semFiltro.calc),
     'o filtro de fase não mudou `calc` — a fixture não exercita o defeito',
   );
 
-  // …e não pode mudar o insumo dos cards do projeto.
-  assert.equal(roiProjetoAnalise(comFiltro.calcProjeto, area), roiPainel);
-  assert.equal(roiProjetoAnalise(semFiltro.calcProjeto, area), roiPainel);
+  // …e não pode mudar o cálculo do projeto.
+  assert.equal(roi(comFiltro.calcProjeto), doProjeto);
 });
 
 test('#594 P1: o filtro de fase não move as tranches nem o resíduo do incorporador', () => {
@@ -438,19 +308,4 @@ test('#594 P1: sem filtro, o par do projeto é o MESMO objeto do par de exibiç�
   const el = telaComDuasFases('');
   assert.equal(el.calcProjeto, el.calc);
   assert.equal(el.fundingCalcProjeto, el.fundingCalc);
-});
-
-test('#594 P1: a Análise Financeira lê `calcProjeto`/`fundingCalcProjeto`, não os filtrados', () => {
-  assert.ok(
-    semComentarios.includes('this._renderRoiProjeto(this.calcProjeto ?? c)'),
-    'o card de ROI voltou a receber o `FluxoCalc` filtrado pela fase',
-  );
-  assert.ok(
-    semComentarios.includes('const fundingProjeto = this.fundingCalcProjeto;'),
-    'a abertura por parte voltou a ler `fundingCalc` (filtrado) em vez de `fundingCalcProjeto`',
-  );
-  assert.ok(
-    semComentarios.includes('funding: fundingProjeto,'),
-    'as tranches deixaram de sair do funding do projeto inteiro',
-  );
 });

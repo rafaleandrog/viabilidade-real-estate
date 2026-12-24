@@ -134,7 +134,7 @@ catálogo, o preço do terreno pode também acompanhar a receita das vendas — 
 ou o VGV vendido —, e três linhas não escolhem: a corretagem sai no mês da venda, a permuta física na entrega
 das unidades e a permuta financeira conforme a receita entra); **Viabilidade** (Receitas —
 absorção de vendas e fluxo de pagamento — e Financeiro); **Funding** (dívida, equity, financiamento
-à produção e antecipação de recebíveis); **Resultados** (Fluxo de Caixa e Análise Financeira); **Cenários**; e **Análise
+à produção e antecipação de recebíveis); **Resultados** (o Fluxo de Caixa); **Cenários**; e **Análise
 de mercado** (os números do estudo contra os do mercado). A avaliação do imóvel por IA, o
 **Apelo Comercial**, fica dentro da página de análise de mercado, nos dois níveis. Em todas as páginas do estudo, a
 **faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,
