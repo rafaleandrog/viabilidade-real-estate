@@ -2175,7 +2175,7 @@ export async function duplicarDadosAvancado(dados: ExecutorDados, origId: number
   // (`0.50.3`) não declarava `dados.varrerTudo`. Escrever contra o `main` é o
   // vetor de contaminação que o CI acusou com seis `TS2339`.
   //
-  // Desde 2026-09-04 o pin é `57.0.0` e o tipo existe — a lição sobre QUAL
+  // O SDK que o `package.json` fixa hoje declara o tipo — a lição sobre QUAL
   // referência manda continua valendo, mas o fato que a ilustrava mudou.
   //
   // Catálogo de tipologias (nível estudo) — mapeando id antigo → novo.

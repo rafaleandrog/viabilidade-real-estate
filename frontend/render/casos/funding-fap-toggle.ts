@@ -22,7 +22,7 @@
 // caixa de seleção. As interações rodam numa largura só (900 px).
 
 import '../../tela-funding.js';
-import { CRONO, DATA_INICIO, CUSTOS, estadoFundingCarregado, forcarEstado, listaDoStubRedesenha } from './dados.js';
+import { CRONO, DATA_INICIO, CUSTOS, estadoFundingCarregado, forcarEstado, linhasDaTabela, listaDoStubRedesenha } from './dados.js';
 
 const G = globalThis as any;
 
@@ -217,7 +217,7 @@ export const caso = {
     instalarApi();
     const t = await tela(montagem, [FAP_BASE], true);
     const inicial = {
-      linhaNaTabela: !!sr(t).querySelector('urbi-tabela.tabela-fap'),
+      linhaNaTabela: linhasDaTabela(t).some((l) => l.dataset.id === String(FAP_BASE.id)),
       controle: toggle(t) ? 'toggle' : caixa(t) ? 'checkbox' : null,
       checked: toggle(t)?.checked ?? null,
       estado: textoEstado(t),
@@ -235,7 +235,7 @@ export const caso = {
       checked: toggle(t)?.checked ?? null,
       estado: textoEstado(t),
       aviso: avisoDesligado(t),
-      linhaNaTabela: !!sr(t).querySelector('urbi-tabela.tabela-fap'),
+      linhaNaTabela: linhasDaTabela(t).some((l) => l.dataset.id === String(FAP_BASE.id)),
       notificacoes: notificacoes.map((n) => n.tipo),
       parametrosGuardados: lista[0]?.taxa_anual ?? null,
       campos: linha(t)?.querySelectorAll('viab-num').length ?? 0,

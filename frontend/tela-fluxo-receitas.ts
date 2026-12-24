@@ -884,9 +884,9 @@ export class ViabFluxoReceitas extends LitElement {
         <div class="modal-rodape">
           <span class="sec">Correção de estoque</span>
           <span class="badges-par">
-            <urbi-badge cor="info" interativo ?ativo=${!f.correcao_estoque}
+            <urbi-badge cor=${dis && f.correcao_estoque ? 'padrao' : 'info'} ?interativo=${!dis} ?ativo=${!f.correcao_estoque} aria-current=${dis && !f.correcao_estoque ? 'true' : nothing}
               @click=${() => { if (!dis) this.absForm = { ...f, correcao_estoque: false }; }}>Não</urbi-badge>
-            <urbi-badge cor="info" interativo ?ativo=${f.correcao_estoque}
+            <urbi-badge cor=${dis && !f.correcao_estoque ? 'padrao' : 'info'} ?interativo=${!dis} ?ativo=${f.correcao_estoque} aria-current=${dis && f.correcao_estoque ? 'true' : nothing}
               @click=${() => { if (!dis) this.absForm = { ...f, correcao_estoque: true }; }}>Sim</urbi-badge>
           </span>
           <span class="espaco"></span>

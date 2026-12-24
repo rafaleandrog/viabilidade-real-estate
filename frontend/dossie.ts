@@ -64,7 +64,7 @@ export function secaoTemConteudo(s: DossieSecao): boolean {
 function htmlTabela(t: DossieTabela): string {
   const cab = t.colunas.map((c, i) => `<th class="${i === 0 ? 'r' : 'v'}">${escaparHtml(c)}</th>`).join('');
   const corpo = t.linhas.map((l) =>
-    `<tr>${l.map((c, i) => `<td class="${i === 0 ? 'r' : 'v'}">${escaparHtml(c)}</td>`).join('')}</tr>`).join('');
+    `<tr>${l.map((c, i) => `<td class="${i === 0 ? 'r' : 'v'}${/^-R\$/.test(c) ? ' neg' : ''}">${escaparHtml(c)}</td>`).join('')}</tr>`).join('');
   return `${t.titulo ? `<h3>${escaparHtml(t.titulo)}</h3>` : ''}
       <table><thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody></table>
       ${t.nota ? `<p class="nota">${escaparHtml(t.nota)}</p>` : ''}`;
@@ -112,6 +112,7 @@ export function htmlDossie(dados: DadosDossie, temaCss = ''): string {
     th { color: var(--cor-texto-sec); font-weight: 700; padding: 4px 8px; border-bottom: 1px solid; border-bottom-color: var(--cor-borda-forte); }
     td { padding: 4px 8px; border-bottom: 1px solid; border-bottom-color: var(--cor-borda-sutil); }
     th.r, td.r { text-align: left; } th.v, td.v { text-align: right; font-variant-numeric: tabular-nums; }
+    td.neg { white-space: nowrap; }
     ul { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; color: var(--cor-texto); }
     section.secao { page-break-inside: avoid; }
     @media print { button { display: none; } }

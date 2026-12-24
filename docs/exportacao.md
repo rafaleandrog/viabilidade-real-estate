@@ -74,6 +74,9 @@ arredonda a zero fica em branco; a exposição máxima sai sem sinal, como na te
 valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas arredondadas. O relatório de reconciliação
 continua com os centavos, porque é a diferença que ele mede.
 
+Se as operações de Funding não puderem ser lidas, o app não gera o CSV, o PDF nem o dossiê, e pede para
+recarregar a página.
+
 A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
 ### Dossiê do projeto
@@ -93,7 +96,7 @@ Cada nível leva as seções que tem, e **seção sem dado não aparece** — ne
 | Seção | Preliminar | Avançado |
 |---|---|---|
 | **Identificação do empreendimento** — UF, matrícula, terreno, áreas, número de unidades e a tabela de tipologias | do catálogo de Produtos | a área privativa e as unidades das linhas de receita, e a tabela do catálogo de tipologias, com as unidades do catálogo (que podem incluir unidades ainda sem linha de receita) |
-| **Indicadores principais** | os da Proforma: VGV, receita líquida, resultado, margem sobre VGV, custo de obras sobre VGV, ROI, investimento e a área permutada | os do Fluxo de Caixa: VGV potencial, receita bruta, resultado, margem, TIR, VPL, payback, exposição máxima (estes seis antes do funding, como no Resumo), juros de clientes, carteira máxima e ROI do projeto, mais, quando existirem, Equity Multiple, Yield e LTV de cada dívida |
+| **Indicadores principais** | os da Proforma: VGV, receita líquida, resultado, margem sobre VGV, custo de obras sobre VGV, ROI, investimento e a área permutada | os do Fluxo de Caixa: VGV potencial, receita bruta, resultado, margem, TIR, VPL, payback, exposição máxima (estes seis antes do funding, como no Resumo), juros de clientes, carteira máxima e ROI do projeto, mais, quando existirem, Equity Multiple, Yield e LTV de cada dívida e do Financiamento à produção |
 | **Cenários** | a sensibilidade ao preço de venda (Bear, Base e Bull), com a variação do benchmark | os cenários salvos, ao lado do cenário real: alavancas, VGV potencial, resultado, margem, VPL, TIR, payback e exposição — antes do funding, como na aba Cenários, e com a margem sobre a receita bruta |
 | **Estrutura de funding** | — | as operações, o Fluxo de Caixa Livre contra o Fluxo de Caixa (depois do funding), o saldo devedor em aberto quando houver e, havendo dívida ou equity, o retorno por parte |
 | **Análise de mercado** | — | projeto contra mercado e indicadores macro, só onde o dado tem origem informada |

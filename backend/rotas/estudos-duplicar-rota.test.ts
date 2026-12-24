@@ -422,6 +422,7 @@ test('fiação: PATCH /estudos/:id com o registro inteiro (decimais em string) g
   const estudoId = dados.semear('estudos', {
     id: 1, nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao',
     nome: 'INC - [teste] PU 2 Esquadra', uf: 'DF', status: 'em_analise', sequencia: 1,
+    nome_exibicao: 'INC - PU 2 Esquadra - DF - 001', // como em estudo antigo
     gabarito_maximo: '12.00', ret_pct: '4.00', coef_aproveitamento_maximo: '3.00',
     permuta_fisica_pct: '18.00', num_unidades_residencial: 120,
   });
@@ -444,6 +445,7 @@ test('fiação: PATCH /estudos/:id com o registro inteiro (decimais em string) g
     const corpo = await res.json();
     assert.equal(res.status, 200,
       `Salvar premissas deveria gravar, veio ${res.status}: ${JSON.stringify(corpo)}`);
+    assert.ok(!('nome_exibicao' in corpo), 'o nome antigo, com sigla e número, voltou na resposta');
 
     const persistido = await dados.buscar('estudos', estudoId);
     assert.equal(persistido!.gabarito_maximo, 12, 'gabarito_maximo não foi gravado como número');
@@ -672,7 +674,8 @@ test('#1160: duplicar e renomear um estudo antigo não recolocam sigla, UF nem n
 
     const novo: any = await (await enviar(`${base}/estudos/1`, 'PATCH', { nome: 'Residencial Y' })).json();
     assert.equal(novo.nome, 'Residencial Y');
-    assert.equal(novo.nome_exibicao, 'Residencial Y');
+    assert.ok(!('nome_exibicao' in novo), 'a resposta traz o campo que nenhuma tela lê');
+    assert.equal((await dados.buscar('estudos', 1))!.nome_exibicao, 'Residencial Y', 'a coluna gravada segue o nome');
   });
 });
 

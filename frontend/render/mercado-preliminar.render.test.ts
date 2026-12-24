@@ -17,6 +17,7 @@ test('Preliminar: a aba Análise de Mercado mostra a página nova, sem chamar ro
     assert.ok(m, `o caso não devolveu a medida em ${l}px` + relato(a));
     assert.equal(m.abaAtiva, 'apelo', `${l}px: a barra marca ${m.abaAtiva}`);
     assert.equal(m.pagina, true, `${l}px: a página de Análise de mercado não foi montada`);
+    assert.equal(m.seletorLargura, '100%', `${l}px: região de nome longo alarga o seletor além da tela`);
     assert.equal(m.apeloAntigo, false, `${l}px: a tela antiga do Apelo voltou`);
     assert.equal(m.cartao, true, `${l}px: o cartão Projeto × mercado não apareceu`);
     assert.match(m.texto, /Preço de venda \(R\$\/m²\)/, `${l}px: ${m.texto}`);

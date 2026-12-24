@@ -28,6 +28,8 @@ class Recusa extends Error {
 const MENSAGEM_DO_ARQUIVO: Record<string, string> = {
   ARQUIVOS_NAO_ENCONTRADO: 'O arquivo não existe mais. Escolha o arquivo de novo.',
   ARQUIVOS_UPLOAD_EXPIRADO: 'O arquivo enviado não está mais disponível. Escolha o arquivo de novo.',
+  ARQUIVOS_UPLOAD_DE_OUTRO_USUARIO: 'Este arquivo foi enviado por outra pessoa. Escolha o arquivo de novo.',
+  ARQUIVOS_DESTINO_INVALIDO: 'Este arquivo foi enviado para outro lugar do app. Escolha o arquivo de novo.',
 };
 
 /**

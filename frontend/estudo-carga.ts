@@ -14,6 +14,12 @@ export type ResultadoCarga<T> =
   | { ultimo: true; erro: unknown }
   | { ultimo: false };
 
+/** O servidor respondeu que o estudo não existe ou que a pessoa não o vê. O resto é falha de leitura. */
+export function semAcessoAoEstudo(erro: any): boolean {
+  return erro?.status === 404 || erro?.status === 403
+    || ['ESTUDO_NAO_ENCONTRADO', 'SEM_PERMISSAO', 'ID_INVALIDO'].includes(erro?.codigo ?? erro?.erro);
+}
+
 export class SequenciaDeCargas {
   private _ultimo = 0;
 

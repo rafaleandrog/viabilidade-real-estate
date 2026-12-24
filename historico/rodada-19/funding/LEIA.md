@@ -1,11 +1,11 @@
 # Funding em três abas — capturas
 
-Rodada 19, issue 1169, em 2026-12-23. Tiradas por `scripts/celular/rodar.mjs`, com os primitivos reais da instância de teste e dados
+Rodada 19, issue 1169, em 2026-12-23; as de `operacoes*` e `linha-*` foram refeitas em 2026-12-24, com a tabela única. Tiradas por `scripts/celular/rodar.mjs`, com os primitivos reais da instância de teste e dados
 sintéticos. Nome do arquivo: `<largura>-<tema>-<tela>.png`, em 1360, 900 e 390 px, tema claro e escuro.
 
 | Tela | O que olhar |
 |---|---|
-| `operacoes` | quatro operações: indicadores, tabela e a linha à parte do Financiamento à produção |
+| `operacoes` | quatro operações numa tabela só, com o Financiamento à produção na primeira linha |
 | `operacoes-vazio` · `estrutura-vazio` | nenhuma operação |
 | `operacoes-nove-digitos` | valores de nove dígitos, sem corte nem rolagem |
 | `linha-operacao` · `linha-financiamento` | o cartão da linha escolhida |

@@ -4,6 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   kpisFaixaAvancado, kpisFaixaPreliminar, DICA_CALCULANDO, DICA_SEM_PRODUTO, DICA_SEM_RECEITA, DICA_SEM_TIR, MOTIVO_PRODUTOS,
 } from './faixa-indicadores.js';
@@ -87,4 +89,13 @@ test('fileira de KPIs: todos numa linha quando cabem, dois por linha quando não
   assert.deepEqual([1300, 328].map((l) => colunas(3, l)), [3, 2]);
   // Seis (o Resumo): numa linha só com espaço para nove dígitos; senão três, e dois no celular.
   assert.deepEqual([1500, 1300, 836, 700, 680, 328].map((l) => colunas(6, l)), [6, 3, 3, 3, 2, 2]);
+});
+
+test('o painel "Resultado ao vivo" e os botões de passo do rodapé não voltaram a tela nenhuma', () => {
+  const raiz = new URL('..', import.meta.url);
+  const arquivos = execFileSync('git', ['ls-files', 'frontend', 'docs'], { cwd: raiz, encoding: 'utf8' })
+    .split('\n').filter((f) => /\.(ts|md)$/.test(f) && !/\.test\.ts$|^frontend\/render\//.test(f));
+  assert.ok(arquivos.length > 100, 'a busca não alcança os arquivos');
+  const achados = arquivos.filter((f) => /Resultado ao vivo|Ver resultados|Seguir para/.test(readFileSync(new URL(f, raiz), 'utf8')));
+  assert.deepEqual(achados, []);
 });

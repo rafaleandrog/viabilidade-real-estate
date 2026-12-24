@@ -25,10 +25,11 @@ const { ViabTelaDashboard } = await import('./tela-dashboard.js') as any;
 
 async function calcular(): Promise<any> {
   const P = ViabTelaDashboard.prototype;
-  const tela: any = { _carga: 1, calculosAvancado: {}, estudos: [{ ...base.estudo, nivel_analise: 'avancado' }], _calcularUmAvancado: P._calcularUmAvancado };
+  const tela: any = { _carga: 1, calculosAvancado: {}, _falhaDeCalculo: new Set(), estudos: [{ ...base.estudo, nivel_analise: 'avancado' }], _calcularUmAvancado: P._calcularUmAvancado };
   const erro = console.error;
   console.error = () => {};
   try { await P._calcularAvancados.call(tela, 1); } finally { console.error = erro; }
+  assert.equal(tela._falhaDeCalculo.size, 0, 'falha de leitura não é falha de cálculo');
   return tela.calculosAvancado[base.estudo.id];
 }
 
