@@ -24,6 +24,7 @@ import {
   type EventoCrono, type ContextoCusto, type PeriodoAgregado, type OperacaoParaHorizonte, type ImpostoReceita,
 } from './fluxo-shared.js';
 import { pedacosSafraLegado, partirPedaco } from './safra-legado.js';
+import { periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 const n = (v: any): number => Number(v) || 0;
 
 /** #260: quantiza a 2 casas — contrato C7, valor monetário resultado de fórmula. */
@@ -546,14 +547,14 @@ export function vencimentosAoLongoObra(
   const dur = Math.max(0, Math.round(n(obra?.duracao_meses)));
   if (!obra || dur <= 0) return [mesVenda];
   const intervalo = INTERVALO_PERIODICIDADE[periodicidade ?? 'mensal'] ?? 1;
-  const nParc = parcelasAoLongoObra(cronograma, periodicidade);
-  const inicio = n(obra.inicio_mes);
-  const meses: number[] = [];
-  for (let k = 0; k < nParc; k++) {
-    const mes = inicio + k * intervalo;
-    if (mes >= mesVenda) meses.push(mes);
-  }
+  const meses = vencimentosDesdeInicio(n(obra.inicio_mes), dur, intervalo, mesVenda);
   return meses.length > 0 ? meses : [mesVenda];
+}
+
+/** Os vencimentos a cada `intervalo` meses desde `inicio`, só os que caem no mês da venda ou depois. */
+function vencimentosDesdeInicio(inicio: number, duracao: number, intervalo: number, mesVenda: number): number[] {
+  const nParc = Math.max(1, Math.floor(duracao / intervalo));
+  return Array.from({ length: nParc }, (_, k) => inicio + k * intervalo).filter((mes) => mes >= mesVenda);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -865,6 +866,10 @@ export type ComponentePagamento =
       participacaoPct: number;
       sinalPct: number;
       marcoMes: number;            // N_s = marcoMes − s (#233)
+      // Parcela trimestral, semestral ou anual: vence a cada `intervaloMeses` a partir de
+      // `inicioMes` (o início da obra), como no plano antigo. Os dois juntos; sem eles, mensal.
+      intervaloMeses?: number;
+      inicioMes?: number;
       defasagemMeses: number;
       taxaMensal: number;
       jurosNoMesDaContratacao: boolean;
@@ -993,7 +998,9 @@ export function taxaMensalDoEstudo(jurosTabelaAaEstudo: number): number {
  *    `defasagemMeses = 0` (1ª parcela NO mês da venda, como hoje — distinto
  *    do padrão `1` de uma tabela curta/longa nova, #232+);
  *  - cada linha de `parcelas` com `ao_longo_obra` → `ate_marco`, com
- *    `marcoMes` = fim do evento Obra do cronograma (o "marco" de hoje);
+ *    `marcoMes` = fim do evento Obra do cronograma (o "marco" de hoje); se a
+ *    parcela é trimestral, semestral ou anual, leva também `intervaloMeses` e
+ *    `inicioMes`, para o calendário do caixa não mudar ao aplicar o plano;
  *    sem `ao_longo_obra` → `prazo_fixo` com `defasagemMeses` = a periodicidade
  *    (1/3/6/12, conforme hoje) e 1ª parcela em `s + intervalo`;
  *  - `repasse` (% derivado) → `concentrado`, no mês fixo (fim da Obra +
@@ -1053,9 +1060,11 @@ export function componentesDoLegado(
     // em `fluxo-pagamento-editor.ts` o trata como qualquer outro campo direto
     // (`pct`, `descontoPct`, ...), não mais como campo só-canônico.
     if (p?.ao_longo_obra) {
+      const intervaloObra = INTERVALO_PERIODICIDADE[p?.periodicidade] ?? 1;
       componentes.push({
         tipo: 'ate_marco', participacaoPct: n(p?.pct), sinalPct: n(p?.sinalPct), marcoMes: fimObra,
         defasagemMeses: 1, taxaMensal, jurosNoMesDaContratacao: false, rotulo: 'ao longo da obra (legado)',
+        ...(intervaloObra > 1 ? { intervaloMeses: intervaloObra, inicioMes: inicioDaObra(obra, fimObra) } : {}),
       });
     } else {
       const intervalo = INTERVALO_PERIODICIDADE[p?.periodicidade] ?? 1;
@@ -1097,6 +1106,11 @@ export function componentesDoLegado(
   }
 
   return componentes;
+}
+
+/** O mês em que a obra começa; sem obra ou sem duração, o próprio fim dela. */
+function inicioDaObra(obra: EventoCrono | undefined, fimObra: number): number {
+  return obra ? Math.max(0, Math.min(n(obra.inicio_mes), fimObra)) : 0;
 }
 
 /**
@@ -1186,6 +1200,7 @@ export function componentesPagamento(
       if (c && TIPOS_FINANCIADOS.has(c.tipo)) saida.taxaMensal = taxaMensal;
       if (fimObra !== null) {
         if (c?.tipo === 'ate_marco') saida.marcoMes = fimObra;
+        if (periodicidadeAteMarco(c)) saida.inicioMes = inicioDaObra(obra, fimObra);
         if (c?.tipo === 'concentrado') saida.mesPagamento = fimObra + REPASSE_MESES_APOS_ENTREGA;
       }
       if (fimObraVigente !== null && c?.tipo === 'carteira_pos_marco') saida.marcoMes = fimObraVigente;
@@ -1329,6 +1344,35 @@ export function pagamentosPrazoFixo(
 }
 
 /**
+ * Os meses em que um `ate_marco` vence para a safra `safra`; vazio quando não
+ * resta nenhum (a venda é do mês do marco ou posterior ao último vencimento).
+ * Mensal: de `safra + defasagemMeses` até o marco. Com `intervaloMeses`: a cada
+ * intervalo desde o início da obra, só os que caem no mês da venda ou depois —
+ * a mesma conta de `vencimentosAoLongoObra`, com a obra congelada no plano.
+ */
+export function vencimentosAteMarco(
+  c: Extract<ComponentePagamento, { tipo: 'ate_marco' }>, safra: number,
+): number[] {
+  const periodica = periodicidadeAteMarco(c);
+  if (periodica) {
+    const duracao = c.marcoMes - periodica.inicioMes + 1;
+    return vencimentosDesdeInicio(periodica.inicioMes, duracao, periodica.intervaloMeses, safra);
+  }
+  const quantos = Math.max(0, c.marcoMes - safra - (c.defasagemMeses - 1));
+  return Array.from({ length: quantos }, (_, k) => safra + c.defasagemMeses + k);
+}
+
+/**
+ * A parcela igual que quita `principal` em meses quaisquer: o principal dividido
+ * pela soma dos fatores de desconto de cada vencimento. Os juros correm da venda
+ * a cada vencimento (nenhum no próprio mês da venda), então a carência até a
+ * primeira parcela entra na conta e a carteira zera no último vencimento.
+ */
+function parcelaNosMeses(taxaMensal: number, meses: number[], safra: number, principal: number): number {
+  return principal / meses.reduce((soma, mes) => soma + Math.pow(1 + taxaMensal, safra - mes), 0);
+}
+
+/**
  * #233: pagamentos de um componente `ate_marco` para a safra iniciada em
  * `safra` — a regra que corrige a premissa errada do corpo publicado no
  * GitHub ("1ª parcela no mês da venda"). A correta, reconciliada contra o
@@ -1354,8 +1398,9 @@ export function pagamentosAteMarco(
   if (valor <= 0) return [];
   const sinal = round2(valor * (c.sinalPct / 100));
   const principal = round2(valor - sinal);
-  const nParcelas = c.marcoMes - safra - (c.defasagemMeses - 1);
-  if (nParcelas <= 0) {
+  const meses = vencimentosAteMarco(c, safra);
+  if (meses.length === 0) {
+    const nParcelas = c.marcoMes - safra - (c.defasagemMeses - 1);
     throw new Error(
       `pagamentosAteMarco: N_s = ${nParcelas} ≤ 0 na safra ${safra} (marco ${c.marcoMes}). ` +
       'O motor não cria prazo negativo — converta o componente para imediato ou concentrado.',
@@ -1363,7 +1408,10 @@ export function pagamentosAteMarco(
   }
   const out: PagamentoSafra[] = [];
   if (sinal > 0) out.push({ safra, mes: safra, tipo: 'sinal', valor: sinal });
-  const parcelaBruta = pmt(c.taxaMensal, nParcelas, principal);
+  const nParcelas = meses.length;
+  const parcelaBruta = periodicidadeAteMarco(c)
+    ? parcelaNosMeses(c.taxaMensal, meses, safra, principal)
+    : pmt(c.taxaMensal, nParcelas, principal);
   const totalParcelas = round2(parcelaBruta * nParcelas);
   const parcela = round2(parcelaBruta);
   let parcelasAnteriores = 0;
@@ -1371,7 +1419,7 @@ export function pagamentosAteMarco(
     const valorParcela = k === nParcelas
       ? round2(totalParcelas - parcelasAnteriores)
       : parcela;
-    out.push({ safra, mes: safra + c.defasagemMeses + (k - 1), tipo: 'parcela', valor: valorParcela });
+    out.push({ safra, mes: meses[k - 1], tipo: 'parcela', valor: valorParcela });
     parcelasAnteriores = round2(parcelasAnteriores + valorParcela);
   }
   return out;
@@ -1579,15 +1627,19 @@ export function carteiraSaldoSafra(
   // período depois da venda, mas a carteira capitaliza cada mês da carência,
   // e o que sobra no último vencimento são esses juros — saldo, não resíduo.
   // A `carteira_pos_marco` capitaliza a carência na própria parcela, então o
-  // que sobra nela é só arredondamento.
-  const carenciaNaoCapitalizada = c.tipo !== 'carteira_pos_marco'
+  // que sobra nela é só arredondamento. O mesmo vale para o `ate_marco` com
+  // `intervaloMeses` (`parcelaNosMeses`).
+  const periodica = periodicidadeAteMarco(c) !== null;
+  const carenciaNaoCapitalizada = c.tipo !== 'carteira_pos_marco' && !periodica
     && c.taxaMensal !== 0 && primeiroMes > safra + 1;
   const grampear = !pagouAntesDaVenda && !carenciaNaoCapitalizada;
 
   // #789: a parcela que vence no mês da contratação (defasagem 0) abate o
   // saldo já em `s` — ver a convenção no comentário da função.
+  // A parcela não mensal que vence no mês da venda não carrega juros
+  // (`parcelaNosMeses`): ela é toda amortização.
   let saldo = porMes.has(safra)
-    ? round2(principal * (1 + c.taxaMensal) - (porMes.get(safra) ?? 0))
+    ? round2(principal * (periodica ? 1 : 1 + c.taxaMensal) - (porMes.get(safra) ?? 0))
     : principal;
   // Grampo só quando o último vencimento É o mês da contratação (N_s = 1).
   // `ultimoMes` nasce em `safra`; sem parcela nele, o principal NÃO foi pago
@@ -1815,6 +1867,7 @@ export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }):
 function formaDoPagamento(c: ComponentePagamento, tipo: PagamentoSafra['tipo'], antecipado: boolean): FormaRecebimento {
   if (tipo === 'sinal' || c.tipo === 'imediato' || antecipado) return 'sinal';
   if (c.tipo === 'concentrado') return 'repasse';
+  if (periodicidadeAteMarco(c)) return 'reforcos';
   return c.tipo === 'prazo_fixo' ? formaPrazoFixo(c) : 'parcelas';
 }
 
@@ -1892,7 +1945,7 @@ export function componentesIntegradosSafra(
 ): ComponentePagamento[] {
   const efetivos = componentesEfetivosSafra(componentes, safra, mesEntrega);
   const semPrazo = (c: ComponentePagamento): c is Extract<ComponentePagamento, { tipo: 'ate_marco' }> =>
-    c.tipo === 'ate_marco' && c.marcoMes - safra - (c.defasagemMeses - 1) <= 0;
+    c.tipo === 'ate_marco' && vencimentosAteMarco(c, safra).length === 0;
 
   // #460: com o destino 'concentrado' E um componente `concentrado` na MESMA
   // linha, a participação do resíduo é TRANSFERIDA para ele — nunca mutando o
@@ -2021,6 +2074,8 @@ export function calcularRecebiveisComponentes(
       // capitalizado inteiro cairia na ÚLTIMA parcela, e o principal dela
       // sairia negativo.
       let jurosPendentes = 0;
+      const periodica = periodicidadeAteMarco(componente) !== null;
+      let principalEmAberto = principalFinanciado;
       if (componente.tipo === 'carteira_pos_marco' && pagamentosComJuros.length > 0) {
         const primeiro = pagamentosComJuros[0].mes;
         const capitalizado = saldos.get(primeiro - 1) ?? principalFinanciado;
@@ -2037,7 +2092,12 @@ export function calcularRecebiveisComponentes(
             const saldoAnterior = pagamento.mes === contratacao.safra
               ? principalFinanciado
               : saldos.get(pagamento.mes - 1) ?? 0;
-            const devido = saldoAnterior * componente.taxaMensal + jurosPendentes;
+            // Na parcela não mensal, os juros devidos são os de todos os meses desde
+            // o vencimento anterior: o que o saldo tem acima do principal em aberto.
+            const devido = periodica
+              ? (pagamento.mes === contratacao.safra ? 0
+                : saldoAnterior * (1 + componente.taxaMensal) - principalEmAberto)
+              : saldoAnterior * componente.taxaMensal + jurosPendentes;
             // Teto no juro que o plano ainda tem a pagar (`jurosTotal −
             // jurosAlocados`): o juro de cada parcela sai do saldo da carteira,
             // e quando a parcela não capitaliza a carência esse saldo carrega
@@ -2048,6 +2108,7 @@ export function calcularRecebiveisComponentes(
             jurosPagamento = round2(Math.max(0, Math.min(pagamento.valor, devido, jurosTotal - jurosAlocados)));
             jurosPendentes = Math.max(0, round2(devido - jurosPagamento));
             jurosAlocados = round2(jurosAlocados + jurosPagamento);
+            principalEmAberto = round2(principalEmAberto - (pagamento.valor - jurosPagamento));
           }
         }
         const principalPagamento = round2(pagamento.valor - jurosPagamento);

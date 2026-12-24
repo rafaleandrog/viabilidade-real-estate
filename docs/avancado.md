@@ -327,7 +327,10 @@ lê o estudo as abre sem poder aplicar.
 - **Fluxo de Pagamento** — os campos da entrada, do parcelamento e do saldo de chaves, com os juros de tabela
   do estudo. Ela avisa quando o plano ainda não foi aplicado ou está num formato antigo. Quando o plano tem
   algo que esses campos não mostram, a janela abre com **Plano gravado**: a divisão do preço e o que cada
-  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais.
+  parte carrega, num plano gravado de fora desta janela, e as parcelas que não são mensais. Parcela
+  trimestral, semestral ou anual **ao longo da obra** vence a cada intervalo a partir do início da obra, e
+  continua assim depois de aplicar o plano. Num plano que já tinha sido aplicado como mensal, ela é mensal, e
+  é assim que a janela o mostra.
 
 Um Grupo sem absorção ou sem fluxo de pagamento aplicado conta como pendência da etapa Viabilidade. Até lá
 ele entra no cálculo com os valores iniciais: vendas por igual em toda a janela e o plano com que nasceu.
@@ -387,8 +390,8 @@ senioridade). **Nova operação** e **Editar** abrem a janela com etapas onde a 
 A **carteira de clientes** é o saldo a receber das vendas já contratadas, somado safra a safra
 (cada mês de venda decai isolado, com a sua taxa e o seu principal): ela sobe com as parcelas da
 tabela e o saldo a repassar e zera no último vencimento de cada safra; o pico é a **carteira
-máxima**. A exceção é a tabela cuja 1ª parcela vence dois ou mais meses depois da venda (o
-parcelamento trimestral, semestral ou anual) com juros: a parcela não paga os juros desses meses de
+máxima**. A exceção é a tabela de prazo fixo cuja 1ª parcela vence dois ou mais meses depois da venda (o
+parcelamento trimestral, semestral ou anual que não é ao longo da obra) com juros: a parcela não paga os juros desses meses de
 carência, o saldo deles fica na carteira — e entra na carteira máxima — no mês do último vencimento,
 e a reconciliação acusa que a carteira não zera. Quando o plano paga a 1ª parcela no próprio mês da venda, essa parcela já abate a
 carteira daquele mês: os juros dela são reconhecidos nesse mês e só a amortização sai do saldo. O

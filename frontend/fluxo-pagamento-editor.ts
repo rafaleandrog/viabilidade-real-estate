@@ -3,7 +3,7 @@ import {
   type ComponentePagamento, type ResiduoAteMarco,
 } from './fluxo-caixa-motor.js';
 import type { EventoCrono } from './fluxo-shared.js';
-import { erroComponentePagamento, erroDestinoSaldoChaves } from './fluxo-pagamento-contrato.js';
+import { erroComponentePagamento, erroDestinoSaldoChaves, periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 
 const n = (v: any): number => Number(v) || 0;
 const lista = (v: any): any[] => Array.isArray(v)
@@ -157,6 +157,25 @@ export function planoSoCanonico(form: FormularioPagamento): boolean {
     && ((form.entrada.length === 0 && form.parcelas.length === 0) || form.espelhoDivergente === true);
 }
 
+/**
+ * As linhas de parcelamento com a periodicidade que o cálculo usa. Num plano com
+ * `componentes`, quem paga é o componente: a linha gravada como trimestral cujo
+ * `ate_marco` não traz `intervaloMeses` (todo plano aplicado antes de o campo
+ * existir) recebe todo mês, e o formulário a abre como mensal. Sem isto, aplicar
+ * outra mudança naquele plano o passaria a trimestral sem ninguém pedir.
+ */
+function comPeriodicidadeEmVigor(parcelas: any[], componentes: ComponentePagamento[] | null): any[] {
+  const ateMarco = (componentes ?? []).filter((c) => c?.tipo === 'ate_marco');
+  const daObra = parcelas.filter((p) => p?.ao_longo_obra);
+  if (ateMarco.length === 0 || ateMarco.length !== daObra.length) return parcelas;
+  return parcelas.map((p) => {
+    if (!p?.ao_longo_obra) return p;
+    const intervalo = periodicidadeAteMarco(ateMarco[daObra.indexOf(p)])?.intervaloMeses;
+    const periodicidade = intervalo === 3 ? 'trimestral' : intervalo === 6 ? 'semestral' : intervalo === 12 ? 'anual' : 'mensal';
+    return (p.periodicidade ?? 'mensal') === periodicidade ? p : { ...p, periodicidade };
+  });
+}
+
 export function formularioPagamento(fluxoPagamento: any): FormularioPagamento {
   const fp = fluxoPagamento ?? {};
   // #431: o array canônico persistido, se houver. É ele que decide se os
@@ -167,7 +186,7 @@ export function formularioPagamento(fluxoPagamento: any): FormularioPagamento {
       ? fp.componentes.map((c: any) => ({ ...c })) as ComponentePagamento[]
       : null;
   const entradas = lista(fp.entrada);
-  const parcelas = lista(fp.parcelas);
+  const parcelas = comPeriodicidadeEmVigor(lista(fp.parcelas), componentes);
   // #431 (Metade 1) — o placeholder de 15% só nasce em linha NOVA.
   //
   // Numa linha que já tem `componentes` canônicos, `entrada: []` não é
@@ -247,7 +266,7 @@ export function formularioPagamento(fluxoPagamento: any): FormularioPagamento {
  */
 const CAMPOS_DO_ESPELHO = [
   'tipo', 'participacaoPct', 'descontoPct', 'sinalPct', 'prazoMeses',
-  'defasagemMeses', 'marcoMes', 'mesPagamento', 'carenciaMeses',
+  'defasagemMeses', 'marcoMes', 'mesPagamento', 'carenciaMeses', 'intervaloMeses', 'inicioMes',
 ] as const;
 
 /**
@@ -684,7 +703,7 @@ function estruturaConfere(
  * não pode virar divergente por isso. Prazo, defasagem e carência não dependem
  * do cronograma e ficam: divergência neles também descartaria dado no Aplicar.
  */
-const ANCORAS_DE_CALENDARIO: readonly string[] = ['marcoMes', 'mesPagamento'];
+const ANCORAS_DE_CALENDARIO: readonly string[] = ['marcoMes', 'mesPagamento', 'inicioMes'];
 function projecaoDeEstrutura(c: any): string {
   const norm = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1e9) / 1e9 : v);
   return JSON.stringify(

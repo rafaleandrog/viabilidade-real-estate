@@ -25,7 +25,9 @@
  *  - `prazoMeses`, `marcoMes`, `mesPagamento`: as âncoras que já eram
  *    exigidas;
  *  - `carenciaMeses` (carteira_pos_marco, #850): soma no 1º vencimento — ausente
- *    vira `NaN` no horizonte, como `defasagemMeses`.
+ *    vira `NaN` no horizonte, como `defasagemMeses`;
+ *  - `intervaloMeses` e `inicioMes` (ate_marco, opcionais): a parcela trimestral,
+ *    semestral ou anual ao longo da obra. Vão juntos; sem eles, é mensal.
  *
  * ⚠️ Fail-closed: `typeof === 'number'`, nunca `Number(v)`. `Number('')` vale
  * 0, `Number('12')` vale 12 — e o motor não converte: `safra + '12'` é
@@ -48,6 +50,22 @@ function numero(v: unknown): v is number {
 function inteiro(v: unknown): v is number {
   return numero(v) && Number.isInteger(v);
 }
+/** Os intervalos, em meses, de uma parcela que não é mensal: trimestral, semestral e anual. */
+const INTERVALOS_NAO_MENSAIS: readonly unknown[] = [3, 6, 12];
+
+/**
+ * A periodicidade de um `ate_marco` que não paga todo mês: o intervalo entre as
+ * parcelas e o mês da primeira (o início da obra). `null` é o componente mensal:
+ * todo o que foi gravado antes de estes dois campos existirem, e o que os traga
+ * incompletos ou fora do domínio.
+ */
+export function periodicidadeAteMarco(c: unknown): { intervaloMeses: number; inicioMes: number } | null {
+  const comp = c as Record<string, unknown> | null | undefined;
+  if (comp?.tipo !== 'ate_marco' || !INTERVALOS_NAO_MENSAIS.includes(comp.intervaloMeses)) return null;
+  if (!inteiro(comp.inicioMes) || comp.inicioMes < 0) return null;
+  return { intervaloMeses: comp.intervaloMeses as number, inicioMes: comp.inicioMes };
+}
+
 function percentual(v: unknown): boolean {
   return numero(v) && v >= 0 && v <= 100;
 }
@@ -97,6 +115,10 @@ export function erroComponentePagamento(c: unknown): string | null {
   }
   if (tipo === 'ate_marco' && (!inteiro(comp.marcoMes) || comp.marcoMes < 0)) {
     return 'ate_marco requer marcoMes inteiro não negativo';
+  }
+  if (tipo === 'ate_marco' && (comp.intervaloMeses !== undefined || comp.inicioMes !== undefined)
+    && periodicidadeAteMarco(comp) === null) {
+    return 'ate_marco com parcelas não mensais requer intervaloMeses 3, 6 ou 12 e inicioMes inteiro não negativo';
   }
   if (!percentual(comp.sinalPct)) return `${tipo} requer sinalPct entre 0 e 100`;
   if (!inteiro(comp.defasagemMeses) || comp.defasagemMeses < 0) {

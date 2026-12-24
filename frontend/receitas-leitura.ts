@@ -14,6 +14,7 @@ import {
 } from './fluxo-shared.js';
 import { curvaNaoRepresentavel } from './fluxo-absorcao-editor.js';
 import { formaPrazoFixo } from './fluxo-caixa-motor.js';
+import { periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -138,15 +139,28 @@ export interface LeituraPagamento {
 
 const PERIODICIDADE: Record<string, string> = { trimestral: 'trimestrais', semestral: 'semestrais', anual: 'anuais' };
 
+const POR_INTERVALO: Record<number, string> = { 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' };
+
 function parcelasNaoMensais(fluxoPagamento: any): string[] {
   const linhas = Array.isArray(fluxoPagamento?.parcelas) ? fluxoPagamento.parcelas : [];
+  const componentes: any[] | null = Array.isArray(fluxoPagamento?.componentes) ? fluxoPagamento.componentes : null;
   const frase = (pct: unknown, quais: string) => `${fmtPctTxt(n(pct))} em parcelas gravadas como ${quais}`;
-  const dasLinhas = linhas.flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
-    ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
-  if (dasLinhas.length > 0 || !Array.isArray(fluxoPagamento?.componentes)) return dasLinhas;
+  // Ao longo da obra, num plano com componentes, vale a periodicidade do componente
+  // (lida abaixo), não a da linha: sem `intervaloMeses` ele recebe todo mês.
+  const dasLinhas = linhas.filter((p: any) => !componentes || !p?.ao_longo_obra)
+    .flatMap((p: any) => (PERIODICIDADE[p?.periodicidade]
+      ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
+  if (!componentes) return dasLinhas;
   // Sem linha que o diga, quem sabe é o componente: no reforço, a defasagem é o intervalo (`componentesDoLegado`).
-  return fluxoPagamento.componentes.flatMap((c: any) => (c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
-    ? [frase(c.participacaoPct, ({ 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' } as Record<number, string>)[c.defasagemMeses])] : []));
+  const prazoFixo = dasLinhas.length > 0 ? dasLinhas : componentes.flatMap((c) => (
+    c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
+      ? [frase(c.participacaoPct, POR_INTERVALO[c.defasagemMeses])] : []));
+  const daObra = componentes.flatMap((c) => {
+    const periodica = periodicidadeAteMarco(c);
+    return periodica
+      ? [`${fmtPctTxt(n(c.participacaoPct))} em parcelas ${POR_INTERVALO[periodica.intervaloMeses]}, ao longo da obra`] : [];
+  });
+  return [...prazoFixo, ...daObra];
 }
 
 const ROTULO_PARTE: Record<ParteLeitura['chave'], string> = {
@@ -192,9 +206,12 @@ export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): Le
         somar(formaPrazoFixo(c) === 'sinal' ? 'entrada' : 'parcelas', pct, [parcelas, ...inicio, ...sinal, ...jurosTxt]);
         break;
       }
-      case 'ate_marco':
-        somar('obra', pct, ['parcelas até o fim da obra', ...sinal, ...jurosTxt]);
+      case 'ate_marco': {
+        const periodica = periodicidadeAteMarco(c);
+        const quais = periodica ? `parcelas ${POR_INTERVALO[periodica.intervaloMeses]} ao longo da obra` : 'parcelas até o fim da obra';
+        somar('obra', pct, [quais, ...sinal, ...jurosTxt]);
         break;
+      }
       case 'concentrado':
         somar('saldo', pct, ['repasse bancário', ...jurosTxt]);
         break;
