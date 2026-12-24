@@ -51,7 +51,7 @@ A página **Análise de mercado**, igual nos estudos Avançado e Preliminar, mos
   (a mesma análise por IA do Preliminar, sobre as fontes anexadas; precisa de ao menos uma fonte). Fator
   sem nota mostra `—`. Estudo sem análise de apelo mostra o estado vazio.
 - **Fontes do apelo** — ao lado do Apelo: a lista das fontes anexadas (fonte, tipo e arquivo; "Só
-  texto" quando não há arquivo) e **Adicionar fonte** (arquivo PDF, Word ou Excel com o tipo, ou
+  texto" quando não há arquivo), com **Abrir** ou **Baixar** no arquivo, e **Adicionar fonte** (arquivo PDF, Word ou Excel com o tipo, ou
   um texto adicional). Quem edita também remove uma fonte.
 - **Indicadores macro** — IPCA (12 meses), Selic, INCC (12 meses) e as projeções Focus para IPCA e
   Selic, do retrato de mercado, com a fonte de cada um. O que não tem valor com fonte mostra `—`.

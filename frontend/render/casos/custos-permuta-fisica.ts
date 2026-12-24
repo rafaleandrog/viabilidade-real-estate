@@ -91,7 +91,6 @@ export const caso = {
       editavel: true,
       grupo: 'terreno',
       carregando: false,
-      carregado: true,
       custosSalvos: [INCOMPLETA, COMPLETA],
       tipologiasCatalogo: TIPOLOGIAS,
       curvas: [],

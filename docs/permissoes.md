@@ -83,7 +83,7 @@ No Preliminar, as sub-abas de Premissas são editáveis em Rascunho e Em anális
 
 Renomeia-se no cabeçalho do estudo aberto: quem pode editar o estudo naquele status pode
 renomeá-lo (`editor` e `aprovador` em Rascunho e Em análise; só `aprovador` em Aprovado,
-Reprovado e Arquivado). O nome tem até 200 caracteres e não pode ficar vazio. O que se escreve é o
+Reprovado e Arquivado). O nome tem até 200 caracteres e não pode ficar vazio, na criação também. O que se escreve é o
 que aparece: o app não acrescenta sigla, UF nem número.
 
 ## Instruções para não humanos

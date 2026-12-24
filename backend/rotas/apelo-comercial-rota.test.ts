@@ -148,3 +148,38 @@ test('#862 fiação: nenhuma nota utilizável → 422 IA_SEM_NOTAS, resultado an
     assert.equal(eventos.length, 0, 'publicou apelo_comercial_concluido sem nota');
   }
 });
+
+// As fontes abrem pelo app: a rota devolve o endereço assinado de cada arquivo, como o Data room.
+test('GET devolve o endereço de cada fonte com arquivo, e separa o que sumiu do que falhou agora', async () => {
+  const { dados, estudoId, apeloId } = cenario();
+  for (const documento of [41, 42, 43]) dados.semear('apelo_comercial_documentos', { apelo_id: apeloId, documento, nome_arquivo: `${documento}.pdf`, tipo_dado: 'mercado' });
+  const app = express();
+  app.use((req: any, _res, next) => {
+    req.dados = dados;
+    req.contexto = { nivelApp: 'escrita', usuario: { id: EDITOR, nome: 'Editor' } };
+    req.arquivos = {
+      url: async (id: number, ttl: number) => {
+        if (id === 42) throw Object.assign(new Error('não achado'), { codigo: 'ARQUIVOS_NAO_ENCONTRADO', status: 404 });
+        if (id === 43) throw new Error('tempo esgotado');
+        return `/arq/${id}?ttl=${ttl}`;
+      },
+    };
+    next();
+  });
+  app.use(rotasApelo);
+  const server = app.listen(0);
+  await new Promise<void>((r) => server.once('listening', () => r()));
+  const erroOriginal = console.error;
+  console.error = () => {};
+  try {
+    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/estudos/${estudoId}/apelo-comercial`);
+    const j: any = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(j));
+    assert.deepEqual(j.documentos.map((d: any) => [d.documento ?? null, d.url, d.url_falhou]), [
+      [null, null, false], [41, '/arq/41?ttl=3600', false], [42, null, false], [43, null, true],
+    ]);
+  } finally {
+    console.error = erroOriginal;
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});

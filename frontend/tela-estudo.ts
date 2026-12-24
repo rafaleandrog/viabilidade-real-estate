@@ -19,7 +19,7 @@ import {
 } from './relatorio-derivacao.js';
 
 import { algumRascunhoPendente, avisarSaidaSeNaoSalvo, rascunhoDoEstudo, REGISTRO_UNICO, type EventoRascunho, type RascunhoEstudo } from './premissas-rascunho.js';
-import { avisoDaGravacao, gravacaoEmCurso, gravarRascunho } from './rascunho-gravacao.js';
+import { avisoDaGravacao, avisoDaGravacaoAbandonada, gravacaoEmCurso, gravarRascunho, type ResultadoGravacao } from './rascunho-gravacao.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
 import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
@@ -189,8 +189,8 @@ export class ViabTelaEstudo extends LitElement {
     this.requestUpdate();
     const res = await gravacao;
     this.requestUpdate();
-    const aviso = avisoDaGravacao(res);
-    urbiVerso.notificar(aviso.mensagem, aviso.tipo);
+    const aviso = this._abandonadas.has(gravacao) ? avisoDaGravacaoAbandonada(res) : avisoDaGravacao(res);
+    if (aviso) urbiVerso.notificar(aviso.mensagem, aviso.tipo);
     // Um aviso só para o contexto do Avançado, depois de tudo: a faixa relê uma vez.
     // Sai da casca, que é quem escuta; daqui ele não chegaria a ela.
     const casca = this.renderRoot.querySelector('viab-tela-avancado') as ViabTelaAvancado | null;
@@ -232,6 +232,9 @@ export class ViabTelaEstudo extends LitElement {
     pergunta.responder(tudoSalvo ? 'salvar' : 'cancelar');
   };
 
+  /** Gravações que ainda corriam quando a pessoa escolheu "Sair sem salvar". */
+  private _abandonadas = new WeakSet<Promise<ResultadoGravacao>>();
+
   /**
    * Pode sair deste estudo? `index.ts` pergunta antes de aplicar uma rota que troca
    * de estudo ou de tela. "Sair sem salvar" descarta o rascunho.
@@ -241,7 +244,11 @@ export class ViabTelaEstudo extends LitElement {
     const r = this._rascunho;
     const resposta = await this._perguntar('Se você sair sem salvar, elas serão descartadas.', 'Sair sem salvar');
     if (resposta === 'cancelar') return false;
-    if (resposta === 'seguir') r?.descartarTudo();
+    if (resposta === 'seguir' && r) {
+      const emCurso = gravacaoEmCurso(r);
+      if (emCurso) this._abandonadas.add(emCurso);
+      r.descartarTudo();
+    }
     return true;
   }
 

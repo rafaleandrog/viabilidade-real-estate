@@ -7,6 +7,7 @@ import {
   listarTipologiasCatalogo, criarTipologia, removerTipologia,
   listarReceitasAvancado,
 } from './viabilidade-api.js';
+import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { totaisTipologias } from './tipologias-totais.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
@@ -281,14 +282,15 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   private _adicionar = async () => {
     const estudoId = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     try {
       const res = avisarSeGravou(this, ['tipologias'], await criarTipologia(estudoId, { ordem: this.tipologias.length }));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar tipologia', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao criar tipologia', 'erro'); return; }
       if (this.estudo?.id !== estudoId) return;
       this.tipologiasSalvas = [...this.tipologiasSalvas, res];
-      urbiVerso.notificar('Tipologia adicionada.', 'sucesso');
+      avisar('Tipologia adicionada.', 'sucesso');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao criar tipologia', 'erro');
+      avisar(e?.message || 'Erro ao criar tipologia', 'erro');
     }
   };
 
@@ -308,17 +310,18 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   private _confirmar = async () => {
     const c = this.confirmRemover!;
+    const avisar = avisoDoEstudo(this);
     this.confirmRemover = null;
     try {
       const res = avisarSeGravou(this, ['tipologias'], await removerTipologia(this.estudo.id, c.id));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao remover', 'erro'); return; }
     } catch (e: any) {
       // Outra pessoa já tinha removido: a linha sai daqui também.
-      if (!sumiu('tipologia', e?.codigo)) { urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro'); return; }
+      if (!sumiu('tipologia', e?.codigo)) { avisar(e?.message || 'Erro ao remover', 'erro'); return; }
     }
     this._removidas.add(Number(c.id));
     this.tipologiasSalvas = this.tipologiasSalvas.filter((y) => y.id !== c.id);
     this.rascunho.esquecer('tipologia', Number(c.id));
-    urbiVerso.notificar('Tipologia removida.', 'sucesso');
+    avisar('Tipologia removida.', 'sucesso');
   };
 }

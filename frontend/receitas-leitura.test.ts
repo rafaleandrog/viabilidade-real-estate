@@ -189,9 +189,11 @@ test('Pagamento: parcela que não é mensal é dita, com ou sem componentes grav
     { pct: 20, periodicidade: 'semestral', parcelas: 0, ao_longo_obra: true }, { pct: 5 },
   ];
   const esperado = ['12,5% em parcelas gravadas como trimestrais', '20% em parcelas gravadas como semestrais, ao longo da obra'];
-  for (const fp of [plano(COMPONENTES, { parcelas }), plano(undefined, { parcelas }), { aplicado: false, parcelas }]) {
+  for (const fp of [plano(undefined, { parcelas }), { aplicado: false, parcelas }]) {
     assert.deepEqual(leituraPagamento(fp, 0).foraDosCampos, esperado);
   }
+  // Com componentes, ao longo da obra vale a periodicidade do componente: sem ela, é mensal.
+  assert.deepEqual(leituraPagamento(plano(COMPONENTES, { parcelas }), 0).foraDosCampos, esperado.slice(0, 1));
   assert.deepEqual(leituraPagamento(plano(COMPONENTES), 0).foraDosCampos, []);
 });
 

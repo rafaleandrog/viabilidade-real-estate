@@ -6,6 +6,7 @@
 // está gravado. `frontend/mercado-leitura.test.ts` prova só a leitura pura.
 
 import '../../tela-analise-mercado.js';
+import { render } from 'lit';
 import { CRONO, RECEITAS, ESTUDO } from './dados.js';
 
 const ANALISE = {
@@ -29,16 +30,33 @@ const APELO = {
 };
 
 const DOCUMENTOS = [
-  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'estudo.pdf', documento: 'd7', texto_adicional: null },
+  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'estudo.pdf', documento: 'd7', url: '/u/7?token=t', texto_adicional: null },
   { id: 8, tipo_dado: 'anuncios', nome_arquivo: null, documento: null, texto_adicional: 'Anúncios da região' },
+  { id: 9, tipo_dado: 'mercado', nome_arquivo: 'base.xlsx', documento: 'd9', url: '/u/9?token=t', texto_adicional: null },
+  { id: 10, tipo_dado: 'mercado', nome_arquivo: 'venceu.pdf', documento: null, url: null, texto_adicional: null },
+  { id: 11, tipo_dado: 'mercado', nome_arquivo: 'falhou.pdf', documento: 'd11', url: null, url_falhou: true, texto_adicional: null },
 ];
+
+/** O que a coluna Arquivo oferece em cada fonte: botões com o endereço aberto, ou o motivo de não abrir. */
+function arquivosDasFontes(tabela: any): string[] {
+  const coluna = tabela?.colunas.find((c: any) => c.id === 'arquivo');
+  return (tabela?.linhas ?? []).map((l: any) => {
+    const caixa = document.createElement('div');
+    render(coluna.render(l), caixa);
+    const original = window.open;
+    let aberto = '';
+    window.open = ((url: string, alvo: string, opcoes: string) => { aberto = ` > ${url} ${alvo} ${opcoes}`; return null; }) as any;
+    try { (caixa.querySelector('urbi-botao') as HTMLElement | null)?.click(); } finally { window.open = original; }
+    return (caixa.textContent ?? '').replace(/\s+/g, ' ').trim() + aberto;
+  });
+}
 
 const COLETAS = [
   { titulo: 'Lançamento na Av. das Águas', tipo: 'anuncio', url: 'https://exemplo.test/1', data_coleta: '2026-12-10' },
   { titulo: 'Novo empreendimento', tipo: 'noticia', url: '', data_coleta: '2026-12-09' },
 ];
 
-type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro' | 'coletar' | 'pausada';
+type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro' | 'apelo-ilegivel' | 'coletar' | 'pausada';
 
 const REGIAO = { id: 3, nome: 'Águas Claras', uf: 'DF', ativa: true };
 /** Depois de "Coletar agora": o que o servidor passa a devolver. */
@@ -52,6 +70,8 @@ const DEPOIS = {
 let pedidos: string[] = [];
 let avisos: string[] = [];
 let soltarColeta: () => void = () => {};
+/** Leituras do Apelo que ainda falham no modo `apelo-ilegivel`. */
+let apeloFalha = false;
 
 function api(modo: Modo) {
   return async (rota: string, opcoes?: any) => {
@@ -63,6 +83,7 @@ function api(modo: Modo) {
         : { status: 'ok', itens: 1, msg: '' };
     }
     if (rota.includes('/apelo-comercial')) {
+      if (apeloFalha) throw Object.assign(new Error('Sem resposta do servidor'), { status: 500, codigo: 'ERRO_INTERNO' });
       return modo !== 'vazio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
     }
     if (rota.includes('/analise-mercado')) {
@@ -115,6 +136,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
     async montar(raiz: HTMLElement): Promise<void> {
       pedidos = [];
       avisos = [];
+      apeloFalha = modo === 'apelo-ilegivel';
       (globalThis as any).urbiVerso.api = api(modo);
       (globalThis as any).urbiVerso.notificar = (texto: string, tipo: string) => { avisos.push(`${tipo}: ${texto}`); };
       const el = document.createElement('viab-tela-analise-mercado') as any;
@@ -134,6 +156,18 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
     async medir(raiz: HTMLElement) {
       const el = raiz.querySelector('viab-tela-analise-mercado') as any;
       const pag = el?.shadowRoot;
+      const lidoDoApelo = () => (Array.from(pag?.querySelectorAll('viab-apelo-nota, viab-apelo-fontes') ?? []) as any[]).map((b) => ({
+        falha: (b.shadowRoot.querySelector('urbi-banner[variante="erro"]')?.textContent ?? '').trim(),
+        vazio: !!b.shadowRoot.querySelector('urbi-estado-vazio, urbi-tabela'),
+        botoes: (Array.from(b.shadowRoot.querySelectorAll('urbi-botao')) as any[]).map((x) => (x.textContent || '').trim()),
+      }));
+      const apelo = { antes: lidoDoApelo(), depois: [] as any[] };
+      if (modo === 'apelo-ilegivel') {
+        apeloFalha = false;
+        pag.querySelector('viab-apelo-fontes').shadowRoot.querySelector('.tentar-de-novo')?.click();
+        for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 0)); await el.updateComplete; }
+        apelo.depois = lidoDoApelo();
+      }
       const nota = pag?.querySelector('viab-apelo-nota')?.shadowRoot;
       const fontes = pag?.querySelector('viab-apelo-fontes')?.shadowRoot;
       const botoes = (r: any) => Array.from(r?.querySelectorAll('urbi-botao') ?? [])
@@ -160,7 +194,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
       const preco = pag?.querySelector('urbi-card[titulo="Projeto × mercado"]');
       const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
-        local,
+        local, apelo,
         medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
         textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         coletar: coletas,
@@ -175,6 +209,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
         botoesApelo: botoes(nota), botoesFontes: botoes(fontes),
         botoesPagina: botoes(pag).filter((t) => /Analisar|Refazer|Coletar/.test(t)),
         fontes: ((fontes?.querySelector('urbi-tabela') as any)?.linhas ?? []).map((l: any) => `${l.fonte}|${l.tipo}|${l.arquivo}`),
+        abrir: arquivosDasFontes(fontes?.querySelector('urbi-tabela')),
         macro: Array.from(pag?.querySelectorAll('urbi-card[titulo="Indicadores macro"] urbi-kpi') ?? [])
           .map((k: any) => `${k.getAttribute('rotulo')}=${k.valor}`),
         coletas: Array.from(pag?.querySelectorAll('urbi-tabela') ?? []).map((t: any) => t.linhas?.length ?? 0),

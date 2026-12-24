@@ -39,6 +39,10 @@ test('Data room: lista, janela, imagem principal, remoção, leitor e vazio', { 
       'Abrir | Abrir planta-tipo.pdf | /u/2?token=t | _blank | noopener,noreferrer',
       'Baixar | Baixar planta-tipo.pdf | /u/2?token=t&download=true | _blank | noopener,noreferrer',
     ]);
+    assert.deepEqual(item(inicio, 'mercado.pdf').links, [
+      'Abrir | Abrir mercado.pdf | /u/7?token=t | _blank | noopener,noreferrer',
+      'Baixar | Baixar mercado.pdf | /u/7?token=t&download=true | _blank | noopener,noreferrer',
+    ], 'a fonte do Apelo abre como os outros');
     const vencido = item(inicio, 'Laudo vencido');
     assert.deepEqual([vencido.links, vencido.indisponivel], [[], true], 'arquivo que venceu não oferece endereço morto');
   });

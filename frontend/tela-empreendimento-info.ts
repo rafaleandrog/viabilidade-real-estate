@@ -7,8 +7,8 @@ import {
 } from './viabilidade-api.js';
 import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
-import { deveRecarregarDataRoom, enderecoParaAbrir, ICONE_FAMILIA, respostaDaCargaVale, type ItemDataRoom } from './data-room.js';
-import { enderecoParaBaixar } from './data-room-painel.js';
+import { deveRecarregarDataRoom, enderecoParaBaixar, ICONE_FAMILIA, respostaDaCargaVale, type ItemDataRoom } from './data-room.js';
+import { abrirEmOutraAba, acoesDoArquivo } from './arquivo-acoes.js';
 import {
   anexosDaPagina, dadosEmLeitura, opcoesUf, SEM_DADO, type LeiturasInformacoes,
 } from './informacoes-dados.js';
@@ -25,9 +25,6 @@ import './viab-num.js';
 
 /** Os campos do terreno que o "Alterar terreno" edita. */
 const CAMPOS_TERRENO = ['terreno_manual_nome', 'terreno_manual_cidade', 'terreno_manual_area', 'coef_aproveitamento_basico', 'coef_aproveitamento_maximo'];
-
-/** A rota do Apelo não devolve o endereço do arquivo, e nenhuma página do app o abre. */
-const SEM_ENDERECO = 'Fonte do Apelo: não abre pelo app';
 
 /** Estudos com o terreno aberto para edição. Fora do componente: trocar o imóvel recarrega o estudo e remonta a página. */
 const terrenoAberto = new Set<number>();
@@ -46,6 +43,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
   private readonly _ligacao = new LigacaoRascunho(this, () => this.rascunho);
 
   @state() private anexos: Anexos | null = null;
+  /** A última releitura dos arquivos falhou e a lista na tela é a de antes. */
+  @state() private anexosVelhos = false;
   @state() private lido: LeiturasInformacoes = {};
   /** Os nomes que o cartão "Imóveis vinculados" leu; `null` se ele não conseguiu. */
   @state() private imoveis: string[] | null | undefined = undefined;
@@ -89,6 +88,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     if (id !== null && id !== this._idCarregado) {
       this._idCarregado = id;
       this.anexos = null;
+      this.anexosVelhos = false;
       this.lido = {};
       this.imoveis = undefined;
       this.cidades = undefined;
@@ -119,7 +119,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
       const falha: any = anexosDoServidor.status === 'fulfilled' ? anexosDoServidor.value : anexosDoServidor.reason;
       urbiVerso.notificar(falha?.mensagem || falha?.message || 'Erro ao carregar anexos', 'erro');
     }
-    // Releitura que falha deixa na tela o que já tinha sido lido.
+    // Releitura que falha deixa na tela o que já tinha sido lido, e diz isso.
+    this.anexosVelhos = (!docs && !!this.anexos?.docs) || (!apelo && !!this.anexos?.apelo);
     this.anexos = {
       docs: docs ? docs.dados || [] : this.anexos?.docs ?? null,
       apelo: apelo ? apelo.documentos || [] : this.anexos?.apelo ?? null,
@@ -173,7 +174,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
         ${imagens.map((i) => html`
           <div class="imagem" role="listitem">
             ${this._semArquivo(i)
-              ? html`<urbi-badge cor="alerta">Imagem indisponível</urbi-badge>`
+              ? html`<urbi-badge cor="alerta">${i.falhouAgora ? 'Não abriu agora' : 'Imagem indisponível'}</urbi-badge>`
               : html`<urbi-botao variante="fantasma" .ariaLabel=${`Ampliar ${i.nome}`} title="Ampliar"
                   @click=${() => { this.ampliada = i; }}>
                   <img src=${i.url!} alt=${i.nome} @error=${() => this._falhou(i.url!)}>
@@ -193,13 +194,9 @@ export class ViabEmpreendimentoInfo extends LitElement {
           : html`<img class="ampliada" src=${i.url!} alt=${i.nome} @error=${() => this._falhou(i.url!)}>`}
         ${i.url ? html`<urbi-linha justificar="fim">
           <urbi-botao variante="secundario" icone="fa-solid fa-download"
-            @click=${() => this._abrir(enderecoParaBaixar(i.url!))}>Baixar</urbi-botao>
+            @click=${() => abrirEmOutraAba(enderecoParaBaixar(i.url!))}>Baixar</urbi-botao>
         </urbi-linha>` : nothing}
       </urbi-modal>`;
-  }
-
-  private _abrir(endereco: string) {
-    window.open(endereco, '_blank', 'noopener,noreferrer');
   }
 
   // ── Dados ──────────────────────────────────────────────────────────────────
@@ -328,19 +325,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
     return [
       { id: 'nome', label: 'Nome', valor: (i: ItemDataRoom) => i.nome,
         render: (i: ItemDataRoom) => html`<urbi-icone classe=${ICONE_FAMILIA[i.familia]} aria-hidden="true"></urbi-icone> ${i.nome}` },
-      { id: 'acoes', label: 'Ações', semRotuloMobile: true, largura: '220px', valor: () => '', render: (i: ItemDataRoom) => {
-        const abre = enderecoParaAbrir(i);
-        const baixa = !abre && i.url ? enderecoParaBaixar(i.url) : null;
-        return html`
-          <urbi-linha quebrar alinhar="centro">
-            ${abre && i.disponivel ? html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`Abrir ${i.nome}`}
-              @click=${() => this._abrir(abre)}>Abrir</urbi-botao>` : nothing}
-            ${baixa && i.disponivel ? html`<urbi-botao variante="texto" pequeno compacto .ariaLabel=${`Baixar ${i.nome}`}
-              @click=${() => this._abrir(baixa)}>Baixar</urbi-botao>` : nothing}
-            ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
-            ${i.disponivel && !abre && !baixa ? html`<span>${SEM_ENDERECO}</span>` : nothing}
-          </urbi-linha>`;
-      } },
+      { id: 'acoes', label: 'Ações', semRotuloMobile: true, largura: '220px', valor: () => '', render: (i: ItemDataRoom) => html`
+        <urbi-linha quebrar alinhar="centro">${acoesDoArquivo(i, true)}</urbi-linha>` },
     ];
   }
 
@@ -353,7 +339,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
         ${itens.length === 0
           ? incompleta ? nothing : html`<p class="sec">Nenhum projeto ou link.</p>`
           : html`<urbi-tabela class="itens" .colunas=${this._colunas()} .linhas=${itens} responsivo="multiline"></urbi-tabela>`}
-        ${incompleta ? html`<p class="sec">Não foi possível carregar parte dos arquivos; a lista pode estar incompleta.</p>` : nothing}`;
+        ${incompleta ? html`<p class="sec">Não foi possível carregar parte dos arquivos; a lista pode estar incompleta.</p>` : nothing}
+        ${this.anexosVelhos ? html`<p class="sec">Não foi possível reler parte dos arquivos; a lista pode estar desatualizada.</p>` : nothing}`;
     }
     return html`
       <urbi-card class="projetos" titulo="Projetos e links">

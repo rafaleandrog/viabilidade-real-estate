@@ -126,9 +126,10 @@ test('linha removida, com o erro LANÇADO como o shell faz: descarta, avisa e ma
   const recusar = (codigo: string, message: string) => { throw Object.assign(new Error(message), { status: 404, codigo }); };
   for (const [tipo, codigo, parte] of [
     ['fase', 'FASE_NAO_ENCONTRADA', 'cronograma'], ['custo', 'CUSTO_NAO_ENCONTRADO', 'custos'], ['tipologia', 'TIPOLOGIA_NAO_ENCONTRADA', 'tipologias'],
+    ['funding', 'OPERACAO_NAO_ENCONTRADA', 'funding'],
   ] as const) {
     const r = new RascunhoEstudo(7);
-    r.mudar({ tipo, id: 5, rotulo: 'Linha 5' }, tipo === 'custo' ? 'inicio_mes' : 'nome', 4, 0);
+    r.mudar({ tipo, id: 5, rotulo: 'Linha 5' }, tipo === 'custo' || tipo === 'funding' ? 'inicio_mes' : 'nome', 4, 0);
     responder = () => recusar(codigo, 'não encontrada');
     const res = await gravarRascunho(r, AVANCADO);
     assert.equal(r.pendente, false, tipo);

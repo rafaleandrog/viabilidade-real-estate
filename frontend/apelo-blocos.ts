@@ -8,6 +8,7 @@ import {
   OPCOES_TIPO_FONTE, type LinhaFonte,
 } from './mercado-leitura.js';
 import { minDaFileira } from './grade-fileira.js';
+import { acoesDoArquivo } from './arquivo-acoes.js';
 
 // Os dois blocos do Apelo Comercial dentro da Análise de mercado (Rodada 18,
 // fase 12), extraídos de da antiga tela do Apelo sem mudar rota nem tabela: as mesmas
@@ -22,6 +23,17 @@ function avisar(el: HTMLElement) {
   el.dispatchEvent(new CustomEvent(EVENTO_APELO_ALTERADO, { bubbles: true, composed: true }));
 }
 
+/** O cartão quando a leitura do Apelo falha: diz que falhou e relê pelo mesmo aviso de quem gravou. */
+function cartaoIlegivel(el: HTMLElement, titulo: string, oQue: string): TemplateResult {
+  return html`
+    <urbi-card titulo=${titulo}>
+      <urbi-stack>
+        <urbi-banner variante="erro">Não foi possível ler ${oQue}.</urbi-banner>
+        <urbi-linha><urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => avisar(el)}>Tentar de novo</urbi-botao></urbi-linha>
+      </urbi-stack>
+    </urbi-card>`;
+}
+
 /** Card "Apelo comercial": nota geral em medidor, uma nota por fator e Recalcular. */
 @customElement('viab-apelo-nota')
 export class ViabApeloNota extends LitElement {
@@ -29,9 +41,12 @@ export class ViabApeloNota extends LitElement {
   @property({ attribute: false }) apelo: any = null;
   @property({ attribute: false }) documentos: any[] = [];
   @property({ type: Boolean }) editavel = false;
+  /** A leitura falhou: não há como dizer que não existe análise nem fonte. */
+  @property({ type: Boolean }) ilegivel = false;
   @state() private analisando = false;
 
   render(): TemplateResult {
+    if (this.ilegivel) return cartaoIlegivel(this, 'Apelo comercial', 'a nota do apelo');
     const nota = notaApeloExibida(this.apelo?.score_geral);
     const fatores = fatoresDoApelo(this.apelo);
     return html`
@@ -95,17 +110,21 @@ export class ViabApeloFontes extends LitElement {
   @property({ attribute: false }) estudo: any = null;
   @property({ attribute: false }) documentos: any[] = [];
   @property({ type: Boolean }) editavel = false;
+  /** A leitura falhou: a lista vazia diria que não existe fonte. */
+  @property({ type: Boolean }) ilegivel = false;
   @state() private formAberto = false;
   @state() private tipoDado = 'anuncios';
   @state() private textoAdicional = '';
 
   render(): TemplateResult {
+    if (this.ilegivel) return cartaoIlegivel(this, 'Fontes do apelo', 'as fontes do apelo');
     const linhas = linhasDeFontes(this.documentos);
     const colunas: any[] = [
       { id: 'fonte', label: 'Fonte', valor: (l: LinhaFonte) => l.fonte },
       { id: 'tipo', label: 'Tipo', valor: (l: LinhaFonte) => l.tipo,
         render: (l: LinhaFonte) => html`<urbi-badge cor="info">${l.tipo}</urbi-badge>` },
-      { id: 'arquivo', label: 'Arquivo', valor: (l: LinhaFonte) => l.arquivo },
+      { id: 'arquivo', label: 'Arquivo', valor: (l: LinhaFonte) => l.arquivo,
+        render: (l: LinhaFonte) => html`${l.arquivo === l.fonte ? nothing : l.arquivo} <urbi-linha quebrar>${acoesDoArquivo(l.item, true)}</urbi-linha>` },
     ];
     if (this.editavel) {
       colunas.push({ id: 'acoes', label: 'Ação', valor: () => '', largura: '110px',

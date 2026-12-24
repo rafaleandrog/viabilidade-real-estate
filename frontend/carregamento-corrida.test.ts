@@ -2,7 +2,7 @@
 // navegar do estudo A para o B, com a resposta de A chegando DEPOIS da de B,
 // não pode sobrescrever `produtos`/`benchmarks`/`aliquotaRet` do estudo B.
 // Mesma classe de defeito que `tela-graficos.ts` teve (PR 580) e o mesmo
-// conserto: `respostaAindaVale` (`frontend/viab-imagem-principal.ts:45`),
+// conserto: `respostaAindaVale` (`frontend/viab-imagem-principal.ts:46`),
 // importada — não reescrita inline (`:34-40` explica o porquê).
 //
 // Sem harness de DOM neste repo (só `frontend/render/*.render.test.ts`, que

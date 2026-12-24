@@ -10,7 +10,7 @@ import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } fro
 import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import { podeCriarEstudo, nomeDoEstudo } from './estudo-status.js';
-import { LARGURA_LADO_A_LADO, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
+import { LARGURA_LADO_A_LADO, avisoDeFalha, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
@@ -510,7 +510,8 @@ export class ViabTelaDashboard extends LitElement {
     const avancados = this.estudos.filter((e) => e.nivel_analise === 'avancado');
     if (avancados.length === 0) return;
     const curvasRes = await listarCurvas().catch(() => null);
-    const curvas = curvasRes?.erro ? [] : (curvasRes?.dados || []);
+    // `null`: as curvas não foram lidas. Não é o mesmo que "não há curva".
+    const curvas = curvasRes && !curvasRes.erro ? (curvasRes.dados || []) : null;
     await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas, carga)));
   }
 
@@ -525,7 +526,7 @@ export class ViabTelaDashboard extends LitElement {
    * lidas porque definem o PRAZO do fluxo (`operacoesFunding` do config), como
    * nas outras telas; nenhum valor delas entra nas colunas.
    */
-  private async _calcularUmAvancado(estudo: any, curvas: any[], carga: number) {
+  private async _calcularUmAvancado(estudo: any, curvas: any[] | null, carga: number) {
     try {
       const [receitas, custos, crono, params, operacoes] = await Promise.all([
         listarReceitasAvancado(estudo.id),
@@ -539,18 +540,24 @@ export class ViabTelaDashboard extends LitElement {
       // fluxo poderia sair mais curto que o da tela do estudo. Vira erro, e o
       // estudo cai no estado `indisponivel` do catch abaixo.
       if (operacoes?.erro) throw new Error('não foi possível ler as operações de funding');
+      // O mesmo vale para as outras quatro: uma lista vazia no lugar da que
+      // falhou daria um número plausível e errado.
+      if ([receitas, custos, crono, params].some((r) => !r || r.erro)) throw new Error('não foi possível ler os dados do estudo');
       const ops = operacoes?.dados || [];
-      const linhasReceita = receitas?.erro ? [] : (receitas.dados || []);
-      const linhasCusto = custos?.erro ? [] : (custos.dados || []);
-      const cronograma = crono?.erro ? [] : (crono.dados || []);
-      const taxaDescontoAa = params?.erro ? 12 : Number(params.taxa_desconto_aa ?? 12);
+      const linhasReceita = receitas.dados || [];
+      const linhasCusto = custos.dados || [];
+      // Sem o cadastro de curvas, a linha de custo presa a uma curva seria
+      // distribuída por igual. Quem não usa curva tem o número certo e segue.
+      if (!curvas && linhasCusto.some((c: any) => c.curva_id != null)) throw new Error('não foi possível ler as curvas de desembolso');
+      const cronograma = crono.dados || [];
+      const taxaDescontoAa = Number(params.taxa_desconto_aa ?? 12);
       const config: FluxoConfig = {
-        dataInicio: params?.erro ? null : (params.data_inicio_projeto ?? null),
+        dataInicio: params.data_inicio_projeto ?? null,
         taxaDescontoAa,
         cronograma,
         linhasReceita,
         linhasCusto,
-        curvas,
+        curvas: curvas ?? [],
         areaTerreno: areaDoTerreno(estudo),
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
@@ -764,6 +771,7 @@ export class ViabTelaDashboard extends LitElement {
     const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
     const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
     const total = totalDoFiltro(linhas.map((x) => x.r));
+    const falha = avisoDeFalha(linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel').length);
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
       <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
@@ -785,6 +793,7 @@ export class ViabTelaDashboard extends LitElement {
         ${primeiraCarga ? nothing : html`
           <urbi-prosa papel="secundario" data-campo="total" title=${total.title}>${total.texto}</urbi-prosa>`}
       </urbi-linha>
+      ${falha ? html`<urbi-banner variante="alerta" data-campo="falha">${falha}</urbi-banner>` : nothing}
       ${primeiraCarga
         ? html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`
         : linhas.length > 0 ? html`
