@@ -34,9 +34,9 @@ test('Fluxo de Caixa com funding efetivo: seis cartões, e os quatro lidos depoi
   for (const k of x) if (!k.rotulo.startsWith('Payback')) assert.match(k.valor, NUMERO, `${k.rotulo}: ${k.valor}`);
 });
 
-test('Fluxo de Caixa sem operação: os mesmos seis cartões, sem prometer funding', { skip: pular ?? false }, async () => {
+test('Fluxo de Caixa sem operação: só os quatro que a faixa do estudo não mostra, sem prometer funding', { skip: pular ?? false }, async () => {
   assert.deepEqual(cartoes(await medir('kpis-fluxo-livre')),
-    ['Resultado', 'Exposição', 'VPL', 'Payback', 'Juros de clientes', 'Carteira máxima']);
+    ['VPL', 'Payback', 'Juros de clientes', 'Carteira máxima']);
 });
 
 test('Cenários com funding efetivo: a tabela do cenário traz as seções de funding, sem cartões', { skip: pular ?? false }, async () => {

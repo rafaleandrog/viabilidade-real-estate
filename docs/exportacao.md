@@ -70,7 +70,7 @@ Fluxo de Caixa depois do funding, como os cartões da tela, e saem marcados **(d
 os cartões e mostram a mesma série, com o mesmo payback. Quando o estudo tem permuta física declarada, a tabela por
 tipologia (quantidade permutada, quantidade total do catálogo e área permutada) sai junto, da mesma
 fonte da tela. Os valores em R$ saem inteiros, célula a célula iguais aos da tela, e o que
-arredonda a zero fica em branco; no CSV o negativo leva o sinal de menos, e na tela e no PDF, parênteses. O total é o
+arredonda a zero fica em branco; a exposição máxima sai sem sinal, como na tela; no CSV o negativo leva o sinal de menos, e na tela e no PDF, parênteses. O total é o
 valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas arredondadas. O relatório de reconciliação
 continua com os centavos, porque é a diferença que ele mede.
 

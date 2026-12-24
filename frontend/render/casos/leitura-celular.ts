@@ -1,5 +1,5 @@
 // Casos de render da #1036: componentes de LEITURA legíveis no celular.
-//   · `leitura-celular-kpis`    — os seis cartões do Fluxo de Caixa, à vista e
+//   · `leitura-celular-kpis`    — os seis cartões do Fluxo de Caixa com funding, à vista e
 //     dentro da tela (a divisão em colunas é do `urbi-grid` real, medida no smoke);
 //   · `leitura-celular-cascata` — a cascata do resultado deitada (uma linha por
 //     etapa), com o Resultado à vista sem rolagem lateral e a linha expansível
@@ -7,7 +7,7 @@
 //   · `leitura-celular-graficos` — os gráficos de linha do Resumo com rótulos
 //     de eixo de ~10px (antes, 6px: viewBox de 900 espremido em 560px).
 
-import { caso as baseKpis } from './tabela-fluxo.js';
+import { caso as baseKpis } from './tabela-fluxo-funding.js';
 import { caso as baseCascata } from './grafico-cascata.js';
 import { caso as baseResumo } from './kpis-resumo.js';
 

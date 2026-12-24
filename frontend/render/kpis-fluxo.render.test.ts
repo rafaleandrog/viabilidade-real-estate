@@ -1,4 +1,4 @@
-// Render dos seis cartões do FLUXO DE CAIXA (`kpisFluxo`, `frontend/fluxo-tabela.ts`),
+// Render dos cartões do FLUXO DE CAIXA (`kpisFluxo`, `frontend/fluxo-tabela.ts`),
 // com números pequenos e com nove dígitos: nada salta do cartão, nada se sobrepõe e
 // a fileira não empurra o documento. O stub do `urbi-grid` não reproduz o `min`; a
 // quebra em linhas de três é medida com os primitivos reais em `scripts/celular/rodar.mjs`.
@@ -12,7 +12,7 @@ import {
 
 const pular = await motivoParaPular();
 
-test('Fluxo de Caixa: os seis cartões cabem em 1280px e 768px', { skip: pular ?? false }, async () => {
+test('Fluxo de Caixa: os cartões cabem em 1280px e 768px', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'tabela-fluxo', larguras: [1280, 768] });
 
   assert.equal(contar(a, 'transbordoDeCaixa'), 0,

@@ -271,6 +271,10 @@ test('Fluxo de Caixa e Funding: "depois do funding" no rótulo e o saldo devedor
       calc: c, calcProjeto: c, fundingCalc: f, fundingCalcProjeto: f, funding: f.noFluxo, operacoes: d.operacoesFunding.dados, visao: 'mensal',
       dados: { receitas: d.receitas.dados, custos: d.custos.dados, curvas: [], tipologias: [], crono: d.cronograma.dados, dataInicio: 'jan/2027', taxa: 12 },
     });
+    // Os cartões leem a última linha da tabela, não o caixa de antes do funding.
+    const publicados = valores(ver._kpis(c));
+    assert.ok(publicados.includes(fmtR$Kpi(f.noFluxo.fluxoAcumulado.at(-1)!)), 'o Resultado não é o da última linha da tabela');
+    assert.ok(!publicados.includes(fmtR$Kpi(c.fluxoAcumulado.at(-1)!)), 'um cartão mostra o caixa de antes do funding');
     const est = Object.assign(new ViabFunding(), { funding: f });
     assert.equal(ver._kpis(c).values.at(-1) !== nothing, deve, 'cartões do Fluxo de Caixa: aviso do saldo em aberto');
     for (const [tela, template, publicado, minimo] of [

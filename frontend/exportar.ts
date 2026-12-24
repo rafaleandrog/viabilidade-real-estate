@@ -258,14 +258,22 @@ export interface DocumentoComFolhas {
 }
 
 /**
- * O seletor do tema claro, como o `ui.md` do SDK descreve os temas (§ Temas: cada um vive em
- * `:root[data-theme="X"]` no `tokens.css`). É convenção documentada, não API de cópia: nenhum doc
- * garante que a folha fica legível em `document.styleSheets`, e por isso a ausência degrada.
+ * Os seletores do tema claro da plataforma, como o SDK os descreve (`ui.md` § Temas). Desde o shell
+ * 0.57.4 tema e esquema são dois eixos, e o claro é `data-esquema="claro"`; antes dele era
+ * `data-theme="light"`, que o `shell_min` do app ainda admite. É convenção documentada, não API de
+ * cópia: nenhum doc garante que a folha fica legível em `document.styleSheets`, e por isso a
+ * ausência degrada.
  */
-const SELETOR_TEMA_CLARO = ':root[data-theme="light"]';
+const SELETORES_TEMA_CLARO = [':root[data-esquema="claro"]', ':root[data-theme="light"]'];
+
+/** Os atributos do `<html>` de todo documento de impressão: o papel é claro em qualquer tema da tela. */
+export const ATRIBUTOS_PAPEL_CLARO = 'data-theme="light" data-esquema="claro"';
+
+/** `[data-esquema=claro]`, `['claro']` e `["claro"]` são o mesmo seletor: a folha minificada tira as aspas. */
+const seletorSemAspas = (s: string) => s.replace(/[\s'"]+/g, '');
 
 function ehRegraTemaClaro(seletor: string): boolean {
-  return seletor.split(',').some((parte) => parte.replace(/\s+/g, '').replace(/'/g, '"') === SELETOR_TEMA_CLARO);
+  return seletor.split(',').some((parte) => SELETORES_TEMA_CLARO.some((claro) => seletorSemAspas(claro) === seletorSemAspas(parte)));
 }
 
 function coletarTemaClaro(regras: ArrayLike<RegraCssLida>, saida: string[]): void {
@@ -282,12 +290,12 @@ function coletarTemaClaro(regras: ArrayLike<RegraCssLida>, saida: string[]): voi
 }
 
 /**
- * As regras `:root[data-theme="light"]` das folhas de estilo da página, prontas
+ * As regras do tema claro (`SELETORES_TEMA_CLARO`) das folhas de estilo da página, prontas
  * para embutir num `<style>` da janela de impressão.
  *
  * A janela de impressão é um documento à parte: as variáveis `--cor-*` do shell
  * não chegam lá sozinhas. Os documentos (`htmlProforma`, `htmlFluxo`) pintam
- * tudo com token e fixam `data-theme="light"`; esta função leva junto os
+ * tudo com token e fixam o claro (`ATRIBUTOS_PAPEL_CLARO`); esta função leva junto os
  * valores que o tema claro da instância dá a esses tokens — o papel é claro
  * qualquer que seja o tema que o usuário escolheu na tela.
  *
@@ -338,7 +346,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     ? [['Área vendável', `${fmtNum(p.areaVendavel)} m²`], ['VGV', fmtR$(p.vgv)], ['Vendável / gleba', fmtPctOuIndef(p.eficienciaPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]]
     : [['Área privativa', `${fmtNum(p.areaPrivativa)} m²`], ['VGV', fmtR$(p.vgv)], ['Custo obras/VGV', fmtPctOuIndef(p.custoObrasVgvPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]];
 
-  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
+  const html = `<!doctype html><html lang="pt-BR" ${ATRIBUTOS_PAPEL_CLARO}><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
   <style>${temaCss}</style>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; color: var(--cor-texto-forte); margin: 32px; }
@@ -597,11 +605,9 @@ export function csvFluxo(
   rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
   rows.push(`VPL${sufixo};${numeroDoFluxo(k.vpl, false)}`);
   rows.push(`Payback${sufixo};${textoPayback(k)}`);
-  rows.push(`Exposição Máxima${sufixo};${numeroDoFluxo(k.exposicaoMaxima, false)}`);
+  rows.push(`Exposição Máxima${sufixo};${numeroDoFluxo(Math.abs(k.exposicaoMaxima), false)}`); // em módulo, como na tela
   if (kpisAposFunding && inteiroExibido(saldoEmAberto) > 0) rows.push(`Saldo devedor em aberto;${numeroDoFluxo(saldoEmAberto, false)}`);
-  // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
-  // da tela (tooltip do KPI "VGV Vendável", fluxo-tabela.ts), nunca antes
-  // exportadas.
+  // #241: as três grandezas de contratação (#227/#229), que só os arquivos mostram.
   rows.push(`Venda Bruta Contratada;${numeroDoFluxo(c.vendaBrutaContratada, false)}`);
   rows.push(`Desconto Comercial;${numeroDoFluxo(c.descontoComercial, false)}`);
   rows.push(`Venda Líquida Contratada;${numeroDoFluxo(c.vendaLiquidaContratada, false)}`);
@@ -723,10 +729,10 @@ export function htmlFluxo(
     [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
     [`VPL${sufixo}`, numeroDoFluxo(k.vpl, true)],
     [`Payback${sufixo}`, textoPayback(k)],
-    [`Exposição Máx.${sufixo}`, numeroDoFluxo(k.exposicaoMaxima, true)],
+    [`Exposição Máx.${sufixo}`, numeroDoFluxo(Math.abs(k.exposicaoMaxima), true)],
     ...(kpisAposFunding && inteiroExibido(saldoEmAberto) > 0
       ? [['Saldo devedor em aberto', numeroDoFluxo(saldoEmAberto, true)] as [string, string]] : []),
-    // #241: mesmo cálculo-base da tela (tooltip do KPI "VGV Vendável").
+    // #241: as três grandezas de contratação, que só os arquivos mostram.
     ['Venda Bruta Contratada', numeroDoFluxo(c.vendaBrutaContratada, true)],
     ['Desconto Comercial', numeroDoFluxo(c.descontoComercial, true)],
     ['Venda Líquida Contratada', numeroDoFluxo(c.vendaLiquidaContratada, true)],
@@ -802,7 +808,7 @@ export function htmlFluxo(
     </section>`);
   }
 
-  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
+  return `<!doctype html><html lang="pt-BR" ${ATRIBUTOS_PAPEL_CLARO}><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
   <style>${temaCss}</style>
   <style>
     @page { size: A4 landscape; margin: 10mm; }

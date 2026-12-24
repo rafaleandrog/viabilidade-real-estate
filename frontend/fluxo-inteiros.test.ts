@@ -211,6 +211,10 @@ test('Fluxo de Caixa: os números do cabeçalho do CSV e do PDF saem inteiros, c
     for (const [, rotulo, valor] of cartoes.filter((m) => !/^(TIR|Payback)/.test(m[1]))) {
       assert.match(valor, /^-?R\$\s\d{1,3}(\.\d{3})*$/, `${nome}: ${rotulo} "${valor}"`);
     }
+    // A exposição é um tamanho: sem sinal nos arquivos, como na tela.
+    assert.ok((final ?? c).exposicaoMaxima < 0, 'a fixture precisa ter exposição');
+    assert.match(rodape.find((l) => l.startsWith('Exposição Máxima'))!, /;\d/, nome);
+    assert.match(cartoes.find((m) => m[1].startsWith('Exposição'))![2], /^R\$/, nome);
   }
 });
 

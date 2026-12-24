@@ -463,12 +463,16 @@ export class ViabTelaCenarios extends LitElement {
       ${this._renderCenariosSalvos(base, cenario)}
 
       <urbi-card titulo=${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}>
-        <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
-          icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
-          @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
-          ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
-        </urbi-botao>
-        ${this.fluxoAberto ? this._renderFluxo(simular(this.faseFiltro)) : nothing}
+        <urbi-grid class="fluxo-blocos" sem-expandir min="100%" gap="16px">
+          <div>
+            <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
+              icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
+              @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
+              ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
+            </urbi-botao>
+          </div>
+          ${this.fluxoAberto ? this._renderFluxo(simular(this.faseFiltro)) : nothing}
+        </urbi-grid>
       </urbi-card>
       </urbi-grid>
     `;
@@ -480,13 +484,11 @@ export class ViabTelaCenarios extends LitElement {
     const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
     const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     return html`
-      <urbi-grid sem-expandir min="100%" gap="16px">
-        ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário')}
-        <div>
-          ${this._renderControlesFluxo()}
-          ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}
-        </div>
-      </urbi-grid>`;
+      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário', 'As últimas linhas da tabela')}
+      <div>
+        ${this._renderControlesFluxo()}
+        ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}
+      </div>`;
   }
 
   private _renderControlesFluxo(): TemplateResult {

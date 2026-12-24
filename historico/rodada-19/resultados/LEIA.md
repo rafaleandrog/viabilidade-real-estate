@@ -8,7 +8,7 @@ sintéticos. Nome do arquivo: `<largura>-<tema>-<tela>.png`, em 1360, 900 e 390 
 |---|---|
 | `resultados` | com funding: seis cartões em duas linhas, quatro com "depois do funding", e a tabela mensal em reais inteiros |
 | `resultados-anual` | as mesmas linhas por ano |
-| `resultados-sem-funding` | os rótulos sem "depois do funding" e a tabela com um fecho só |
+| `resultados-sem-funding` | quatro cartões, sem Resultado e Exposição, que repetiriam a faixa, e a tabela com um fecho só |
 | `resultados-prejuizo` | custos triplicados: negativos, a dívida que não quita e o aviso de saldo devedor em aberto |
 | `resultados-vazio` | estudo sem nada preenchido |
 | `cenarios-fluxo` | a tabela do cenário, em inteiros, com o cartão aberto |

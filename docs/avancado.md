@@ -377,11 +377,13 @@ senioridade). **Nova operação** e **Editar** abrem a janela com etapas onde a 
 
 A página abre direto no **Fluxo de Caixa**. De cima para baixo:
 
-- **Seis cartões**, que não repetem os da faixa de indicadores. **Resultado**, **Exposição**, **VPL** e **Payback**
-  são lidos na última linha da tabela, o caixa depois das despesas financeiras e do funding: com funding, cada um diz
-  **depois do funding** no rótulo; sem funding, são os mesmos números de antes dele. **Juros de clientes** e **Carteira
-  máxima** não dependem do funding. O peso de cada um sobre a Receita Bruta e o mês dele aparecem ao passar o mouse.
-- **Saldo devedor em aberto**, um aviso que só aparece quando as operações chegam ao fim do prazo sem quitar.
+- **Cartões**, que não repetem os da faixa de indicadores. Com funding são seis: **Resultado**, **Exposição**, **VPL** e
+  **Payback**, lidos na última linha da tabela, o caixa depois das despesas financeiras e do funding, e marcados **depois
+  do funding**; e **Juros de clientes** e **Carteira máxima**, que não dependem dele. Sem funding são quatro: Resultado e
+  Exposição seriam os mesmos da faixa. O peso da Exposição, dos Juros de clientes e da Carteira máxima sobre a Receita
+  Bruta e, quando há, o mês deles aparecem ao passar o mouse.
+- **Saldo devedor em aberto**, um aviso que só aparece quando as operações chegam ao fim do prazo sem quitar: Resultado,
+  VPL e Payback depois do funding não descontam essa dívida.
 - A **tabela mensal ou anual** de todas as entradas e saídas, com as operações de funding dentro dela e o filtro por
   fase. Os valores em R$ saem inteiros; as porcentagens, com uma casa. Mês sem movimento, ou com menos de cinquenta
   centavos, fica em branco. O total é o valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas

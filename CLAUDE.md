@@ -1307,8 +1307,8 @@ Git Bash — ver PROGRESSO).
   - **Sem exceção, inclusive nos documentos de impressão.** O CSS e os SVG dos PDFs de
     `frontend/exportar.ts` (Proforma e Fluxo de Caixa) pintam tudo com `var(--cor-*)`, como o resto
     do app. A janela de impressão é um documento à parte e não herda as variáveis do shell, então
-    ela recebe as regras `:root[data-theme="light"]` das folhas da página (`cssTemaClaro`) e fixa
-    `<html data-theme="light">`: o papel sai claro qualquer que seja o tema escolhido na tela, com
+    ela recebe as regras do tema claro das folhas da página (`cssTemaClaro`: `:root[data-esquema="claro"]`,
+    ou `:root[data-theme="light"]` num shell anterior ao 0.57.4) e fixa os dois atributos no `<html>`: o papel sai claro qualquer que seja o tema escolhido na tela, com
     os valores que a instância dá aos tokens. As bordas são escritas como `border: 1px solid` mais
     um `border-color: var(--cor-*)` à parte, e o SVG pinta com `fill`/`stroke: currentColor` sobre
     um `color: var(--cor-*)` por classe (nunca cor por atributo): se a regra do tema não for

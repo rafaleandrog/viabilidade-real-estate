@@ -7,7 +7,7 @@ import { medirKpis } from './kpis-fluxo-apos-funding.js';
 export const caso = {
   ...base,
   nome: 'kpis-fluxo-livre',
-  exigir: [{ seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 6 }],
+  exigir: [{ seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 4 }],
   async medir(raiz: HTMLElement) {
     return medirKpis((raiz.querySelector('viab-fluxo-ver') as any).shadowRoot);
   },

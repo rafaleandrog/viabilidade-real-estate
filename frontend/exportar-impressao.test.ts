@@ -5,8 +5,9 @@
 // instalação e avisa na tela de Upgrades. Os documentos de impressão eram a
 // origem de todos os literais do bundle — a janela de impressão não herda as
 // variáveis do shell, e por isso o CSS dela tinha cores fixas. Agora ela
-// recebe as regras `:root[data-theme="light"]` da página (`cssTemaClaro`) e
-// fixa `data-theme="light"` no `<html>`, então `var(--cor-*)` resolve lá
+// recebe as regras do tema claro da página (`cssTemaClaro`: `:root[data-esquema="claro"]`,
+// ou `:root[data-theme="light"]` num shell anterior ao 0.57.4) e fixa os dois atributos no
+// `<html>`, então `var(--cor-*)` resolve lá
 // também, e o papel sai claro em qualquer tema escolhido na tela.
 //
 // O contador usado aqui é o mesmo do guard do bundle
@@ -87,9 +88,9 @@ for (const [nome, doc] of DOCUMENTOS) {
   });
 
   test(`${nome}: <html> fixa o tema claro e o tema vem antes do CSS de impressão`, () => {
-    const tema = ':root[data-theme="light"] { --cor-texto-forte: preto-de-teste; }';
+    const tema = ':root[data-esquema="claro"] { --cor-texto-forte: preto-de-teste; }';
     const html = doc(tema);
-    assert.match(html, /<html lang="pt-BR" data-theme="light">/);
+    assert.match(html, /<html lang="pt-BR" data-theme="light" data-esquema="claro">/);
     const iTema = html.indexOf(`<style>${tema}</style>`);
     const iImpressao = html.indexOf('var(--cor-texto-forte)');
     assert.ok(iTema >= 0, 'o CSS do tema não foi embutido');
@@ -148,6 +149,18 @@ test('cssTemaClaro: copia só a regra do tema claro, pulando folha que lança', 
   assert.equal(cssTemaClaro(doc), ':root[data-theme="light"] { --cor-texto: claro; }');
 });
 
+test('cssTemaClaro: o claro do shell atual é `data-esquema`, e a folha minificada vem sem aspas', () => {
+  const doc: DocumentoComFolhas = {
+    styleSheets: [folha([
+      regra(':root', '--cor-texto: escuro;'),
+      regra(':root[data-esquema=claro]', '--cor-texto: claro;'),
+      regra(':root[data-esquema="escuro"]', '--cor-texto: outro;'),
+      regra(':root[data-theme="matrix"][data-esquema="claro"]', '--cor-texto: matrix;'),
+    ])],
+  };
+  assert.equal(cssTemaClaro(doc), ':root[data-esquema=claro] { --cor-texto: claro; }');
+});
+
 test('cssTemaClaro: acha a regra dentro de @layer, e não dentro de @media', () => {
   const doc: DocumentoComFolhas = {
     styleSheets: [folha([
@@ -184,11 +197,11 @@ test('cssTemaClaro: sem a regra devolve vazio; `<` sai escapado', () => {
 
 test('exportarPDF e exportarFluxoPDF escrevem o tema claro da página na janela', async () => {
   const { exportarPDF, exportarFluxoPDF } = await import('./exportar.js');
-  const tema = ':root[data-theme="light"] { --cor-texto: fiado; }';
+  const tema = ':root[data-esquema="claro"] { --cor-texto: fiado; }';
   const escritos: string[] = [];
   const g = globalThis as any;
   const antes = { window: g.window, document: g.document, setTimeout: g.setTimeout };
-  g.document = { styleSheets: [folha([regra(':root[data-theme="light"]', '--cor-texto: fiado;')])] };
+  g.document = { styleSheets: [folha([regra(':root[data-esquema="claro"]', '--cor-texto: fiado;')])] };
   g.window = { open: () => ({ document: { write: (h: string) => escritos.push(h), close() {} }, print() {} }) };
   g.setTimeout = () => 0;
   try {

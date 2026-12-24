@@ -30,7 +30,6 @@ import { celulaInteira, fmtPctOuIndef, semZeroNegativo, inteiroExibido } from '.
 
 const PRELIMINAR = readFileSync(new URL('./tela-proforma.ts', import.meta.url), 'utf8');
 const AVANCADO = readFileSync(new URL('./proforma-avancada-tabela.ts', import.meta.url), 'utf8');
-/** A Análise Financeira, que usa a mesma classe com outro formatador. */
 
 /**
  * Extrai o CORPO de uma regra CSS pelo seletor literal, normalizando espaço.

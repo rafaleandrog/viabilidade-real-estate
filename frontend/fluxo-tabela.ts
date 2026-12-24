@@ -214,11 +214,12 @@ function resultadoDe(c: FluxoCalc): number {
 /**
  * Os KPIs do topo da página, na ordem de leitura: três do caixa, e depois o
  * retorno do dinheiro e os dois da carteira de clientes. Não repetem a faixa do
- * estudo, que é antes do funding. Com funding, os quatro que ele muda dizem
+ * estudo, que é antes do funding: sem funding, Resultado e Exposição seriam os
+ * mesmos de lá e não entram. Com funding, os quatro que ele muda dizem
  * "depois do funding" no rótulo; Juros de clientes e Carteira máxima não dependem
  * dele. `c` já é o caixa que o rótulo descreve (`fluxoCalcAposFunding`).
  *
- * A exposição vai em módulo: é o caixa que falta no pior mês.
+ * A exposição vai em módulo (é o caixa que falta no pior mês) e sem cor, como na faixa.
  */
 export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
   const depois = aposFunding ? ' depois do funding' : '';
@@ -228,10 +229,13 @@ export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
   const peso = (v: number, mes: number | null = null) => (c.receitaBruta > 0
     ? `${fmtPct(pctDeReceitaBruta(Math.abs(v), c.receitaBruta))} da Receita Bruta (VGV)${mes === null ? '' : `, em ${c.meses[mes] ?? `M${mes + 1}`}`}`
     : undefined);
-  return fileiraKpis([
+  const foraDaFaixa: KpiFileira[] = aposFunding ? [
     { chave: 'resultado', rotulo: `Resultado${depois}`, valor: fmtR$Kpi(resultado), variante: cor(resultado) },
-    { chave: 'exposicao', rotulo: `Exposição${depois}`, valor: fmtR$Kpi(Math.abs(c.exposicaoMaxima)), variante: cor(c.exposicaoMaxima),
+    { chave: 'exposicao', rotulo: `Exposição${depois}`, valor: fmtR$Kpi(Math.abs(c.exposicaoMaxima)),
       title: peso(c.exposicaoMaxima, c.mesExposicaoMaxima) },
+  ] : [];
+  return fileiraKpis([
+    ...foraDaFaixa,
     { chave: 'vpl', rotulo: `VPL${depois}`, valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
     { chave: 'payback', rotulo: `Payback${depois}`, valor: textoPayback(c) },
     { chave: 'juros', rotulo: 'Juros de clientes', valor: fmtR$Kpi(c.jurosClientes), title: peso(c.jurosClientes) },
@@ -242,11 +246,12 @@ export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
 
 /**
  * A tabela fecha o caixa depois do funding sem descontar o que as operações
- * deixam devendo: sem o aviso, um estudo que não quita parece empatar.
+ * deixam devendo: sem o aviso, um estudo que não quita parece empatar. `lidos`
+ * nomeia os números da tela que leem esse caixa.
  */
-export function avisoSaldoEmAberto(saldo: number, sujeito: string): TemplateResult | typeof nothing {
+export function avisoSaldoEmAberto(saldo: number, sujeito: string, lidos: string): TemplateResult | typeof nothing {
   if (inteiroExibido(saldo) <= 0) return nothing;
-  return html`<urbi-banner class="aviso-saldo" variante="alerta">Depois do funding, ${sujeito} termina com saldo devedor em aberto de ${celulaFluxo(saldo, { comParenteses: false, comSimbolo: true })}.</urbi-banner>`;
+  return html`<urbi-banner class="aviso-saldo" variante="alerta">Depois do funding, ${sujeito} termina devendo ${celulaFluxo(saldo, { comParenteses: false, comSimbolo: true })} às operações (saldo devedor em aberto). ${lidos} não descontam essa dívida.</urbi-banner>`;
 }
 
 /** #189/#229: peso da linha sobre o VGV Vendável — vazio sem base ou linha sem sentido. */

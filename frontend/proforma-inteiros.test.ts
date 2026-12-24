@@ -11,11 +11,11 @@ import { dirname, join, resolve } from 'node:path';
 //
 // Pedido do autor (#754, 2026-09-18): a coluna R$ da PROFORMA — Preliminar e
 // Avançado, tela, tabela de sensibilidade, CSV e PDF — sai em INTEIROS. Tudo o
-// mais (persistência, entrada, motor, as demais tabelas, os
-// textos de detalhe do card, os cards de KPI com a SUA exceção `fmtR$Kpi`, e o
-// rótulo da cascata com a SUA `fmtR$Milhoes` e o Fluxo de Caixa com a SUA
-// `celulaFluxo`) fica em 2 casas (`CLAUDE.md`
-// § Contratos inegociáveis).
+// mais (persistência, entrada, motor, as demais tabelas, os textos de detalhe
+// do card) fica em 2 casas, fora as exceções que têm símbolo próprio: o card de
+// KPI (`fmtR$Kpi`), o rótulo da cascata (`fmtR$Milhoes`), o Funding em milhões
+// (`fmtR$Mi`) e o Fluxo de Caixa em inteiros (`celulaFluxo`). Ver `CLAUDE.md`
+// § Contratos inegociáveis.
 //
 // Mesmo desenho de `frontend/cascata-milhoes.test.ts`, pelo mesmo motivo: a
 // função `celulaInteira` é trivial, e um teste dela prova só que arredonda. O

@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
@@ -301,7 +301,7 @@ export class ViabFluxoVer extends LitElement {
     return html`
       ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
       ${kpisFluxo(final, this.funding !== null)}
-      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this.fundingCalc), 'o estudo')}`;
+      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this.fundingCalc), 'o estudo', 'Resultado, VPL e Payback')}`;
   }
 
   private _renderControles(): TemplateResult {

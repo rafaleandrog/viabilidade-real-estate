@@ -18,7 +18,7 @@ export const caso = {
   // que mudou — passa por TODAS as lentes com "limpo". Reproduzido no PR 506.
   // Estes seletores são a prova de que a tela sob medição está na tela.
   exigir: [
-    { seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 6 },
+    { seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 4 },
     { seletor: 'table.fx', minimo: 1 },
     { seletor: 'table.fx tbody tr', minimo: 4 },
     // #591: a linha-ponte de deduções tem de sair como CUSTO, não como

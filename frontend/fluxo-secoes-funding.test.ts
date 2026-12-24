@@ -425,6 +425,10 @@ for (const [padrao, cfg] of PADROES) {
     assert.ok(textos.includes(fmtR$Kpi(final.fluxoAcumulado.at(-1)!)), 'o Resultado não é o da última linha');
     assert.ok(textos.includes(fmtR$Kpi(final.vpl)), 'o VPL não é o da última linha');
     assert.ok(textos.includes(fmtR$Kpi(Math.abs(final.exposicaoMaxima))), 'a exposição não é a do caixa final');
+    // Na faixa do estudo a exposição não tem cor; aqui também não.
+    const cartoes = (kpisFluxo(final, true).values.at(-1) as { values: unknown[] }[]).map((k) => k.values);
+    assert.equal(cartoes.find((v) => v[0] === 'exposicao')![3], '', 'a exposição saiu colorida, e na faixa ela não é');
+    assert.equal(cartoes.find((v) => v[0] === 'vpl')![3], final.vpl > 0 ? 'sucesso' : 'erro');
   });
 }
 
@@ -432,13 +436,16 @@ test('KPIs após funding: sem funding devolve o próprio cálculo, e nenhum rót
   const c = calcularFluxo(INCORPORACAO);
   assert.equal(fluxoCalcAposFunding(c, null, 'jan/2027'), c);
   const textos = textosDoTemplate(kpisFluxo(c));
-  assert.ok(textos.includes('Resultado') && textos.includes('Payback'));
+  assert.ok(textos.includes('VPL') && textos.includes('Payback'));
+  // Sem funding, os dois seriam os mesmos números da faixa do estudo.
+  assert.ok(!textos.some((t) => /Resultado|Exposição/.test(t)));
   assert.ok(!textos.some((t) => t.includes('funding')));
 });
 
 test('saldo devedor em aberto: aviso em reais inteiros, e nenhum quando arredonda a zero', () => {
-  assert.ok(textosDoTemplate(avisoSaldoEmAberto(1_500.5, 'o estudo')).includes('R$\u00a01.501'));
-  for (const nada of [0, 0.3, -5, NaN]) assert.equal(avisoSaldoEmAberto(nada, 'o estudo'), nothing, String(nada));
+  const aviso = textosDoTemplate(avisoSaldoEmAberto(1_500.5, 'o estudo', 'Resultado, VPL e Payback'));
+  assert.ok(aviso.includes('R$\u00a01.501') && aviso.includes('Resultado, VPL e Payback'));
+  for (const nada of [0, 0.3, -5, NaN]) assert.equal(avisoSaldoEmAberto(nada, 'o estudo', 'Resultado'), nothing, String(nada));
 });
 
 test('a página Fluxo de Caixa monta os KPIs pela última linha (fiação)', async () => {

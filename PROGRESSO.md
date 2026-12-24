@@ -14,8 +14,12 @@ fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `
 - **Sem outro lugar na tela**: os cartões Receita Bruta e VGV Vendável, a TIR depois do funding, a conta aberta do ROI, o gráfico
   Contratação, Receita, Carteira e Repasse e a versão anual dos gráficos. A TIR depois do funding e a venda bruta, o desconto e a venda
   líquida contratada continuam no CSV e no PDF.
-- **Seis cartões**, que não repetem a faixa do topo: Resultado, Exposição, VPL e Payback (com "depois do funding" no rótulo quando há
-  funding), Juros de clientes e Carteira máxima. O saldo devedor em aberto virou um aviso abaixo deles.
+- **Seis cartões com funding**: Resultado, Exposição, VPL e Payback "depois do funding", Juros de clientes e Carteira máxima. **Sem
+  funding são quatro**: Resultado e Exposição repetiriam a faixa do topo. O saldo devedor em aberto virou um aviso abaixo deles, que diz
+  quais números não descontam a dívida.
+- **Os três PDFs (Proforma, Fluxo de Caixa e Dossiê) saíam sem cor na instância**: o shell 0.57.4 trocou `:root[data-theme="light"]` por
+  `:root[data-esquema="claro"]`, e `cssTemaClaro` só procurava o antigo. Agora aceita os dois, e o roteiro do smoke confere as cores do PDF.
+- **Exposição máxima sem sinal** no CSV e no PDF, como na tela. Na versão anterior os dois arquivos a mostravam negativa.
 - **Quinta exceção de exibição**: os valores em R$ do Fluxo de Caixa saem inteiros na tela, em Cenários, no CSV e no PDF, por
   `celulaFluxo` (`frontend/viab-format.ts`). O sinal é decidido depois de arredondar. A trava é `frontend/fluxo-inteiros.test.ts`, que
   compara as três superfícies célula a célula. O relatório de Reconciliação continua com centavos: é a diferença que ele mede.
@@ -25,6 +29,7 @@ fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `
   `scripts/celular/roteiros/resultados.mjs`; sem isso a tela fica parada e o roteiro não mede nada.
 
 Capturas em `historico/rodada-19/resultados/`.
+
 ## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
 
 Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só a forma de mostrar.

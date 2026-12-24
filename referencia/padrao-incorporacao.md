@@ -3308,13 +3308,14 @@ primeira edição. A #260 migra todos os demais consumidores para o resolver can
 documento, contra o contrato **C7** do Anexo A.
 
 **Essa armadilha fechou com a #449** (2026-08-24): `fluxo-tabela.ts:40` e a exportação
-(`exportar.ts:416`, `celulaFx`) chamam a MESMA `celula` de `viab-format.ts`; a coluna R$ da Proforma
+(`exportar.ts:424`, `celulaFx`) chamam a MESMA função de `viab-format.ts` (hoje `celulaFluxo`); a coluna R$ da Proforma
 (`celulaProforma`, `exportar.ts:76` — a tela a reexporta; e `celulaProformaM2`,
 `tela-proforma.ts:52` — ambas extraídas de método privado pela #567) e `tela-fluxo-receitas.ts:451-452`
 (`precoUnit`/`precoTotal`) passaram a compartilhar formatador com a tela. A mesma célula sai
 idêntica na tela, no CSV e no PDF — e, desde a #754, a coluna R$ da Proforma sai em **inteiros**
 (`celulaInteira`, terceira exceção de exibição ao C7; `1.234,56` vira `1.235` nos três destinos,
-paridade preservada), enquanto o Fluxo de Caixa e `precoUnit`/`precoTotal` seguem em 2 casas. →
+paridade preservada), e desde a #1171 o Fluxo de Caixa também (`celulaFluxo`, quinta exceção);
+`precoUnit`/`precoTotal` seguem em 2 casas. →
 **#281 fechada**; tabela de conformidade completa em `formulas.md`.
 
 **A12 — `travado_*` legado não é normalizado em leitura.** `recalcularTravados` corrige

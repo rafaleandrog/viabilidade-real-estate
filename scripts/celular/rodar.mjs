@@ -800,7 +800,10 @@ try {
           if (!botao) return 'o botão que mostra o fluxo não está na página';
           botao.click();
           await new Promise((r) => setTimeout(r, 600));
-          return tela.shadowRoot.querySelectorAll('table.fx tbody tr').length ? '' : 'o cartão do fluxo não abriu';
+          if (!tela.shadowRoot.querySelectorAll('table.fx tbody tr').length) return 'o cartão do fluxo não abriu';
+          const abaixo = tela.shadowRoot.querySelector('.fluxo-blocos .aviso-saldo') ?? tela.shadowRoot.querySelector('.fluxo-blocos .controles');
+          const vao = abaixo.getBoundingClientRect().top - botao.getBoundingClientRect().bottom;
+          return vao >= 15 ? '' : `os controles da tabela estão a ${Math.round(vao)}px do botão que recolhe o fluxo`;
         });
         if (erroFluxo) throw new Error(`${erroFluxo} em ${rota}`);
       }
@@ -824,7 +827,8 @@ try {
           const centavos = [...sr.querySelectorAll('table.fx td.num:not(.c6)')].find((c) => c.textContent.includes(','));
           if (centavos) return `a célula "${centavos.textContent.trim()}" tem centavos`;
           const kpis = sr.querySelectorAll('.fileira-kpis urbi-kpi').length;
-          if (kpis !== 6) return `${kpis} cartões, e não 6`;
+          const esperados = estado === 'sem-funding' ? 4 : 6; // Resultado e Exposição só entram com funding: sem ele, repetiriam a faixa
+          if (kpis !== esperados) return `${kpis} cartões, e não ${esperados}`;
           const vao = sr.querySelector('.controles').getBoundingClientRect().top - sr.querySelector('.fileira-kpis').getBoundingClientRect().bottom;
           return vao >= 15 ? '' : `os controles da tabela estão a ${Math.round(vao)}px dos cartões`;
         }, resultados[1]);
