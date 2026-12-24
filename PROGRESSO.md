@@ -4,6 +4,27 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-24 — Acertos finais da Rodada 19
+
+Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São sobras das revisões da rodada.
+
+- **Parcela trimestral, semestral ou anual ao longo da obra**: aplicar um plano antigo na janela a transformava em mensal. O componente
+  `ate_marco` passa a guardar `intervaloMeses` e `inicioMes`, sempre juntos; sem os dois, é mensal, como todo plano já aplicado. Medido
+  contra a `main`: 2.400 comparações do fluxo de planos aplicados e 800 planos gravados, reabertos e reaplicados, sem diferença.
+  A parcela periódica de prazo fixo segue como era.
+- **Tela de Estudos**: com a leitura das curvas (ou de outra parte do estudo) falhando, o Avançado que depende dela sai sem número, e um
+  aviso acima dos cartões diz quantos. Quem não usa curva mantém o número.
+- **Faixa de indicadores**: a falha só da releitura da linha do estudo não apaga os indicadores já calculados.
+- **Fontes do Apelo**: a leitura devolve o endereço do arquivo, e as fontes abrem na Análise de mercado, em Informações e no Data room.
+- **Nome do estudo**: criar com mais de 200 caracteres é recusado com mensagem clara; o identificador corta só o trecho do nome.
+- **Data room**: endereço só de números é recusado; "Não abriu agora" (falha passageira) se separa de "Arquivo indisponível"; a mensagem de
+  arquivo e a de imagem inexistentes dizem o que houve; a releitura com erro avisa que a lista pode estar velha.
+- **Obras e Receitas**: valor negativo põe as colunas lado a lado (a plataforma recusa negativo empilhado); dois cliques em "Adicionar
+  Grupo" criam um; o aviso de uma ação não aparece depois da troca de estudo (`frontend/aviso-estudo.ts`).
+- **"Sair sem salvar"** com pedido já enviado diz que parte foi salva, em vez de "Alterações salvas"; a leitura antiga que chega depois da
+  releitura não desenha mais o valor de antes.
+- Roteiro `scripts/celular/roteiros/acertos.mjs`; capturas em `historico/rodada-19/acertos/`.
+
 ## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
 
 Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só a forma de mostrar.
