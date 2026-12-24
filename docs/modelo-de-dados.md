@@ -197,7 +197,8 @@ notificações, eventos e ferramentas mostram. Nomes repetidos são permitidos. 
 `nome_exibicao` não é lida pelo app (estudos antigos guardam nela um rótulo com sigla, UF e número).
 
 `id_legivel` é o identificador interno e único do estudo, montado na criação com sigla, nome, UF e
-`sequencia` (que incrementa por tipo), sem espaços nem acentos (`inc_patiourbita1_df_002`). Ele não
+`sequencia` (que incrementa por tipo), sem espaços nem acentos (`inc_patiourbita1_df_002`). Tem até 100 caracteres: se o nome é comprido, só o trecho do nome é cortado
+aqui, e o `nome` do estudo fica inteiro. Ele não
 muda quando o estudo é renomeado e não serve de nome.
 
 ## Núcleo

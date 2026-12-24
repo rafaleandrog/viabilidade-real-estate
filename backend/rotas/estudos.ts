@@ -497,6 +497,11 @@ rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
       erro(res, 400, 'CAMPOS_OBRIGATORIOS', 'O campo "nome" é obrigatório');
       return;
     }
+    const nomeLimpo = nomeEstudoLimpo(nome);
+    if (nomeLimpo === null) {
+      erro(res, 400, 'NOME_INVALIDO', `O nome do estudo pode ter até ${LIMITE_NOME_ESTUDO} caracteres.`);
+      return;
+    }
     if (!TIPOS.includes(tipo_empreendimento)) {
       erro(res, 400, 'TIPO_INVALIDO', 'tipo_empreendimento deve ser "loteamento" ou "incorporacao"');
       return;
@@ -506,9 +511,9 @@ rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
       return;
     }
 
-    const ident = await gerarIdentificacao(req, { nome: nome.trim(), tipo_empreendimento, uf });
+    const ident = await gerarIdentificacao(req, { nome: nomeLimpo, tipo_empreendimento, uf });
     const dados: Record<string, any> = {
-      nome: nome.trim(),
+      nome: nomeLimpo,
       tipo_empreendimento,
       uf: uf ?? null,
       nivel_analise: nivel_analise === 'avancado' ? 'avancado' : 'preliminar',
