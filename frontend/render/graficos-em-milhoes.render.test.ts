@@ -25,6 +25,7 @@ test('Custos e Funding: gráficos em R$ milhões, com a unidade no título e sem
   assert.ok(Math.abs(soma(m.mensal.series[1]) - 123.456789) < 1e-6, String(soma(m.mensal.series[1])));
   assert.ok(Math.abs(soma(m.negativo.series[0]) + 123.456789) < 1e-6, String(soma(m.negativo.series[0])));
   assert.equal(m.negativo.empilhado, false);
+  assert.deepEqual(m.empilhados, [[2, true], [2, false]], 'estorno na Gestão: as duas séries lado a lado, que o empilhado recusa');
   assert.ok(Math.abs(m.acumulado.series[0].at(-1) - 1111.11111) < 1e-6, String(m.acumulado.series[0].at(-1)));
   assert.equal(m.funding.series.length, 4);
   m.funding.series.forEach((s: number[], i: number) => assert.deepEqual(s, m.motor[i].map((v: number) => v / 1_000_000), `série ${i} do Funding`));

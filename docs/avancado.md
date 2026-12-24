@@ -257,7 +257,8 @@ base; sem custo lançado, sem VGV ou sem área privativa, o número que depende 
 traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
 indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
 estreita), com os gráficos **Custo mensal da obra (R$ milhões)** e **Desembolso acumulado (R$ milhões)**;
-a tabela logo abaixo deles segue em reais.
+a tabela logo abaixo deles segue em reais. Com **Incluir Gestão da obra**, as colunas saem empilhadas; se
+houver valor negativo, como um estorno, saem lado a lado.
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas

@@ -6,6 +6,7 @@ import {
   listarDocumentosEmpreendimento, uploadDocumentoEmpreendimento,
   anexarDocumentoEmpreendimento, editarDocumentoEmpreendimento, removerDocumentoEmpreendimento,
 } from './viabilidade-api.js';
+import { avisoDoEstudo } from './aviso-estudo.js';
 import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 import { deveRecarregarDataRoom } from './data-room.js';
 
@@ -161,19 +162,20 @@ export class ViabImagemPrincipal extends LitElement {
     if (!file) return;
     this.enviando = true;
     const id = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     try {
       const up = await uploadDocumentoEmpreendimento(file);
-      if (!up?.upload_id) { urbiVerso.notificar('Falha no upload', 'erro'); return; }
+      if (!up?.upload_id) { avisar('Falha no upload', 'erro'); return; }
       const doc = await anexarDocumentoEmpreendimento(id, {
         upload_id: up.upload_id, categoria: 'imagem_principal', nome_arquivo: file.name,
         secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name),
       });
-      if (doc?.erro) { urbiVerso.notificar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
+      if (doc?.erro) { avisar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
       if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.naoLida = false; this.doc = doc; }
-      urbiVerso.notificar('Imagem principal atualizada.', 'sucesso');
+      avisar('Imagem principal atualizada.', 'sucesso');
       this._notificarMudanca();
     } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro no upload', 'erro');
+      avisar(err?.message || 'Erro no upload', 'erro');
     } finally {
       this.enviando = false;
     }
@@ -183,17 +185,18 @@ export class ViabImagemPrincipal extends LitElement {
     if (!this.doc) return;
     this.enviando = true;
     const id = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     try {
       const res = this._temDataRoom
         ? await editarDocumentoEmpreendimento(id, this.doc.id, { imagem_principal: false })
         : await removerDocumentoEmpreendimento(id, this.doc.id);
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao remover', 'erro'); return; }
       if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.naoLida = false; this.doc = null; }
-      urbiVerso.notificar(this._temDataRoom
+      avisar(this._temDataRoom
         ? 'O estudo ficou sem imagem principal. O arquivo continua no Data room.' : 'Imagem removida.', 'sucesso');
       this._notificarMudanca();
     } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro ao remover', 'erro');
+      avisar(err?.message || 'Erro ao remover', 'erro');
     } finally {
       this.enviando = false;
     }

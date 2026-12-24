@@ -4,6 +4,7 @@ import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import {
   buscarApelo, editarDocumentoEmpreendimento, listarDocumentosEmpreendimento, removerDocumentoEmpreendimento, urbiVerso,
 } from './viabilidade-api.js';
+import { avisoDoEstudo } from './aviso-estudo.js';
 import { precisaCarregar } from './viab-imagem-principal.js';
 import { formatarData } from './viab-shared.js';
 import {
@@ -94,13 +95,14 @@ export class ViabDataRoom extends LitElement {
   private async _gravar(id: number, acao: () => Promise<any>, sucesso: string) {
     if (this.ocupado != null) return;
     this.ocupado = id;
+    const avisar = avisoDoEstudo(this);
     try {
       const res = await acao();
-      if (!res || res.erro) urbiVerso.notificar(res?.mensagem || 'Não foi possível salvar.', 'erro');
-      else urbiVerso.notificar(sucesso, 'sucesso');
+      if (!res || res.erro) avisar(res?.mensagem || 'Não foi possível salvar.', 'erro');
+      else avisar(sucesso, 'sucesso');
       await this._carregar();
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Não foi possível salvar.', 'erro');
+      avisar(e?.message || 'Não foi possível salvar.', 'erro');
     } finally {
       this.ocupado = null;
     }
