@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v30-7d3bca5b -->
+<!-- corpus=v31-28b15d90 -->
 
 # Achados retirados — não levante de novo sem evidência nova
 
@@ -118,7 +118,7 @@ que não descreve o caso dele. Achado de lente.
 ### O `gap` de 12px no detalhe de Produtos dobra os vãos
 - **Afirmação:** trocar o `urbi-hospedeiro` por um bloco com `gap: 12px` acrescenta vão entre os campos.
 - **Por que é falsa:** o `urbi-hospedeiro` já empilhava o conteúdo com o mesmo vão de 12px, então os vãos não mudam.
-- **Evidência:** `referencia/ui-urbiverso/primitivos.json` (`urbi-hospedeiro`, `--hospedeiro-gap`: `12px`) e `frontend/tela-premissas.ts:517` (`.detalhe-produtos`, `gap: 12px`).
+- **Evidência:** `referencia/ui-urbiverso/primitivos.json` (`urbi-hospedeiro`, `--hospedeiro-gap`: `12px`) e `frontend/tela-premissas.ts:518` (`.detalhe-produtos`, `gap: 12px`).
 - **Data:** 2026-12-23 · PR 1191
 
 ### Pré-lançamento DESLIGADO no servidor: falha ao gravar perde a duração digitada nele
@@ -155,7 +155,7 @@ que não descreve o caso dele. Achado de lente.
 ### `textoPayback` mostra `M+N` para um fluxo sem payback
 - **Afirmação:** quando o mês do payback cai fora de todo período da visão Anual, `paybackMes` fica nulo, `paybackMesDoProjeto` continua preenchido e o texto sai como se houvesse payback.
 - **Por que é falsa:** os períodos anuais cobrem `0..prazo-1` sem buraco, e o fluxo depois do funding tem o mesmo horizonte, então o caso não ocorre nos chamadores de hoje. ⚠️ Chamador que passe períodos de um prazo e o cálculo de outro é achado.
-- **Evidência:** `periodosAnuais` em `frontend/fluxo-shared.ts:89-107`, `paybackPorPeriodo` em `frontend/fluxo-real.ts:88-94` e o mesmo prazo nos dois lados: `frontend/tela-fluxo-ver.ts:348` (`this.calc.prazo`) e `frontend/funding-motor.ts:1092` (`fluxoLivreMensal.length`).
+- **Evidência:** `periodosAnuais` em `frontend/fluxo-shared.ts:89-107`, `paybackPorPeriodo` em `frontend/fluxo-real.ts:88-94` e o mesmo prazo nos dois lados: `frontend/tela-fluxo-ver.ts:348` (`this.calc.prazo`) e `frontend/funding-motor.ts:1095` (`fluxoLivreMensal.length`).
 - **Data:** 2026-12-23 · PR 1203
 
 ### `git ls-files 'frontend/*.ts'` não alcança subpastas
@@ -173,7 +173,7 @@ que não descreve o caso dele. Achado de lente.
 ### Resposta do estudo anterior é aplicada numa página do estudo seguinte
 - **Afirmação:** a guarda de leitura (`_seq`) de uma página não confere o id do estudo, então trocar de estudo com o pedido em voo mostraria o dado do anterior.
 - **Por que é falsa:** ao trocar de estudo, `viab-tela-estudo` entra em carregamento e desmonta a página; a resposta velha cai num elemento que saiu da tela. ⚠️ Vale para página desenhada por `viab-tela-estudo`. Gravação em voo que escreve no estudo errado, ou componente que não é desmontado na troca, continua achado.
-- **Evidência:** `frontend/tela-estudo.ts:308` (`this.carregando = true`) e `:351` (só o carregamento é desenhado).
+- **Evidência:** `frontend/tela-estudo.ts:310` (`this.carregando = true`) e `:357` (só o carregamento é desenhado).
 - **Data:** 2026-12-24 · PR 1207
 
 ### Duplicar ou criar o Avançado não revalida nome acima de 200 caracteres
@@ -181,3 +181,9 @@ que não descreve o caso dele. Achado de lente.
 - **Por que é falsa:** as duas rotas copiam o nome gravado, e a coluna `estudos.nome` tem limite 200: não existe original com nome maior. ⚠️ Rota que passe a receber o nome no corpo, ou a acrescentar texto a ele, volta a ser achado.
 - **Evidência:** `schema.json` (`estudos.nome`, limite 200), `backend/rotas/estudos.ts:790` e `backend/rotas/derivar-avancado.ts:705`.
 - **Data:** 2026-12-24 · PR 1207
+
+### `max-width: 100%` num primitivo é CSS de tela proibido
+- **Afirmação:** limitar a largura de um `urbi-*` à do contêiner, no `static styles` da tela, viola a regra "Tela não escreve CSS" e bloqueia o merge.
+- **Por que é falsa:** o app já limita assim campos do Funding, das Premissas e de Resultados; `urbi-select` e `urbi-linha` não têm prop de largura no SDK fixado, e sem o limite a opção de nome longo passa da borda no celular. ⚠️ Derruba só o limite `max-width: 100%` sem prop equivalente. Cor, espaçamento, altura ou largura fixa num primitivo continuam achado, e o conserto de fundo é pedido à plataforma.
+- **Evidência:** `frontend/tela-analise-mercado.ts:109`, `frontend/funding-janela.ts:94` e `frontend/render/mercado-preliminar.render.test.ts:20` (`seletorLargura`).
+- **Data:** 2026-12-24 · PR 1209
