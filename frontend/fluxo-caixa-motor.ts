@@ -410,6 +410,8 @@ export interface FluxoCalc {
   tir: number | null;              // % a.a.
   paybackMes: number | null;       // índice 0-based no array mensal
   paybackData: string | null;      // "jul/2030"
+  /** Só na visão por período, onde `paybackMes` é índice de coluna (`paybackPorPeriodo`). */
+  paybackMesDoProjeto?: number;
   exposicaoMaxima: number;         // min(fluxoAcumulado) com piso em zero — nunca positivo
   /**
    * #456: mês (0-based) em que `exposicaoMaxima` ocorre —

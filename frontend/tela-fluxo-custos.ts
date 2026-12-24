@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo } from './estilos.js';
 import { CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtNum, fmtPctOuIndef } from './viab-format.js';
 import { consolidarCustos } from './custos-consolidado.js';
+import { valoresEmMilhoes } from './fluxo-graficos.js';
 import { permutaFisicaPorTipologia } from './fluxo-invariantes.js';
 import {
   rotuloMesRelativo, EVENTO_LABEL, CATEGORIA_CORRETAGEM, eCorretagem, ePrecoTerreno, ePermutaFisica, ePermutaFinanceira,
@@ -833,23 +834,23 @@ export class ViabFluxoCustos extends LitElement {
         </div>
 
         <div class="graf-bloco">
-          <h4>Custo mensal da obra</h4>
+          <h4>Custo mensal da obra (R$ milhões)</h4>
           <urbi-grafico-colunas
             ?empilhado=${incluirGestao}
             legenda="sempre"
-            formato="moeda"
+            formato="numero"
             .categorias=${c.meses}
-            .series=${series}
+            .series=${series.map((s) => ({ ...s, valores: valoresEmMilhoes(s.valores) }))}
           ></urbi-grafico-colunas>
         </div>
 
         <div class="graf-bloco">
-          <h4>Desembolso acumulado</h4>
+          <h4>Desembolso acumulado (R$ milhões)</h4>
           <urbi-grafico-area
-            formato="moeda"
+            formato="numero"
             legenda="sempre"
             .categorias=${c.meses}
-            .series=${[{ rotulo: 'Acumulado', valores: acumulado, cor: 'var(--cor-primaria-solida)' }]}
+            .series=${[{ rotulo: 'Acumulado', valores: valoresEmMilhoes(acumulado), cor: 'var(--cor-primaria-solida)' }]}
           ></urbi-grafico-area>
         </div>
 

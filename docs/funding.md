@@ -96,8 +96,8 @@ O cartão de uma dívida, equity ou antecipação mostra a operação em leitura
 - para quem edita, **Subir**, **Descer**, **Excluir** e **Editar**. Quem só lê vê o cartão sem
   esses botões. Excluir pede confirmação, e a operação excluída sai da tabela e do Fluxo de Caixa.
 
-O **resumo da operação** sai em milhões; o resto do cartão — termos por etapa, painéis de indicadores e
-gráfico — aparece em reais cheios.
+O **resumo da operação** sai em milhões; o resto do cartão — termos por etapa e painéis de indicadores —
+aparece em reais cheios.
 
 **TIR alavancada (só as mais seniores → com esta)** e **Exposição máxima (só as mais seniores → com
 esta)** mostram o número antes e depois de a operação entrar. As operações entram numa
@@ -218,7 +218,7 @@ liberação e o mês das chaves vêm do Cronograma. Ligado e com o que mostrar, 
 financiamento (custo financiável total, percentual financiado, principal máximo previsto, primeiro
 mês e valor da primeira liberação, total liberado, total de juros, pico do saldo devedor e o mês
 dele, primeiro mês de amortização, último mês com dívida e total amortizado) e o gráfico
-**Alavancagem mês a mês**, com o custo financiável acumulado, o principal liberado acumulado, o saldo
+**Alavancagem mês a mês (R$ milhões)**, com o custo financiável acumulado, o principal liberado acumulado, o saldo
 devedor e as amortizações. O gráfico só aparece quando há alguma liberação: se o banco não libera
 nada pelas regras abaixo, a aba fica sem ele. Quem só lê um estudo em que o financiamento à
 produção nunca foi criado vê só o aviso de que ele não existe.

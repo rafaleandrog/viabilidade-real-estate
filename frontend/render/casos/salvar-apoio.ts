@@ -68,16 +68,23 @@ export function servidor(estudos: Record<number, any>): Servidor {
       // A leitura é o que o servidor tinha QUANDO ela saiu, mesmo que chegue depois.
       const resposta = structuredClone(s.recusarLeitura(rota) ?? ler(s, rota));
       await s.segurar(metodo, rota);
-      return resposta;
+      return entregar(resposta);
     }
     const e: Escrita = { metodo, rota, corpo: typeof opcoes.body === 'string' ? JSON.parse(opcoes.body) : undefined };
     s.escritas.push(e);
     await s.segurar(metodo, rota);
     const recusa = s.recusar(e);
     if (recusa instanceof Error) throw recusa;
-    return structuredClone(recusa ?? gravar(s, e));
+    return entregar(structuredClone(recusa ?? gravar(s, e)));
   };
   return s;
+}
+
+/** `urbiVerso.api` não devolve `{ erro }`: lança, com o código do servidor em `codigo`. */
+function entregar(resposta: any): any {
+  if (!resposta?.erro) return resposta;
+  const codigo = resposta.codigo ?? (typeof resposta.erro === 'string' ? resposta.erro : 'ERRO_INTERNO');
+  throw recusado(codigo, resposta.mensagem ?? codigo);
 }
 
 const doEstudo = (rota: string) => {

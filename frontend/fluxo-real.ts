@@ -83,12 +83,13 @@ export function fluxoCalcAposFunding(
 /**
  * `paybackMes` como índice de COLUNA na visão por período: o período que
  * contém o mês do payback. Sem períodos (visão Mensal), devolve `c` intacto;
- * mês fora de todo período vira `null`. A data (`paybackData`) não muda.
+ * mês fora de todo período vira `null`. A data (`paybackData`) não muda, e o
+ * mês do projeto fica em `paybackMesDoProjeto`, de onde sai o texto sem data.
  */
 export function paybackPorPeriodo(c: FluxoCalc, periodos: PeriodoAgregado[] | null): FluxoCalc {
   if (!periodos || c.paybackMes === null) return c;
   const mes = c.paybackMes;
   const i = periodos.findIndex((p) => mes >= p.inicio && mes <= p.fim);
-  return { ...c, paybackMes: i >= 0 ? i : null };
+  return { ...c, paybackMes: i >= 0 ? i : null, paybackMesDoProjeto: mes };
 }
 

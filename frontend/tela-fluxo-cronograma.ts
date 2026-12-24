@@ -12,6 +12,7 @@ import {
   listarFasesAvancado, criarFaseAvancado, removerFaseAvancado,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { RESPIRO_NOME, rotulosGantt } from './gantt-rotulos.js';
 import { RascunhoEstudo, REGISTRO_UNICO, type EventoRascunho } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import './viab-num.js';
@@ -501,7 +502,7 @@ export class ViabFluxoCronograma extends LitElement {
 
     const fim = Math.max(...todasLinhas.map((l) => l.inicio + l.duracao - 1), 1);
     const W = 800;
-    const padL = 130;
+    const { margem: padL, rotulos } = rotulosGantt(todasLinhas.map((l) => l.label));
     const padR = 20;
     const rowH = 26;
     const topo = 8;
@@ -543,8 +544,8 @@ export class ViabFluxoCronograma extends LitElement {
             const xFim = x + w;
 
             return svg`
-              <text x=${padL - 8} y=${y + rowH / 2 + 4} font-size="11" fill=${corTexto} text-anchor="end">
-                ${linha.label}
+              <text x=${padL - RESPIRO_NOME} y=${y + rowH / 2 + 4} font-size="11" fill=${corTexto} text-anchor="end">
+                ${rotulos[i].texto}${rotulos[i].completo ? svg`<title>${rotulos[i].completo}</title>` : nothing}
               </text>
               ${umMes && !tracejado
                 ? svg`

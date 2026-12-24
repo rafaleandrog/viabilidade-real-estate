@@ -4,6 +4,8 @@
 // `custos-tipologias-salvar.render.test.ts`.
 import { RascunhoEstudo } from '../../premissas-rascunho.js';
 import { achar, repintarAbas } from './salvar-apoio.js';
+import '../../tela-fluxo-receitas.js';
+import { ESTUDO_AVANCADO } from '../../fixtures/estudo-avancado-respostas.js';
 import {
   abrirEstudo, assentar, celula, clicarUnidade, digitar, digitarNaCelula, emitir, escolher, esperar, ESTUDO_ID, linhaNaTela,
   LINHAS, montarCustos, montarTipologias, pausa, servidorGravacao, texto,
@@ -351,6 +353,35 @@ const CENARIOS: Record<string, (raiz: HTMLElement) => Promise<any>> = {
     soltar.forEach((f) => f());
     await pausa(30);
     return [custos.custosSalvos, t.tipologiasSalvas].map((l) => l.some((x: any) => x.id >= 900));
+  },
+
+  /** O Grupo criado nasce com o cronograma e os juros do estudo do clique, mesmo com a troca no meio. */
+  async grupoCriadoAntesDaTroca(raiz) {
+    const criar = async (trocar: boolean) => {
+      const s = servidorGravacao();
+      const el = document.createElement('viab-fluxo-receitas') as any;
+      Object.assign(el, { estudo: { ...ESTUDO_AVANCADO, juros_tabela_aa_padrao: '12.00' }, editavel: true, rascunho: new RascunhoEstudo(ESTUDO_ID) });
+      raiz.appendChild(el);
+      await esperar(() => !!botao(el, 'Adicionar Grupo') && el.crono.length > 0, 'Receitas carregar');
+      s.recusar = (x) => (x.metodo === 'POST' ? { id: 950, tipo: 'receita', ordem: 0, fluxo_pagamento: {} } : undefined);
+      let soltar = () => {};
+      s.segurar = (x) => (x.metodo === 'POST' ? new Promise<void>((ok) => { soltar = ok; }) : undefined);
+      botao(el, 'Adicionar Grupo').click();
+      await pausa(20);
+      if (trocar) {
+        Object.assign(el, { estudo: { ...el.estudo, id: 77, juros_tabela_aa_padrao: '24.00' }, rascunho: new RascunhoEstudo(77) });
+        await esperar(() => s.pedidos.some((x) => x.rota.startsWith('/estudos/77/')), 'ler o outro estudo');
+        await pausa(30);
+      }
+      soltar();
+      await esperar(() => s.escritas().some((x) => x.metodo === 'PATCH'), 'gravar o plano do Grupo');
+      await pausa(30);
+      const gravado = s.escritas().find((x) => x.metodo === 'PATCH')!;
+      const entrou = el.fases.some((f: any) => f.id === 950);
+      el.remove();
+      return { gravado: `${gravado.rota} ${JSON.stringify(gravado.corpo)}`, entrou };
+    };
+    return { semTroca: await criar(false), comTroca: await criar(true) };
   },
 
   /** Os mesmos ids de linha noutro estudo: o digitado no primeiro não aparece no segundo. */
