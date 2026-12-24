@@ -104,8 +104,7 @@ export class ViabTelaFinanceiro extends LitElement {
     .grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
     .grid > * { width: 210px; max-width: 100%; box-sizing: border-box; }
     .grid > .p1 { width: 165px; }
-    urbi-card + urbi-card { margin-top: 16px; }
-    urbi-banner { margin-top: 12px; }
+    urbi-card + urbi-card, urbi-banner + urbi-card, urbi-card + urbi-banner { margin-top: 16px; }
   `];
 
   /** O campo como está na tela: o digitado, ou o salvo. */

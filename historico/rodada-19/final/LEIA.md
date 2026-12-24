@@ -23,4 +23,7 @@ Fica de fora a barra do topo da instância, que só existe nela. O PDF do Fluxo 
 e o R$. Foi consertado, e as imagens são de depois do conserto. O smoke de 1360, 900, 390 e 360 px, nos dois temas,
 não achou conteúdo cortado.
 
+As 12 imagens de Gráficos do Preliminar e de Viabilidade › Financeiro foram refeitas no mesmo dia, depois do acerto do
+espaço entre os cartões.
+
 Para refazer: `rodar.mjs` com `--fotos`, sem roteiro, mais os roteiros `janelas.mjs` e `documentos.mjs`.

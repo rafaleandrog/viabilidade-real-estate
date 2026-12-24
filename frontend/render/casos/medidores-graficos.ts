@@ -32,6 +32,7 @@
 
 import '../../tela-graficos.js';
 import { ESTUDO, PRODUTOS, forcarEstado } from './dados.js';
+import { medirVaos } from './medir-vaos.js';
 
 // `custoObrasVgvPct` ≈ 37,45 e `roiPct` ≈ 58,03 para o `ESTUDO` deste espelho
 // (calculado por `calcularProforma`, conferido no PR). Os medidores abaixo
@@ -109,4 +110,5 @@ export const caso = {
     raiz.appendChild(el);
     await (el as any).updateComplete;
   },
+  medir: (raiz: HTMLElement) => medirVaos(raiz.querySelector('viab-tela-graficos') as HTMLElement),
 };

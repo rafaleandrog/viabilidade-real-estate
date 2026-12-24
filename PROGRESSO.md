@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-24 — Respiro entre cartões em Gráficos e em Financeiro (Rodada 19)
+
+Só espaçamento. Sem migração, `versao`, `schema.json`, permissão, dependência, número ou texto novo.
+
+- **Preliminar, Gráficos** (Incorporação e Loteamento): "Indicadores vs. benchmark" estava colado em "Cadeia de áreas". O espaço passou de
+  0 para 16px, igual ao dos outros cartões.
+- **Avançado, Viabilidade › Financeiro:** o aviso sobre o Funding estava colado em "Custos Financeiros". Passou de 0 para 16px. Os 12px que
+  a mesma regra somava acima do aviso saíram, e o erro dos juros de tabela, depois do último cartão, foi de 12 para 16px.
+- As medidas são as mesmas em 1360 e 390px, no app inteiro e no teste. Três casos de render medem o espaço entre todos os blocos das duas
+  telas; sem o conserto, os três reprovam.
+- As 12 capturas dessas telas em `historico/rodada-19/final/` foram refeitas.
+
 ## 2026-12-24 — Conferência final da Rodada 19 (issue 1176)
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência nova.
