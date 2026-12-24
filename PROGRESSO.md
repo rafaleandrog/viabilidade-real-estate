@@ -4,6 +4,28 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-24 — Resultados só com o Fluxo de Caixa, em reais inteiros (issue 1171)
+
+Sem mudança em rota, `schema.json`, migração, `versao` ou dependência. Nenhum número do motor muda: 300 estudos sorteados com semente
+fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `main` e aqui.
+
+- **A Análise Financeira saiu** e Resultados abre direto no Fluxo de Caixa, sem sub-abas. O endereço antigo abre a mesma página, e o da
+  Proforma continua abrindo o Resumo. Retorno por parte e Visão do investidor ficam em Funding e no Dossiê; ROI e os dois gráficos, no Resumo.
+- **Sem outro lugar na tela**: os cartões Receita Bruta e VGV Vendável, a TIR depois do funding, a conta aberta do ROI, o gráfico
+  Contratação, Receita, Carteira e Repasse e a versão anual dos gráficos. A TIR depois do funding e a venda bruta, o desconto e a venda
+  líquida contratada continuam no CSV e no PDF.
+- **Seis cartões**, que não repetem a faixa do topo: Resultado, Exposição, VPL e Payback (com "depois do funding" no rótulo quando há
+  funding), Juros de clientes e Carteira máxima. O saldo devedor em aberto virou um aviso abaixo deles.
+- **Quinta exceção de exibição**: os valores em R$ do Fluxo de Caixa saem inteiros na tela, em Cenários, no CSV e no PDF, por
+  `celulaFluxo` (`frontend/viab-format.ts`). O sinal é decidido depois de arredondar. A trava é `frontend/fluxo-inteiros.test.ts`, que
+  compara as três superfícies célula a célula. O relatório de Reconciliação continua com centavos: é a diferença que ele mede.
+- O fluxo do cenário só é calculado com o cartão aberto, e o voltar do navegador até a página sem sub-aba abre a primeira dela.
+- A foto mostrou os botões da tabela colados nos cartões, com todos os testes verdes: agora há 16px, e o smoke mede.
+- A página do smoke não avisa o app quando o endereço muda pelo navegador. Quem testar o voltar precisa ouvir `hashchange`, como faz
+  `scripts/celular/roteiros/resultados.mjs`; sem isso a tela fica parada e o roteiro não mede nada.
+
+Capturas em `historico/rodada-19/resultados/`.
+
 ## 2026-12-23 — O estudo criado a partir de terreno real recebe os dados do terreno (issue 1200)
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência nova. Nenhum número muda em estudo de terreno digitado (congelado em
