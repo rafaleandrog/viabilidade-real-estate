@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v31-28b15d90 -->
+<!-- corpus=v31-8c92a2d8 -->
 
 # Achados retirados — não levante de novo sem evidência nova
 
@@ -155,7 +155,7 @@ que não descreve o caso dele. Achado de lente.
 ### `textoPayback` mostra `M+N` para um fluxo sem payback
 - **Afirmação:** quando o mês do payback cai fora de todo período da visão Anual, `paybackMes` fica nulo, `paybackMesDoProjeto` continua preenchido e o texto sai como se houvesse payback.
 - **Por que é falsa:** os períodos anuais cobrem `0..prazo-1` sem buraco, e o fluxo depois do funding tem o mesmo horizonte, então o caso não ocorre nos chamadores de hoje. ⚠️ Chamador que passe períodos de um prazo e o cálculo de outro é achado.
-- **Evidência:** `periodosAnuais` em `frontend/fluxo-shared.ts:89-107`, `paybackPorPeriodo` em `frontend/fluxo-real.ts:88-94` e o mesmo prazo nos dois lados: `frontend/tela-fluxo-ver.ts:348` (`this.calc.prazo`) e `frontend/funding-motor.ts:1095` (`fluxoLivreMensal.length`).
+- **Evidência:** `periodosAnuais` em `frontend/fluxo-shared.ts:89-107`, `paybackPorPeriodo` em `frontend/fluxo-real.ts:88-94` e o mesmo prazo nos dois lados: `frontend/tela-fluxo-ver.ts:264` (`this.calc.prazo`) e `frontend/funding-motor.ts:1095` (`fluxoLivreMensal.length`).
 - **Data:** 2026-12-23 · PR 1203
 
 ### `git ls-files 'frontend/*.ts'` não alcança subpastas
