@@ -18,6 +18,7 @@ import { minDaFileira } from './grade-fileira.js';
 import type { ResumoListagem } from './tela-dashboard.js';
 import { COR_STATUS, NIVEL_LABEL, STATUS_LABEL, TIPO_LABEL, formatarData } from './viab-shared.js';
 import { fmtM2, fmtPct, fmtPctOuIndef, fmtR$, fmtR$Mi } from './viab-format.js';
+import { areaDoTerreno, terrenoReal } from './terreno-estudo.js';
 
 /** O que `resumoListagem` devolve para um estudo. */
 export type ResumoDoCartao = ResumoListagem | null | 'carregando';
@@ -76,12 +77,6 @@ export function numerosDoCartao(estudo: any, r: ResumoDoCartao, falhou: boolean)
   ];
 }
 
-/** Área do terreno: a digitada no estudo; sem ela, a do terreno vinculado. Não olha a origem, ao contrário do `proforma.ts`. */
-export function areaDoTerreno(estudo: any): number | null {
-  const v = Number(estudo?.terreno_manual_area) || Number(estudo?.area_terreno_nucleo) || 0;
-  return v > 0 ? v : null;
-}
-
 /** A área com o número colado à unidade: a segunda linha só quebra entre um dado e outro. */
 const area = (v: number) => fmtM2(v).replaceAll(' ', NBSP);
 
@@ -89,12 +84,14 @@ const area = (v: number) => fmtM2(v).replaceAll(' ', NBSP);
 export function detalhesDoCartao(estudo: any, r: ResumoDoCartao): { chave: string; texto: string; title: string }[] {
   const nivel = estudo?.nivel_analise === 'avancado' ? 'avancado' : 'preliminar';
   const terreno = areaDoTerreno(estudo);
+  const real = terrenoReal(estudo);
   const venda = r === 'carregando' ? CALCULANDO_AREA : r && r.areaLiquidaVenda > 0 ? area(r.areaLiquidaVenda) : SEM_VALOR;
   return [
     { chave: 'tipo', texto: TIPO_LABEL[estudo?.tipo_empreendimento] || SEM_VALOR, title: 'Tipo de empreendimento' },
     { chave: 'nivel', texto: NIVEL_LABEL[nivel], title: 'Nível de análise' },
     { chave: 'autor', texto: estudo?.autor_nome || SEM_VALOR, title: 'Criador do estudo' },
-    { chave: 'terreno', texto: `Terreno${NBSP}${terreno === null ? SEM_VALOR : area(terreno)}`, title: 'Área do terreno' },
+    { chave: 'terreno', texto: `Terreno${NBSP}${real ? 'real' : 'digitado'}${NBSP}${terreno > 0 ? area(terreno) : SEM_VALOR}`,
+      title: real ? 'Área do terreno, somada dos imóveis vinculados do módulo imobiliário' : 'Área do terreno, digitada no estudo' },
     { chave: 'venda', texto: `Venda${NBSP}${venda}`, title: 'Área líquida de venda' },
     { chave: 'atualizacao', texto: formatarData(estudo?.atualizado_em || estudo?.criado_em), title: 'Data da última atualização' },
   ];

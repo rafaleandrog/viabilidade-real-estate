@@ -32,6 +32,7 @@ import {
   listarBenchmarks, listarCenarios, criarCenario, removerCenario,
   listarFundingOperacoes,
 } from './viabilidade-api.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Aba CENÁRIOS do Avançado (Etapa 8 · #56) — exclusiva do nível Avançado.
@@ -227,7 +228,7 @@ export class ViabTelaCenarios extends LitElement {
         linhasReceita: receitas?.erro ? [] : (receitas.dados || []),
         linhasCusto: custos?.erro ? [] : (custos.dados || []),
         curvas: curvas?.erro ? [] : (curvas.dados || []),
-        areaTerreno: n(this.estudo?.terreno_manual_area) || n(this.estudo?.area_terreno_nucleo),
+        areaTerreno: areaDoTerreno(this.estudo),
         // #346: RET global (era por Grupo, avancado_fases.fluxo_pagamento.ret).
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba

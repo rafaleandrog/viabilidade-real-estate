@@ -12,6 +12,7 @@ import { calcularFluxo } from '../../frontend/fluxo-caixa-motor.js';
 import { calcularProforma } from '../../frontend/proforma.js';
 import { validarReconciliacaoCamadas } from '../../frontend/fluxo-invariantes.js';
 import esquemaApp from '../../schema.json';
+import { areaDoTerreno } from '../../frontend/terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────
 // Criação de um Avançado a partir de um Preliminar.
@@ -276,6 +277,19 @@ test('6b: permuta física por área que arredonda para zero — sem linha e com 
 });
 
 // ── 7 ──
+test('6c: terreno real, com sobra do digitado, dá o mesmo plano que o digitado — custos, áreas e permutas', () => {
+  const permutas = { permuta_fisica_pct: '10.00', permuta_fisica_modo: 'pct', permuta_financeira_residencial_pct: '5.00' };
+  for (const [estudo, area] of [[estudoInc, '1000.00'], [estudoLot, '100000.00']] as const) {
+    const catalogo = catalogoBase();
+    const plano = (origem: any) => planejarDerivacao(estudo({ ...permutas, ...origem }), catalogo, OPTS);
+    const { copiaEstudo: digitado, relatorio: _r1, ...a } = plano({ origem_terreno: 'manual', terreno_manual_area: area, area_terreno_nucleo: '77.00' });
+    const { copiaEstudo: real, relatorio: _r2, ...b } = plano({ origem_terreno: 'nucleo', area_terreno_nucleo: area, terreno_manual_area: '77.00' });
+    assert.deepEqual(b, a);
+    assert.equal(areaDoTerreno(real), areaDoTerreno(digitado));
+    assert.equal(b.custos.find((c) => c.categoria === 'Preço' && c.subcategoria !== 'Permuta física')?.orcamento_unidade, 'rs_m2_terreno', 'o custo do terreno fecha com a área da origem');
+  }
+});
+
 test('7: permuta financeira R + NR — uma linha em R$ com a soma', () => {
   const plano = planejarDerivacao(
     estudoInc({ permuta_financeira_residencial_pct: '2.00', permuta_financeira_nao_residencial_pct: '3.00' }),
@@ -371,7 +385,7 @@ function configDoPlano(estudo: Record<string, any>, plano: PlanoDerivacao) {
   });
   return {
     dataInicio: null, taxaDescontoAa: 12, jurosTabelaAaEstudo: 0,
-    areaTerreno: Number(estudo.terreno_manual_area) || Number(estudo.area_terreno_nucleo) || 0,
+    areaTerreno: areaDoTerreno(estudo),
     cronograma: OPTS.cronograma.map(({ evento, inicio_mes, duracao_meses }) => ({ evento, inicio_mes, duracao_meses })),
     linhasReceita: [{
       id: 1, nome: plano.grupo.nome, fase_label: '', ordem: 0,

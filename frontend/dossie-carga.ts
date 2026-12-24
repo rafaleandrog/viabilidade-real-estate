@@ -24,12 +24,12 @@ export const carregarApelo = (estudoId: number): Promise<any | null> =>
 /** Os dois complementos do dossiê do Avançado, lidos em paralelo. O Apelo Comercial não entra
  *  (#1049): a página saiu do Avançado, e o dossiê não traz o que a tela não mostra. */
 export async function carregarComplementosAvancado(estudoId: number): Promise<{
-  cenarios: any[]; mercado: { analise: any; regiao: any } | null;
+  cenarios: any[]; mercado: { analise: any; regiao: any; localidade?: string } | null;
 }> {
   const [cenarios, mercado] = await Promise.all([
     ler('cenários salvos', () => listarCenarios(estudoId), (res) => (res?.dados || []) as any[], [] as any[]),
     ler('análise de mercado', () => buscarAnaliseMercado(estudoId),
-      (res) => ({ analise: res?.analise ?? null, regiao: res?.regiao ?? null }), null),
+      (res) => ({ analise: res?.analise ?? null, regiao: res?.regiao ?? null, localidade: String(res?.localidade ?? '') }), null),
   ]);
   return { cenarios, mercado };
 }

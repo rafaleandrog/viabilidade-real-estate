@@ -203,23 +203,32 @@ test('Terrenos: selecionar mostra o detalhe e os estudos vinculados, sem abrir j
   assert.deepEqual(m.depoisDaCorrida, ['Vinculado ao lote A', 'Vinculado ao lote B'], 'a leitura atrasada não sobrescreve a mais nova' + relato(a));
 });
 
+test('Terrenos: a rota /terrenos/{id} abre o terreno, e diz quando ele não está na lista', { skip: pular ?? false }, async () => {
+  const { m, a } = await medida('painel-terrenos-rota');
+  assert.deepEqual(m, { aoAbrir: 'GLEBA-A', avisosAoAbrir: [], depois: 'LOTE-NORMAL', fora: 'GLEBA-A', avisos: ['Este terreno não aparece na lista de Terrenos.'], semId: '' },
+    'cada rota abre o seu terreno' + relato(a));
+});
+
 test('Terrenos: "Criar estudo" abre a janela com o terreno, cria e vincula', { skip: pular ?? false }, async () => {
   const { m, a } = await medida('painel-terrenos-criar-estudo');
-  assert.deepEqual(m.janela, { terreno: 'LOTE-NORMAL · 300 m²', tipo: 'incorporacao', tipoTravado: true, origem: 'nucleo', origemTravada: true },
+  assert.deepEqual(m.janela, { terreno: 'LOTE-NORMAL · 300 m²', tipo: 'incorporacao', tipoTravado: true, origem: 'nucleo', origemTravada: true, uf: 'DF', semUf: '' },
     'a janela abre com o terreno escolhido e o tipo que ele permite' + relato(a));
   assert.deepEqual(m.escritas, [
-    ['POST', '/estudos', { nome: 'Torre', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', origem_terreno: 'nucleo', uf: null }],
+    ['POST', '/estudos', { nome: 'Torre', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', origem_terreno: 'nucleo', uf: 'DF' }],
     ['POST', '/estudos/99/imoveis', { imovel_nucleo_id: 3, tipo_imovel: 'lote' }],
-    ['PATCH', '/estudos/99', { area_terreno_nucleo: 300 }],
-  ], 'cria, vincula o terreno e grava a área dele' + relato(a));
+    ['PATCH', '/estudos/99', { area_terreno_nucleo: 300, coef_aproveitamento_basico: 1, coef_aproveitamento_maximo: 3.5 }],
+  ], 'cria, vincula o terreno e grava a área e os coeficientes dele' + relato(a));
+  assert.deepEqual(m.semMinimo.patch[2], { area_terreno_nucleo: 300, coef_aproveitamento_maximo: 3.5 }, 'o que falta no cadastro não é inventado' + relato(a));
+  assert.deepEqual(m.semMinimo.aviso, ['Estudo criado (rascunho). Coeficiente não veio do terreno: LOTE-NORMAL está sem coeficiente mínimo.', 'sucesso'], 'e o motivo é dito' + relato(a));
+  assert.deepEqual([m.gleba.patch[2], m.gleba.aviso[0]], [{ area_terreno_nucleo: 1000 }, 'Estudo criado (rascunho).'], 'gleba leva só a área' + relato(a));
   assert.deepEqual(m.aviso, ['Estudo criado (rascunho).', 'sucesso'], 'avisa que criou' + relato(a));
   assert.equal(m.destino, '/detalhe/99', 'abre o estudo criado' + relato(a));
-  assert.equal(m.tipoGleba, 'loteamento', 'gleba cria loteamento' + relato(a));
+  assert.deepEqual(m.tipoGleba, ['loteamento', 'GO'], 'gleba cria loteamento, com a UF dela' + relato(a));
   assert.match(m.avisoFalha[0], /Estudo criado, mas o terreno não foi vinculado por completo \(sem acesso ao imóvel\)/, 'a falha do vínculo é dita' + relato(a));
   assert.equal(m.avisoFalha[1], 'alerta', 'e não sai como sucesso' + relato(a));
   assert.equal(m.criadosNaFalha, 1, 'a falha do vínculo não cria um segundo estudo' + relato(a));
   assert.equal(m.janelaDepoisDaFalha, false, 'nem deixa a janela aberta para salvar de novo' + relato(a));
-  assert.equal(m.formComum, false, 'a janela comum não herda o terreno' + relato(a));
+  assert.deepEqual(m.formComum, [false, ''], 'a janela comum não herda o terreno nem a UF' + relato(a));
 });
 
 test('Terrenos: cadastro de lote e gleba — ler, buscar, gravar por grupo, falhar sem perder o digitado', { skip: pular ?? false }, async () => {

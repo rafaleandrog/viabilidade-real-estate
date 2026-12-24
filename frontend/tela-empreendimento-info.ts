@@ -12,6 +12,7 @@ import { enderecoParaBaixar } from './data-room-painel.js';
 import {
   anexosDaPagina, dadosEmLeitura, opcoesUf, SEM_DADO, type LeiturasInformacoes,
 } from './informacoes-dados.js';
+import { terrenoReal } from './terreno-estudo.js';
 import './tela-terreno-nucleo.js';
 import './viab-num.js';
 
@@ -48,6 +49,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
   @state() private lido: LeiturasInformacoes = {};
   /** Os nomes que o cartão "Imóveis vinculados" leu; `null` se ele não conseguiu. */
   @state() private imoveis: string[] | null | undefined = undefined;
+  /** As cidades do cadastro desses imóveis, também lidas pelo cartão. */
+  @state() private cidades: string[] | null | undefined = undefined;
   /** Imagens cujo arquivo o navegador não conseguiu mostrar, pelo endereço. */
   @state() private falhas = new Set<string>();
   @state() private ampliada: ItemDataRoom | null = null;
@@ -88,6 +91,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       this.anexos = null;
       this.lido = {};
       this.imoveis = undefined;
+      this.cidades = undefined;
       this.falhas = new Set();
       this.ampliada = null;
       this._carregar();
@@ -256,7 +260,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       <urbi-card class="gerais" titulo="Dados gerais">
         ${this._renderEditaveis()}
         <div class="dados">
-          ${dadosEmLeitura(this.rascunho.aplicar('estudo', this.estudo), { ...this.lido, imoveis: this.imoveis }).map((d) =>
+          ${dadosEmLeitura(this.rascunho.aplicar('estudo', this.estudo), { ...this.lido, imoveis: this.imoveis, cidades: this.cidades }).map((d) =>
             this._leitura(CAMPO_DO_DADO[d.id] in porSalvar ? `${d.rotulo} (por salvar)` : d.rotulo, d.valor, d.id))}
         </div>
         ${this._podeAlterarTerreno && !this._terrenoAberto ? html`
@@ -269,7 +273,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
 
   // ── Terreno ────────────────────────────────────────────────────────────────
 
-  private get _nucleo(): boolean { return this.estudo?.origem_terreno === 'nucleo'; }
+  private get _nucleo(): boolean { return terrenoReal(this.estudo); }
 
   /** Manual: nome, área e coeficientes. Núcleo: os imóveis (só em rascunho) e os coeficientes. */
   private get _podeAlterarTerreno(): boolean {
@@ -297,8 +301,12 @@ export class ViabEmpreendimentoInfo extends LitElement {
     return html`
       <urbi-card class="terreno" titulo=${this._nucleo ? 'Imóveis vinculados' : 'Alterar terreno'}>
         ${this._nucleo ? html`
-          <viab-terreno-nucleo .estudo=${this.estudo}
-            @viab:imoveis-lidos=${(e: CustomEvent) => { if (e.detail.estudoId === this.estudo.id) this.imoveis = e.detail.nomes; }}
+          <viab-terreno-nucleo .estudo=${this.estudo} .rascunho=${this.rascunho}
+            @viab:imoveis-lidos=${(e: CustomEvent) => {
+              if (e.detail.estudoId !== this.estudo.id) return;
+              this.imoveis = e.detail.nomes;
+              this.cidades = e.detail.cidades;
+            }}
             .podeRefazer=${this.editavel && this.estudo.status === 'rascunho'}
             .editavel=${aberto && this.estudo.status === 'rascunho'}></viab-terreno-nucleo>` : nothing}
         ${aberto ? html`

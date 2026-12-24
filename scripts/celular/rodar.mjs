@@ -108,6 +108,8 @@ async function baixarShell() {
 }
 
 // ── 2. servidor ─────────────────────────────────────────────────────────────
+const TIPO_NO_MODULO = { 101: 'gleba', 102: 'gleba', 201: 'lote', 202: 'lote', 203: 'lote' };
+
 async function subirServidor() {
   const { rotas } = await import(join(RAIZ, 'backend/rotas.js'));
   const dados = criarDados();
@@ -137,11 +139,13 @@ async function subirServidor() {
     req.contexto = { usuario: { id: 1, nome: 'Smoke', email: 'smoke@local', tipo: 'admin' }, nivel: 'admin', nivelApp: 'admin', roles: ['admin'] };
     // Eventos e notificações não fazem parte do que o smoke mede.
     req.eventos = new Proxy({}, { get: () => async () => {} });
-    // O módulo imobiliário, só na leitura de um imóvel, que é o que a gravação do cadastro do terreno confere.
+    // O módulo imobiliário, só no que o backend consulta: um imóvel (cadastro do terreno) e a busca por id (vínculo).
     // Os ids são os da lista simulada em `pagina.html`; o cabeçalho deixa um roteiro tirar o módulo do ar.
-    req.modulos = req.get('x-smoke-modulo') === 'fora' ? {} : { imobiliario: { chamar: async (_metodo, caminho) => {
+    req.modulos = req.get('x-smoke-modulo') === 'fora' ? {} : { imobiliario: { buscarPorChave: async (tabela, _chave, itens) => ({
+      achados: new Map(itens.filter((i) => tabela === 'imoveis' ? TIPO_NO_MODULO[i.id] : `${TIPO_NO_MODULO[i.id]}s` === tabela).map((i) => [String(i.id), { id: i.id }])),
+    }), chamar: async (_metodo, caminho) => {
       const id = Number(/^\/imoveis\/(\d+)$/.exec(caminho)?.[1]);
-      const tipo = { 101: 'gleba', 102: 'gleba', 201: 'lote', 202: 'lote', 203: 'lote' }[id];
+      const tipo = TIPO_NO_MODULO[id];
       if (!tipo) throw Object.assign(new Error('Imóvel não encontrado'), { status: 404, codigo: 'NAO_ENCONTRADO' });
       return { id, tipo, removido_em: null };
     } } };
@@ -616,7 +620,7 @@ try {
       pag.on('pageerror', (e) => excecoes.push(e.message));
       const nome = `${largura}px ${tema}`;
       await conduzir({
-        pag, ids, nome,
+        pag, ids, nome, dados: servidor.dados,
         abrir: async (rota, { recarregar = true } = {}) => {
           if (recarregar) {
             await pag.goto('about:blank');

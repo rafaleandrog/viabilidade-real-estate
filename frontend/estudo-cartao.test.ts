@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  areaDoTerreno, detalhesDoCartao, iconeDoTipo, numerosDoCartao, totalDoFiltro,
+   detalhesDoCartao, iconeDoTipo, numerosDoCartao, totalDoFiltro,
   DICA_CALCULANDO, MOTIVO_FALHA, MOTIVO_SEM_CUSTO, MOTIVO_SEM_RECEITA,
 } from './estudo-cartao.js';
 
@@ -23,20 +23,22 @@ test('números: calculando, falha, sem receita e sem custo têm textos próprios
 });
 
 test('segunda linha: tipo, nível, autor, as duas áreas e a data; o que falta sai "—"', () => {
-  const e = { tipo_empreendimento: 'incorporacao', nivel_analise: 'avancado', autor_nome: 'Rafael G.', area_terreno_nucleo: 5400, atualizado_em: '2026-12-22T12:00:00Z' };
+  const e = { tipo_empreendimento: 'incorporacao', nivel_analise: 'avancado', autor_nome: 'Rafael G.', origem_terreno: 'nucleo', area_terreno_nucleo: 5400, atualizado_em: '2026-12-22T12:00:00Z' };
   assert.deepEqual(detalhesDoCartao(e, resumo(1)).map((d) => limpo(d.texto)),
-    ['Incorporação', 'Avançado', 'Rafael G.', 'Terreno 5.400,00 m²', 'Venda 9.800,00 m²', '22/12/2026']);
+    ['Incorporação', 'Avançado', 'Rafael G.', 'Terreno real 5.400,00 m²', 'Venda 9.800,00 m²', '22/12/2026']);
   // Estudo antigo, sem nível gravado, é Preliminar.
   assert.deepEqual(detalhesDoCartao({ criado_em: '2026-01-02T12:00:00Z' }, null).map((d) => limpo(d.texto)),
-    ['—', 'Preliminar', '—', 'Terreno —', 'Venda —', '02/01/2026']);
+    ['—', 'Preliminar', '—', 'Terreno digitado —', 'Venda —', '02/01/2026']);
   assert.equal(limpo(detalhesDoCartao(e, 'carregando')[4].texto), 'Venda …');
   assert.ok(detalhesDoCartao(e, null).every((d) => d.title));
 });
 
-test('área do terreno: a digitada vale antes da do módulo; zero é ausência', () => {
-  assert.equal(areaDoTerreno({ terreno_manual_area: '100', area_terreno_nucleo: 50 }), 100);
-  assert.equal(areaDoTerreno({ terreno_manual_area: 0, area_terreno_nucleo: 50 }), 50);
-  assert.equal(areaDoTerreno({}), null);
+test('terreno: diz se é real ou digitado e usa a área da origem, mesmo com sobra da outra', () => {
+  const sobra = { terreno_manual_area: '100', area_terreno_nucleo: 50 };
+  const texto = (e: any) => limpo(detalhesDoCartao(e, null)[3].texto);
+  assert.equal(texto({ ...sobra, origem_terreno: 'nucleo' }), 'Terreno real 50,00 m²');
+  assert.equal(texto({ ...sobra, origem_terreno: 'manual' }), 'Terreno digitado 100,00 m²');
+  assert.equal(texto({ origem_terreno: 'nucleo', terreno_manual_area: 100 }), 'Terreno real —');
 });
 
 test('ícone: mapa para Loteamento, prédio para o resto', () => {
