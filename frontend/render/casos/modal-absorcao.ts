@@ -83,11 +83,19 @@ export const caso = {
   },
   // #998: a janela Pós-chaves é fixa em 12 meses e o atalho "mês único" não
   // existe mais — o modal não pode voltar a desenhar o campo nem o atalho.
-  async medir(raiz: HTMLElement): Promise<{ campoJanela: number; atalhoMesUnico: number; derivado: number }> {
+  async medir(raiz: HTMLElement): Promise<{ campoJanela: number; atalhoMesUnico: number; derivado: number; selos: Record<string, string[]> }> {
     const el = raiz.querySelector('viab-fluxo-receitas') as any;
     await el.updateComplete;
     const sr = el.shadowRoot!;
+    const selos: Record<string, string[]> = {};
+    for (const editavel of [false, true]) {
+      el.editavel = editavel;
+      await el.updateComplete;
+      selos[editavel ? 'edicao' : 'leitura'] = [...sr.querySelectorAll('.badges-par urbi-badge')]
+        .map((b: any) => `${b.textContent.trim()}:${b.getAttribute('cor')}:${b.hasAttribute('interativo') ? 'clicável' : 'fixo'}`);
+    }
     return {
+      selos,
       campoJanela: sr.querySelectorAll('tr.janela-pos-chaves').length,
       atalhoMesUnico: sr.querySelectorAll('div.mes-unico').length,
       derivado: sr.querySelectorAll('table.abs .derivado').length,

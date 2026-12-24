@@ -144,7 +144,7 @@ export class ViabTelaFinanceiro extends LitElement {
         percentuais informativos soltos.
       </urbi-banner>
       <urbi-card titulo="Custos Financeiros">
-        <p class="dica">Valor presente e despesas financeiras paramétricas. Linhas manuais de custo financeiro seguem em Obra → Financeiro.</p>
+        <p class="dica">Valor presente e despesas financeiras paramétricas. Linhas manuais de custo financeiro seguem em Custos › Financeiro.</p>
         <div class="grid">
           ${visiveis.includes('taxa_desconto_aa')
             ? this._n('taxa_desconto_aa', 'Taxa de desconto p/ VP', '% a.a.', dis) : nothing}

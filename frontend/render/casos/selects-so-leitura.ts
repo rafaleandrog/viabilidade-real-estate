@@ -41,6 +41,9 @@ export interface MedidaSoLeitura {
   /** Caixas de Tipologias (Tipo) e de Custos, como `onde:desabilitado`. */
   leitura: { onde: string; desabilitado: boolean }[];
   edicao: { onde: string; desabilitado: boolean }[];
+  /** Selos de unidade do Orçamento da linha genérica: quantos, quantos clicáveis e quantos em destaque. */
+  selosLeitura: { total: number; clicaveis: number; destaque: number };
+  selosEdicao: { total: number; clicaveis: number; destaque: number };
 }
 
 export const caso = {
@@ -118,8 +121,22 @@ export const caso = {
       await tela.updateComplete;
       return achadas;
     };
+    const selos = async (editavel: boolean) => {
+      tela.editavel = editavel;
+      await tela.updateComplete;
+      const v = VARIANTES.find((x) => x.nome === 'generica')!;
+      const alvo = document.createElement('div');
+      render(tela._colunas({ id: v.grupo, titulo: '', subtitulo: '', eventoPadrao: 'planejamento' })
+        .find((c: any) => c.id === 'orcamento').render(v.linha), alvo);
+      const lista = [...alvo.querySelectorAll('.orc-badges urbi-badge')];
+      return {
+        total: lista.length,
+        clicaveis: lista.filter((b) => b.hasAttribute('interativo')).length,
+        destaque: lista.filter((b) => b.getAttribute('cor') === 'info').length,
+      };
+    };
     const leitura = await medirCom(false);
     const edicao = await medirCom(true);
-    return { leitura, edicao };
+    return { leitura, edicao, selosLeitura: await selos(false), selosEdicao: await selos(true) };
   },
 };

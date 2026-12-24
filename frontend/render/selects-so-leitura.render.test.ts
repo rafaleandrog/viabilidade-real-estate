@@ -35,4 +35,8 @@ test('#1144 só leitura: nenhuma caixa de seleção de Tipologias e Custos fica 
   // Controle: em edição nenhuma delas sai desabilitada.
   assert.deepEqual(m!.edicao.map((c) => c.onde), esperadas, relato(a));
   assert.deepEqual(m!.edicao.filter((c) => c.desabilitado), [], relato(a));
+  // Selo de unidade: só leitura não se apresenta como clicável, e a unidade em uso segue em destaque.
+  assert.ok(m!.selosEdicao.total > 1, relato(a));
+  assert.equal(m!.selosEdicao.clicaveis, m!.selosEdicao.total, relato(a));
+  assert.deepEqual(m!.selosLeitura, { total: m!.selosEdicao.total, clicaveis: 0, destaque: 1 }, relato(a));
 });

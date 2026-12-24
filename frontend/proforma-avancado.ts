@@ -302,7 +302,7 @@ function itemizar(linhas: LinhaCalc[], destino: LinhaProformaAv[]): number {
 export function linhaInformativaFunding(totalSaidasFunding: number): LinhaProformaAv | null {
   if (Math.abs(totalSaidasFunding) < 0.005) return null;
   return {
-    nome: 'Serviço da dívida do funding (informativo — efeito do funding: ver a aba Fluxo de Caixa)',
+    nome: 'Serviço da dívida do funding (informativo — efeito do funding: ver Resultados)',
     valor: -totalSaidasFunding,
     nivel: 1,
     tipo: 'informativo',

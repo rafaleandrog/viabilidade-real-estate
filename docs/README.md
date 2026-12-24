@@ -139,7 +139,7 @@ de mercado** (os números do estudo contra os do mercado). A avaliação do imó
 **faixa de indicadores**, entre o nome do estudo e as etapas, mostra Resultado final, Margem líquida,
 TIR e Exposição máxima (no Preliminar, Resultado e Margem), e muda a cada gravação. O botão **Salvar
 alterações**, no cabeçalho, grava o que se edita nas Premissas do Preliminar e, no Avançado, em Informações,
-Cronograma, Financeiro e no imposto de Custos. Ver
+Cronograma, Tipologias, Receitas, Custos (linhas e imposto), Financeiro e nos campos do Financiamento à produção. Ver
 [Estudo Avançado](avancado), [Funding](funding) e [Análise de Mercado](analise-mercado).
 
 ### Endereço das telas

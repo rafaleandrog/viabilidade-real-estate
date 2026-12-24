@@ -13,7 +13,7 @@ descricao: As operações de captação do estudo Avançado — Dívida, Equity,
 A página **Funding** do estudo Avançado cadastra quem põe dinheiro no projeto e como é remunerado.
 Cada operação é calculada sozinha, pela própria matemática, e depois somada ao fluxo de caixa: as
 liberações e aportes entram como receita, as parcelas e retornos como custo. O resultado é o fluxo
-**alavancado**, lido na aba Fluxo de Caixa; TIR, VPL e payback do projeto continuam calculados sobre
+**alavancado**, lido na página Resultados; TIR, VPL e payback do projeto continuam calculados sobre
 o Fluxo de Caixa Livre, antes do funding, para que a decisão sobre o empreendimento não se misture
 com a decisão sobre como financiá-lo.
 
@@ -27,7 +27,7 @@ com a decisão sobre como financiá-lo.
 Dívida e equity seguem a planilha do investidor: os pagamentos **não são limitados pelo caixa do
 projeto** — a parcela é capada pelo saldo devedor e o retorno do equity sai como percentual da
 receita ou do resultado, haja caixa ou não. Por isso o fluxo alavancado pode ficar negativo, e a
-Reconciliação da aba Fluxo de Caixa alerta quando o acumulado depois do funding fica abaixo de zero.
+Reconciliação da página Resultados alerta quando o acumulado depois do funding fica abaixo de zero.
 O financiamento à produção é a única operação que olha o caixa do projeto: a amortização é uma
 varredura do caixa disponível.
 
@@ -318,7 +318,7 @@ novo, por isso a camada dele não é o total liberado.
 
 ### Onde o funding aparece
 
-- **Resultados → Fluxo de Caixa**: as liberações e aportes como receita, as parcelas e retornos
+- **Resultados**: as liberações e aportes como receita, as parcelas e retornos
   como custo, na mesma tabela, e a linha **Fluxo de Caixa Livre (antes do funding)** preserva a
   leitura desalavancada. Os cartões do topo da página (Resultado, Exposição, VPL e
   Payback) leem a última linha, o **Fluxo de Caixa** depois do funding, e dizem isso no rótulo.

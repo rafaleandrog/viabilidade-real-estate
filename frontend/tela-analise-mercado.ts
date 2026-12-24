@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import type { RascunhoEstudo } from './premissas-rascunho.js';
 import { catalogoAposEvento, produtosComRascunho } from './produtos-rascunho.js';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -102,7 +102,10 @@ export class ViabTelaAnaliseMercado extends LitElement {
 
   // Sem CSS próprio (Rodada 18, fase 12): a página é composta só de primitivos
   // `urbi-*` (grid, linha, prosa, card, kpi, medidor, tabela, banner).
-  static styles = [estiloPrimitivo, estiloConteudo];
+  static styles = [estiloPrimitivo, estiloConteudo, css`
+    /* O seletor cresce com a maior opção: região de nome longo passava da borda no celular. */
+    urbi-select { max-width: 100%; }
+  `];
 
   updated() {
     if (this.estudo?.id && !this.carregado) {

@@ -67,7 +67,7 @@ export class ViabFluxoCronograma extends LitElement {
     /* #430: nota de escopo da duração do Pós-obras — fica sob o nome da fase,
        não ao lado, para não competir com o rótulo. */
     .nota-pos-obras { display: block; font-size: var(--texto-rotulo, 0.75rem); }
-    .params urbi-input-data { width: 190px; }
+    .params urbi-input-data { width: 220px; }
     /* #493 etapa 1: urbi-input-data não tem granularidade de mês (pedido à
        plataforma, sem prop hoje) — o seletor nativo exige escolher um dia,
        que é descartado no handler. Este texto substitui a interação que

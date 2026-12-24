@@ -42,11 +42,11 @@ mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de p
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
   que falhou continua por salvar e o aviso diz qual é e por quê.
 - **O que se digita durante a gravação** não se perde: fica por salvar.
-- **Sair com mudança por salvar** (voltar aos estudos, abrir outro estudo, **Submeter para análise**,
+- **Sair com mudança por salvar** (voltar aos estudos, abrir outro estudo, mudar o status,
   **Duplicar**, exportar ou criar o Avançado a partir de um Preliminar) abre a pergunta **Há alterações não
   salvas**, com **Salvar e continuar**, seguir sem salvar ou **Cancelar**. Sair sem salvar descarta as
-  mudanças; duplicar, exportar, submeter e criar o Avançado sem salvar usam o que está salvo e as mantêm na
-  tela. Fechar ou recarregar a página pede confirmação do navegador.
+  mudanças; duplicar, exportar, submeter, devolver, reabrir e criar o Avançado sem salvar usam o que está salvo e as
+  mantêm na tela; aprovar e reprovar as descartam, porque o estudo passa a só leitura. Fechar ou recarregar a página pede confirmação do navegador.
 - **Gravam na hora**, com aviso: criar e remover linha, anexos, o que se faz numa janela com botão próprio
   e o interruptor do Financiamento à produção. Remover uma linha descarta a mudança que estava nela.
 - **Totais da tela e faixa:** em Tipologias, em Custos e em Receitas, as somas, os totais e o R$/m² seguem o que
@@ -256,7 +256,7 @@ base; sem custo lançado, sem VGV ou sem área privativa, o número que depende 
 traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
 indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
 estreita), com os gráficos **Custo mensal da obra (R$ milhões)** e **Desembolso acumulado (R$ milhões)**;
-a tabela logo abaixo deles segue em reais.
+a tabela logo abaixo deles segue em reais. A caixa **Incluir Gestão da obra** soma essa linha aos dois gráficos.
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas
@@ -392,7 +392,8 @@ A página abre direto no **Fluxo de Caixa**. De cima para baixo:
   erro.
 - A tabela da **permuta física**, quando há permuta.
 
-Os botões **CSV** e **PDF** exportam a tabela na visão escolhida, com os mesmos números da tela. O endereço antigo com
+Na barra da tabela, **Recolher tudo** e **Expandir tudo** fecham e abrem os grupos; **CSV** e **PDF** exportam a tabela
+na visão escolhida, com os mesmos números da tela; e **Dossiê do projeto** gera o PDF para o investidor. O endereço antigo com
 sub-aba (`…/resultados/<qualquer coisa>`) abre a mesma página, menos o da Proforma, que abre o Resumo.
 
 **Exposição máxima e payback.** A **exposição máxima** é o pior ponto do fluxo acumulado livre, com piso em zero: um projeto cujo acumulado fica sempre em zero ou acima mostra **0**, e o mês da exposição não aparece. O **payback** é o primeiro mês em que o acumulado volta a ser maior ou igual a zero depois de ter ficado negativo; sem trecho negativo, ou se o acumulado nunca se recupera, o app mostra **—**. As duas grandezas leem a mesma série, a do Fluxo de Caixa Acumulado livre; nos cartões de **Resultados**, a mesma regra é aplicada ao Fluxo de Caixa Acumulado depois do funding, e o cartão diz **Exposição depois do funding**.
