@@ -219,8 +219,15 @@ Contado pela API nos 26 PRs mergeados entre 1152 e 1206, com o PR 1205:
   atributo do tema, e os botões da tabela do Fluxo de Caixa estavam colados nos cartões.
 - **A conferência final ainda achou defeito de conta:** o payback de uma operação do Funding dizia "mês 0" quando
   o dinheiro entrava depois. Em 7.460 operações sorteadas, 4.496 tinham esse erro.
+- **Smoke final:** 70 rotas em quatro larguras e dois temas, sem conteúdo cortado. Imagens em `final/`.
 - **O estudo 82** da instância de teste, relido só com leitura (`scripts/conferir-estudo.ts`), saiu idêntico a
   `historico/rodada-18/base/conferencia.txt`. É a conferência que faltava à Rodada 18.
+
+### Regra antiga que continua
+
+Aplicar um plano antigo de parcelas periódicas (trimestral, semestral ou anual) de prazo fixo ainda muda pouco a
+TIR quando há venda depois da obra. O plano aplicado trata essa venda como à vista, e isso já era assim antes da
+rodada. Aplicar sem nenhuma venda depois da obra não muda mais nada (PR 1207).
 
 ### Desvios do plano
 

@@ -62,6 +62,7 @@ de 20 minutos. Ele cobre a aba **Terrenos**, a criação do estudo pelo terreno,
 | **Custos**, as cinco abas | Compare **Início** e **Duração** numa linha **Customizado** e em outra ligada a uma fase. | A mesma largura nas duas, com o título numa linha só. |
 | **Viabilidade › Receitas** | Olhe o topo de um grupo. | Os botões **Absorção de Vendas** e **Fluxo de Pagamento**, com bolinha vermelha (nunca aplicado) ou verde (aplicado). |
 | **Fluxo de Pagamento › Aplicar** | Aplique num grupo com a bolinha vermelha. | Ela fica verde, e a pendência da etapa some. |
+| **Fluxo de Pagamento**, num estudo antigo com parcelas trimestrais, semestrais ou anuais | Numa cópia, aplique sem mudar nada. | As parcelas continuam no mesmo intervalo. A TIR só muda, e pouco, se houver venda depois da obra: ela passa a ser à vista. |
 | Fim de **Receitas** | Role até o fim. | **Resumo das vendas**: unidades por período, como os compradores pagam e o gráfico acumulado, que termina no total vendido. |
 
 ## 7. Funding
@@ -74,22 +75,28 @@ de 20 minutos. Ele cobre a aba **Terrenos**, a criação do estudo pelo terreno,
 | **Funding › Financiamento à produção** | Desligue e ligue. | O estado escrito ao lado muda, com aviso. Desligado, ele some da tabela de Operações e volta ao religar, com os mesmos valores. |
 | **Funding › Estrutura de capital** | Olhe a página. | O resumo, a visão do investidor, o retorno por parte e a barra das camadas. |
 
-## 8. Resultados e Cenários
+## 8. Análise de mercado
+
+| Onde | O que fazer | O que tem de aparecer |
+|---|---|---|
+| **Análise de mercado › Fontes do apelo** | Clique em **Abrir** num PDF ou numa imagem. | O arquivo abre noutra aba. Um Word ou Excel mostra **Baixar**. O mesmo no Data room. |
+
+## 9. Resultados e Cenários
 
 | Onde | O que fazer | O que tem de aparecer |
 |---|---|---|
 | **Resultados** | Abra. | Direto o Fluxo de Caixa, sem abas e sem centavos. Os cartões dizem **depois do funding** quando é o caso. |
 | **Cenários** | Arraste os três controles. | O gráfico fica ao lado deles e a curva se move. Na tabela, a linha **Simulação atual** acompanha, com a diferença para o **Cenário real**. **Zerar** volta a zero. |
 
-## 9. PDFs
+## 10. PDFs
 
 | Onde | O que fazer | O que tem de aparecer |
 |---|---|---|
 | **Resultados › PDF** | Gere com o tema escuro ligado. | Papel claro, **com cores** (faixas dos grupos, valores negativos). Eles estavam saindo sem cor. Os números são os da tela. |
-| **Exportar**, no topo do estudo | Gere o **Dossiê do projeto**. | O mesmo: papel claro, com cores. |
-| Estudo Preliminar, **Resultado › Proforma** | Exporte o PDF. | O mesmo. |
+| **Exportar**, no topo do estudo | Gere o **Dossiê do projeto**. | Papel claro, com rótulos em cinza e linhas finas entre as linhas da tabela. Ele não usa outras cores. |
+| Estudo Preliminar, **Resultado › Proforma** | Exporte o PDF. | Igual ao Dossiê. |
 
-## 10. Preliminar
+## 11. Preliminar
 
 Abra um estudo Preliminar. A faixa do topo tem só **Resultado** e **Margem**; **Salvar alterações** grava as
 quatro abas de Premissas; não há painel lateral nem botões no fim da página.
