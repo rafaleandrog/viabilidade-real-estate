@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v15-6e94560a -->
+<!-- corpus=v28-8f8424d1 -->
 
 # Achados retirados — não levante de novo sem evidência nova
 
@@ -96,3 +96,75 @@ que não descreve o caso dele. Achado de lente.
 > **Se você é uma lente e for acusar endereço deslocado:** o diff do PR **não** é o histórico do
 > arquivo. Um símbolo pode ter andado antes da base que você enxerga. Confirme com `grep -n` no
 > arquivo real — que você tem — antes de derivar a posição por aritmética de hunks.
+
+### O texto "com as abertas" de `tela-graficos.test.ts` ficou falso
+- **Afirmação:** o texto que fala da Área Privativa Total "com as abertas" (`frontend/tela-graficos.test.ts:161`) ficou falso com a retirada da área aberta.
+- **Por que é falsa:** a retirada alcançou a tipologia e o cálculo do Avançado. No Preliminar a área privativa da Incorporação continua somando as áreas abertas, e o texto fala dela. ⚠️ Só o texto é derrubado: uso errado dessa soma em algum cálculo continua achado.
+- **Evidência:** `frontend/proforma.ts:561`: `areaPrivativa = rFech + nrFech + rAb + nrAb;`.
+- **Data:** 2026-12-23 · PR 1184
+
+### Alíquota do RET nula virando "—" nos indicadores do Preliminar
+- **Afirmação:** com a alíquota nula a tela mostra "—" em vez de calcular com o padrão.
+- **Por que é falsa:** a rota só devolve nulo quando a leitura do parâmetro falha; parâmetro sem sobrescrita resolve o `padrao` do manifesto. Mostrar "—" com o motivo, numa falha de leitura, é o comportamento pedido. ⚠️ Não alcança a alíquota `0`, que `Number(...) || 4` troca por 4: esse é outro defeito.
+- **Evidência:** `backend/rotas/config.ts:23-27` (`obter` dentro de `try`, `null` só no `catch`) e `frontend/tela-preliminar.ts:221` (`MOTIVO_CONFIG`).
+- **Data:** 2026-12-23 · PR 1189
+
+### Cartões da faixa de indicadores sem `expandir` ficam com alturas diferentes
+- **Afirmação:** sem `expandir`, os cartões da faixa fixa podem sair com tamanhos diferentes.
+- **Por que é falsa:** a nota citada é do `urbi-card`, e a faixa usa `urbi-kpi` dentro de `urbi-grid`. Com os primitivos reais os cartões saíram iguais nas páginas e larguras medidas, e o smoke reprova diferença acima de 1 px. ⚠️ Derruba só essa causa: altura diferente por outro motivo continua achado.
+- **Evidência:** `frontend/fileira-kpis.ts:48-50` e `scripts/celular/rodar.mjs:888`.
+- **Data:** 2026-12-23 · PR 1189
+
+### O `gap` de 12px no detalhe de Produtos dobra os vãos
+- **Afirmação:** trocar o `urbi-hospedeiro` por um bloco com `gap: 12px` acrescenta vão entre os campos.
+- **Por que é falsa:** o `urbi-hospedeiro` já empilhava o conteúdo com o mesmo vão de 12px, então os vãos não mudam.
+- **Evidência:** `referencia/ui-urbiverso/primitivos.json` (`urbi-hospedeiro`, `--hospedeiro-gap`: `12px`) e `frontend/tela-premissas.ts:517` (`.detalhe-produtos`, `gap: 12px`).
+- **Data:** 2026-12-23 · PR 1191
+
+### Pré-lançamento DESLIGADO no servidor: falha ao gravar perde a duração digitada nele
+- **Afirmação:** com o Pré-lançamento desligado no servidor, a falha de gravação perde o que foi digitado na linha dele.
+- **Por que é falsa:** essa linha não existe na tela: ela desenha só as linhas que a rota devolve, e a rota tira o Pré-lançamento desligado. ⚠️ Com ele ligado a linha existe, e perder o digitado numa falha é defeito.
+- **Evidência:** `backend/rotas/avancado.ts:475` (`filter` por `temPreLancamento`) e `frontend/tela-fluxo-cronograma.ts:244` e `:325` (as linhas vêm de `this.crono`).
+- **Data:** 2026-12-23 · PR 1194
+
+### O aviso regulatório do Funding ficou menor e só na aba Operações
+- **Afirmação:** o aviso perdeu destaque e sumiu das outras abas do Funding.
+- **Por que é falsa:** é o pedido do dono, na letra: "O aviso regulatório continua, em uma linha, na aba Operações." ⚠️ Se ele sumir da aba Operações, com ou sem operação cadastrada, é defeito.
+- **Evidência:** corpo da issue 1169 (`gh api repos/{owner}/{repo}/issues/1169`) e `frontend/tela-funding.ts:1139`.
+- **Data:** 2026-12-23 · PR 1195
+
+### Remover uma linha descarta a pendência da linha de mesmo id noutro estudo
+- **Afirmação:** o rascunho esquece por tipo e id, então remover uma linha pode atingir a de mesmo id em outro estudo.
+- **Por que é falsa:** o `id` é auto-incremento da tabela inteira, não do estudo: dois estudos nunca têm linhas com o mesmo id (o `schema.json` não usa `subtipo_de`, a exceção).
+- **Evidência:** `node_modules/@urbiverso/sdk/docs/banco-de-dados.md:79` (`id`: inteiro, chave primária, auto-incremento) e `grep -c subtipo_de schema.json` = 0.
+- **Data:** 2026-12-23 · PR 1196
+
+### A mensagem "a unidade permutada contou como vendida" contradiz o valor esperado
+- **Afirmação:** a mensagem do `assert` afirma o contrário do que o teste espera.
+- **Por que é falsa:** o terceiro argumento do `assert` é a mensagem impressa quando a asserção QUEBRA: aqui ela descreve o defeito, e isso é válido. ⚠️ Mensagem que descreve outra coisa, nem o defeito nem o esperado, continua achado.
+- **Evidência:** `frontend/render/receitas-leitura-grupos.render.test.ts:108`.
+- **Data:** 2026-12-23 · PR 1197
+
+### Parcela semestral ao longo da obra muda de etiqueta (Reforço × Parcela) depois de aplicada
+- **Afirmação:** o mesmo recebimento conta como Reforço no plano antigo e como Parcela no plano já aplicado, logo uma das etiquetas está errada.
+- **Por que é falsa:** o recebimento muda de fato, e cada etiqueta descreve o que se recebe: o plano antigo paga no intervalo da periodicidade, e o aplicado vira `ate_marco`, mensal até o fim da obra. ⚠️ Derruba só o erro de ETIQUETA. Aplicar um plano antigo troca semestral por mensal, e se isso é correto é questão ABERTA de produto: não use esta entrada para calar um achado sobre a troca.
+- **Evidência:** `frontend/fluxo-caixa-motor.ts:538-548` (`vencimentosAoLongoObra` usa o intervalo) e `:1053-1057` (`ao_longo_obra` vira `ate_marco` sem periodicidade).
+- **Data:** 2026-12-23 · PR 1197
+
+### `textoPayback` mostra `M+N` para um fluxo sem payback
+- **Afirmação:** quando o mês do payback cai fora de todo período da visão Anual, `paybackMes` fica nulo, `paybackMesDoProjeto` continua preenchido e o texto sai como se houvesse payback.
+- **Por que é falsa:** os períodos anuais cobrem `0..prazo-1` sem buraco, e o fluxo depois do funding tem o mesmo horizonte, então o caso não ocorre nos chamadores de hoje. ⚠️ Chamador que passe períodos de um prazo e o cálculo de outro é achado.
+- **Evidência:** `periodosAnuais` em `frontend/fluxo-shared.ts:89-107`, `paybackPorPeriodo` em `frontend/fluxo-real.ts:88-94` e o mesmo prazo nos dois lados: `frontend/tela-fluxo-ver.ts:348` (`this.calc.prazo`) e `frontend/funding-motor.ts:1092` (`fluxoLivreMensal.length`).
+- **Data:** 2026-12-23 · PR 1203
+
+### `git ls-files 'frontend/*.ts'` não alcança subpastas
+- **Afirmação:** a guarda que enumera o frontend com esse padrão deixa `frontend/render/` e `frontend/fixtures/` de fora.
+- **Por que é falsa:** no pathspec do git o `*` casa `/`. (É o contrário do glob do shell, que o `package.json` usa nos testes e que de fato não desce.)
+- **Evidência:** `git ls-files 'frontend/*.ts' | grep '^frontend/[^/]*/'` lista os arquivos das subpastas.
+- **Data:** 2026-12-23 · PR 1203
+
+### Desvincular lote ou gleba sem aviso de sucesso é REGRESSÃO
+- **Afirmação:** remover um imóvel do terreno deixou de notificar o sucesso.
+- **Por que é falsa:** não é regressão: antes da mudança o caminho de sucesso também só notificava a falha da área, e a lista mostra o imóvel sair. ⚠️ Derruba só a regressão: propor o aviso como melhoria é legítimo.
+- **Evidência:** `git show d83d448^:frontend/tela-terreno-nucleo.ts` (`_remover` com `if (!gravou)`) e `frontend/tela-terreno-nucleo.ts:464`.
+- **Data:** 2026-12-23 · PR 1204
