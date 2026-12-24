@@ -1,6 +1,6 @@
 import { html, css, nothing, type TemplateResult } from 'lit';
 import { fmtR$Kpi, fmtPct, fmtNum, celulaFluxo, inteiroExibido, semZeroNegativo } from './viab-format.js';
-import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
+import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { fileiraKpis, type KpiFileira } from './fileira-kpis.js';
 import { type FluxoCalc, type LinhaCalc, pctDeReceitaBruta } from './fluxo-caixa-motor.js';
 import { type FundingNoFluxo } from './funding-motor.js';
@@ -233,7 +233,7 @@ export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
     { chave: 'exposicao', rotulo: `Exposição${depois}`, valor: fmtR$Kpi(Math.abs(c.exposicaoMaxima)), variante: cor(c.exposicaoMaxima),
       title: peso(c.exposicaoMaxima, c.mesExposicaoMaxima) },
     { chave: 'vpl', rotulo: `VPL${depois}`, valor: fmtR$Kpi(c.vpl), variante: cor(c.vpl) },
-    { chave: 'payback', rotulo: `Payback${depois}`, valor: c.paybackData ?? '—' },
+    { chave: 'payback', rotulo: `Payback${depois}`, valor: textoPayback(c) },
     { chave: 'juros', rotulo: 'Juros de clientes', valor: fmtR$Kpi(c.jurosClientes), title: peso(c.jurosClientes) },
     { chave: 'carteira', rotulo: 'Carteira máxima', valor: fmtR$Kpi(c.carteiraClientesMaxima),
       title: peso(c.carteiraClientesMaxima, c.mesCarteiraClientesMaxima) },

@@ -1,5 +1,5 @@
 import { html, svg, nothing, type TemplateResult } from 'lit';
-import { rotuloMesRelativo, type EventoCrono, type PeriodoAgregado } from './fluxo-shared.js';
+import { rotuloMesRelativo, textoPayback, type EventoCrono, type PeriodoAgregado } from './fluxo-shared.js';
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -123,11 +123,16 @@ export function comparacaoCenario(
 /** Divisor da escala do card de comparação: as séries vão em R$ milhões. */
 export const ESCALA_MILHOES = 1_000_000;
 
+/** Uma série em R$ milhões: o eixo do `urbi-grafico-*` não comporta reais cheios (issue 1141). */
+export function valoresEmMilhoes(valores: number[]): number[] {
+  return valores.map((v) => v / ESCALA_MILHOES);
+}
+
 /** A comparação com os valores divididos por `ESCALA_MILHOES` (divisão pura). */
 export function emMilhoes(c: ComparacaoCenario): ComparacaoCenario {
   return {
     categorias: c.categorias,
-    series: c.series.map((s) => ({ ...s, valores: s.valores.map((v) => v / ESCALA_MILHOES) })),
+    series: c.series.map((s) => ({ ...s, valores: valoresEmMilhoes(s.valores) })),
   };
 }
 
@@ -419,7 +424,7 @@ export function graficoFluxoAcumulado(
     ...(c.paybackMes !== null ? [{
       x: x(col(c.paybackMes)) + 3, y: fora ? topo : padT + 20,
       // Sem data de início do projeto não há nome de mês (`paybackData` é nulo).
-      texto: c.paybackData ? `Payback: ${c.paybackData} · M+${c.paybackMes}` : `Payback: M+${c.paybackMes}`,
+      texto: `Payback: ${textoPayback(c)}${c.paybackData ? ` · M+${c.paybackMesDoProjeto ?? c.paybackMes}` : ''}`,
       cor: 'var(--cor-sucesso)',
     }] : []),
     ...(iExp >= 0 ? [{

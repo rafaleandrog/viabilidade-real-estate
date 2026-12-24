@@ -14,7 +14,8 @@ import {
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { calcularFluxo, taxaDescontoOuPadrao, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
-import { dinheiroParaRotulo, impostoDoEstudoAvancado, mesRepasse, operacaoComRascunho, rotuloMesRelativo, type ContextoCusto, type EventoCrono } from './fluxo-shared.js';
+import { dinheiroParaRotulo, impostoDoEstudoAvancado, mesRepasse, operacaoComRascunho, rotuloMesRelativo, textoPaybackDoMes, type ContextoCusto, type EventoCrono } from './fluxo-shared.js';
+import { valoresEmMilhoes } from './fluxo-graficos.js';
 import {
   fundingDoEstudo, indicadoresOperacao, indicadoresFinanciamentoProducao, indicadoresAntecipacao,
   receitaLiquidaComCorretagemMensal, linhasFinanciaveisPadrao,
@@ -719,7 +720,7 @@ export class ViabFunding extends LitElement {
         ${this._kpi('Lucro', fmtR$Kpi(ind.lucro), ind.lucro >= 0 ? 'sucesso' : 'erro')}
         ${this._kpi('TIR', ind.tirAnual === null ? '—' : `${fmtPct(ind.tirAnual * 100)} a.a.`)}
         ${this._kpi('VPL', fmtR$Kpi(ind.vpl), ind.vpl >= 0 ? 'sucesso' : 'erro')}
-        ${this._kpi('Payback', ind.paybackMes === null ? '—' : rotuloMesRelativo(this.dataInicio, ind.paybackMes))}
+        ${this._kpi('Payback', textoPaybackDoMes(ind.paybackMes, this.dataInicio))}
         ${eDivida(o.tipo) ? this._kpi('Juros pagos', fmtR$Kpi(ind.jurosPagos)) : nothing}
         ${eDivida(o.tipo) ? this._kpi('Saldo final', fmtR$Kpi(ind.saldoFinal), Math.abs(ind.saldoFinal) < 0.01 ? '' : 'erro') : nothing}
       </urbi-grid>
@@ -771,15 +772,15 @@ export class ViabFunding extends LitElement {
     const d = serie.diagnostico;
     if (!d || serie.entradas.every((v) => v === 0)) return html`${nothing}`;
     const meses = d.custoElegivelAcumulado.length;
-    return html`<urbi-grafico-linha class="grafico-fap" titulo="Alavancagem mês a mês"
+    return html`<urbi-grafico-linha class="grafico-fap" titulo="Alavancagem mês a mês (R$ milhões)"
       .categorias=${Array.from({ length: meses }, (_, i) => rotuloMesRelativo(this.dataInicio, i))}
       .series=${[
-        { rotulo: 'Custo financiável acumulado', valores: d.custoElegivelAcumulado },
-        { rotulo: 'Principal liberado acumulado', valores: d.liberacaoAcumulada },
-        { rotulo: 'Saldo devedor', valores: serie.saldo },
-        { rotulo: 'Amortizações', valores: serie.saidas },
+        { rotulo: 'Custo financiável acumulado', valores: valoresEmMilhoes(d.custoElegivelAcumulado) },
+        { rotulo: 'Principal liberado acumulado', valores: valoresEmMilhoes(d.liberacaoAcumulada) },
+        { rotulo: 'Saldo devedor', valores: valoresEmMilhoes(serie.saldo) },
+        { rotulo: 'Amortizações', valores: valoresEmMilhoes(serie.saidas) },
       ]}
-      formato="moeda" legenda="sempre" altura="200px"></urbi-grafico-linha>`;
+      formato="numero" legenda="sempre" altura="200px"></urbi-grafico-linha>`;
   }
 
   /** #586: as operações de UM tipo, na ordem global — é a lista contra a qual as setas Subir e Descer se posicionam. */
@@ -1086,7 +1087,7 @@ export class ViabFunding extends LitElement {
       { id: 'moic', label: 'MOIC', alinhamento: 'direita', render: (l: LinhaParte) => html`<span>${l.moic === null ? '—' : `${fmtNum(l.moic, 2)}×`}</span>` },
       { id: 'tir', label: 'TIR a.a.', alinhamento: 'direita', render: (l: LinhaParte) => html`<span>${l.tirPct === null ? '—' : fmtPct(l.tirPct)}</span>` },
       reais('vpl', 'VPL'),
-      { id: 'payback', label: 'Payback', alinhamento: 'direita', render: (l: LinhaParte) => html`<span>${l.paybackMes === null ? '—' : rotuloMesRelativo(this.dataInicio, l.paybackMes)}</span>` },
+      { id: 'payback', label: 'Payback', alinhamento: 'direita', render: (l: LinhaParte) => html`<span>${textoPaybackDoMes(l.paybackMes, this.dataInicio)}</span>` },
     ];
     return html`
       <urbi-card class="estrutura" titulo="Resumo">

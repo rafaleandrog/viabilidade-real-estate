@@ -13,6 +13,7 @@
 
 import type { FluxoCalc } from './fluxo-caixa-motor.js';
 import { indicadoresCenario } from './cenarios-padrao.js';
+import { textoPayback } from './fluxo-shared.js';
 import {
   calcularVariacao, exposicaoSemBase, MOTIVO_SEM_BASE, TEXTO_VARIACAO_SEM_BASE,
 } from './cenario-variacao.js';
@@ -38,12 +39,6 @@ export interface DiferencaIndicador {
 }
 
 export const MOTIVO_SEM_PAYBACK = 'O fluxo acumulado não volta a zero dentro do prazo.';
-
-/** O mês do payback: a data, ou só o mês relativo no estudo sem data de início. */
-export function textoPayback(c: FluxoCalc): string | null {
-  if (c.paybackMes === null) return null;
-  return c.paybackData ?? `M+${c.paybackMes}`;
-}
 
 /**
  * Os seis indicadores de um cenário. Com as operações de Funding ilegíveis o
@@ -76,7 +71,7 @@ export function indicadoresDaLinha(c: FluxoCalc, fundingIlegivel = false): Recor
     tir: daFaixa('tir'),
     vpl: proprio(fmtR$Kpi(i.vpl), ''),
     exposicao: daFaixa('exposicao'),
-    payback: proprio(textoPayback(c), MOTIVO_SEM_PAYBACK),
+    payback: proprio(c.paybackMes === null ? null : textoPayback(c), MOTIVO_SEM_PAYBACK),
   };
 }
 

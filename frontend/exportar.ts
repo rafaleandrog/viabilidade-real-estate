@@ -10,7 +10,7 @@
 import { vgvBrutoDeProforma, type Proforma } from './proforma.js';
 import { rotuloPermutaFisica, rotuloPermutaFinanceira } from './rotulos-permuta.js';
 import { type FluxoCalc, type LinhaCalc } from './fluxo-caixa-motor.js';
-import { rotuloMesRelativo, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
+import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celulaFluxo, inteiroExibido, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
 import { type FundingNoFluxo, type FormatoLinhaFinanciamento } from './funding-motor.js'; import { TIPO_LABEL, STATUS_LABEL } from './viab-shared.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
@@ -596,7 +596,7 @@ export function csvFluxo(
   const sufixo = kpisAposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
   rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
   rows.push(`VPL${sufixo};${numeroDoFluxo(k.vpl, false)}`);
-  rows.push(`Payback${sufixo};${k.paybackData ?? ''}`);
+  rows.push(`Payback${sufixo};${textoPayback(k)}`);
   rows.push(`Exposição Máxima${sufixo};${numeroDoFluxo(k.exposicaoMaxima, false)}`);
   if (kpisAposFunding && inteiroExibido(saldoEmAberto) > 0) rows.push(`Saldo devedor em aberto;${numeroDoFluxo(saldoEmAberto, false)}`);
   // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
@@ -680,7 +680,7 @@ function svgFluxoAcumulado(c: FluxoCalc): string {
   }
   const payback = c.paybackMes !== null
     ? `<line x1="${x(c.paybackMes)}" y1="${padT}" x2="${x(c.paybackMes)}" y2="${H - padB}" class="payback" stroke-dasharray="2,2"/>` +
-      `<text x="${(x(c.paybackMes) + 3).toFixed(1)}" y="${padT + 10}" font-size="8" class="payback">Payback ${escaparHtml(c.paybackData)}</text>`
+      `<text x="${(x(c.paybackMes) + 3).toFixed(1)}" y="${padT + 10}" font-size="8" class="payback">Payback ${escaparHtml(textoPayback(c))}</text>`
     : '';
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${eixo}<path d="${linha}" class="linha" stroke-width="1.5"/>${payback}</svg>`;
 }
@@ -716,12 +716,13 @@ export function htmlFluxo(
   // um Payback no topo e outro anotado na curva.
   const graficos: FluxoCalc = kpisAposFunding && funding
     ? { ...c, fluxoMensal: funding.fluxoMensal, fluxoAcumulado: funding.fluxoAcumulado,
-        paybackMes: kpisAposFunding.paybackMes, paybackData: kpisAposFunding.paybackData }
+        paybackMes: kpisAposFunding.paybackMes, paybackData: kpisAposFunding.paybackData,
+        paybackMesDoProjeto: kpisAposFunding.paybackMesDoProjeto }
     : c;
   const kpis: [string, string][] = [
     [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
     [`VPL${sufixo}`, numeroDoFluxo(k.vpl, true)],
-    [`Payback${sufixo}`, k.paybackData ?? '—'],
+    [`Payback${sufixo}`, textoPayback(k)],
     [`Exposição Máx.${sufixo}`, numeroDoFluxo(k.exposicaoMaxima, true)],
     ...(kpisAposFunding && inteiroExibido(saldoEmAberto) > 0
       ? [['Saldo devedor em aberto', numeroDoFluxo(saldoEmAberto, true)] as [string, string]] : []),

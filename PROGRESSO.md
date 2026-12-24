@@ -25,6 +25,21 @@ fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `
   `scripts/celular/roteiros/resultados.mjs`; sem isso a tela fica parada e o roteiro não mede nada.
 
 Capturas em `historico/rodada-19/resultados/`.
+## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
+
+Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só a forma de mostrar.
+
+- Os dois gráficos do Avanço da obra (Custos) e a Alavancagem mês a mês (Funding) saem em R$ milhões, com a unidade no título e
+  `formato="numero"`, pela mesma divisão de Cenários (`valoresEmMilhoes`). Os da Análise Financeira saem em PR próprio.
+- O texto do payback é um só (`textoPayback`, em `fluxo-shared.ts`): a data; sem data de início, `M+N`; sem payback, `—`.
+  Vale também no Resumo e em `scripts/conferir-estudo.ts`.
+  Na visão anual o índice é o do ano, e o mês do projeto viaja em `paybackMesDoProjeto`. Busca em `payback-texto.test.ts`
+  reprova texto próprio em tela, exportação ou dossiê.
+- Sobras da rodada: o Grupo novo nasce com o cronograma e os juros do estudo do clique; o servidor falso do "Salvar alterações"
+  lança no erro, como a plataforma.
+- Gantt do Cronograma: a margem dos nomes acompanha o nome de fase mais longo, até um teto; acima dele, reticências e o nome
+  inteiro ao parar o mouse (`frontend/gantt-rotulos.ts`). Antes o nome longo saía cortado à esquerda. Roteiro `gantt-nomes.mjs`.
+- Roteiro `scripts/celular/roteiros/graficos-em-milhoes.mjs`; capturas em `historico/rodada-19/graficos/`.
 
 ## 2026-12-23 — O estudo criado a partir de terreno real recebe os dados do terreno (issue 1200)
 

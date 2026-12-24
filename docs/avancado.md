@@ -151,7 +151,7 @@ cartão.
 | Sub-aba | O que se informa |
 |---|---|
 | **Informações** | A página para ver o estudo: as imagens, os dados gerais e os projetos e links. Ver [Informações](#informações). |
-| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; tudo isso é gravado em **Salvar alterações**. Acrescentar e remover fase grava na hora. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
+| **Cronograma** | No cartão, de cima para baixo: a **Data de início do projeto** e a caixa **Este empreendimento tem Pré-lançamento**; o **Gantt do cronograma**; e as fases — Planejamento, Pré-lançamento, Lançamento, Obra e Pós-obras, mais as fases que você acrescentar — cada uma com início e duração em meses. A duração de uma fase mudada na tabela aparece no Gantt na hora, antes de salvar; nome de fase muito longo sai nele com reticências, e inteiro ao parar o mouse; tudo isso é gravado em **Salvar alterações**. Acrescentar e remover fase grava na hora. Os campos que o app calcula sozinho mostram um cadeado. As fases são o calendário sobre o qual custos e vendas se distribuem. |
 | **Tipologias** | O catálogo de unidades: nome, tipo de unidade (apartamento, cobertura, loja ou outro), área privativa, dormitórios, vagas e unidades, com a área total calculada. No Loteamento não há as colunas de tipo, dormitórios e vagas. Os preços ficam em Viabilidade → Receitas. |
 
 #### Informações
@@ -255,7 +255,8 @@ privativo**. As frações das cinco sub-abas somam 100%, porque todas usam o cus
 base; sem custo lançado, sem VGV ou sem área privativa, o número que depende dessa base aparece como
 traço. Mudar o orçamento de uma linha atualiza o cartão na hora e, depois de salvo, a **faixa de
 indicadores** do topo. Nas Obras, o **Avanço da obra** fica ao lado do consolidado (embaixo, em tela
-estreita).
+estreita), com os gráficos **Custo mensal da obra (R$ milhões)** e **Desembolso acumulado (R$ milhões)**;
+a tabela logo abaixo deles segue em reais.
 
 As unidades em % diferem na base. **% do VGV** incide sobre o VGV **vendável** — o VGV potencial
 menos as unidades da permuta física, que são entregues e não vendidas —, e a **corretagem** de vendas

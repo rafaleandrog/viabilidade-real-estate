@@ -653,10 +653,13 @@ export class ViabFluxoReceitas extends LitElement {
 
   private _adicionarFase = async () => {
     const estudoId = this.estudo.id;
+    // Cronograma e juros são os do estudo do clique: depois da resposta a tela pode estar noutro.
+    const { crono } = this;
+    const juros = Number(this.estudo?.juros_tabela_aa_padrao) || 0;
     try {
       const res = avisarSeGravou(this, ['receitas'], await criarFaseAvancado(estudoId, { tipo: 'receita' }));
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar grupo', 'erro'); return; }
-      const criada = await this._nascerCanonico(estudoId, { ...res, alocacoes: res.alocacoes || [] });
+      const criada = await this._nascerCanonico(estudoId, { ...res, alocacoes: res.alocacoes || [] }, crono, juros);
       if (this._gravouNaHora(estudoId)) this.fases = [...this.fases, criada];
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao criar grupo', 'erro');
@@ -1304,12 +1307,10 @@ export class ViabFluxoReceitas extends LitElement {
    * aviso na tela, é melhor do que abortar a criação do Grupo — o usuário
    * pediu um Grupo, e ele existe.
    */
-  private async _nascerCanonico(estudoId: number, fase: any): Promise<any> {
+  private async _nascerCanonico(estudoId: number, fase: any, crono: EventoCrono[], juros: number): Promise<any> {
     if (Array.isArray(fase?.fluxo_pagamento?.componentes)) return fase;
     try {
-      const fluxo = planoDeNascimento(
-        fase.fluxo_pagamento, this.crono, Number(this.estudo?.juros_tabela_aa_padrao) || 0,
-      );
+      const fluxo = planoDeNascimento(fase.fluxo_pagamento, crono, juros);
       const res = avisarSeGravou(this, ['receitas'], await atualizarFaseAvancado(estudoId, fase.id, { fluxo_pagamento: fluxo }));
       if (res?.erro) return fase;
       return { ...fase, fluxo_pagamento: fluxo };
