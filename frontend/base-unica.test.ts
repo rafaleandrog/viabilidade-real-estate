@@ -289,6 +289,17 @@ test('Fluxo de Caixa e Funding: "depois do funding" no rótulo e o saldo devedor
   }
 });
 
+test('Fluxo de Caixa sem funding: Resultado e Exposição só aparecem com filtro de fase, quando não repetem a faixa', () => {
+  const d: any = respostasEstudoAvancado(true);
+  const c = calcularFluxo(configDe(d));
+  const rotulos = (faseFiltro: string) => {
+    const ver = Object.assign(new ViabFluxoVer(), { calc: c, fundingCalc: null, funding: null, faseFiltro });
+    return valores(ver._kpis(c)).filter((v) => v === 'Resultado' || v === 'Exposição');
+  };
+  assert.deepEqual(rotulos(''), []);
+  assert.deepEqual(rotulos('Fase 2'), ['Resultado', 'Exposição']);
+});
+
 test('dossiê: a tela do Fluxo entrega o fluxo do projeto inteiro, antes do funding', async () => {
   const d: any = respostasEstudoAvancado(true);
   const c = calcularFluxo(configDe(d));

@@ -99,8 +99,8 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
     const doPdf = await pdf.evaluate(() => [...document.querySelectorAll('section.pagina')].slice(0, 1).flatMap((s) => [...s.querySelectorAll('tbody tr')]
       .map((tr) => [...tr.children].map((n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim()))));
     // A janela de impressão é outro documento: sem o tema claro da página, tudo sai no preto do navegador.
-    const cores = await pdf.evaluate(() => ['svg .pos', 'svg .neg', '.kpi .r'].map((s) => getComputedStyle(document.querySelector(s)).color));
-    conferir(new Set(cores).size === 3 && !cores.includes('rgb(0, 0, 0)'), `${nome}: o PDF ${visao} saiu sem as cores do tema claro (${cores.join(' · ')})`);
+    const cores = await pdf.evaluate(() => ['svg .pos', 'svg .neg', '.kpi .r'].map((s) => { const el = document.querySelector(s); return el ? getComputedStyle(el).color : `falta ${s}`; }));
+    conferir(new Set(cores).size === 3 && !cores.some((c) => c === 'rgb(0, 0, 0)' || c.startsWith('falta')), `${nome}: o PDF ${visao} saiu sem as cores do tema claro (${cores.join(' · ')})`);
     igual(doPdf.length, daTela.length, `${nome}: o PDF ${visao} tem outro número de linhas`);
     daTela.forEach((l, i) => igual(doPdf[i].slice(1), l.slice(1, doPdf[i].length), `${nome}: linha ${l[0]} do PDF ${visao}`));
     await pdf.setViewportSize({ width: 1400, height: 900 });

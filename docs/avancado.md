@@ -380,7 +380,7 @@ A página abre direto no **Fluxo de Caixa**. De cima para baixo:
 - **Cartões**, que não repetem os da faixa de indicadores. Com funding são seis: **Resultado**, **Exposição**, **VPL** e
   **Payback**, lidos na última linha da tabela, o caixa depois das despesas financeiras e do funding, e marcados **depois
   do funding**; e **Juros de clientes** e **Carteira máxima**, que não dependem dele. Sem funding são quatro: Resultado e
-  Exposição seriam os mesmos da faixa. O peso da Exposição, dos Juros de clientes e da Carteira máxima sobre a Receita
+  Exposição seriam os mesmos da faixa. Com o filtro de uma fase são sempre seis, os daquela fase. O peso da Exposição, dos Juros de clientes e da Carteira máxima sobre a Receita
   Bruta e, quando há, o mês deles aparecem ao passar o mouse.
 - **Saldo devedor em aberto**, um aviso que só aparece quando as operações chegam ao fim do prazo sem quitar: Resultado,
   VPL e Payback depois do funding não descontam essa dívida.

@@ -15,7 +15,7 @@ fixa (75 com prejuízo, 200 com funding) dão o mesmo resumo criptográfico na `
   Contratação, Receita, Carteira e Repasse e a versão anual dos gráficos. A TIR depois do funding e a venda bruta, o desconto e a venda
   líquida contratada continuam no CSV e no PDF.
 - **Seis cartões com funding**: Resultado, Exposição, VPL e Payback "depois do funding", Juros de clientes e Carteira máxima. **Sem
-  funding são quatro**: Resultado e Exposição repetiriam a faixa do topo. O saldo devedor em aberto virou um aviso abaixo deles, que diz
+  funding são quatro**: Resultado e Exposição repetiriam a faixa do topo (com filtro de fase voltam, porque a faixa é do projeto inteiro). O saldo devedor em aberto virou um aviso abaixo deles, que diz
   quais números não descontam a dívida.
 - **Os três PDFs (Proforma, Fluxo de Caixa e Dossiê) saíam sem cor na instância**: o shell 0.57.4 trocou `:root[data-theme="light"]` por
   `:root[data-esquema="claro"]`, e `cssTemaClaro` só procurava o antigo. Agora aceita os dois, e o roteiro do smoke confere as cores do PDF.

@@ -1212,7 +1212,7 @@ Git Bash — ver PROGRESSO).
   > (`frontend/fluxo-tabela.ts`) e `celulaFx` (`frontend/exportar.ts`, CSV/PDF) chamam a
   > mesma função (`celulaFluxo` de `frontend/viab-format.ts`, a 5ª exceção abaixo) — e `_fmtContabil`
   > (`frontend/tela-proforma.ts:358`) e `precoUnit`/`precoTotal`
-  > (`frontend/tela-fluxo-receitas.ts:452-453`) trocaram `fmtNum` sem 2º argumento por
+  > (`frontend/tela-fluxo-receitas.ts:573-574`) trocaram `fmtNum` sem 2º argumento por
   > `fmtR$(v, false)`. A #281 está fechada — a tabela de conformidade completa é
   > `docs/formulas.md` §"Estado de conformidade".
   > ⚠️ **CINCO exceções de EXIBIÇÃO, e só cinco.** As cinco seguem o mesmo desenho, de propósito:

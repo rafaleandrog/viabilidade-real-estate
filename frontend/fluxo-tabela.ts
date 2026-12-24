@@ -214,14 +214,14 @@ function resultadoDe(c: FluxoCalc): number {
 /**
  * Os KPIs do topo da página, na ordem de leitura: três do caixa, e depois o
  * retorno do dinheiro e os dois da carteira de clientes. Não repetem a faixa do
- * estudo, que é antes do funding: sem funding, Resultado e Exposição seriam os
- * mesmos de lá e não entram. Com funding, os quatro que ele muda dizem
+ * estudo, que é do projeto inteiro e antes do funding: sem funding e sem filtro de
+ * fase (`soUmaFase`), Resultado e Exposição seriam os mesmos de lá e não entram. Com funding, os quatro que ele muda dizem
  * "depois do funding" no rótulo; Juros de clientes e Carteira máxima não dependem
  * dele. `c` já é o caixa que o rótulo descreve (`fluxoCalcAposFunding`).
  *
  * A exposição vai em módulo (é o caixa que falta no pior mês) e sem cor, como na faixa.
  */
-export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
+export function kpisFluxo(c: FluxoCalc, aposFunding = false, soUmaFase = false): TemplateResult {
   const depois = aposFunding ? ' depois do funding' : '';
   const resultado = resultadoDe(c);
   const cor = (v: number): KpiFileira['variante'] => (inteiroExibido(v) === 0 ? '' : v > 0 ? 'sucesso' : 'erro');
@@ -229,7 +229,7 @@ export function kpisFluxo(c: FluxoCalc, aposFunding = false): TemplateResult {
   const peso = (v: number, mes: number | null = null) => (c.receitaBruta > 0
     ? `${fmtPct(pctDeReceitaBruta(Math.abs(v), c.receitaBruta))} da Receita Bruta (VGV)${mes === null ? '' : `, em ${c.meses[mes] ?? `M${mes + 1}`}`}`
     : undefined);
-  const foraDaFaixa: KpiFileira[] = aposFunding ? [
+  const foraDaFaixa: KpiFileira[] = aposFunding || soUmaFase ? [
     { chave: 'resultado', rotulo: `Resultado${depois}`, valor: fmtR$Kpi(resultado), variante: cor(resultado) },
     { chave: 'exposicao', rotulo: `Exposição${depois}`, valor: fmtR$Kpi(Math.abs(c.exposicaoMaxima)),
       title: peso(c.exposicaoMaxima, c.mesExposicaoMaxima) },

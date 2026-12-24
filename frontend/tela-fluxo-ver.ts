@@ -300,7 +300,7 @@ export class ViabFluxoVer extends LitElement {
     const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
     return html`
       ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
-      ${kpisFluxo(final, this.funding !== null)}
+      ${kpisFluxo(final, this.funding !== null, this.faseFiltro !== '')}
       ${avisoSaldoEmAberto(saldoDevedorEmAberto(this.fundingCalc), 'o estudo', 'Resultado, VPL e Payback')}`;
   }
 
