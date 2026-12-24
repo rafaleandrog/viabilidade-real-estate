@@ -240,7 +240,7 @@ export function verificar(raiz, EXCECOES) {
   const existe = new Set(inventario);
 
   // Índice por nome de arquivo, para resolver citação sem caminho
-  // (`fluxo-caixa-motor.ts:963`, muito comum na prosa deste repo).
+  // (`fluxo-caixa-motor.ts:964`, muito comum na prosa deste repo).
   const porBase = new Map();
   for (const rel of inventario) {
     const base = rel.slice(rel.lastIndexOf('/') + 1);

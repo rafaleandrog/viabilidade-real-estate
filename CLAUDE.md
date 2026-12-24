@@ -225,7 +225,7 @@ esse produto de propósito — ele é o único que **não** segue a planilha nov
 >
 > **As quatro viraram #413, #414, #415 e #416, e todas fecharam com diff no commit `ba06add`
 > (PR #417, 2026-08-17).** Evidência hoje: `referencia/fluxo-investidor-formulas.md` existe;
-> D14 está em `frontend/fluxo-invariantes.ts:634-643`
+> D14 está em `frontend/fluxo-invariantes.ts:750-759`
 > (`CAIXA_ACUMULADO_NEGATIVO_APOS_FUNDING`, severidade `alerta`); o aviso regulatório, em
 > `frontend/tela-funding.ts:1150-1156`.
 >
@@ -262,8 +262,8 @@ critério de aceite não é código:
 > O maior buraco daquela triagem — nove issues da cadeia EVI de recebíveis (#230, #232–#237, #240,
 > #241) com a matemática pronta mas **não ligada a `calcularFluxo`** — **foi fechado pela #283**:
 > `recebimentoBrutoMensal` consulta o contrato canônico em
-> `frontend/fluxo-caixa-motor.ts:1815-1816` e `calcularFluxo` agrega juros, principal, carteira e
-> repasse em `:2593-2634` (teste `frontend/fluxo-caixa-motor.test.ts:2365-2390`). A porta é
+> `frontend/fluxo-caixa-motor.ts:2352-2353` e `calcularFluxo` agrega juros, principal, carteira e
+> repasse em `:3304-3310` (teste `frontend/fluxo-caixa-motor.test.ts:2469`). A porta é
 > `fluxo_pagamento.componentes`, que `fluxoPagamentoParaSalvar` grava em toda escrita.
 > **O que continua faltando não é a integração, é o INPUT de taxa e de sinal no modal (#428):** há
 > linha em produção com `taxaMensal: 0.0098636` (R$ 1.259.273,59 de juros). Abrir o modal e clicar
@@ -1206,13 +1206,13 @@ Git Bash — ver PROGRESSO).
   > ✅ **Resolvido em todo o app — a #449 fechou o que faltava (2026-08-24).**
   > `frontend/viab-format.ts:11-23` usa 2 casas com mínimo e máximo; o Orçamento de Custos em `rs`
   > também, via `casas-decimais`/`casas-minimas=${CASAS_DECIMAIS_MONETARIAS}`
-  > (`frontend/tela-fluxo-custos.ts:771-773`); `frontend/exportar.ts:16` importa `fmtR$` em
+  > (`frontend/tela-fluxo-custos.ts:959-960`); `frontend/exportar.ts:16` importa `fmtR$` em
   > vez de definir formatador próprio; a tabela de sensibilidade da proforma usa `fmtR$(v, false)`
   > (`frontend/tela-proforma.ts:503`, #492). A #449 unificou a célula do Fluxo de Caixa: `celula`
   > (`frontend/fluxo-tabela.ts`) e `celulaFx` (`frontend/exportar.ts`, CSV/PDF) chamam a
   > mesma função (`celulaFluxo` de `frontend/viab-format.ts`, a 5ª exceção abaixo) — e `_fmtContabil`
   > (`frontend/tela-proforma.ts:358`) e `precoUnit`/`precoTotal`
-  > (`frontend/tela-fluxo-receitas.ts:573-574`) trocaram `fmtNum` sem 2º argumento por
+  > (`frontend/tela-fluxo-receitas.ts:610-611`) trocaram `fmtNum` sem 2º argumento por
   > `fmtR$(v, false)`. A #281 está fechada — a tabela de conformidade completa é
   > `docs/formulas.md` §"Estado de conformidade".
   > ⚠️ **CINCO exceções de EXIBIÇÃO, e só cinco.** As cinco seguem o mesmo desenho, de propósito:

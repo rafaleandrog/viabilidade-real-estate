@@ -91,7 +91,7 @@ function cenario(status = 'em_analise', nivel_analise = 'avancado') {
     dados.uploads.set(++n, { mime, status: 'staging', ...extra });
     return n;
   };
-  return { dados, estudo, subir };
+  return { dados, estudo, subir, semArquivos: false };
 }
 
 type Pedir = (metodo: string, sub: string, corpo?: any, uid?: number) => Promise<{ status: number; j: any }>;
@@ -102,7 +102,7 @@ async function comRotas(c: ReturnType<typeof cenario>, fn: (pedir: Pedir) => Pro
   app.use((req: any, _res, next) => {
     const uid = Number(req.header('x-usuario'));
     req.dados = c.dados;
-    req.arquivos = {
+    if (!c.semArquivos) req.arquivos = {
       url: async (id: number) => {
         if (id === 5050) throw new Error('tempo esgotado');
         if (c.dados.uploads.get(id)?.status !== 'ativo') throw Object.assign(new Error('arquivo 4040'), { status: 404, codigo: 'ARQUIVOS_NAO_ENCONTRADO' });
@@ -338,6 +338,11 @@ test('só imagem pode ser a principal: link e PDF são recusados', async () => {
       assert.deepEqual([x.status, x.j.codigo], [404, 'ARQUIVOS_NAO_ENCONTRADO']);
       assert.match(x.j.mensagem, /não existe mais/);
     }
+    // Sem o serviço de arquivos não dá para conferir: recusa passageira, não erro interno.
+    c.semArquivos = true;
+    const fora = await pedir('PATCH', `/${pdf.id}`, { imagem_principal: true });
+    assert.deepEqual([fora.status, fora.j.codigo], [503, 'ARQUIVOS_INDISPONIVEL']);
+    assert.match(fora.j.mensagem, /Tente de novo/);
   });
 });
 

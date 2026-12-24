@@ -56,7 +56,7 @@ const COLETAS = [
   { titulo: 'Novo empreendimento', tipo: 'noticia', url: '', data_coleta: '2026-12-09' },
 ];
 
-type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro' | 'coletar' | 'pausada';
+type Modo = 'cheio' | 'vazio' | 'sem-faixa' | 'erro' | 'apelo-ilegivel' | 'coletar' | 'pausada';
 
 const REGIAO = { id: 3, nome: 'Águas Claras', uf: 'DF', ativa: true };
 /** Depois de "Coletar agora": o que o servidor passa a devolver. */
@@ -70,6 +70,8 @@ const DEPOIS = {
 let pedidos: string[] = [];
 let avisos: string[] = [];
 let soltarColeta: () => void = () => {};
+/** Leituras do Apelo que ainda falham no modo `apelo-ilegivel`. */
+let apeloFalha = false;
 
 function api(modo: Modo) {
   return async (rota: string, opcoes?: any) => {
@@ -81,6 +83,7 @@ function api(modo: Modo) {
         : { status: 'ok', itens: 1, msg: '' };
     }
     if (rota.includes('/apelo-comercial')) {
+      if (apeloFalha) throw Object.assign(new Error('Sem resposta do servidor'), { status: 500, codigo: 'ERRO_INTERNO' });
       return modo !== 'vazio' ? { apelo: APELO, documentos: DOCUMENTOS } : { apelo: null, documentos: [] };
     }
     if (rota.includes('/analise-mercado')) {
@@ -133,6 +136,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
     async montar(raiz: HTMLElement): Promise<void> {
       pedidos = [];
       avisos = [];
+      apeloFalha = modo === 'apelo-ilegivel';
       (globalThis as any).urbiVerso.api = api(modo);
       (globalThis as any).urbiVerso.notificar = (texto: string, tipo: string) => { avisos.push(`${tipo}: ${texto}`); };
       const el = document.createElement('viab-tela-analise-mercado') as any;
@@ -152,6 +156,18 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
     async medir(raiz: HTMLElement) {
       const el = raiz.querySelector('viab-tela-analise-mercado') as any;
       const pag = el?.shadowRoot;
+      const lidoDoApelo = () => (Array.from(pag?.querySelectorAll('viab-apelo-nota, viab-apelo-fontes') ?? []) as any[]).map((b) => ({
+        falha: (b.shadowRoot.querySelector('urbi-banner[variante="erro"]')?.textContent ?? '').trim(),
+        vazio: !!b.shadowRoot.querySelector('urbi-estado-vazio, urbi-tabela'),
+        botoes: (Array.from(b.shadowRoot.querySelectorAll('urbi-botao')) as any[]).map((x) => (x.textContent || '').trim()),
+      }));
+      const apelo = { antes: lidoDoApelo(), depois: [] as any[] };
+      if (modo === 'apelo-ilegivel') {
+        apeloFalha = false;
+        pag.querySelector('viab-apelo-fontes').shadowRoot.querySelector('.tentar-de-novo')?.click();
+        for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 0)); await el.updateComplete; }
+        apelo.depois = lidoDoApelo();
+      }
       const nota = pag?.querySelector('viab-apelo-nota')?.shadowRoot;
       const fontes = pag?.querySelector('viab-apelo-fontes')?.shadowRoot;
       const botoes = (r: any) => Array.from(r?.querySelectorAll('urbi-botao') ?? [])
@@ -178,7 +194,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
       const preco = pag?.querySelector('urbi-card[titulo="Projeto × mercado"]');
       const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
-        local,
+        local, apelo,
         medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
         textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         coletar: coletas,

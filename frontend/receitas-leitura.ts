@@ -14,7 +14,7 @@ import {
 } from './fluxo-shared.js';
 import { curvaNaoRepresentavel } from './fluxo-absorcao-editor.js';
 import { formaPrazoFixo } from './fluxo-caixa-motor.js';
-import { periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
+import { intervaloPrazoFixo, periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 
 const n = (v: any): number => Number(v) || 0;
 
@@ -140,6 +140,7 @@ export interface LeituraPagamento {
 const PERIODICIDADE: Record<string, string> = { trimestral: 'trimestrais', semestral: 'semestrais', anual: 'anuais' };
 
 const POR_INTERVALO: Record<number, string> = { 3: 'trimestrais', 6: 'semestrais', 12: 'anuais' };
+const SINGULAR: Record<number, string> = { 3: 'trimestral', 6: 'semestral', 12: 'anual' };
 
 function parcelasNaoMensais(fluxoPagamento: any): string[] {
   const linhas = Array.isArray(fluxoPagamento?.parcelas) ? fluxoPagamento.parcelas : [];
@@ -152,12 +153,16 @@ function parcelasNaoMensais(fluxoPagamento: any): string[] {
       ? [`${frase(p.pct, PERIODICIDADE[p.periodicidade])}${p.ao_longo_obra ? ', ao longo da obra' : ''}`] : []));
   if (!componentes) return dasLinhas;
   // Sem linha que o diga, quem sabe é o componente: no reforço, a defasagem é o intervalo (`componentesDoLegado`).
-  const prazoFixo = dasLinhas.length > 0 ? dasLinhas : componentes.flatMap((c) => (
-    c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
-      ? [frase(c.participacaoPct, POR_INTERVALO[c.defasagemMeses])] : []));
+  const comIntervalo = componentes.some((c) => intervaloPrazoFixo(c) !== null);
+  const prazoFixo = dasLinhas.length > 0 && !comIntervalo ? dasLinhas : componentes.flatMap((c) => {
+    const intervalo = intervaloPrazoFixo(c);
+    if (intervalo !== null) return [`${fmtPctTxt(n(c.participacaoPct))} em parcelas ${POR_INTERVALO[intervalo]}`];
+    return c?.tipo === 'prazo_fixo' && formaPrazoFixo(c) === 'reforcos'
+      ? [frase(c.participacaoPct, POR_INTERVALO[c.defasagemMeses])] : [];
+  });
   const daObra = componentes.flatMap((c) => {
     const periodica = periodicidadeAteMarco(c);
-    return periodica
+    return periodica && periodica.intervaloMeses > 1
       ? [`${fmtPctTxt(n(c.participacaoPct))} em parcelas ${POR_INTERVALO[periodica.intervaloMeses]}, ao longo da obra`] : [];
   });
   return [...prazoFixo, ...daObra];
@@ -200,15 +205,17 @@ export function leituraPagamento(fluxoPagamento: any, jurosTabelaAa: number): Le
         somar('entrada', pct, [n(c.descontoPct) > 0 ? `à vista, desconto ${fmtPctTxt(n(c.descontoPct))}` : 'à vista']);
         break;
       case 'prazo_fixo': {
-        const parcelas = plural(Math.max(1, Math.round(n(c.prazoMeses))), 'parcela', 'parcelas');
+        const intervalo = intervaloPrazoFixo(c);
+        const quantas = plural(Math.max(1, Math.round(n(c.prazoMeses))), 'parcela', 'parcelas');
+        const parcelas = intervalo === null ? quantas : `${quantas} ${n(c.prazoMeses) > 1 ? POR_INTERVALO[intervalo] : SINGULAR[intervalo]}`;
         // Pelo mesmo campo que o Resumo das vendas usa para separar entrada de parcela.
-        const inicio = n(c.defasagemMeses) > 1 ? [`a primeira ${fmtNum(n(c.defasagemMeses))} meses depois da venda`] : [];
+        const inicio = n(c.defasagemMeses) > 1 && c.defasagemMeses !== intervalo ? [`a primeira ${fmtNum(n(c.defasagemMeses))} meses depois da venda`] : [];
         somar(formaPrazoFixo(c) === 'sinal' ? 'entrada' : 'parcelas', pct, [parcelas, ...inicio, ...sinal, ...jurosTxt]);
         break;
       }
       case 'ate_marco': {
         const periodica = periodicidadeAteMarco(c);
-        const quais = periodica ? `parcelas ${POR_INTERVALO[periodica.intervaloMeses]} ao longo da obra` : 'parcelas até o fim da obra';
+        const quais = periodica && periodica.intervaloMeses > 1 ? `parcelas ${POR_INTERVALO[periodica.intervaloMeses]} ao longo da obra` : 'parcelas até o fim da obra';
         somar('obra', pct, [quais, ...sinal, ...jurosTxt]);
         break;
       }

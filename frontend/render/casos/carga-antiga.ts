@@ -1,14 +1,19 @@
 // A leitura que saiu antes e chega depois não vence a mais nova, em cada página que relê
 // depois de "Salvar alterações" e tem leitura própria.
 import '../../tela-analise-mercado.js';
+import '../../tela-fluxo-ver.js';
+import '../../tela-cenarios.js';
 import { assentar, estudoAvancado, estudoPreliminar, servidor } from './salvar-apoio.js';
 import { pausa } from './faixa-apoio.js';
 
 const A = 4242;
 const P = 4250;
+const precoNovo = (e: any) => { for (const f of e.dados.receitas.dados) for (const t of [...(f.tipologias ?? []), ...(f.alocacoes ?? [])]) t.preco_m2 = 31_234; };
 /** Página, estudo e a mudança que o servidor recebe entre as duas leituras. */
 const PAGINAS: [string, string, number, (e: any) => void][] = [
-  ['Análise de mercado', 'viab-tela-analise-mercado', A, (e) => { for (const f of e.dados.receitas.dados) for (const t of [...(f.tipologias ?? []), ...(f.alocacoes ?? [])]) t.preco_m2 = 31_234; }],
+  ['Análise de mercado', 'viab-tela-analise-mercado', A, precoNovo],
+  ['Resultados', 'viab-fluxo-ver', A, precoNovo],
+  ['Cenários', 'viab-tela-cenarios', A, precoNovo],
   ['Análise de mercado (Preliminar)', 'viab-tela-analise-mercado', P, (e) => { for (const p of e.produtos) p.preco_venda_m2 = 31_234; }],
 ];
 
@@ -29,7 +34,7 @@ export const caso = {
         await pausa(5);
         return el;
       };
-      const ler = (el: any) => el.shadowRoot.textContent.replace(/\s+/g, ' ') + JSON.stringify([...el.shadowRoot.querySelectorAll('*')].map((x: any) => x.valor).filter((v: any) => typeof v === 'number'));
+      const ler = (el: any) => el.shadowRoot.textContent.replace(/\s+/g, ' ') + JSON.stringify([...el.shadowRoot.querySelectorAll('*')].map((x: any) => [x.valor, x.series]).filter(([v, g]: any) => typeof v === 'number' || g));
       const antigo = await montar();
       await assentar(antigo, 8);
       const textoAntigo = ler(antigo);

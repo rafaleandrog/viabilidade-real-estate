@@ -24,7 +24,7 @@ import {
   type EventoCrono, type ContextoCusto, type PeriodoAgregado, type OperacaoParaHorizonte, type ImpostoReceita,
 } from './fluxo-shared.js';
 import { pedacosSafraLegado, partirPedaco } from './safra-legado.js';
-import { periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
+import { intervaloPrazoFixo, periodicidadeAteMarco, temCalendarioProprio } from './fluxo-pagamento-contrato.js';
 const n = (v: any): number => Number(v) || 0;
 
 /** #260: quantiza a 2 casas — contrato C7, valor monetário resultado de fórmula. */
@@ -857,6 +857,7 @@ export type ComponentePagamento =
       sinalPct: number;
       prazoMeses: number;
       defasagemMeses: number;      // 1º vencimento = s + defasagemMeses (default 1)
+      intervaloMeses?: number;     // 3, 6 ou 12 meses entre as parcelas; sem ele, mensal
       taxaMensal: number;
       jurosNoMesDaContratacao: boolean; // default false (#234)
       rotulo?: string;
@@ -866,8 +867,8 @@ export type ComponentePagamento =
       participacaoPct: number;
       sinalPct: number;
       marcoMes: number;            // N_s = marcoMes − s (#233)
-      // Parcela trimestral, semestral ou anual: vence a cada `intervaloMeses` a partir de
-      // `inicioMes` (o início da obra), como no plano antigo. Os dois juntos; sem eles, mensal.
+      // Vence a cada `intervaloMeses` (1, 3, 6 ou 12) a partir de `inicioMes` (o início da
+      // obra), como no plano antigo. Os dois juntos; sem eles, todo mês a partir da venda.
       intervaloMeses?: number;
       inicioMes?: number;
       defasagemMeses: number;
@@ -999,10 +1000,13 @@ export function taxaMensalDoEstudo(jurosTabelaAaEstudo: number): number {
  *    do padrão `1` de uma tabela curta/longa nova, #232+);
  *  - cada linha de `parcelas` com `ao_longo_obra` → `ate_marco`, com
  *    `marcoMes` = fim do evento Obra do cronograma (o "marco" de hoje); se a
- *    parcela é trimestral, semestral ou anual, leva também `intervaloMeses` e
- *    `inicioMes`, para o calendário do caixa não mudar ao aplicar o plano;
+ *    parcela é trimestral, semestral ou anual, ou se a linha é de um plano
+ *    antigo (`desdeInicioObra`, posto pela janela), leva também `intervaloMeses`
+ *    e `inicioMes`, para o calendário do caixa não mudar ao aplicar o plano;
  *    sem `ao_longo_obra` → `prazo_fixo` com `defasagemMeses` = a periodicidade
- *    (1/3/6/12, conforme hoje) e 1ª parcela em `s + intervalo`;
+ *    (1/3/6/12, conforme hoje) e 1ª parcela em `s + intervalo`; a não mensal
+ *    leva também `intervaloMeses` — menos a de um componente gravado sem ele
+ *    (`mensalAposCarencia`, posto pelo formulário), que segue como está;
  *  - `repasse` (% derivado) → `concentrado`, no mês fixo (fim da Obra +
  *    `REPASSE_MESES_APOS_ENTREGA`, travado em 1 — #345).
  * Sem `fluxo_pagamento` (null/legado sem config) → um único `imediato` de
@@ -1064,7 +1068,7 @@ export function componentesDoLegado(
       componentes.push({
         tipo: 'ate_marco', participacaoPct: n(p?.pct), sinalPct: n(p?.sinalPct), marcoMes: fimObra,
         defasagemMeses: 1, taxaMensal, jurosNoMesDaContratacao: false, rotulo: 'ao longo da obra (legado)',
-        ...(intervaloObra > 1 ? { intervaloMeses: intervaloObra, inicioMes: inicioDaObra(obra, fimObra) } : {}),
+        ...(intervaloObra > 1 || p?.desdeInicioObra === true ? { intervaloMeses: intervaloObra, inicioMes: inicioDaObra(obra, fimObra) } : {}),
       });
     } else {
       const intervalo = INTERVALO_PERIODICIDADE[p?.periodicidade] ?? 1;
@@ -1072,6 +1076,7 @@ export function componentesDoLegado(
         tipo: 'prazo_fixo', participacaoPct: n(p?.pct), sinalPct: n(p?.sinalPct),
         prazoMeses: Math.max(1, Math.round(n(p?.parcelas) || 1)),
         defasagemMeses: intervalo, taxaMensal, jurosNoMesDaContratacao: false,
+        ...(intervalo > 1 && p?.mensalAposCarencia !== p?.periodicidade ? { intervaloMeses: intervalo } : {}),
         rotulo: `parcelamento ${p?.periodicidade ?? 'mensal'} (legado)`,
       });
     }
@@ -1311,7 +1316,8 @@ export function partesDaSafra(
  * próprio mês — a convenção reconciliada contra o Anexo G.1); o adapter do
  * legado (`componentesDoLegado`) usa `defasagemMeses = 0` só para reproduzir
  * o comportamento atual de uma entrada parcelada (1ª parcela no mês da
- * venda), que é INTENCIONALMENTE diferente deste modelo novo.
+ * venda), que é INTENCIONALMENTE diferente deste modelo novo. Com
+ * `intervaloMeses`, as parcelas vencem a cada intervalo, e não a cada mês.
  */
 export function pagamentosPrazoFixo(
   c: Extract<ComponentePagamento, { tipo: 'prazo_fixo' }>,
@@ -1329,7 +1335,10 @@ export function pagamentosPrazoFixo(
   const principal = round2(valor - sinal);
   const out: PagamentoSafra[] = [];
   if (sinal > 0) out.push({ safra, mes: safra, tipo: 'sinal', valor: sinal });
-  const parcelaBruta = pmt(c.taxaMensal, c.prazoMeses, principal);
+  const meses = vencimentosPrazoFixo(c, safra);
+  const parcelaBruta = temCalendarioProprio(c)
+    ? parcelaNosMeses(c.taxaMensal, meses, safra, principal)
+    : pmt(c.taxaMensal, c.prazoMeses, principal);
   const totalParcelas = round2(parcelaBruta * c.prazoMeses);
   const parcela = round2(parcelaBruta);
   let parcelasAnteriores = 0;
@@ -1337,10 +1346,16 @@ export function pagamentosPrazoFixo(
     const valorParcela = k === c.prazoMeses
       ? round2(totalParcelas - parcelasAnteriores)
       : parcela;
-    out.push({ safra, mes: safra + c.defasagemMeses + (k - 1), tipo: 'parcela', valor: valorParcela });
+    out.push({ safra, mes: meses[k - 1], tipo: 'parcela', valor: valorParcela });
     parcelasAnteriores = round2(parcelasAnteriores + valorParcela);
   }
   return out;
+}
+
+/** Os meses em que um `prazo_fixo` vence para a safra `safra`: a cada mês, ou a cada `intervaloMeses`. */
+export function vencimentosPrazoFixo(c: Extract<ComponentePagamento, { tipo: 'prazo_fixo' }>, safra: number): number[] {
+  const passo = intervaloPrazoFixo(c) ?? 1;
+  return Array.from({ length: c.prazoMeses }, (_, k) => safra + c.defasagemMeses + k * passo);
 }
 
 /**
@@ -1627,9 +1642,9 @@ export function carteiraSaldoSafra(
   // período depois da venda, mas a carteira capitaliza cada mês da carência,
   // e o que sobra no último vencimento são esses juros — saldo, não resíduo.
   // A `carteira_pos_marco` capitaliza a carência na própria parcela, então o
-  // que sobra nela é só arredondamento. O mesmo vale para o `ate_marco` com
+  // que sobra nela é só arredondamento. O mesmo vale para o componente com
   // `intervaloMeses` (`parcelaNosMeses`).
-  const periodica = periodicidadeAteMarco(c) !== null;
+  const periodica = temCalendarioProprio(c);
   const carenciaNaoCapitalizada = c.tipo !== 'carteira_pos_marco' && !periodica
     && c.taxaMensal !== 0 && primeiroMes > safra + 1;
   const grampear = !pagouAntesDaVenda && !carenciaNaoCapitalizada;
@@ -1853,12 +1868,13 @@ const recebidoZerado = (): RecebidoPorForma => ({ sinal: 0, parcelas: 0, reforco
 
 /**
  * A forma de um `prazo_fixo`, pelos CAMPOS dele: o rótulo é texto livre, que a API aceita
- * como vier. Primeira parcela no mês da venda é entrada dividida. Reforço é a parcela
- * trimestral, semestral ou anual, que `componentesDoLegado` grava com defasagem de 3, 6 ou
- * 12 meses; como uma carência escrita pela API teria a mesma defasagem, exige também a
+ * como vier. Reforço é a parcela trimestral, semestral ou anual, que traz `intervaloMeses`.
+ * Primeira parcela no mês da venda é entrada dividida. O plano aplicado antes de o intervalo
+ * existir tem só a defasagem de 3, 6 ou 12 meses; como uma carência escrita pela API teria a mesma defasagem, exige também a
  * marca "(legado)" que o app põe no rótulo. O que não casa é `parcelas`.
  */
 export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }): 'sinal' | 'parcelas' | 'reforcos' {
+  if (intervaloPrazoFixo(c) !== null) return 'reforcos';
   if (c.defasagemMeses === 0) return 'sinal';
   const doApp = typeof c.rotulo === 'string' && c.rotulo.endsWith('(legado)');
   return doApp && [3, 6, 12].includes(Number(c.defasagemMeses)) ? 'reforcos' : 'parcelas';
@@ -1867,7 +1883,7 @@ export function formaPrazoFixo(c: { defasagemMeses?: number; rotulo?: string }):
 function formaDoPagamento(c: ComponentePagamento, tipo: PagamentoSafra['tipo'], antecipado: boolean): FormaRecebimento {
   if (tipo === 'sinal' || c.tipo === 'imediato' || antecipado) return 'sinal';
   if (c.tipo === 'concentrado') return 'repasse';
-  if (periodicidadeAteMarco(c)) return 'reforcos';
+  if ((periodicidadeAteMarco(c)?.intervaloMeses ?? 1) > 1) return 'reforcos';
   return c.tipo === 'prazo_fixo' ? formaPrazoFixo(c) : 'parcelas';
 }
 
@@ -2051,7 +2067,7 @@ export function calcularRecebiveisComponentes(
       // capitalizado inteiro cairia na ÚLTIMA parcela, e o principal dela
       // sairia negativo.
       let jurosPendentes = 0;
-      const periodica = periodicidadeAteMarco(componente) !== null;
+      const periodica = temCalendarioProprio(componente);
       let principalEmAberto = principalFinanciado;
       if (componente.tipo === 'carteira_pos_marco' && pagamentosComJuros.length > 0) {
         const primeiro = pagamentosComJuros[0].mes;
@@ -2259,7 +2275,7 @@ export function ultimoMesRecebivelLinha(
     for (const c of componentesPagamento(fp, cronograma, jurosTabelaAaEstudo)) {
       if (c.tipo === 'imediato') continue;
       if (c.tipo === 'prazo_fixo') {
-        ultimo = Math.max(ultimo, ultimaSafraFinanciada + c.defasagemMeses + c.prazoMeses - 1);
+        ultimo = Math.max(ultimo, vencimentosPrazoFixo(c, ultimaSafraFinanciada).at(-1)!);
       } else if (c.tipo === 'ate_marco') {
         ultimo = Math.max(ultimo, c.marcoMes);
       } else if (c.tipo === 'carteira_pos_marco') {

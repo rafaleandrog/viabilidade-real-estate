@@ -12,6 +12,7 @@ const pular = await motivoParaPular();
 
 interface Medida {
   local?: string;
+  apelo: Record<'antes' | 'depois', { falha: string; vazio: boolean; botoes: string[] }[]>;
   frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[]; abrir: string[];
   macro: string[]; coletas: number[];
@@ -41,10 +42,10 @@ test('Mercado: estudo com Apelo mostra a nota, os fatores e as fontes gravadas',
     'base.xlsx|Mercado|base.xlsx', 'venceu.pdf|Mercado|venceu.pdf', 'falhou.pdf|Mercado|falhou.pdf'],
     'as fontes anexadas, a de só texto incluída' + relato(a));
   assert.deepEqual(m.abrir, [
-    'estudo.pdf Abrir > /u/7?token=t _blank noopener,noreferrer', 'Só texto',
-    'base.xlsx Baixar > /u/9?token=t&download=true _blank noopener,noreferrer',
-    'venceu.pdf Arquivo indisponível', 'falhou.pdf Não abriu agora',
-  ], 'cada fonte abre, ou diz por que não' + relato(a));
+    'Abrir > /u/7?token=t _blank noopener,noreferrer', 'Só texto',
+    'Baixar > /u/9?token=t&download=true _blank noopener,noreferrer',
+    'Arquivo indisponível', 'Não abriu agora',
+  ], 'cada fonte abre, ou diz por que não, sem repetir o nome que a coluna Fonte já traz' + relato(a));
   assert.ok(m.frase?.includes('apelo comercial de 80 de 100'), 'a frase de leitura cita o apelo' + relato(a));
   assert.ok(m.frase?.includes('acima'), 'a frase compara com o preço de mercado gravado' + relato(a));
   assert.deepEqual(m.macro, ['IPCA (12m)=4,5%', 'Selic=—', 'INCC (12m)=—', 'Focus · IPCA=—', 'Focus · Selic=—'],
@@ -128,4 +129,17 @@ test('Mercado: região com a coleta desligada não oferece "Coletar agora"', { s
   const { m } = await medir('mercado-pagina-pausada');
   assert.ok(!m.botoesPagina.includes('Coletar agora'));
   assert.match(m.coletar.antes, /A coleta desta região está desligada/);
+});
+
+test('Mercado: falha ao ler o Apelo não vira "nenhuma fonte", e "Tentar de novo" relê', { skip: pular ?? false }, async () => {
+  const { m, a } = await medir('mercado-pagina-apelo-ilegivel');
+  assert.equal(m.apelo.antes.length, 2, relato(a));
+  for (const bloco of m.apelo.antes) {
+    assert.match(bloco.falha, /^Não foi possível ler/, relato(a));
+    assert.equal(bloco.vazio, false, 'nem estado vazio nem tabela vazia' + relato(a));
+    assert.deepEqual(bloco.botoes, ['Tentar de novo'], 'sem Recalcular nem Adicionar fonte sobre o que não foi lido');
+  }
+  assert.deepEqual(m.apelo.depois.map((b) => b.falha), ['', ''], 'a releitura tira o aviso');
+  assert.equal(m.notaGeral, 80, 'a nota gravada apareceu' + relato(a));
+  assert.equal(m.fontes.length, 5, 'as fontes gravadas apareceram' + relato(a));
 });

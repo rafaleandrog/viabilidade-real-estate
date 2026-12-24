@@ -3,7 +3,7 @@ import {
   type ComponentePagamento, type ResiduoAteMarco,
 } from './fluxo-caixa-motor.js';
 import type { EventoCrono } from './fluxo-shared.js';
-import { erroComponentePagamento, erroDestinoSaldoChaves, periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
+import { erroComponentePagamento, erroDestinoSaldoChaves, intervaloPrazoFixo, periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 
 const n = (v: any): number => Number(v) || 0;
 const lista = (v: any): any[] => Array.isArray(v)
@@ -163,17 +163,41 @@ export function planoSoCanonico(form: FormularioPagamento): boolean {
  * `ate_marco` não traz `intervaloMeses` (todo plano aplicado antes de o campo
  * existir) recebe todo mês, e o formulário a abre como mensal. Sem isto, aplicar
  * outra mudança naquele plano o passaria a trimestral sem ninguém pedir.
+ *
+ * O que a linha não sabe dizer vai em duas marcas, só do formulário
+ * (`semMarcasDoFormulario` as tira ao salvar): `desdeInicioObra`, a parcela mensal
+ * contada do início da obra; e `mensalAposCarencia`, a de prazo fixo gravada sem
+ * intervalo, que espera 3, 6 ou 12 meses e daí paga todo mês. Esta guarda a
+ * periodicidade em que nasceu: escolher outra na janela a desfaz.
  */
 function comPeriodicidadeEmVigor(parcelas: any[], componentes: ComponentePagamento[] | null): any[] {
-  const ateMarco = (componentes ?? []).filter((c) => c?.tipo === 'ate_marco');
+  if (componentes === null) return parcelas;
+  const ateMarco = componentes.filter((c) => c?.tipo === 'ate_marco');
+  // A entrada em mais de uma parcela também é `prazo_fixo`, com a primeira no mês da venda.
+  const prazoFixo = componentes.filter((c) => c?.tipo === 'prazo_fixo' && c.defasagemMeses !== 0);
   const daObra = parcelas.filter((p) => p?.ao_longo_obra);
-  if (ateMarco.length === 0 || ateMarco.length !== daObra.length) return parcelas;
+  const fixas = parcelas.filter((p) => !p?.ao_longo_obra);
   return parcelas.map((p) => {
-    if (!p?.ao_longo_obra) return p;
+    if (!p?.ao_longo_obra) {
+      const c = prazoFixo.length === fixas.length ? prazoFixo[fixas.indexOf(p)] : null;
+      const mensal = !c || intervaloPrazoFixo(c) !== null || (p?.periodicidade ?? 'mensal') === 'mensal';
+      return mensal ? p : { ...p, mensalAposCarencia: p.periodicidade };
+    }
+    if (ateMarco.length !== daObra.length) return p;
     const intervalo = periodicidadeAteMarco(ateMarco[daObra.indexOf(p)])?.intervaloMeses;
-    const periodicidade = intervalo === 3 ? 'trimestral' : intervalo === 6 ? 'semestral' : intervalo === 12 ? 'anual' : 'mensal';
-    return (p.periodicidade ?? 'mensal') === periodicidade ? p : { ...p, periodicidade };
+    const linha = comPeriodicidade(p, intervalo ?? 1);
+    return intervalo === 1 ? { ...linha, desdeInicioObra: true } : linha;
   });
+}
+
+function comPeriodicidade(p: any, intervalo: number): any {
+  const periodicidade = intervalo === 3 ? 'trimestral' : intervalo === 6 ? 'semestral' : intervalo === 12 ? 'anual' : 'mensal';
+  return (p.periodicidade ?? 'mensal') === periodicidade ? p : { ...p, periodicidade };
+}
+
+/** A linha como é gravada: sem as marcas que só o formulário usa. */
+function semMarcasDoFormulario({ desdeInicioObra: _d, mensalAposCarencia: _m, ...p }: any): any {
+  return p;
 }
 
 export function formularioPagamento(fluxoPagamento: any): FormularioPagamento {
@@ -548,7 +572,7 @@ export function fluxoPagamentoParaSalvar(
   return {
     ...semChaveLegada,
     entrada: form.entrada.map((e) => ({ ...e })),
-    parcelas: form.parcelas.map((p) => ({ ...p, periodicidade: p.periodicidade || 'mensal' })),
+    parcelas: form.parcelas.map((p) => ({ ...semMarcasDoFormulario(p), periodicidade: p.periodicidade || 'mensal' })),
     repasse: { ...form.repasse },
     // #431: `componentesParaSalvar`, não `componentesDoLegado` — é esta linha
     // que faz "Aplicar" parar de apagar os juros de tabela.
@@ -726,8 +750,15 @@ export function espelhoDescreveComponentes(fluxoPagamento: any, cronograma: Even
   return estruturaConfere(componentesDoLegado(form, cronograma, 0), form.componentes, projecaoDeEstrutura);
 }
 
-/** O formulário do plano, marcado quando o espelho não descreve os componentes. */
+/**
+ * O formulário do plano, marcado quando o espelho não descreve os componentes. O plano
+ * antigo (sem `componentes`) paga a parcela mensal da obra desde o início dela: a linha
+ * leva a marca, para o Aplicar não a empurrar para o mês seguinte à venda.
+ */
 export function formularioPagamentoDoPlano(fluxoPagamento: any, cronograma: EventoCrono[]): FormularioPagamento {
   const form = formularioPagamento(fluxoPagamento);
+  if (form.componentes === null && lista(fluxoPagamento?.parcelas).length > 0) {
+    form.parcelas = form.parcelas.map((p) => (p?.ao_longo_obra ? { ...p, desdeInicioObra: true } : p));
+  }
   return espelhoDescreveComponentes(fluxoPagamento, cronograma) ? form : { ...form, espelhoDivergente: true };
 }

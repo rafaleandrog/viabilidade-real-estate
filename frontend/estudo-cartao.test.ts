@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-   detalhesDoCartao, iconeDoTipo, numerosDoCartao, totalDoFiltro,
+  avisoDeFalha, detalhesDoCartao, iconeDoTipo, numerosDoCartao, totalDoFiltro,
   DICA_CALCULANDO, MOTIVO_FALHA, MOTIVO_SEM_CUSTO, MOTIVO_SEM_RECEITA,
 } from './estudo-cartao.js';
 
@@ -58,4 +58,9 @@ test('total: não publica soma parcial, e diz quantos ficaram de fora', () => {
   assert.equal(totalDoFiltro([resumo(1e6), 'carregando']).texto, '2 estudos · calculando o VGV…');
   assert.equal(limpo(totalDoFiltro([resumo(1e6), null, null]).texto), '3 estudos · R$ 1,0 mi de VGV (2 fora da soma, sem VGV)');
   assert.equal(totalDoFiltro([null]).texto, '1 estudo · sem VGV calculado');
+});
+
+test('o aviso de falha concorda com a quantidade', () => {
+  assert.match(avisoDeFalha(1), /^Os números de 1 estudo não puderam/);
+  assert.match(avisoDeFalha(2), /^Os números de 2 estudos não puderam/);
 });

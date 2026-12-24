@@ -104,24 +104,6 @@ export const EXCECOES = [
   },
   {
     arquivo: "referencia/padrao-incorporacao.md",
-    endereco: "fluxo-caixa-motor.ts:606,617,624,633",
-    motivo:
-      "VENCIDO DE VERDADE — nada em ±3 linhas de :591,603,610,619 — \"sinalPct\" está em :688. Conserto e mudanca de documentacao de PRODUTO: sai em PR separado (regra R3), nunca no PR que introduz o guard (regra R1).",
-  },
-  {
-    arquivo: "referencia/padrao-incorporacao.md",
-    endereco: "fluxo-caixa-motor.ts:534-565",
-    motivo:
-      "VENCIDO DE VERDADE — nada em ±3 linhas de :519-550 — \"ComponentePagamento\" está em :678. Conserto e mudanca de documentacao de PRODUTO: sai em PR separado (regra R3), nunca no PR que introduz o guard (regra R1).",
-  },
-  {
-    arquivo: "referencia/padrao-incorporacao.md",
-    endereco: "fluxo-invariantes.ts:497",
-    motivo:
-      "VENCIDO DE VERDADE — nada em ±3 linhas de :496 — \"validarComponentesSafra\" está em :524. Conserto e mudanca de documentacao de PRODUTO: sai em PR separado (regra R3), nunca no PR que introduz o guard (regra R1).",
-  },
-  {
-    arquivo: "referencia/padrao-incorporacao.md",
     endereco: "frontend/tela-fluxo-custos.ts:705-717",
     motivo:
       "LIMITE DO GUARD — a frase afirma a AUSENCIA do simbolo no alvo (\"nao le X\", \"sem ler X\", \"nao ha campo\"). Exigir que ele apareca inverte o sentido do texto. Classe conhecida, sem deteccao automatica confiavel.",

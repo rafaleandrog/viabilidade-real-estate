@@ -24,6 +24,7 @@ uma grava a outra lê. As fontes anexadas também aparecem no Data room, só par
    (Anúncios, População, Mercado ou Outro). Um **Arquivo** (PDF, Word, Excel) é anexado assim que
    escolhido; um **Texto adicional** (a população do município ou do bairro, por exemplo) entra por
    **Anexar texto**. Na lista, PDF tem **Abrir**, em outra aba, e Word e Excel têm **Baixar**; cada fonte pode ser removida ali.
+   Se a leitura do apelo falhar, os dois cards dizem que não foi possível ler e oferecem **Tentar de novo**.
 2. No card **Apelo comercial**, clique em **Recalcular** (desabilitado enquanto não há fonte). O
    servidor extrai o conteúdo dos arquivos, monta o prompt e consulta o modelo com um esquema de
    resposta estruturado. Se algum arquivo não puder ser lido, a análise termina e o aviso diz qual.

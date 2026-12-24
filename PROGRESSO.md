@@ -8,10 +8,11 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São sobras das revisões da rodada.
 
-- **Parcela trimestral, semestral ou anual ao longo da obra**: aplicar um plano antigo na janela a transformava em mensal. O componente
-  `ate_marco` passa a guardar `intervaloMeses` e `inicioMes`, sempre juntos; sem os dois, é mensal, como todo plano já aplicado. Medido
-  contra a `main`: 2.400 comparações do fluxo de planos aplicados e 800 planos gravados, reabertos e reaplicados, sem diferença.
-  A parcela periódica de prazo fixo segue como era.
+- **Aplicar um plano antigo sem mudar nada não muda mais o calendário do caixa.** A parcela trimestral, semestral ou anual virava mensal,
+  e a mensal ao longo da obra ia para o mês seguinte à venda. O `ate_marco` passa a guardar `intervaloMeses` (1, 3, 6 ou 12) e `inicioMes`,
+  sempre juntos, e o `prazo_fixo` aceita `intervaloMeses` (3, 6 ou 12). Sem os campos, vale a regra de sempre: todo plano já aplicado, o
+  Grupo novo e o plano gravado pela API sem eles seguem como estavam, medido contra a `main` em milhares de planos sorteados, sem diferença.
+  O que ainda muda ao aplicar: a venda feita depois da obra passa a ser à vista, como em todo plano aplicado.
 - **Tela de Estudos**: com a leitura das curvas (ou de outra parte do estudo) falhando, o Avançado que depende dela sai sem número, e um
   aviso acima dos cartões diz quantos. Quem não usa curva mantém o número.
 - **Faixa de indicadores**: a falha só da releitura da linha do estudo não apaga os indicadores já calculados.
@@ -22,7 +23,9 @@ Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São s
 - **Obras e Receitas**: valor negativo põe as colunas lado a lado (a plataforma recusa negativo empilhado); dois cliques em "Adicionar
   Grupo" criam um; o aviso de uma ação não aparece depois da troca de estudo (`frontend/aviso-estudo.ts`).
 - **"Sair sem salvar"** com pedido já enviado diz que parte foi salva, em vez de "Alterações salvas"; a leitura antiga que chega depois da
-  releitura não desenha mais o valor de antes na Análise de mercado (falta em `tela-fluxo-ver.ts` e `tela-cenarios.ts`).
+  releitura não desenha mais o valor de antes na Análise de mercado, em Resultados e em Cenários.
+- **Análise de mercado**: a falha ao ler o Apelo aparece nos dois cartões, com "Tentar de novo", em vez de "Nenhuma fonte anexada"; a
+  coluna Arquivo das fontes não repete o nome que já está na coluna Fonte.
 - Roteiro `scripts/celular/roteiros/acertos.mjs`; capturas em `historico/rodada-19/acertos/`.
 ## 2026-12-24 — Resultados só com o Fluxo de Caixa, em reais inteiros (issue 1171)
 
