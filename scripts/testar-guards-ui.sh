@@ -286,7 +286,8 @@ if [ "$rc" != "$esperado" ]; then
     printf '%s\n' "$saida" | sed 's/^/          | /'; } > "$dir/veredito"
   exit 0
 fi
-if [ -n "$padrao" ] && ! printf '%s' "$saida" | grep -qE "$padrao"; then
+# Sem pipe: com `pipefail`, o `grep -q` que acha cedo fecha o pipe, o `printf` morre de SIGPIPE e o caso certo sai como FALHA.
+if [ -n "$padrao" ] && ! grep -qE "$padrao" <<<"$saida"; then
   { printf 'FALHA %s — saída certa (%s) pelo MOTIVO ERRADO: nada casa /%s/\n' "$desc" "$rc" "$padrao"
     printf '%s\n' "$saida" | sed 's/^/          | /'; } > "$dir/veredito"
   exit 0
@@ -1353,7 +1354,7 @@ for g in guard-tokens-css guard-props-urbi guard-box-model-urbi; do
   TOTAL=$((TOTAL+1))
   rc=0
   saida="$(cd "$TMP/c1" && URBI_TYPESCRIPT=/nao/existe.js node "scripts/$g.mjs" 2>&1)" || rc=$?
-  if [ "$rc" = "2" ] && printf '%s' "$saida" | grep -q 'typescript'; then
+  if [ "$rc" = "2" ] && grep -q 'typescript' <<<"$saida"; then
     printf '  ok    %s sem typescript → 2, dizendo por quê\n' "$g"
   else
     printf '  FALHA %s sem typescript — esperado=2 obtido=%s\n' "$g" "$rc"

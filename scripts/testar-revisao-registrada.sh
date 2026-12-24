@@ -69,7 +69,7 @@ veredito() { # veredito <linhas> <head-curto>
 L="$(extrai autor)"
 [ "$(printf '%s\n' "$L" | wc -l)" = "2" ] && ok "filtra por autor (2 linhas do autor, 0 do forjador)" \
   || falha "filtro por autor" "esperava 2 linhas, veio: $(printf '%s' "$L" | wc -l)"
-printf '%s' "$L" | grep -q 'rodada=9' && falha "comentário forjado" "a linha do forjador entrou" \
+grep -q 'rodada=9' <<<"$L" && falha "comentário forjado" "a linha do forjador entrou" \
   || ok "comentário forjado por terceiro é ignorado"
 
 [ "$(veredito "$L" aaaa1111)" = "success" ] && ok "head revisado com 0 bloqueantes → success" \

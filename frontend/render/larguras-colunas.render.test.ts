@@ -141,6 +141,9 @@ test('tabelas de edição em 900px: pode rolar, não pode cortar', { skip: pular
   const a = await verificarRender({ caso: 'larguras-colunas', larguras: [900], semStubDe: TAGS_FIEIS });
   const tabelas = (a.extra?.['900'] as any).tabelas as Tabela[];
   assert.ok(tabelas.some((t) => t.largura > t.conteiner), 'nenhuma tabela no mínimo: a medida perdeu o sentido');
+  // O Tipo do Loteamento é mais curto: o mínimo da tabela é o dela, e não o da Incorporação.
+  const minimoDe = (nome: string) => tabelas.find((t) => t.tabela === nome)!.largura;
+  assert.ok(minimoDe('produtos-loteamento.prod') < minimoDe('produtos-incorporacao.prod'), 'Produtos do Loteamento rola com o mínimo da Incorporação');
   assert.deepEqual(porColuna(tabelas, (c) => c.problemas), [], 'corte em 900px');
   assert.deepEqual(
     porColuna(tabelas, semFolga), [], 'coluna sem folga em 900px',

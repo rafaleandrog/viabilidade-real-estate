@@ -117,6 +117,7 @@ Cada conserto de tela tem teste que fica vermelho sem ele.
   número. O payback do projeto, antes ou depois do funding, não mudou: ele já esperava o caixa ficar negativo.
 - **Abrir um estudo com o servidor em erro** dizia "Estudo não encontrado ou sem acesso". Agora diz que não foi
   possível abrir e oferece **Tentar de novo**; e o estudo que estava na tela não fica no endereço do outro.
+- **Produtos do Loteamento** rolava de lado antes da hora, em tela média, por usar a largura mínima da Incorporação.
 - **Guias:** oito guias com frases que não descreviam mais a tela.
 
 ## O que ficou por consertar

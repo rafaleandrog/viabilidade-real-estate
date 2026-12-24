@@ -117,8 +117,8 @@ aba dele e ainda não foi salvo.
 
 Com permissão de edição, **Nova operação** abre a janela de operação (abaixo) em **Detalhes gerais**,
 com a escolha do tipo — Dívida / Capital de giro, Equity ou Antecipação de recebíveis. Sem nenhuma
-dívida, equity ou antecipação, a aba diz que não há operação de funding e que o Fluxo de Caixa é
-igual ao Livre; se o financiamento à produção estiver ligado, diz que não há operação além dele.
+dívida, equity ou antecipação, e com o financiamento à produção desligado, a aba diz que não há operação de
+funding e que o Fluxo de Caixa é igual ao Livre; com ele ligado, a tabela traz só a linha dele.
 
 ### A janela de operação
 

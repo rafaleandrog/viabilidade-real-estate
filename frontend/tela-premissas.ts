@@ -500,6 +500,7 @@ export class ViabTelaPremissas extends LitElement {
        tela-empreendimento-tipologias.ts: colgroup de larguras fixas, edição
        inline por célula, linha de total, VGV calculado (não editável). */
     ${larguraMinima('table.prod', [...colunasProduto(false).map((c) => c.tipo), 'acoes'])}
+    ${larguraMinima('table.prod.lote', [...colunasProduto(true).map((c) => c.tipo), 'acoes'])}
     table.prod { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
     table.prod th {
       text-align: left; font-weight: 600; padding: 8px 4px; font-size: var(--texto-rotulo, 0.75rem);
@@ -534,7 +535,7 @@ export class ViabTelaPremissas extends LitElement {
        (tablet em pé) a tabela continua, e os casos de render dessas tabelas
        medem justamente nessa largura. */
     @media (max-width: 599px) {
-      table.areas, table.areas.lote, table.prod { min-width: 0; table-layout: auto; }
+      table.areas, table.areas.lote, table.prod, table.prod.lote { min-width: 0; table-layout: auto; }
       /* O cabeçalho sai só VISUALMENTE: continua na árvore de acessibilidade, e
          com os papéis ARIA explícitos do template (table/rowgroup/row/
          columnheader/cell) cada célula segue associada à sua coluna mesmo com o
@@ -1134,7 +1135,7 @@ export class ViabTelaPremissas extends LitElement {
     };
     return html`
       <div class="prod-rolagem">
-      <table class="prod" role="table">
+      <table class=${lot ? 'prod lote' : 'prod'} role="table">
         <colgroup>
           ${colunas.map((c) => html`<col class="${c.classe} ${COL[c.tipo]}">`)}
           ${dis ? nothing : html`<col class="p-acao ${COL.acoes}">`}
