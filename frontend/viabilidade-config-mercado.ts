@@ -52,7 +52,7 @@ export class ViabConfigMercado extends LitElement {
 
   static styles = [estiloConteudo, css`
     .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-    .topo h2 { margin: 0; }
+    .topo .nota { margin: 0; }
     .form-linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
     .form-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
     .coleta { border-bottom: 1px solid var(--cor-borda-sutil); padding: 8px 0; }
@@ -97,15 +97,13 @@ export class ViabConfigMercado extends LitElement {
     if (this.ilegivel) return avisoLeitura('as regiões monitoradas');
     return html`
       <div class="topo">
-        <div>
-          <h2>Regiões monitoradas</h2>
-          <p class="nota">
-            A coleta roda <strong>uma vez por dia</strong> e usa o modelo de IA mais barato para
-            triar o que encontrar. Sem uma fonte de busca configurada nos parâmetros da app
-            (<code>mercado_busca_url</code>), a coleta registra "sem fonte externa" e não inventa
-            conteúdo.
-          </p>
-        </div>
+        <!-- Sem título próprio: a página do Painel e a aba do Admin já dizem "Regiões monitoradas". -->
+        <p class="nota">
+          A coleta roda <strong>uma vez por dia</strong> e usa o modelo de IA mais barato para
+          triar o que encontrar. Sem uma fonte de busca configurada nos parâmetros da app
+          (<code>mercado_busca_url</code>), a coleta registra "sem fonte externa" e não inventa
+          conteúdo.
+        </p>
         ${!this.somenteLeitura ? html`
           <urbi-botao variante="primario" icone="fa-solid fa-plus" @click=${this._novo}>
             Adicionar região

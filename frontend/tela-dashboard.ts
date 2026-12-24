@@ -253,6 +253,11 @@ export class ViabTelaDashboard extends LitElement {
     { id: 'regioes', label: 'Regiões monitoradas', icone: 'fa-solid fa-location-dot' },
   ];
 
+  /** O título da página é o rótulo da aba aberta, lido da mesma lista que desenha as abas. */
+  private get _tituloPagina(): string {
+    return (this._abas.find((a) => a.id === this.aba) ?? this._abas[0]).label;
+  }
+
   connectedCallback() {
     super.connectedCallback();
     // A primeira carga é a de `updated()`: na primeira atualização `aba` conta como
@@ -621,7 +626,7 @@ export class ViabTelaDashboard extends LitElement {
 
   render() {
     return html`
-      <urbi-shell-page dashboard titulo=${this.aba === 'estudos' ? 'Estudos' : 'Painel de estudos'}>
+      <urbi-shell-page dashboard titulo=${this._tituloPagina}>
         <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
         ${this.aba === 'estudos' && !this.estudosIlegiveis && this._podeCriar ? html`
           <urbi-botao
