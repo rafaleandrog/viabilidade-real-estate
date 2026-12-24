@@ -42,6 +42,7 @@ test('Funding: três abas, com a tabela de operações, os KPIs e a estrutura de
     assert.deepEqual([o.linhas[1].valor, o.linhas[2].taxa], ['50,00% da carteira', '15,00%']);
     assert.deepEqual(o.fap, [{ tipo: 'Financiamento à produção', nome: 'Plano empresário', valor: '80,00% do custo', inicio: 'Obra (Cronograma)', taxa: '12,50% a.a.' }]);
     assert.equal(o.colunasIguais, true, 'a linha do Financiamento à produção não alinha com a tabela');
+    assert.deepEqual(o.abas, ['Operações', 'Financiamento à produção', 'Estrutura de capital'], 'a barra de abas do Funding');
     assert.equal(o.escolhida, false, 'uma operação nasceu escolhida');
     for (const [tema, medidas] of Object.entries(x.temas) as [string, any[]][]) {
       for (const m of medidas) assert.ok(m.scroll <= m.client, `transbordo em ${l}px, tema ${tema}: ${JSON.stringify(m)}`);

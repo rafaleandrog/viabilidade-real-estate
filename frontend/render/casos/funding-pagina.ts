@@ -114,6 +114,7 @@ export const caso = {
       colunasIguais: JSON.stringify((sr.querySelector('urbi-tabela.tabela-operacoes') as any).colunas.map((c: any) => [c.id, c.largura]))
         === JSON.stringify((sr.querySelector('urbi-tabela.tabela-fap') as any).colunas.map((c: any) => [c.id, c.largura])),
       escolhida: !!sr.querySelector('.cartao-operacao'),
+      abas: ((sr.querySelector('urbi-abas') as any).abas as { label: string }[]).map((a) => a.label),
     };
 
     // O vão de 16px dos blocos, declarado em toda grade da aba (o espaço em pixels só o primitivo real desenha).
