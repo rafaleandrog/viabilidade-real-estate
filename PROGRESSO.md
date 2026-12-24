@@ -4,6 +4,16 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-24 — O título da página acompanha a aba do Painel (Rodada 19)
+
+Só texto de tela. Sem migração, `versao`, `schema.json`, permissão, dependência ou número novo.
+
+- Nas abas Terrenos, Benchmark, Curvas e Regiões monitoradas a página dizia "Painel de estudos". Agora o título é o nome da aba aberta, como
+  no desenho aprovado (`historico/rodada-18/proposta/`). Rótulo da aba e título saem da mesma lista.
+- **Regiões monitoradas:** saiu o título de dentro, que repetiria o da página. "Curvas de distribuição" e "Indicador de Benchmark" ficam.
+- Um caso de render confere as cinco abas; com o título antigo, ou com o título de dentro de volta, ele reprova.
+- As 20 capturas dessas abas em `historico/rodada-19/final/` foram refeitas.
+
 ## 2026-12-24 — Respiro entre cartões em Gráficos e em Financeiro (Rodada 19)
 
 Só espaçamento. Sem migração, `versao`, `schema.json`, permissão, dependência, número ou texto novo.

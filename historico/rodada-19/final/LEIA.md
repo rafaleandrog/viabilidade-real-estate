@@ -25,5 +25,6 @@ não achou conteúdo cortado.
 
 As 12 imagens de Gráficos do Preliminar e de Viabilidade › Financeiro foram refeitas no mesmo dia, depois do acerto do
 espaço entre os cartões.
+As 20 de Terrenos, Benchmark, Curvas e Regiões monitoradas também, depois que o título da página passou a ser o nome da aba.
 
 Para refazer: `rodar.mjs` com `--fotos`, sem roteiro, mais os roteiros `janelas.mjs` e `documentos.mjs`.
