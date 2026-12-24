@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v28-8f8424d1 -->
+<!-- corpus=v30-7d3bca5b -->
 
 # Aprendizados — o que toda lente deste repositório precisa saber antes de olhar o diff
 

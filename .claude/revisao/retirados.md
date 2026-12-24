@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v28-8f8424d1 -->
+<!-- corpus=v30-7d3bca5b -->
 
 # Achados retirados — não levante de novo sem evidência nova
 
@@ -150,6 +150,7 @@ que não descreve o caso dele. Achado de lente.
 - **Por que é falsa:** o recebimento muda de fato, e cada etiqueta descreve o que se recebe: o plano antigo paga no intervalo da periodicidade, e o aplicado vira `ate_marco`, mensal até o fim da obra. ⚠️ Derruba só o erro de ETIQUETA. Aplicar um plano antigo troca semestral por mensal, e se isso é correto é questão ABERTA de produto: não use esta entrada para calar um achado sobre a troca.
 - **Evidência:** `frontend/fluxo-caixa-motor.ts:538-548` (`vencimentosAoLongoObra` usa o intervalo) e `:1053-1057` (`ao_longo_obra` vira `ate_marco` sem periodicidade).
 - **Data:** 2026-12-23 · PR 1197
+- **Revogada:** aplicar o plano antigo passou a manter o intervalo (`intervaloMeses` no componente), e a etiqueta não muda mais; se mudar, é achado · 2026-12-24
 
 ### `textoPayback` mostra `M+N` para um fluxo sem payback
 - **Afirmação:** quando o mês do payback cai fora de todo período da visão Anual, `paybackMes` fica nulo, `paybackMesDoProjeto` continua preenchido e o texto sai como se houvesse payback.
@@ -168,3 +169,15 @@ que não descreve o caso dele. Achado de lente.
 - **Por que é falsa:** não é regressão: antes da mudança o caminho de sucesso também só notificava a falha da área, e a lista mostra o imóvel sair. ⚠️ Derruba só a regressão: propor o aviso como melhoria é legítimo.
 - **Evidência:** `git show d83d448^:frontend/tela-terreno-nucleo.ts` (`_remover` com `if (!gravou)`) e `frontend/tela-terreno-nucleo.ts:464`.
 - **Data:** 2026-12-23 · PR 1204
+
+### Resposta do estudo anterior é aplicada numa página do estudo seguinte
+- **Afirmação:** a guarda de leitura (`_seq`) de uma página não confere o id do estudo, então trocar de estudo com o pedido em voo mostraria o dado do anterior.
+- **Por que é falsa:** ao trocar de estudo, `viab-tela-estudo` entra em carregamento e desmonta a página; a resposta velha cai num elemento que saiu da tela. ⚠️ Vale para página desenhada por `viab-tela-estudo`. Gravação em voo que escreve no estudo errado, ou componente que não é desmontado na troca, continua achado.
+- **Evidência:** `frontend/tela-estudo.ts:308` (`this.carregando = true`) e `:351` (só o carregamento é desenhado).
+- **Data:** 2026-12-24 · PR 1207
+
+### Duplicar ou criar o Avançado não revalida nome acima de 200 caracteres
+- **Afirmação:** a recusa de nome longo existe em criar e renomear, e falta em duplicar e em derivar.
+- **Por que é falsa:** as duas rotas copiam o nome gravado, e a coluna `estudos.nome` tem limite 200: não existe original com nome maior. ⚠️ Rota que passe a receber o nome no corpo, ou a acrescentar texto a ele, volta a ser achado.
+- **Evidência:** `schema.json` (`estudos.nome`, limite 200), `backend/rotas/estudos.ts:790` e `backend/rotas/derivar-avancado.ts:705`.
+- **Data:** 2026-12-24 · PR 1207
