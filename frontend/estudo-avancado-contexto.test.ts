@@ -214,6 +214,50 @@ test('gravação aceita e releitura do estudo falhando: o indicador sai null com
   assert.deepEqual(estados.at(-1).indicadores.motivos, []);
 });
 
+test('gravar custos com a releitura da linha do estudo falhando não apaga os indicadores: a linha não mudou', async () => {
+  let ilegivel = false;
+  const { host, ctx } = await montar({ estudo: () => (ilegivel ? { erro: 'FALHA' } : { id: 1 }) });
+  const estados: any[] = [];
+  ctx.inscrever((e) => estados.push(e));
+  await esperar();
+  ilegivel = true;
+  avisarSeGravou(host, ['custos'], {});
+  await esperar();
+  assert.equal(estados.length, 2);
+  assert.deepEqual(estados.at(-1).indicadores.motivos, []);
+  assert.equal(estados.at(-1).indicadores.resultado, 0);
+});
+
+for (const [quando, antes] of [['antes', true], ['depois', false]] as const) {
+  test(`linha gravada que o hospedeiro recebe ${quando} da releitura falhar é a usada pelos indicadores`, async () => {
+    let ilegivel = false;
+    const { host, ctx } = await montar({ estudo: () => (ilegivel ? { erro: 'FALHA' } : { id: 1, terreno_manual_area: 100 }) });
+    const estados: any[] = [];
+    ctx.inscrever((e) => estados.push(e));
+    await esperar();
+    ilegivel = true;
+    const nova = { id: 1, terreno_manual_area: 200 };
+    if (antes) ctx.definirEstudo(nova);
+    avisarSeGravou(host, ['estudo'], {});
+    await esperar();
+    if (!antes) {
+      assert.match(estados.at(-1).indicadores.motivos.join(' '), /os dados/);
+      ctx.definirEstudo(nova);
+      await esperar();
+    }
+    assert.equal(estados.at(-1).dados.estudo.terreno_manual_area, 200);
+    assert.deepEqual(estados.at(-1).indicadores.motivos, []);
+    // A linha seguinte foi gravada por quem não a devolve ao hospedeiro: a dele já é velha.
+    avisarSeGravou(host, ['estudo'], {});
+    await esperar();
+    assert.match(estados.at(-1).indicadores.motivos.join(' '), /os dados/);
+    // Gravar outra parte não resolve a dúvida sobre a linha.
+    avisarSeGravou(host, ['custos'], {});
+    await esperar();
+    assert.match(estados.at(-1).indicadores.motivos.join(' '), /os dados/);
+  });
+}
+
 test('gravação sem inscrito só marca o estado como vencido; a inscrição seguinte relê', async () => {
   const { host, ctx, chamadas } = await montar();
   const cancelar = ctx.inscrever(() => {});
