@@ -104,7 +104,8 @@ async function comRotas(c: ReturnType<typeof cenario>, fn: (pedir: Pedir) => Pro
     req.dados = c.dados;
     req.arquivos = {
       url: async (id: number) => {
-        if (c.dados.uploads.get(id)?.status !== 'ativo') throw new Error('ARQUIVOS_NAO_ENCONTRADO');
+        if (id === 5050) throw new Error('tempo esgotado');
+        if (c.dados.uploads.get(id)?.status !== 'ativo') throw Object.assign(new Error('arquivo 4040'), { status: 404, codigo: 'ARQUIVOS_NAO_ENCONTRADO' });
         return `/arq/${id}/download?token=t`;
       },
       lerMetadados: async (id: number) => c.dados.uploads.get(id) ?? null,
@@ -166,11 +167,14 @@ test('3 arquivos e 2 links na mesma seção voltam na lista, com endereço para 
 test('arquivo que a plataforma não abre mais volta sem endereço, e a lista continua', async () => {
   const c = cenario();
   c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: 4040, nome: 'sumiu', secao: 'terreno', ordem: 0 });
+  c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: 5050, nome: 'falhou agora', secao: 'terreno', ordem: 2 });
   c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: c.subir('application/pdf', { status: 'ativo' }), nome: 'abre', secao: 'terreno', ordem: 1 });
   await comRotas(c, async (pedir) => {
+    console.error = () => {};
     const r = await pedir('GET', '');
     assert.equal(r.status, 200);
-    assert.deepEqual(r.j.dados.map((d: any) => [d.nome, !!d.url]), [['sumiu', false], ['abre', true]]);
+    // Só o que a plataforma disse que não existe é dado como sumido.
+    assert.deepEqual(r.j.dados.map((d: any) => [d.nome, !!d.url, d.url_falhou]), [['sumiu', false, false], ['abre', true, false], ['falhou agora', false, true]]);
   });
 });
 
@@ -325,6 +329,15 @@ test('só imagem pode ser a principal: link e PDF são recusados', async () => {
     }
     const r = await pedir('POST', '', { upload_id: c.subir(), secao: 'projeto', nome: 'p', categoria: 'imagem_principal' });
     assert.deepEqual([r.status, r.j.codigo], [400, 'NAO_E_IMAGEM']);
+    // Imagem que não existe não é "arquivo que não é imagem": o motivo é outro.
+    const sumiu = c.dados.semear('estudo_documentos', { estudo_id: c.estudo, documento: 4040, nome: 's', secao: 'projeto' });
+    for (const x of [
+      await pedir('POST', '', { upload_id: 4040, secao: 'projeto', nome: 'p', categoria: 'imagem_principal' }),
+      await pedir('PATCH', `/${sumiu}`, { imagem_principal: true }),
+    ]) {
+      assert.deepEqual([x.status, x.j.codigo], [404, 'ARQUIVOS_NAO_ENCONTRADO']);
+      assert.match(x.j.mensagem, /não existe mais/);
+    }
   });
 });
 
@@ -371,6 +384,7 @@ test('falha no meio: arquivo que não existe, venceu ou já foi usado não deixa
     for (const [id, status, codigo] of [[4040, 404, 'ARQUIVOS_NAO_ENCONTRADO'], [vencido, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'], [usado, 410, 'ARQUIVOS_UPLOAD_EXPIRADO']] as const) {
       const r = await pedir('POST', '', { upload_id: id, secao: 'projeto', nome: 'n' });
       assert.deepEqual([r.status, r.j.codigo], [status, codigo]);
+      assert.match(r.j.mensagem, /Escolha o arquivo de novo/, 'diz o que fazer, e não o código da plataforma');
     }
   });
   assert.equal(c.dados.docs(c.estudo).length, 0);

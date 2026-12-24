@@ -72,6 +72,12 @@ export function validarLink(v: unknown): Resultado<string> {
     || url.username !== '' || url.password !== '' || !HOST.test(url.hostname)) {
     return { erro: LINK_INVALIDO };
   }
+  // O navegador lê "12345" ou "1.2" como número de IP e o reescreve (0.0.48.57): o link abriria
+  // um lugar que ninguém digitou. IP só passa escrito por inteiro.
+  if (/^\d+(\.\d+){3}$/.test(url.hostname)) {
+    const digitado = v.replace(/^https?:\/\//i, '').split(/[/?#]/)[0].replace(/:\d*$/, '');
+    if (digitado !== url.hostname) return { erro: LINK_INVALIDO };
+  }
   // `href` é a forma que o navegador vai abrir, já codificada (e por isso pode crescer).
   if (url.href.length > LIMITE_LINK) return { erro: `O endereço passa de ${LIMITE_LINK} caracteres.` };
   return { valor: url.href };

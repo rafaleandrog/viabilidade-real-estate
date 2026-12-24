@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { acessoLeituraEstudo, acessoEscritaEstudo, acessoNegado } from '../permissoes-estudo.js';
 import { idDeRota } from './coercao-numerica.js';
+import { comUrl } from './url-arquivo.js';
 import { capaDoEstudo, capaVemAntes, ehSecao, validarLink, validarNome } from '../../frontend/documento-regras.js';
 
 // Rotas dos documentos do estudo (`estudo_documentos`): os itens do Data room, que são
@@ -23,14 +24,20 @@ class Recusa extends Error {
   constructor(readonly http: number, readonly codigo: string, mensagem: string) { super(mensagem); }
 }
 
+/** O que a pessoa pode fazer. O texto da plataforma é escrito para quem programa. */
+const MENSAGEM_DO_ARQUIVO: Record<string, string> = {
+  ARQUIVOS_NAO_ENCONTRADO: 'O arquivo não existe mais. Escolha o arquivo de novo.',
+  ARQUIVOS_UPLOAD_EXPIRADO: 'O arquivo enviado não está mais disponível. Escolha o arquivo de novo.',
+};
+
 /**
  * A plataforma recusa um upload (vencido, de outro usuário, de outro destino) lançando um
  * erro com `codigo` `ARQUIVOS_…` e `status`. É recusa do pedido, não falha do servidor.
  */
 function responderFalha(res: Response, onde: string, e: any): void {
   const http = Number(e?.http ?? e?.status);
-  if (typeof e?.codigo === 'string' && http >= 400 && http < 500 && (e.http || e.codigo.startsWith('ARQUIVOS_'))) {
-    erro(res, http, e.codigo, e.message);
+  if (typeof e?.codigo === 'string' && http >= 400 && (e.http || http < 500) && (e.http || e.codigo.startsWith('ARQUIVOS_'))) {
+    erro(res, http, e.codigo, MENSAGEM_DO_ARQUIVO[e.codigo] ?? e.message);
     return;
   }
   console.error(`Erro em ${onde}:`, e);
@@ -39,11 +46,15 @@ function responderFalha(res: Response, onde: string, e: any): void {
 
 const CATEGORIAS = ['imagem_principal', 'render', 'planta'];
 
-/** Só imagem pode ser a principal; sem conseguir conferir o tipo, recusa. */
-async function ehImagem(req: Request, arquivoId: unknown): Promise<boolean> {
-  if (arquivoId == null || !req.arquivos) return false;
-  const meta = await req.arquivos.lerMetadados(Number(arquivoId));
-  return typeof meta?.mime === 'string' && meta.mime.startsWith('image/');
+/** Só imagem pode ser a principal; sem conseguir conferir o tipo, recusa, com o motivo de cada caso. */
+async function exigirImagem(req: Request, arquivoId: unknown): Promise<void> {
+  if (arquivoId != null) {
+    if (!req.arquivos) throw new Recusa(503, 'ARQUIVOS_INDISPONIVEL', 'Não foi possível conferir a imagem agora. Tente de novo.');
+    const meta = await req.arquivos.lerMetadados(Number(arquivoId));
+    if (!meta) throw new Recusa(404, 'ARQUIVOS_NAO_ENCONTRADO', MENSAGEM_DO_ARQUIVO.ARQUIVOS_NAO_ENCONTRADO);
+    if (typeof meta.mime === 'string' && meta.mime.startsWith('image/')) return;
+  }
+  throw new Recusa(400, 'NAO_E_IMAGEM', 'A imagem principal precisa ser um arquivo de imagem.');
 }
 
 /**
@@ -64,19 +75,6 @@ async function travarEstudo(tx: any, estudoId: number): Promise<any> {
   const estudo = await tx.buscar('estudos', estudoId, { travar: true });
   if (!estudo) throw new Recusa(404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado');
   return estudo;
-}
-
-/**
- * Anexa a URL assinada do arquivo. `estudo_documentos` é `restrito`: o download direto por
- * sessão responde 403, e a URL de `req.arquivos.url` libera por token. Link, arquivo
- * ausente ou vencido → `url` null.
- */
-async function comUrl(req: Request, d: any): Promise<any> {
-  let url: string | null = null;
-  if (d.documento != null && req.arquivos) {
-    try { url = await req.arquivos.url(Number(d.documento), 3600); } catch { url = null; }
-  }
-  return { ...d, url };
 }
 
 // GET /estudos/:id/empreendimento/documentos — lista os documentos do estudo
@@ -128,9 +126,7 @@ rotasEmpreendimento.post('/estudos/:id/empreendimento/documentos', async (req: R
       conteudo = { documento: upload_id, nome_arquivo: typeof nome_arquivo === 'string' ? nome_arquivo.slice(0, 255) : null };
     }
     const marcarCapa = categoria === 'imagem_principal';
-    if (marcarCapa && !await ehImagem(req, upload_id)) {
-      erro(res, 400, 'NAO_E_IMAGEM', 'A imagem principal precisa ser um arquivo de imagem.'); return;
-    }
+    if (marcarCapa) await exigirImagem(req, upload_id);
 
     const doc = await req.dados!.transaction(async (tx: any) => {
       const estudo = await travarEstudo(tx, estudoId);
@@ -186,9 +182,7 @@ rotasEmpreendimento.patch('/estudos/:id/empreendimento/documentos/:docId', async
     const naoEncontrado = () => new Recusa(404, 'DOCUMENTO_NAO_ENCONTRADO', 'Documento não encontrado neste estudo');
     const atual = await req.dados!.buscar('estudo_documentos', docId);
     if (!atual || Number(atual.estudo_id) !== estudoId) throw naoEncontrado();
-    if (imagem_principal === true && !await ehImagem(req, atual.documento)) {
-      erro(res, 400, 'NAO_E_IMAGEM', 'A imagem principal precisa ser um arquivo de imagem.'); return;
-    }
+    if (imagem_principal === true) await exigirImagem(req, atual.documento ?? null);
 
     const doc = await req.dados!.transaction(async (tx: any) => {
       const estudo = await travarEstudo(tx, estudoId);

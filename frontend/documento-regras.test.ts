@@ -31,6 +31,8 @@ test('link recusado: tudo o que não é um endereço http(s) completo', () => {
     ' https://a.com', 'https://a.com ', 'https://a.com/a b', 'https://a.com/\n', 'https://a.com/\u00A0', 'https://a.com/\u200B', 'https://a .com',
     'https://usuario@a.com', 'https://u:s@a.com', 'https://:@a.com', 'https://a.com%40b.com', 'https://a.com\\@b.com',
     'https://a.com/"onmouseover="x', 'https://a.com/<script>', 'https://.', 'https://a..b', 'https://a.com:99999',
+    // O navegador os reescreve como IP (12345 vira 0.0.48.57).
+    'http://12345', 'http://12345/x', 'https://1.2', 'http://0x7f.1', 'http://1.2.3', 'http://010.1.1.1', 'http://１２３',
     `https://a.com/${'x'.repeat(2000)}`, `https://a.com/${'ã'.repeat(1000)}`,
   ];
   for (const v of recusados) assert.equal(ok(validarLink(v)), false, JSON.stringify(v)?.slice(0, 80));
