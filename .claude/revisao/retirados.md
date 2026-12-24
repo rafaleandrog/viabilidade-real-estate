@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v31-8c92a2d8 -->
+<!-- corpus=v31-31ca3a50 -->
 
 # Achados retirados — não levante de novo sem evidência nova
 
@@ -150,7 +150,7 @@ que não descreve o caso dele. Achado de lente.
 - **Por que é falsa:** o recebimento muda de fato, e cada etiqueta descreve o que se recebe: o plano antigo paga no intervalo da periodicidade, e o aplicado vira `ate_marco`, mensal até o fim da obra. ⚠️ Derruba só o erro de ETIQUETA. Aplicar um plano antigo troca semestral por mensal, e se isso é correto é questão ABERTA de produto: não use esta entrada para calar um achado sobre a troca.
 - **Evidência:** `frontend/fluxo-caixa-motor.ts:538-548` (`vencimentosAoLongoObra` usa o intervalo) e `:1053-1057` (`ao_longo_obra` vira `ate_marco` sem periodicidade).
 - **Data:** 2026-12-23 · PR 1197
-- **Revogada:** aplicar o plano antigo passou a manter o intervalo (`intervaloMeses` no componente), e a etiqueta não muda mais; se mudar, é achado · 2026-12-24
+- **Revogada:** aplicar o plano antigo passou a manter o intervalo (`intervaloMeses`, `frontend/fluxo-caixa-motor.ts:1071`), e a etiqueta não muda mais; se mudar, é achado. A evidência acima descreve o código de antes do PR 1207 · 2026-12-24
 
 ### `textoPayback` mostra `M+N` para um fluxo sem payback
 - **Afirmação:** quando o mês do payback cai fora de todo período da visão Anual, `paybackMes` fica nulo, `paybackMesDoProjeto` continua preenchido e o texto sai como se houvesse payback.
@@ -184,6 +184,6 @@ que não descreve o caso dele. Achado de lente.
 
 ### `max-width: 100%` num primitivo é CSS de tela proibido
 - **Afirmação:** limitar a largura de um `urbi-*` à do contêiner, no `static styles` da tela, viola a regra "Tela não escreve CSS" e bloqueia o merge.
-- **Por que é falsa:** o app já limita assim campos do Funding, das Premissas e de Resultados; `urbi-select` e `urbi-linha` não têm prop de largura no SDK fixado, e sem o limite a opção de nome longo passa da borda no celular. ⚠️ Derruba só o limite `max-width: 100%` sem prop equivalente. Cor, espaçamento, altura ou largura fixa num primitivo continuam achado, e o conserto de fundo é pedido à plataforma.
-- **Evidência:** `frontend/tela-analise-mercado.ts:109`, `frontend/funding-janela.ts:94` e `frontend/render/mercado-preliminar.render.test.ts:20` (`seletorLargura`).
+- **Por que é falsa:** `urbi-select` e `urbi-linha` não têm prop de largura no SDK fixado, e sem o limite a opção de nome longo passa da borda no celular. ⚠️ Derruba só o limite `max-width: 100%` sem prop equivalente. Cor, espaçamento, altura ou largura fixa num primitivo continuam achado, e o conserto de fundo é pedido à plataforma.
+- **Evidência:** `frontend/tela-analise-mercado.ts:109` e `frontend/render/mercado-preliminar.render.test.ts:20` (`seletorLargura`).
 - **Data:** 2026-12-24 · PR 1209
