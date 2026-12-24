@@ -201,7 +201,11 @@ export class ViabTelaCenarios extends LitElement {
     }
   }
 
+  /** Só a leitura mais recente desenha: a que ficou para trás chegaria com o valor de antes de salvar. */
+  private _seq = 0;
+
   private async _carregar() {
+    const seq = ++this._seq;
     this.carregando = true;
     this.ilegivel = false;
     try {
@@ -215,6 +219,7 @@ export class ViabTelaCenarios extends LitElement {
         listarCenarios(this.estudo.id),
         listarFundingOperacoes(this.estudo.id),
       ]);
+      if (seq !== this._seq) return;
       // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
       this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, bm, cens);
@@ -244,6 +249,7 @@ export class ViabTelaCenarios extends LitElement {
       this.cenarios = cens?.erro ? [] : (cens.dados || []);
       this.cacheCalc.clear();  // baseConfig novo invalida tudo que estava memorizado
     } catch (e: any) {
+      if (seq !== this._seq) return;
       this.ilegivel = true;
       urbiVerso.notificar(e?.message || 'Erro ao carregar os cenários', 'erro');
     }

@@ -22,7 +22,7 @@ const DOCS_NOVOS = [
 ];
 
 const DOCS_APELO = [
-  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'mercado.pdf', documento: 17, texto_adicional: null, criado_em: '2026-11-04T12:00:00Z' },
+  { id: 7, tipo_dado: 'mercado', nome_arquivo: 'mercado.pdf', documento: 17, url: '/u/7?token=t', texto_adicional: null, criado_em: '2026-11-04T12:00:00Z' },
   { id: 8, tipo_dado: 'anuncios', nome_arquivo: null, documento: null, texto_adicional: 'Anúncios coletados na região' },
 ];
 

@@ -17,6 +17,7 @@ import {
   listarCurvas, listarCustosAvancado, criarCustoAvancado, removerCustoAvancado,
   listarFasesAvancado, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
+import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
 import { sumiu } from './rascunho-gravacao.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
@@ -818,6 +819,8 @@ export class ViabFluxoCustos extends LitElement {
       { rotulo: CATEGORIA_CONSTRUCAO, valores: mensalConstrucao, cor: 'var(--cor-primaria-solida)' },
       ...(mensalGestao ? [{ rotulo: CATEGORIA_GESTAO_OBRA, valores: mensalGestao, cor: 'var(--cor-alerta)' }] : []),
     ];
+    // O gráfico empilhado da plataforma recusa valor negativo (um estorno na Gestão): aí as colunas ficam lado a lado.
+    const temNegativo = series.some((s) => s.valores.some((v) => v < 0));
     const totalExibido = acumulado[acumulado.length - 1] ?? 0;
 
     return html`
@@ -836,7 +839,7 @@ export class ViabFluxoCustos extends LitElement {
         <div class="graf-bloco">
           <h4>Custo mensal da obra (R$ milhões)</h4>
           <urbi-grafico-colunas
-            ?empilhado=${incluirGestao}
+            ?empilhado=${incluirGestao && !temNegativo}
             legenda="sempre"
             formato="numero"
             .categorias=${c.meses}
@@ -1252,18 +1255,19 @@ export class ViabFluxoCustos extends LitElement {
 
   private async _adicionar(g: Grupo) {
     const estudoId = this.estudo.id;
+    const avisar = avisoDoEstudo(this);
     try {
       const res = avisarSeGravou(this, ['custos'], await criarCustoAvancado(estudoId, {
         grupo: g.id,
         cronograma_evento: g.eventoPadrao,
         ordem: this.custos.filter((c) => c.grupo === g.id).length,
       }));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao criar custo', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao criar custo', 'erro'); return; }
       if (this.estudo?.id !== estudoId) return;
       this.custosSalvos = [...this.custosSalvos, res];
-      urbiVerso.notificar('Custo adicionado.', 'sucesso');
+      avisar('Custo adicionado.', 'sucesso');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao criar custo', 'erro');
+      avisar(e?.message || 'Erro ao criar custo', 'erro');
     }
   }
 
@@ -1405,17 +1409,18 @@ export class ViabFluxoCustos extends LitElement {
 
   private _confirmarRemocao = async () => {
     const c = this.removerAlvo;
+    const avisar = avisoDoEstudo(this);
     this.removerAlvo = null;
     try {
       const res = avisarSeGravou(this, ['custos'], await removerCustoAvancado(this.estudo.id, c.id));
-      if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao remover', 'erro'); return; }
+      if (res?.erro) { avisar(res.mensagem || 'Erro ao remover', 'erro'); return; }
     } catch (e: any) {
       // Outra pessoa já tinha removido: a linha sai daqui também.
-      if (!sumiu('custo', e?.codigo)) { urbiVerso.notificar(e?.message || 'Erro ao remover', 'erro'); return; }
+      if (!sumiu('custo', e?.codigo)) { avisar(e?.message || 'Erro ao remover', 'erro'); return; }
     }
     this._removidas.add(Number(c.id));
     this.custosSalvos = this.custosSalvos.filter((x) => x.id !== c.id);
     this.rascunho.esquecer('custo', Number(c.id));
-    urbiVerso.notificar('Custo removido.', 'sucesso');
+    avisar('Custo removido.', 'sucesso');
   };
 }

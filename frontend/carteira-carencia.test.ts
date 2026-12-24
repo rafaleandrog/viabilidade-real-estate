@@ -7,9 +7,10 @@ import {
 import { validarComponentesSafra } from './fluxo-invariantes.js';
 import type { EventoCrono } from './fluxo-shared.js';
 
-// Carteira com a 1ª parcela dois ou mais meses depois da venda: o parcelamento
-// legado trimestral/semestral/anual, que o adaptador traduz em `prazo_fixo`
-// com `defasagemMeses` = o intervalo, ou um plano gravado pela API. A PMT é a
+// Carteira de uma tabela MENSAL com a 1ª parcela dois ou mais meses depois da venda: o
+// plano trimestral/semestral/anual aplicado antes de `intervaloMeses` existir, que tem
+// só `defasagemMeses` = o intervalo, ou um plano gravado pela API (com o intervalo, a
+// parcela paga a carência: `parcela-obra-nao-mensal.test.ts`). A PMT é a
 // de uma tabela com o 1º vencimento um período depois da venda, e a carteira
 // capitaliza a carência mês a mês, então o saldo NÃO fecha no último
 // vencimento. O que se exige aqui: (a) nenhum zeramento forçado esconde esse
@@ -26,7 +27,7 @@ const HORIZONTE = 100;
 type PrazoFixo = Extract<ComponentePagamento, { tipo: 'prazo_fixo' }>;
 
 function legado(periodicidade: string): PrazoFixo {
-  const fp = { entrada: [], parcelas: [{ pct: 100, parcelas: 4, periodicidade }] };
+  const fp = { entrada: [], parcelas: [{ pct: 100, parcelas: 4, periodicidade, mensalAposCarencia: periodicidade }] };
   const cs = componentesDoLegado(fp, CRONO, JUROS_AA);
   assert.equal(cs.length, 1, 'o plano é só o parcelamento');
   assert.equal(cs[0].tipo, 'prazo_fixo');

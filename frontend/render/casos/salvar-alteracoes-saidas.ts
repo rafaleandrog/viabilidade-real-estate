@@ -193,6 +193,32 @@ export const caso = {
     s.segurar = () => undefined;
     const salvarComGravacao = { noMeio, saiu: !tela(), corpos: s.escritas.slice(marcaVoo).map((e) => e.corpo) };
 
+    // "Sair sem salvar" com o primeiro pedido já enviado: ele fica gravado, o resto não vai, e o
+    // aviso diz isso. Recusado o pedido, nada foi salvo e não há o que avisar.
+    const abandonadas: any[] = [];
+    for (const recusa of [undefined, { erro: 'ERRO_INTERNO', mensagem: 'fora do ar' }]) {
+      mudarRota(`/detalhe/${A}/empreendimento/informacoes`);
+      await esperarAte(() => !!matricula());
+      await assentar(tela());
+      let soltarEnvio = () => {};
+      const envio = new Promise<void>((ok) => { soltarEnvio = ok; });
+      s.segurar = (metodo) => (metodo === 'PATCH' ? envio : undefined);
+      s.recusar = () => recusa;
+      await sujar(`47.00${abandonadas.length}`);
+      s.avisos.length = 0;
+      botaoSalvar(tela()).click();
+      await assentar(tela());
+      mudarRota('/');
+      await pausa(30);
+      await responder(tela(), 'Sair sem salvar');
+      await esperarAte(() => !tela());
+      soltarEnvio();
+      await pausa(60);
+      abandonadas.push(s.avisos.map((a) => `${a.tipo}: ${a.mensagem}`));
+      s.segurar = () => undefined;
+      s.recusar = () => undefined;
+    }
+
     // Preliminar: criar o Avançado também pergunta.
     mudarRota(`/detalhe/${P}/premissas/custos`);
     await esperarAte(() => !!achar(tela()?.shadowRoot, 'viab-tela-premissas'));
@@ -210,7 +236,7 @@ export const caso = {
     repintarAbas(app.renderRoot);
 
     return {
-      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, duasVezes, salvarFalhou, salvarComGravacao, submeteu, aprovado, papeis, decidir,
+      fecharLimpo, fecharSujo, comMudanca, mesmaTela, aoSair, cancelou, paraOutro, duasVezes, salvarFalhou, salvarComGravacao, abandonadas, submeteu, aprovado, papeis, decidir,
       saiuSemSalvar, reaberto, semMudanca, sujoNoPreliminar, derivar, derivarFechado,
     };
   },

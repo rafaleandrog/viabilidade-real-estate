@@ -23,7 +23,9 @@ uma grava a outra lê. As fontes anexadas também aparecem no Data room, só par
 1. No card **Fontes do apelo**, clique em **Adicionar fonte** e escolha o **Tipo de fonte**
    (Anúncios, População, Mercado ou Outro). Um **Arquivo** (PDF, Word, Excel) é anexado assim que
    escolhido; um **Texto adicional** (a população do município ou do bairro, por exemplo) entra por
-   **Anexar texto**. Cada fonte pode ser removida na própria lista.
+   **Anexar texto**. Na lista, PDF tem **Abrir**, em outra aba, e Word e Excel têm **Baixar**; cada fonte pode ser removida ali.
+   Se a leitura do apelo falhar ao abrir a página, os dois cards dizem que não foi possível ler e oferecem
+   **Tentar de novo**; se falhar depois, o que já estava na tela fica e um aviso informa a falha.
 2. No card **Apelo comercial**, clique em **Recalcular** (desabilitado enquanto não há fonte). O
    servidor extrai o conteúdo dos arquivos, monta o prompt e consulta o modelo com um esquema de
    resposta estruturado. Se algum arquivo não puder ser lido, a análise termina e o aviso diz qual.
@@ -66,7 +68,7 @@ precisa estar habilitado para o app na instância; caso contrário a análise re
 
 | Rota | O que faz |
 |---|---|
-| `GET /estudos/:id/apelo-comercial` | o resultado, os documentos anexados e a lista de fatores |
+| `GET /estudos/:id/apelo-comercial` | o resultado, os documentos anexados (cada um com `url`, o endereço temporário do arquivo, e `url_falhou`, verdadeiro quando ele existe mas o endereço não saiu nesta leitura) e a lista de fatores |
 | `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` | anexa e remove fontes |
 | `POST /estudos/:id/apelo-comercial` | dispara a IA; `422 IA_INDISPONIVEL` sem o framework; `422 IA_SEM_NOTAS` quando a resposta não traz nenhuma nota válida (nada é gravado, nenhum evento) |
 

@@ -85,6 +85,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
   // Apelo Comercial (Rodada 18, fase 12): a nota e as fontes moram nesta página.
   @state() private apelo: any = null;
   @state() private documentosApelo: any[] = [];
+  /** O Apelo não foi lido e não há leitura anterior na tela. */
+  @state() private apeloIlegivel = false;
   /**
    * Estudo Preliminar (Rodada 18, fase 15): as rotas do Avançado respondem 422
    * `NIVEL_INVALIDO` e o Preliminar não tem cronograma nem fluxo. O lado
@@ -112,15 +114,16 @@ export class ViabTelaAnaliseMercado extends LitElement {
   }
 
   /** O lado "projeto" do Preliminar, só do estudo e do catálogo de Produtos. */
-  private async _carregarPreliminar() {
+  private async _carregarPreliminar(vale: () => boolean) {
     const desde = this.rascunho?.versao ?? 0;
     const [mercado, regioes, apelo, prod, cfg] = await Promise.all([
       buscarAnaliseMercado(this.estudo.id),
       listarRegioesMercado(),
-      buscarApelo(this.estudo.id).catch(() => null),
+      this._lerApelo(),
       listarProdutosPreliminar(this.estudo.id),
       buscarConfig(),
     ]);
+    if (!vale()) return;
     this._aplicarApelo(apelo);
     this.regioes = regioes?.erro ? [] : (regioes.dados || []);
     this.receitas = [];
@@ -144,12 +147,17 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this._aplicarMercado(mercado);
   }
 
+  /** Só a leitura mais recente desenha: a que ficou para trás chegaria com o valor de antes de salvar. */
+  private _seq = 0;
+
   private async _carregar() {
+    const seq = ++this._seq;
+    const vale = () => seq === this._seq;
     this.carregando = true;
     try {
       if (this._ehPreliminar) {
-        await this._carregarPreliminar();
-        this.carregando = false;
+        await this._carregarPreliminar(vale);
+        if (vale()) this.carregando = false;
         return;
       }
       const [receitas, custos, curvas, crono, params, mercado, regioes, apelo] = await Promise.all([
@@ -160,9 +168,10 @@ export class ViabTelaAnaliseMercado extends LitElement {
         buscarParametrosAvancado(this.estudo.id),
         buscarAnaliseMercado(this.estudo.id),
         listarRegioesMercado(),
-        // O Apelo não derruba a página: sem ele, o bloco mostra o estado vazio.
-        buscarApelo(this.estudo.id).catch(() => null),
+        // O Apelo não derruba a página: sem ele, os blocos dizem que a leitura falhou.
+        this._lerApelo(),
       ]);
+      if (!vale()) return;
       this._aplicarApelo(apelo);
       this.regioes = regioes?.erro ? [] : (regioes.dados || []);
       this.receitas = receitas?.erro ? [] : (receitas.dados || []);
@@ -193,6 +202,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
           (si: number, t: any) => si + n(t.quantidade), 0), 0);
       this._aplicarMercado(mercado);
     } catch (e: any) {
+      if (!vale()) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
     this.carregando = false;
@@ -206,21 +216,33 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
   }
 
+  /** A falha vira resposta: o Apelo não derruba a página, e quem aplica sabe que não leu. */
+  private async _lerApelo(): Promise<any> {
+    const seq = ++this._seqApelo;
+    const res = await buscarApelo(this.estudo.id).catch((e: any) => ({ erro: true, mensagem: e?.message }));
+    return { ...res, seq };
+  }
+
+  /** O Apelo é lido com a página e também sozinho: só a leitura pedida por último é aplicada. */
+  private _seqApelo = 0;
+
   private _aplicarApelo(res: any) {
-    // Falha de leitura não zera o que já estava na tela: avisa e mantém.
-    if (res?.erro) {
-      if (this.carregado) urbiVerso.notificar(res.mensagem || 'Não foi possível reler o apelo', 'erro');
-      if (this.apelo === null && this.documentosApelo.length === 0) { this.apelo = null; this.documentosApelo = []; }
+    if (res.seq !== this._seqApelo) return;
+    // Falha de leitura não zera o que já estava na tela: avisa e mantém. Sem nada na tela,
+    // os blocos dizem que não leram, em vez de "Nenhuma fonte anexada".
+    if (res.erro) {
+      this.apeloIlegivel = this.apelo === null && this.documentosApelo.length === 0;
+      urbiVerso.notificar(res.mensagem || 'Não foi possível ler o apelo', 'erro');
       return;
     }
-    this.apelo = res?.apelo ?? null;
-    this.documentosApelo = res?.documentos ?? [];
+    this.apeloIlegivel = false;
+    this.apelo = res.apelo ?? null;
+    this.documentosApelo = res.documentos ?? [];
   }
 
   /** Relê só o Apelo depois que um dos blocos gravou. */
   private async _recarregarApelo() {
-    try { this._aplicarApelo(await buscarApelo(this.estudo.id)); }
-    catch (e: any) { urbiVerso.notificar(e?.message || 'Erro ao recarregar o apelo', 'erro'); }
+    this._aplicarApelo(await this._lerApelo());
   }
 
   render(): TemplateResult {
@@ -236,7 +258,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     // Sem NENHUM lado: o estudo ainda não tem dados para comparar nada.
     // O Apelo não depende dos dados do projeto: com Apelo gravado, ou para quem pode anexar
     // a primeira fonte, a página aparece mesmo sem tipologia, custo ou retrato.
-    const temApelo = this.apelo !== null || this.documentosApelo.length > 0 || this.editavel;
+    const temApelo = this.apelo !== null || this.documentosApelo.length > 0 || this.apeloIlegivel || this.editavel;
     if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m && !temApelo) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-chart-simple"
@@ -272,9 +294,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
 
       <urbi-grid min=${minDaFileira('420px', 2)} @viab:apelo-alterado=${() => this._recarregarApelo()}>
         <viab-apelo-nota .estudo=${this.estudo} .apelo=${this.apelo} .documentos=${this.documentosApelo}
-          .editavel=${this.editavel}></viab-apelo-nota>
+          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel}></viab-apelo-nota>
         <viab-apelo-fontes .estudo=${this.estudo} .documentos=${this.documentosApelo}
-          .editavel=${this.editavel}></viab-apelo-fontes>
+          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel}></viab-apelo-fontes>
       </urbi-grid>
 
       ${this._renderMacro()}

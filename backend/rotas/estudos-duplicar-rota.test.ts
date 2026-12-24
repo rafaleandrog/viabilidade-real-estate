@@ -4,6 +4,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { rotasEstudos } from './estudos.js';
 import esquemaApp from '../../schema.json';
+import { LIMITE_ID_LEGIVEL } from '../identificacao.js';
 
 // #634 — PROVA DE FIAÇÃO DE PONTA A PONTA. A leitura de `avancado_linhas_custo`
 // dentro de `duplicarDadosAvancado` usava `listar(..., por_pagina: 500)`: um
@@ -617,6 +618,33 @@ test('#1160: criar grava o nome digitado, e id_legivel/sequencia continuam preen
     assert.equal(corpo.sequencia, 3);
     assert.equal(corpo.id_legivel, 'inc_residencialx_df_003');
   });
+});
+
+test('nome comprido: criar e duplicar guardam o nome inteiro e cortam só o identificador; acima de 200, recusa', async () => {
+  const dados = new DadosFake();
+  const nome = 'Residencial '.repeat(16) + 'da Serra'; // 200 caracteres
+  assert.equal(nome.length, 200);
+  await comServidor(criarApp(dados), async (base) => {
+    const criar = (n: string) => enviar(`${base}/estudos`, 'POST', { nome: n, tipo_empreendimento: 'incorporacao', uf: 'DF' });
+    const res = await criar(nome);
+    const criado: any = await res.json();
+    assert.equal(res.status, 201, JSON.stringify(criado));
+    const copia: any = await (await enviar(`${base}/estudos/${criado.id}/duplicar`, 'POST')).json();
+    for (const [e, seq] of [[criado, '001'], [copia, '002']] as const) {
+      assert.equal(e.nome, nome);
+      assert.equal(e.id_legivel.length, 100);
+      assert.match(e.id_legivel, new RegExp(`^inc_residencialresidencial.*_df_${seq}$`));
+    }
+    const longo = await criar(`${nome}x`);
+    assert.equal(longo.status, 400);
+    const corpo: any = await longo.json();
+    assert.equal(corpo.codigo, 'NOME_INVALIDO');
+    assert.match(corpo.mensagem, /até 200 caracteres/);
+  });
+});
+
+test('LIMITE_ID_LEGIVEL é o limite declarado no schema.json', () => {
+  assert.equal(esquemaApp.tabelas.estudos.colunas.id_legivel.limite, LIMITE_ID_LEGIVEL);
 });
 
 test('#1160: ler um estudo antigo (lista e detalhe) não devolve o nome montado', async () => {

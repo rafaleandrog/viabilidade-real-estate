@@ -97,7 +97,6 @@ export const caso = {
       editavel: true,
       grupo: 'diretos',
       carregando: false,
-      carregado: true,
       custosSalvos: [CONSTRUCAO, GESTAO, PROJETOS, MARKETING],
       linhasReceita: [RECEITA],
       ctxCusto: { areaPrivativaTotal: 1000, areaTerreno: 0, vgvTotal: 10_000_000, vgvVendavel: 10_000_000, receitaTotal: 10_000_000 },

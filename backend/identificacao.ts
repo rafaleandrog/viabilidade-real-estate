@@ -25,6 +25,9 @@ export interface Identificacao {
   sequencia: number;
 }
 
+/** Limite da coluna `estudos.id_legivel` no schema.json. */
+export const LIMITE_ID_LEGIVEL = 100;
+
 /** Sigla do tipo de empreendimento (LOT/INC), com o mesmo fallback de sempre. */
 export function siglaDoTipo(tipo_empreendimento: string): string {
   return SIGLAS[tipo_empreendimento] ?? tipo_empreendimento.slice(0, 3).toUpperCase();
@@ -56,9 +59,11 @@ export async function gerarIdentificacao(
   }
   const seqPad = String(sequencia).padStart(3, '0');
 
-  const id_legivel = [slug(sigla), slug(nome), slug(uf), seqPad]
-    .filter((p) => p !== '')
-    .join('_');
+  // Só o trecho do nome é cortado: a sequência, que torna o identificador único, fica inteira.
+  const montar = (doNome: string) => [slug(sigla), doNome, slug(uf), seqPad].filter((p) => p !== '').join('_');
+  const doNome = slug(nome);
+  const excesso = Math.max(0, montar(doNome).length - LIMITE_ID_LEGIVEL);
+  const id_legivel = montar(doNome.slice(0, doNome.length - excesso));
 
   return { id_legivel, nome_exibicao: nome, sequencia };
 }

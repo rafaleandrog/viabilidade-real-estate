@@ -99,7 +99,11 @@ export class ViabFluxoVer extends LitElement {
 
   private _cartoesIniciados = new WeakMap<object, string>();
 
+  /** Só a leitura mais recente desenha: a que ficou para trás chegaria com o valor de antes de salvar. */
+  private _seq = 0;
+
   private async _carregar() {
+    const seq = ++this._seq;
     this.carregando = true;
     try {
       const [receitas, custos, curvas, crono, params, operacoes, tipologias] = await Promise.all([
@@ -111,6 +115,7 @@ export class ViabFluxoVer extends LitElement {
         listarFundingOperacoes(this.estudo.id),
         listarTipologiasCatalogo(this.estudo.id),
       ]);
+      if (seq !== this._seq) return;
       // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
@@ -127,6 +132,7 @@ export class ViabFluxoVer extends LitElement {
       };
       this._recalcular();
     } catch (e: any) {
+      if (seq !== this._seq) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar o fluxo', 'erro');
     }
     this.carregando = false;

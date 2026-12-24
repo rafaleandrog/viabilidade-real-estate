@@ -67,8 +67,11 @@ saldo de chaves é derivado (`100 − Σ entrada − Σ parcelas`) e não é per
 cujas `participacaoPct` fecham 100 %, com `taxaMensal` e `sinalPct` por componente. Cada componente
 traz, como número, os campos que o cálculo lê: `participacaoPct` (0 a 100) em todos; `descontoPct`
 (0 a 100) no `imediato`; `sinalPct` (0 a 100) e `defasagemMeses` (inteiro ≥ 0) no `prazo_fixo` e
-no `ate_marco`, mais `prazoMeses` (inteiro ≥ 1) no primeiro e `marcoMes` (inteiro ≥ 0) no
-segundo; `mesPagamento` (inteiro ≥ 0) no `concentrado`; `marcoMes` e `carenciaMeses` (inteiros ≥ 0) e
+no `ate_marco`, mais `prazoMeses` (inteiro ≥ 1) no primeiro, que aceita ainda `intervaloMeses` (3, 6 ou 12) quando a
+parcela é trimestral, semestral ou anual — sem ele, é mensal —, e `marcoMes` (inteiro ≥ 0) no
+segundo, que aceita ainda, sempre juntos, `intervaloMeses` (1, 3, 6 ou 12) e `inicioMes` (inteiro ≥ 0 e até o
+`marcoMes`, o início da obra) quando a parcela vence a cada intervalo desde o início da obra — sem os dois, é todo mês a
+partir do seguinte à venda; `mesPagamento` (inteiro ≥ 0) no `concentrado`; `marcoMes` e `carenciaMeses` (inteiros ≥ 0) e
 `prazoMeses` (inteiro ≥ 1) na `carteira_pos_marco` — o `marcoMes` dela é gravado, mas o cálculo
 usa sempre o fim da obra vigente no Cronograma, para a carência continuar contada da entrega. Componente sem algum deles, com texto no
 lugar do número ou fora da faixa é recusado com `400 FLUXO_PAGAMENTO_INVALIDO`, e a mensagem nomeia
@@ -196,7 +199,8 @@ notificações, eventos e ferramentas mostram. Nomes repetidos são permitidos. 
 `nome_exibicao` não é lida pelo app (estudos antigos guardam nela um rótulo com sigla, UF e número).
 
 `id_legivel` é o identificador interno e único do estudo, montado na criação com sigla, nome, UF e
-`sequencia` (que incrementa por tipo), sem espaços nem acentos (`inc_patiourbita1_df_002`). Ele não
+`sequencia` (que incrementa por tipo), sem espaços nem acentos (`inc_patiourbita1_df_002`). Tem até 100 caracteres: se o nome é comprido, só o trecho do nome é cortado
+aqui, e o `nome` do estudo fica inteiro. Ele não
 muda quando o estudo é renomeado e não serve de nome.
 
 ## Núcleo

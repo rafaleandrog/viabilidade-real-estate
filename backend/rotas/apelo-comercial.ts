@@ -8,6 +8,7 @@ import {
   montarContextoApeloDoEstudo, normalizarRespostaApelo, contarNotasValidas,
 } from '../apelo-comercial.js';
 import { localidadeDoEstudo } from './localidade-estudo.js';
+import { comUrl } from './url-arquivo.js';
 
 export const rotasApelo: ReturnType<typeof Router> = Router();
 
@@ -35,7 +36,7 @@ rotasApelo.get('/estudos/:id/apelo-comercial', async (req: Request, res: Respons
     let documentos: any[] = [];
     if (apelo) {
       const d = await req.dados!.listar('apelo_comercial_documentos', { filtros: { apelo_id: apelo.id }, por_pagina: 100 });
-      documentos = d.dados;
+      documentos = await Promise.all(d.dados.map((doc: any) => comUrl(req, doc)));
     }
     res.json({ apelo, documentos, fatores: FATORES });
   } catch (e: any) {

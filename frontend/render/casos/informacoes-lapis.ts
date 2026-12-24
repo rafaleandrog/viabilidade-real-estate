@@ -2,7 +2,7 @@
 // limites de texto; a faixa com mais de uma principal; o Apelo sem endereço. As asserções moram em
 // `empreendimento.render.test.ts`.
 
-import { assentar, botaoSalvar, clicarSalvar, emitir, estadoDoBotao, patches } from './salvar-apoio.js';
+import { achar, assentar, botaoSalvar, clicarSalvar, emitir, estadoDoBotao, patches } from './salvar-apoio.js';
 import { esperarAte, pausa } from './faixa-apoio.js';
 import {
   campo, caso as comportamento, dado, el, estudo, imagem, montar, nomesNaFaixa, q, renomearPeloLapis, s, texto, titulo,
@@ -145,18 +145,32 @@ export const caso = {
     await montar(raiz, { [A]: estudo(A, { docs: [imagem(1), imagem(2)] }) });
     const nenhuma = nomesNaFaixa();
 
-    // ── O Apelo como a rota dele devolve: a linha crua, sem endereço ───────
+    // ── As fontes do Apelo: com endereço, e sem ele por dois motivos ───────
     const hostil = '<img src=x onerror=alert(1)>.png';
     await montar(raiz, { [A]: estudo(A, {
       docs: [imagem(1, { nome: hostil, nome_arquivo: hostil })],
-      apelo: [{ id: 7, tipo_dado: 'mercado', documento: 7, nome_arquivo: 'mercado.pdf' }],
+      apelo: [{ id: 7, tipo_dado: 'mercado', documento: 7, nome_arquivo: 'mercado.pdf', url: '/u/7?token=t' },
+        { id: 8, tipo_dado: 'mercado', documento: 8, nome_arquivo: 'sumiu.pdf', url: null, url_falhou: false },
+        { id: 9, tipo_dado: 'mercado', documento: 9, nome_arquivo: 'falhou.pdf', url: null, url_falhou: true }],
     }) });
     const tabela = q('.projetos urbi-tabela');
-    const acoes = document.createElement('div');
     const coluna = tabela.colunas.find((c: any) => c.id === 'acoes');
     const { render } = await import('lit');
-    render(coluna.render(tabela.linhas[0]), acoes);
-    const apelo = { texto: texto(acoes), botoes: acoes.querySelectorAll('urbi-botao').length };
+    const apelo = tabela.linhas.map((l: any) => {
+      const acoes = document.createElement('div');
+      render(coluna.render(l), acoes);
+      return [texto(acoes), acoes.querySelectorAll('urbi-botao').length];
+    });
+    // Releitura das fontes que falha: a lista fica, e a página diz que ela pode estar velha.
+    const VELHA = 'Não foi possível reler parte dos arquivos; a lista pode estar desatualizada.';
+    const avisaVelha = () => texto(q('.projetos')).includes(VELHA);
+    const releituraApelo: any[] = [avisaVelha()];
+    for (const falha of [true, false]) {
+      s.recusarLeitura = (rota: string) => (falha && rota.includes('apelo-comercial') ? { erro: true, mensagem: 'fora do ar' } : undefined);
+      await achar(el.shadowRoot, 'viab-empreendimento-info')._carregar();
+      await assentar(el);
+      releituraApelo.push(avisaVelha(), q('.projetos urbi-tabela').linhas.length);
+    }
     const nomeHostil = { legenda: texto(q('.legenda')), imagens: q('.imagens').querySelectorAll('img').length };
 
     // ── Soma dos imóveis diferente da área gravada: o aviso não depende de abrir "Alterar terreno" ──
@@ -224,6 +238,6 @@ export const caso = {
     // Deixa na tela o mesmo estado do caso irmão, que é o que o harness mede.
     await comportamento.montar(raiz);
 
-    return { imoveis, terreno, soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, nomeHostil };
+    return { imoveis, terreno, soma, falha, igual, ordem, depois, aberta, voo, uf, limite, semColuna, varias, nenhuma, apelo, releituraApelo, nomeHostil };
   },
 };

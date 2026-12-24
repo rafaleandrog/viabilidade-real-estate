@@ -333,3 +333,12 @@ export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo:
   if (avisos) return { mensagem: `${r.gravados > 0 ? 'Alterações salvas. ' : ''}${avisos}`, tipo: 'alerta' };
   return { mensagem: 'Alterações salvas.', tipo: 'sucesso' };
 }
+
+/**
+ * O aviso quando a pessoa escolheu "Sair sem salvar" com a gravação em curso: o pedido que já
+ * tinha ido ao servidor não volta, e o resto foi descartado. Nada gravado, nada a dizer.
+ */
+export function avisoDaGravacaoAbandonada(r: ResultadoGravacao): { mensagem: string; tipo: 'alerta' } | null {
+  if (r.gravados === 0) return null;
+  return { mensagem: 'Você saiu sem salvar, mas parte das alterações já tinha sido enviada e foi salva.', tipo: 'alerta' };
+}

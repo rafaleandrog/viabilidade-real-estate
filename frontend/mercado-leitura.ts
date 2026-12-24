@@ -6,6 +6,7 @@
 import { compararProjetoMercado } from './analise-mercado.js';
 import { fmtPct, fmtR$ } from './viab-format.js';
 import { dataColeta } from './regioes-resumo.js';
+import { itemDoApelo, type ItemDataRoom } from './data-room.js';
 
 /**
  * A nota do Apelo é GRAVADA de 1 a 5, com uma casa (é a escala que a IA usa), e EXIBIDA de
@@ -119,6 +120,8 @@ export interface LinhaFonte {
   fonte: string;
   tipo: string;
   arquivo: string;
+  /** A mesma fonte como item do Data room: é dele que saem os botões de abrir e baixar. */
+  item: ItemDataRoom;
 }
 
 /** Linhas da tabela "Fontes do apelo" a partir de `apelo_comercial_documentos`. */
@@ -133,6 +136,7 @@ export function linhasDeFontes(documentos: any[] | null | undefined): LinhaFonte
       fonte: resumo || arquivo || tipo,
       tipo,
       arquivo: d.documento || arquivo ? (arquivo || 'arquivo') : 'Só texto',
+      item: itemDoApelo(d),
     };
   });
 }

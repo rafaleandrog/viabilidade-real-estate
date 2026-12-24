@@ -141,6 +141,13 @@ export function totalDoFiltro(resumos: readonly ResumoDoCartao[]): { texto: stri
   };
 }
 
+/** Quantos estudos da lista ficaram sem número por falha: a dica do "—" não existe no toque. */
+export function avisoDeFalha(falhas: number): string {
+  if (falhas === 0) return '';
+  const quem = falhas === 1 ? 'Os números de 1 estudo não puderam' : `Os números de ${falhas} estudos não puderam`;
+  return `${quem} ser calculados agora e aparecem como “—”. Recarregue a página para tentar de novo.`;
+}
+
 export interface AcoesDoCartao { abrir: () => void; menu: (gatilho: HTMLElement) => void }
 
 /** Largura mínima de cada metade do cartão (identidade e números) para ficarem lado a lado. */

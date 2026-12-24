@@ -31,6 +31,8 @@ export interface ItemDataRoom {
   principal: boolean;
   /** Falso quando o arquivo venceu ou sumiu: a linha continua, sem nada para abrir. */
   disponivel: boolean;
+  /** O arquivo existe, mas a plataforma não devolveu o endereço nesta leitura. */
+  falhouAgora: boolean;
   soTexto: boolean;
 }
 
@@ -80,6 +82,42 @@ function vazio<T>(): Record<CategoriaDataRoom, T[]> {
   return { terreno: [], juridico: [], projeto: [], comercial: [], financeiro: [], outros: [] };
 }
 
+/** Guardado, com endereço ou sem ele só por uma falha de agora (`url_falhou`, do servidor). */
+function arquivoExiste(d: any): boolean {
+  return d.documento != null && (texto(d.url) !== '' || d.url_falhou === true);
+}
+
+function semEnderecoAgora(d: any): boolean {
+  return arquivoExiste(d) && texto(d.url) === '';
+}
+
+/** Uma fonte do Apelo Comercial (`apelo_comercial_documentos`) como item, só para leitura. */
+export function itemDoApelo(doc: any): ItemDataRoom {
+  const tipo = texto(doc.tipo_dado);
+  const categoria = categoriaDe(CATEGORIA_APELO, tipo);
+  const arquivo = texto(doc.nome_arquivo);
+  const semArquivo = !arquivo && !doc.documento;
+  const familia: FamiliaItem = semArquivo ? 'texto' : tipoDoArquivo(arquivo)?.familia ?? 'arquivo';
+  const adicional = texto(doc.texto_adicional).trim();
+  const nome = arquivo || (adicional ? `Texto: ${adicional.slice(0, 60)}` : 'Texto');
+  return {
+    origem: 'apelo',
+    id: Number(doc.id),
+    nome,
+    tipo,
+    rotuloTipo: `Apelo Comercial · ${rotuloDe(tipo)}`,
+    categoria,
+    familia,
+    url: texto(doc.url) || null,
+    link: null,
+    data: texto(doc.criado_em) || null,
+    principal: false,
+    disponivel: semArquivo || arquivoExiste(doc),
+    falhouAgora: semEnderecoAgora(doc),
+    soTexto: semArquivo,
+  };
+}
+
 export function agruparDataRoom(
   docsEmpreendimento: any[] | null | undefined,
   docsApelo: any[] | null | undefined,
@@ -108,36 +146,16 @@ export function agruparDataRoom(
       data: texto(d.criado_em) || null,
       principal: d.principal === true,
       // Sem endereço o arquivo não abre, tenha a plataforma já limpado a coluna ou não.
-      disponivel: link != null || (d.documento != null && texto(d.url) !== ''),
+      disponivel: link != null || arquivoExiste(d),
+      falhouAgora: link == null && semEnderecoAgora(d),
       soTexto: false,
     });
   }
 
   for (const d of Array.isArray(docsApelo) ? docsApelo : []) {
     if (d == null) continue;
-    const doc = d;
-    const tipo = texto(doc.tipo_dado);
-    const categoria = categoriaDe(CATEGORIA_APELO, tipo);
-    const arquivo = texto(doc.nome_arquivo);
-    const semArquivo = !arquivo && !doc.documento;
-    const familia: FamiliaItem = semArquivo ? 'texto' : tipoDoArquivo(arquivo)?.familia ?? 'arquivo';
-    const adicional = texto(doc.texto_adicional).trim();
-    const nome = arquivo || (adicional ? `Texto: ${adicional.slice(0, 60)}` : 'Texto');
-    grupos[categoria].push({
-      origem: 'apelo',
-      id: Number(doc.id),
-      nome,
-      tipo,
-      rotuloTipo: `Apelo Comercial · ${rotuloDe(tipo)}`,
-      categoria,
-      familia,
-      url: texto(doc.url) || null,
-      link: null,
-      data: texto(doc.criado_em) || null,
-      principal: false,
-      disponivel: true,
-      soTexto: semArquivo,
-    });
+    const item = itemDoApelo(d);
+    grupos[item.categoria].push(item);
   }
 
   return grupos;
@@ -146,6 +164,11 @@ export function agruparDataRoom(
 /** O que o botão "Abrir" abre: o link, ou o arquivo que o navegador mostra (PDF e imagem). Os demais só baixam. */
 export function enderecoParaAbrir(i: ItemDataRoom): string | null {
   return i.link ?? (i.familia === 'pdf' || i.familia === 'imagem' ? i.url : null);
+}
+
+/** O endereço assinado do arquivo, pedindo para baixar em vez de abrir. */
+export function enderecoParaBaixar(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}download=true`;
 }
 
 /**
@@ -177,7 +200,8 @@ export type EstadoChecklist = 'presente' | 'pendente' | 'indisponivel';
 export type FontesIndisponiveis = { empreendimento?: boolean; apelo?: boolean };
 
 function atende(c: { tipo: string; origem: OrigemDataRoom }, i: ItemDataRoom): boolean {
-  if (i.origem !== c.origem || !i.disponivel) return false;
+  // A fonte do Apelo conta por ter sido anexada: a nota já foi tirada dela, mesmo que o arquivo vença.
+  if (i.origem !== c.origem || (i.origem === 'empreendimento' && !i.disponivel)) return false;
   if (c.tipo === 'imagem_principal') return i.principal;
   if (c.tipo === 'documento') return !i.principal;
   return i.tipo === c.tipo;

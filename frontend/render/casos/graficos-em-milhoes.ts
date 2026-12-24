@@ -108,12 +108,15 @@ export const caso = {
     // Nove dígitos com a Gestão empilhada; e, à parte, um estorno: o primitivo recusa negativo empilhado.
     await custos(raiz, [custo(1, 'Construção', 987_654_321), custo(2, 'Gestão da obra', 123_456_789)], 'custos');
     await custos(raiz, [custo(1, 'Construção', -123_456_789)], 'custos-negativo');
+    await custos(raiz, [custo(1, 'Construção', 987_654_321), custo(2, 'Gestão da obra', -123_456_789)], 'custos-estorno');
     await custos(raiz, [], 'custos-vazio');
     await funding(raiz, [FAP], 'funding');
     await funding(raiz, [], 'funding-sem-operacao');
-    const tela = raiz.querySelector('#custos') as any;
-    tela.incluirGestaoObra = true;
-    await tela.updateComplete;
+    for (const id of ['#custos', '#custos-estorno']) {
+      const tela = raiz.querySelector(id) as any;
+      tela.incluirGestaoObra = true;
+      await tela.updateComplete;
+    }
   },
   async medir(raiz: HTMLElement) {
     const q = (id: string) => raiz.querySelector(`#${id}`) as any;
@@ -123,6 +126,10 @@ export const caso = {
       mensal: grafico(q('custos'), 'urbi-grafico-colunas'),
       acumulado: grafico(q('custos'), 'urbi-grafico-area'),
       negativo: { ...grafico(q('custos-negativo'), 'urbi-grafico-colunas'), empilhado: q('custos-negativo').shadowRoot.querySelector('urbi-grafico-colunas').hasAttribute('empilhado') },
+      empilhados: ['custos', 'custos-estorno'].map((id) => {
+        const g = q(id).shadowRoot.querySelector('urbi-grafico-colunas');
+        return [g.series.length, g.hasAttribute('empilhado')];
+      }),
       funding: grafico(q('funding'), 'urbi-grafico-linha.grafico-fap'),
       motor: [d.custoElegivelAcumulado, d.liberacaoAcumulada, serie.saldo, serie.saidas] as number[][],
       vazios: [

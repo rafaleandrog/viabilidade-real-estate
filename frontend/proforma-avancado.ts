@@ -34,7 +34,7 @@ import { CATEGORIA_MANUTENCAO_POS_OBRA } from './fluxo-shared.js';
 //   2. os indicadores de PROJETO já são desalavancados no app, e não por
 //      convenção — por construção: `tir`, `vpl`, `paybackMes` e
 //      `exposicaoMaxima` nascem dentro de `calcularFluxo`
-//      (`fluxo-caixa-motor.ts:3157`), a partir de `fluxoMensal` /
+//      (`fluxo-caixa-motor.ts:3235-3252`), a partir de `fluxoMensal` /
 //      `fluxoAcumulado`, e essa função nunca vê funding — ele é costurado
 //      depois, na tela. Proforma alavancada no meio de indicadores
 //      desalavancados produz uma margem que nenhum outro número reconcilia;
@@ -209,7 +209,7 @@ const round2 = (v: number): number => Math.round(v * 100) / 100;
 
 /**
  * #742 (achado do Codex, rodada 4): `nomeLinhaCusto` (no motor,
- * `fluxo-caixa-motor.ts:62`) só junta `categoria — subcategoria` quando
+ * `fluxo-caixa-motor.ts:63`) só junta `categoria — subcategoria` quando
  * `grupo === 'terreno'` — mas o backend aceita QUALQUER categoria (inclusive
  * "Corretagem de vendas", "Marketing & Publicidade", "Contingência", …)
  * classificada no grupo `terreno` com subcategoria preenchida. Nesse caso
@@ -226,7 +226,7 @@ const catBase = (l: LinhaCalc): string => l.nome.split(' — ')[0];
  * #742 — casamento por NOME, não por grupo. `LinhaCalc.nome` (a única coisa
  * que esta função recebe sobre cada linha de custo — ver o comentário de
  * arity mais abaixo) já É a categoria que o usuário escolheu na aba Custos,
- * resolvida por `nomeLinhaCusto` dentro do motor (`fluxo-caixa-motor.ts:62`):
+ * resolvida por `nomeLinhaCusto` dentro do motor (`fluxo-caixa-motor.ts:63`):
  * `[categoria, subcategoria (só terreno)].join(' — ')`. Por isso comparar
  * `l.nome` com o texto exato da categoria funciona sem precisar da linha de
  * config bruta (`custosRaw`), que esta função não recebe.

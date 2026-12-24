@@ -158,6 +158,8 @@ test('os juros de tabela entram no recebido', () => {
 
 test('a forma vem dos campos do componente, e não do texto do rótulo', () => {
   assert.equal(formaPrazoFixo({ defasagemMeses: 0 }), 'sinal');
+  assert.equal(formaPrazoFixo({ tipo: 'prazo_fixo', defasagemMeses: 0, intervaloMeses: 3 } as any), 'sinal', 'entrada trimestral, pela API');
+  assert.equal(formaPrazoFixo({ tipo: 'prazo_fixo', defasagemMeses: 3, intervaloMeses: 3 } as any), 'reforcos');
   assert.equal(formaPrazoFixo({ defasagemMeses: 0, rotulo: 'Parcelamento trimestral' }), 'sinal');
   assert.equal(formaPrazoFixo({ defasagemMeses: 1, rotulo: 'Entrada em 3 vezes' }), 'parcelas');
   assert.equal(formaPrazoFixo({ defasagemMeses: 1, rotulo: 'parcelamento anual (legado)' }), 'parcelas');
