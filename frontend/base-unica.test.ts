@@ -210,6 +210,20 @@ test('Cenários: o filtro de fase do cartão do fluxo só muda o fluxo; a linha 
   assert.ok(Math.abs(filtrado.ultimoCalc.vgvTotal * 2 - inteiro.ultimoCalc.vgvTotal) < 1, 'o fluxo não seguiu o filtro');
 });
 
+test('Cenários: com o cartão do fluxo fechado, o fluxo do cenário não é calculado', () => {
+  const d = respostasEstudoAvancado(true);
+  const fluxos = (fluxoAberto: boolean) => {
+    const el = telaCenarios(d, { precoPct: 5, faseFiltro: 'Fase 2', fluxoAberto });
+    const fases: string[] = [];
+    const original = el._calc.bind(el);
+    el._calc = (params: unknown, fase = '') => { fases.push(fase); return original(params, fase); };
+    el.render();
+    return fases.filter((f) => f === 'Fase 2').length;
+  };
+  assert.equal(fluxos(true), 1, 'aberto, o fluxo da fase é calculado uma vez');
+  assert.equal(fluxos(false), 0, 'fechado, o fluxo da fase foi calculado sem aparecer');
+});
+
 // Um financiamento à produção que não quita: depois do funding o caixa fica em
 // zero, e o cenário que perde dinheiro parecia empatar.
 function estudoQueNaoQuita(): any {

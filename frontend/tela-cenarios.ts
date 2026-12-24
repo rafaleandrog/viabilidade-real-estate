@@ -411,13 +411,9 @@ export class ViabTelaCenarios extends LitElement {
     const simular = (fase = '') =>
       this._calc({ precoVendaPct: this.precoPct, custoObraPct: this.custoPct, velocidadeVendasPct: this.velPct }, fase);
     const cenario = alterado ? simular() : base;
-    const doFluxo = simular(this.faseFiltro);
-    this.ultimoCalc = doFluxo;
     // #186: Mensal/Anual só reagrupa as COLUNAS do gráfico e da tabela de fluxo —
     // os indicadores dos cenários seguem lendo o cálculo mensal.
     const periodos = this._periodos(Math.max(base.prazo, cenario.prazo));
-    const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
-    const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     // #595: eixo e séries do card de comparação saem de uma função PURA
     // (`comparacaoCenario`), e não montados no template. Duas razões: o
     // alinhamento das duas séries ao eixo vira coisa testável (era ele que
@@ -472,13 +468,21 @@ export class ViabTelaCenarios extends LitElement {
           @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
           ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
         </urbi-botao>
-        ${this.fluxoAberto ? html`
-          ${this._renderSaldoEmAberto(doFluxo)}
-          ${this._renderControlesFluxo()}
-          ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}` : nothing}
+        ${this.fluxoAberto ? this._renderFluxo(simular(this.faseFiltro)) : nothing}
       </urbi-card>
       </urbi-grid>
     `;
+  }
+
+  /** O que o cartão do fluxo mostra aberto. Fechado, nada disto é calculado. */
+  private _renderFluxo(doFluxo: FluxoCalc): TemplateResult {
+    this.ultimoCalc = doFluxo;
+    const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
+    const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
+    return html`
+      ${this._renderSaldoEmAberto(doFluxo)}
+      ${this._renderControlesFluxo()}
+      ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}`;
   }
 
   /**
