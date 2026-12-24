@@ -34,7 +34,7 @@ test('Modal de Absorção: a tabela, o gráfico e o aviso cabem em 1280/900/600p
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
 
   // #998: sem campo de janela e sem atalho "mês único"; o Pós-chaves segue como derivado.
-  const g = a.extra?.['900'] as { campoJanela: number; atalhoMesUnico: number; derivado: number } | undefined;
+  const g = a.extra?.['900'] as { campoJanela: number; atalhoMesUnico: number; derivado: number; selos: Record<string, string[]> } | undefined;
   assert.ok(g, 'o caso não devolveu a medida extra — medir() não rodou' + relato(a));
   assert.equal(g!.campoJanela, 0, 'o campo Janela Pós-chaves voltou ao modal' + relato(a));
   assert.equal(g!.atalhoMesUnico, 0, 'o atalho "mês único" voltou ao modal' + relato(a));
