@@ -4,7 +4,7 @@ import {
   calcularFluxo, calcularRecebiveisComponentes, carteiraSaldoSafra, componentesPagamento, pagamentosAteMarco,
   recebidoPorForma, vencimentosAoLongoObra, vencimentosAteMarco, type ComponentePagamento,
 } from './fluxo-caixa-motor.js';
-import { validarComponentesSafra, validarSafrasReceita } from './fluxo-invariantes.js';
+import { inicioAmortizacao, validarComponentesSafra, validarSafrasReceita } from './fluxo-invariantes.js';
 import { erroComponentePagamento, periodicidadeAteMarco } from './fluxo-pagamento-contrato.js';
 import {
   fluxoPagamentoParaSalvar, formularioPagamento, formularioPagamentoDoPlano, planoDeNascimento,
@@ -144,5 +144,19 @@ test('o contrato de escrita aceita os dois campos juntos e recusa o resto', () =
   for (const ruim of [{ intervaloMeses: 2 }, { intervaloMeses: '3' }, { inicioMes: undefined }, { inicioMes: -1 },
     { inicioMes: 1.5 }, { intervaloMeses: undefined }, { intervaloMeses: null }]) {
     assert.match(erroComponentePagamento({ ...c, ...ruim }) ?? '', /intervaloMeses/, JSON.stringify(ruim));
+  }
+});
+
+test('a carteira só passa a amortizar no primeiro vencimento, não um mês depois da venda', () => {
+  const c = daObra(aplicar(antigo('anual'), 12));
+  assert.equal(inicioAmortizacao(c, 0), vencimentosAteMarco(c, 0)[0]);
+  assert.ok(inicioAmortizacao(c, 0) > 0);
+  assert.equal(inicioAmortizacao(c, FIM_OBRA + 5), Infinity, 'sem vencimento não há amortização');
+});
+
+test('a leitura do plano aplicado diz a periodicidade ao longo da obra', () => {
+  for (const [nome, quais] of [['mensal', 'parcelas até o fim da obra'], ['trimestral', 'parcelas trimestrais ao longo da obra']]) {
+    const obra = leituraPagamento(aplicar(antigo(nome)), 0).partes.find((p) => p.chave === 'obra');
+    assert.deepEqual(obra?.detalhes, [quais]);
   }
 });
