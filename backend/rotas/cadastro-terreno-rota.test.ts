@@ -214,6 +214,21 @@ test('importação: não consulta o módulo, ignora localização e preserva a q
   assert.deepEqual([b.linhas[0].cidade, b.linhas[0].coef_maximo, b.linhas[0].numero_lote], ['Goiânia', '3.50', '4910']);
 });
 
+test('importação: linha de gleba é recusada com uma consulta só; com o módulo falhando segue como sempre foi', async () => {
+  const consultas: any[] = [];
+  const glebas = (responder: () => any) => ({ imobiliario: { async buscarPorChave(...a: any[]) { consultas.push(a); return responder(); } } });
+  const itens = [{ imovel_nucleo_id: 3, ...CARIMBO, coef_maximo: 3.5 }, { imovel_nucleo_id: 7, ...CARIMBO, coef_maximo: 2 }];
+  const b = new Banco();
+  const r = await pedir(b, 'POST', '/lote-parametros/importar', { itens }, { modulos: glebas(() => ({ achados: new Map([['7', { id: 7 }]]) })) });
+  assert.deepEqual(r.j.resultados, [
+    { imovel_nucleo_id: 3, ok: true, criado: true }, { imovel_nucleo_id: 7, ok: false, erro: 'gleba não tem parâmetro de lote' }]);
+  assert.deepEqual(consultas, [['glebas', ['id'], [{ id: 3 }, { id: 7 }]]]);
+  assert.deepEqual(b.linhas.map((l) => l.imovel_nucleo_id), [3]);
+  const c = new Banco();
+  const falhou = await pedir(c, 'POST', '/lote-parametros/importar', { itens }, { modulos: glebas(() => lancar({ status: 500 })) });
+  assert.deepEqual(falhou.j.resultados.map((x: any) => x.ok), [true, true]);
+});
+
 test('GET ?imoveis=: só os pedidos, lote e gleba; lista inválida é 400, nunca a tabela inteira', async () => {
   const b = new Banco([antigo(), { id: 2, imovel_nucleo_id: 7, ...LOCAL }, { id: 3, imovel_nucleo_id: 5, ...LOCAL }]);
   const r = await pedir(b, 'GET', '/lote-parametros?imoveis=7,3,44', undefined, { nivel: 'leitura' });

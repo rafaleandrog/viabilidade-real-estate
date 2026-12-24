@@ -57,7 +57,7 @@ test('Informações: 8 imagens com a principal primeiro, ampliar e fechar, sem c
 test('Informações: os dados em leitura saem das mesmas fontes das páginas donas', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(Object.fromEntries(x.oito.dados), {
-    tipo: 'Incorporação', 'terreno-nome': 'Quadra 12', 'terreno-cidade': 'Goiânia', 'terreno-area': '12.500,00 m²', 'coef-minimo': '1', 'coef-maximo': '4',
+    tipo: 'Incorporação', 'terreno-origem': 'Digitado', 'terreno-nome': 'Quadra 12', 'terreno-cidade': 'Goiânia', 'terreno-area': '12.500,00 m²', 'coef-minimo': '1', 'coef-maximo': '4',
     unidades: '120', 'area-privativa': '8.560,00 m²', inicio: 'jan/2027', lancamento: 'jan/28', entrega: 'jan/30',
   });
 });
@@ -76,8 +76,8 @@ test('Informações: arquivos antigos de capa, render e planta continuam visíve
 
 test('Informações: estudo vazio mostra "—", nunca zero ou null, e o atalho abre o Data room', opcoes, async () => {
   const x = await informacoes();
-  assert.equal(x.vazio.valores.length, 11);
-  assert.deepEqual(x.vazio.valores.slice(1), Array(10).fill('—'));
+  assert.equal(x.vazio.valores.length, 12);
+  assert.deepEqual(x.vazio.valores.slice(1), ['Digitado', ...Array(10).fill('—')]);
   assert.match(x.vazio.imagens, /^Nenhuma imagem\./);
   assert.match(x.vazio.projetos, /^Nenhum projeto ou link\./);
   assert.equal(x.vazio.tabela, false);
@@ -134,8 +134,8 @@ test('Informações: o terreno é lido; "Alterar terreno" abre os campos e grava
 test('Informações: imóveis do Núcleo (nenhum e dois) e Loteamento sem coeficientes', opcoes, async () => {
   const x = await informacoes();
   assert.deepEqual(x.nucleo, {
-    nenhum: { area: '—', editavel: false, itens: 0, nome: null, cidade: null, imoveis: '—', aberto: true, campoCidade: false },
-    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, cidade: null, imoveis: 'Q11-L01, Q12-L01', aberto: true, campoCidade: false },
+    nenhum: { area: '—', editavel: false, itens: 0, nome: null, cidade: '—', imoveis: '—', origem: 'Real', rascunho: true, aberto: true, campoCidade: false },
+    dois: { area: '1.000,00 m²', editavel: false, itens: 2, nome: null, cidade: 'Cidade A/DF, Cidade B/GO', imoveis: 'Q11-L01, Q12-L01', origem: 'Real', rascunho: true, aberto: true, campoCidade: false },
   });
   assert.deepEqual(x.loteamento, { tipo: 'Loteamento', coef: [null, null] });
 });
@@ -197,7 +197,8 @@ test('Informações: terreno digitado tem cidade; o do módulo mostra os imóvei
     nome: 'Quadra 12', imoveis: null, cidade: 'Goiânia', area: '12.500,00 m²', campoCidade: true, aviso: false,
     porSalvar: ['Anápolis', 'ligado', 0], corpos: [{ terreno_manual_cidade: 'Anápolis' }],
   };
-  const real = (imoveis: string, area: string, aviso = false) => ({ nome: null, imoveis, cidade: null, area, campoCidade: false, aviso });
+  // A cidade vem do cadastro do app: continua à vista com o módulo recusando ou fora do ar.
+  const real = (imoveis: string, area: string, aviso = false) => ({ nome: null, imoveis, cidade: area === '500,00 m²' ? 'Cidade A/DF' : 'Cidade A/DF, Cidade B/GO', area, campoCidade: false, aviso });
   const NAO_LIDO = 'não foi possível ler';
   assert.deepEqual(terreno, {
     'incorporacao-digitado': digitado, 'loteamento-digitado': digitado,
@@ -209,8 +210,8 @@ test('Informações: terreno digitado tem cidade; o do módulo mostra os imóvei
 
 test('Informações: soma dos imóveis divergente avisa e refaz sem abrir "Alterar terreno"; quem só lê não refaz', opcoes, async () => {
   assert.deepEqual((await lapis()).soma, {
-    rascunho: { editavel: false, aviso: true, botoes: ['Refazer soma'] },
-    aprovado: { editavel: false, aviso: false, botoes: [] },
+    rascunho: { editavel: false, aviso: true, botoes: ['Atualizar do terreno', 'Ver em Terrenos', 'Ver em Terrenos'] },
+    aprovado: { editavel: false, aviso: false, botoes: ['Ver em Terrenos', 'Ver em Terrenos'] },
   });
 });
 

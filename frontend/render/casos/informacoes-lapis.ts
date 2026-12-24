@@ -187,7 +187,7 @@ export const caso = {
         const n = tipo === 'loteamento' ? 1 : 2;
         const e = estudo(id, {
           imoveis: real ? vinculos(n) : [],
-          estudo: { tipo_empreendimento: tipo, origem_terreno: real ? 'nucleo' : 'manual', area_terreno_nucleo: real ? `${n * 500}.00` : null },
+          estudo: { tipo_empreendimento: tipo, origem_terreno: real ? 'nucleo' : 'manual', uf: real ? 'DF' : 'GO', area_terreno_nucleo: real ? `${n * 500}.00` : null },
         });
         // `montar` instala o servidor; a falha do módulo entra antes de a página ler.
         const recusa = situacao === 'recusa' ? () => ({ erro: 'MODULO_SEM_PERMISSAO', mensagem: 'Sem permissão no módulo imobiliário' })

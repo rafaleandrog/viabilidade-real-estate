@@ -25,6 +25,7 @@ import {
   buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, coletarMercadoAgora, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
 import { minDaFileira } from './grade-fileira.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Aba ANÁLISE DE MERCADO do Avançado (#199) — projeto × mercado.
@@ -72,6 +73,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @state() private analise: any = null;
   // #200: região monitorada do estudo, coletas da rotina diária e estado do botão.
   @state() private regiao: any = null;
+  /** Onde fica o estudo, pelo servidor: a região; sem ela, a cidade do terreno; sem isso, a UF. */
+  @state() private localidade = '';
   @state() private coletas: any[] = [];
   /** Menor e maior preço por m² coletados na região em 12 meses, do servidor. */
   /** `null` = estudo sem região; `undefined` = a leitura falhou. */
@@ -171,7 +174,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
         linhasReceita: this.receitas,
         linhasCusto: custos?.erro ? [] : (custos.dados || []),
         curvas: curvas?.erro ? [] : (curvas.dados || []),
-        areaTerreno: n(this.estudo?.terreno_manual_area) || n(this.estudo?.area_terreno_nucleo),
+        areaTerreno: areaDoTerreno(this.estudo),
         // #346: RET global (era por Grupo, avancado_fases.fluxo_pagamento.ret).
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
@@ -198,6 +201,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private _aplicarMercado(mercado: any) {
     this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
     this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
+    this.localidade = mercado?.erro ? '' : String(mercado?.localidade ?? '');
     this.coletas = mercado?.erro ? [] : (mercado?.coletas ?? []);
     this.faixaPreco = mercado?.erro ? undefined : (mercado?.faixa_preco ?? null);
   }
@@ -446,7 +450,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     const m = this.analise;
     const local = String(m?.localidade || '').trim()
       || (this.regiao ? `${this.regiao.nome}${this.regiao.uf ? `/${this.regiao.uf}` : ''}` : '')
-      || String(this.estudo?.uf || '').trim();
+      || this.localidade || String(this.estudo?.uf || '').trim();
     const quando = String(m?.gerado_em || '').slice(0, 10);
     return html`
       <urbi-linha alinhar="centro" quebrar>

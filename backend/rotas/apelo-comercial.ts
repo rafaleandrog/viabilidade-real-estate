@@ -7,6 +7,7 @@ import {
   FATORES, SCHEMA_RESPOSTA, instrucoesSistema, calcularScores,
   montarContextoApeloDoEstudo, normalizarRespostaApelo, contarNotasValidas,
 } from '../apelo-comercial.js';
+import { localidadeDoEstudo } from './localidade-estudo.js';
 
 export const rotasApelo: ReturnType<typeof Router> = Router();
 
@@ -126,12 +127,10 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
 
     // BUG7-15: localidade é a causa dominante do diagnóstico — os 6 fatores são
     // todos geográficos, e sem ela o modelo não tem o que avaliar (nota null em
-    // tudo). Região monitorada > UF do estudo, mesma prioridade de analise-mercado.ts.
+    // tudo). Região monitorada > terreno > UF do estudo, mesma prioridade de analise-mercado.ts.
     const regiaoId = estudo.regiao_mercado_id ?? null;
     const regiao = regiaoId ? await req.dados!.buscar('mercado_regioes', Number(regiaoId)) : null;
-    const localidade = regiao
-      ? `${regiao.nome}${regiao.uf ? `/${regiao.uf}` : ''}`
-      : String(estudo.uf ?? '').trim();
+    const localidade = await localidadeDoEstudo(req.dados!, estudo, regiao);
 
     // Extrair conteúdo dos arquivos + reunir textos adicionais. Falha de
     // extração não é mais engolida em silêncio (só console.warn) — vira `falha`

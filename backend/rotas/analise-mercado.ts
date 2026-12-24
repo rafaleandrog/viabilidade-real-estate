@@ -6,6 +6,7 @@ import {
   normalizarAnalise, CAMPOS_INDICADOR, faixaPrecoColetas, umAnoAntes, type FaixaPrecoRegiao,
 } from '../mercado-ia.js';
 import { coletarERegistrar, configColeta, type ContextoColeta } from '../rotinas.js';
+import { localidadeDoEstudo } from './localidade-estudo.js';
 
 // Rotas da ANÁLISE DE MERCADO (#199) — leitura do snapshot de mercado de um
 // estudo. A tabela `analise_mercado` guarda só o lado MERCADO (preço/custo por
@@ -56,7 +57,10 @@ rotasAnaliseMercado.get('/estudos/:id/analise-mercado', async (req: Request, res
       faixaPreco = faixaPrecoColetas(comPreco, desde);
     }
     // Ausência de snapshot NÃO é 404: o estudo existe, só nunca rodou a análise.
-    res.json({ analise: r.dados[0] ?? null, regiao, coletas, faixa_preco: faixaPreco });
+    res.json({
+      analise: r.dados[0] ?? null, regiao, coletas, faixa_preco: faixaPreco,
+      localidade: await localidadeDoEstudo(req.dados!, estudo, regiao),
+    });
   } catch (e: any) {
     console.error('Erro em GET analise-mercado:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
@@ -113,9 +117,7 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado', async (req: Request, re
         .slice(0, 20);
     }
 
-    const localidade = regiao
-      ? `${regiao.nome}${regiao.uf ? `/${regiao.uf}` : ''}`
-      : String(estudo.uf ?? '').trim();
+    const localidade = await localidadeDoEstudo(req.dados!, estudo, regiao);
 
     // Números do PROJETO vêm da tela (`projeto`), que já os derivou para exibir
     // (`frontend/analise-mercado.ts`). Entram apenas como CONTEXTO do prompt —

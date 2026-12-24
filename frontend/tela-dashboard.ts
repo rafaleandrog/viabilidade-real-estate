@@ -16,7 +16,7 @@ import {
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   buscarCronogramaAvancado, buscarParametrosAvancado, listarFundingOperacoes,
-  vincularImovel, buscarImovelNucleo, atualizarEstudo,
+  vincularImovel, atualizarEstudo,
 } from './viabilidade-api.js';
 import {
   coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao, filtrarTerrenos, estudosDoTerreno,
@@ -29,6 +29,8 @@ import './tela-lote-parametros-importar.js';
 import './viabilidade-config-benchmarks.js';
 import './viabilidade-config-curvas.js';
 import './viabilidade-config-mercado.js';
+import { areaDoTerreno, coeficientesDoTerreno, imovelDoTerreno, textoDasFaltas, ufDoTerreno } from './terreno-estudo.js';
+import { lerImoveisDoTerreno } from './terreno-leitura.js';
 
 /**
  * As grandezas que a listagem mostra, prontas — as mesmas que a sub-aba Proforma
@@ -173,6 +175,9 @@ export class ViabTelaDashboard extends LitElement {
   // aqui + telas_config.mercado_regioes em Admin → Apps, inalterado).
   @property({ type: String }) aba: 'estudos' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes' = 'estudos';
 
+  /** O terreno que a rota pede para abrir na aba Terrenos. */
+  @property({ attribute: false }) terrenoId: number | null = null;
+
   @state() private estudos: any[] = [];
   @state() private estudosIlegiveis = false;
   // #406: VGV/Resultado/Margem dos estudos Avançados, preenchidos sob demanda
@@ -282,6 +287,7 @@ export class ViabTelaDashboard extends LitElement {
     if (changed.has('aba') && this.aba === 'terrenos' && this.terrenoSel) this._carregarEstudosTerreno();
     if (changed.has('aba') && this.aba === 'terrenos' && !this.terrenosCarregados && !this.terrenosCarregando
       && !this.parametrosSalvando) this._carregarTerrenos();
+    else if (changed.has('terrenoId') && this.aba === 'terrenos' && this.terrenosCarregados) this._abrirTerrenoDaRota();
   }
 
   // Glebas: todas. Lotes: todos que não são de regularização fundiária (`frontend/terrenos-nucleo.ts`).
@@ -321,7 +327,7 @@ export class ViabTelaDashboard extends LitElement {
       } catch (e: any) {
         falhaTransitoria = true;
         this.terrenosAvisoLotes = `não foi possível ler os parcelamentos (${e?.message || 'indisponível'}). `
-          + 'Um administrador pode liberar a leitura em Admin → Apps → viabilidade → Núcleo.';
+          + 'Um administrador pode liberar a leitura em Admin → Instaláveis → Apps → viabilidade → Núcleo.';
       }
       const g = glebas.map((o: any) => ({ ...o, _tipo: 'gleba' }));
       const l = lotes
@@ -337,6 +343,17 @@ export class ViabTelaDashboard extends LitElement {
       this.terrenosMotivo = e?.message || 'Indisponível';
     }
     this.terrenosCarregando = false;
+    this._abrirTerrenoDaRota();
+  }
+
+  /** O atalho de um estudo (`/terrenos/{id}`) abre o terreno, uma vez, depois que a lista chega. */
+  private _abrirTerrenoDaRota() {
+    const id = this.terrenoId;
+    if (id === null || !this.terrenosDisponivel) return;
+    this.terrenoId = null;
+    const terreno = this.terrenos.find((t) => Number(t.id) === id);
+    if (terreno) void this._selecionarTerreno(terreno);
+    else urbiVerso.notificar('Este terreno não aparece na lista de Terrenos.', 'alerta');
   }
 
   private async _carregarEstudosTerreno() {
@@ -534,7 +551,7 @@ export class ViabTelaDashboard extends LitElement {
         linhasReceita,
         linhasCusto,
         curvas,
-        areaTerreno: Number(estudo?.terreno_manual_area) || Number(estudo?.area_terreno_nucleo) || 0,
+        areaTerreno: areaDoTerreno(estudo),
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
         // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo
@@ -798,7 +815,7 @@ export class ViabTelaDashboard extends LitElement {
         <urbi-card titulo="Terrenos (via Núcleo)">
           <urbi-banner variante="alerta">
             Integração com o Núcleo indisponível ou sem permissão de leitura (${this.terrenosMotivo}).
-            Um administrador pode liberar em <strong>Admin → Apps → viabilidade → Núcleo</strong>.
+            Um administrador pode liberar em <strong>Admin → Instaláveis → Apps → viabilidade → Núcleo</strong>.
             Enquanto isso, cadastre o terreno no estudo pelo modo <strong>“Inserir novo”</strong>.
           </urbi-banner>
         </urbi-card>
@@ -1024,11 +1041,15 @@ export class ViabTelaDashboard extends LitElement {
     this.mostrarForm = true;
   };
 
-  /** A mesma janela, com o terreno já escolhido: o tipo do imóvel decide o tipo de empreendimento (o servidor recusa outro). */
+  /**
+   * A mesma janela, com o terreno já escolhido: o tipo do imóvel decide o tipo de empreendimento (o servidor
+   * recusa outro), e a UF nasce da do cadastro, à vista e editável.
+   */
   private _abrirFormDoTerreno(t: any) {
     this._abrirForm();
+    const imovel = imovelDoTerreno({ imovel_nucleo_id: t.id, tipo_imovel: t._tipo }, t, this.parametros.get(Number(t.id)));
     this.form = {
-      ...this.form, terreno: t, origem_terreno: 'nucleo',
+      ...this.form, terreno: t, origem_terreno: 'nucleo', uf: ufDoTerreno([imovel]),
       tipo_empreendimento: t._tipo === 'gleba' ? 'loteamento' : 'incorporacao',
     };
   }
@@ -1121,14 +1142,24 @@ export class ViabTelaDashboard extends LitElement {
     `;
   }
 
-  /** Põe o terreno no estudo recém-criado: o vínculo e a área do cadastro do imóvel, como a tela do estudo grava. */
-  private async _vincularTerreno(estudoId: number, terreno: any): Promise<void> {
+  /**
+   * Põe o terreno no estudo recém-criado: o vínculo, a área e, na Incorporação, os coeficientes do
+   * cadastro. O estudo acabou de nascer: ninguém escreveu nada nele. Devolve por que um coeficiente ficou de fora.
+   */
+  private async _vincularTerreno(estudoId: number, terreno: any): Promise<string[]> {
     // `urbiVerso.api` também RESOLVE com `{ erro: true }`.
     const conferir = (r: any) => { if (r?.erro) throw new Error(r.mensagem || 'resposta de erro do servidor'); return r; };
     const id = Number(terreno.id);
     conferir(await vincularImovel(estudoId, id, terreno._tipo));
-    const area = Number(conferir(await buscarImovelNucleo(id))?.area) || 0;
-    conferir(await atualizarEstudo(estudoId, { area_terreno_nucleo: area }));
+    const imoveis = await lerImoveisDoTerreno([{ imovel_nucleo_id: id, tipo_imovel: terreno._tipo }]);
+    if (imoveis[0].area === null) throw new Error('não foi possível ler o terreno no módulo imobiliário');
+    const { minimo, maximo, faltas } = coeficientesDoTerreno(imoveis);
+    conferir(await atualizarEstudo(estudoId, {
+      area_terreno_nucleo: imoveis[0].area,
+      ...(minimo === null ? {} : { coef_aproveitamento_basico: minimo }),
+      ...(maximo === null ? {} : { coef_aproveitamento_maximo: maximo }),
+    }));
+    return faltas;
   }
 
   private _salvar = async () => {
@@ -1147,8 +1178,9 @@ export class ViabTelaDashboard extends LitElement {
       });
       if (res?.erro) { this.formErro = res.mensagem || 'Erro ao criar estudo'; return; }
       let falhaTerreno = '';
+      let faltas: string[] = [];
       if (terreno && res?.id) {
-        try { await this._vincularTerreno(res.id, terreno); }
+        try { faltas = await this._vincularTerreno(res.id, terreno); }
         catch (e: any) { falhaTerreno = e?.message || 'indisponível'; }
       }
       this.mostrarForm = false;
@@ -1156,7 +1188,9 @@ export class ViabTelaDashboard extends LitElement {
       if (falhaTerreno) {
         urbiVerso.notificar(`Estudo criado, mas o terreno não foi vinculado por completo (${falhaTerreno}). Confira o terreno dentro do estudo.`, 'alerta');
       } else {
-        urbiVerso.notificar('Estudo criado (rascunho).', 'sucesso');
+        urbiVerso.notificar(faltas.length
+          ? `Estudo criado (rascunho). Coeficiente não veio do terreno: ${textoDasFaltas(faltas)}.`
+          : 'Estudo criado (rascunho).', 'sucesso');
       }
       if (res?.id) urbiVerso.navegarSub(`/detalhe/${res.id}`);
     } catch (e: any) {

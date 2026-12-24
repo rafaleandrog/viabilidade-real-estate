@@ -25,6 +25,7 @@ import {
 } from './resumo-leitura.js';
 import { abasDoResumo, abaResumoValida, type AbaResumo } from './resumo-abas.js';
 import { minDaFileira } from './grade-fileira.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Página RESUMO do Avançado, em três abas (`resumo-abas.ts`):
@@ -200,7 +201,7 @@ export class ViabTelaResumo extends LitElement {
       linhasReceita: listaOuVazia(receitas),
       linhasCusto: listaOuVazia(custos),
       curvas: listaOuVazia(curvas),
-      areaTerreno: n(estudo?.terreno_manual_area) || n(estudo?.area_terreno_nucleo),
+      areaTerreno: areaDoTerreno(estudo),
       // #346: RET global (era por Grupo, avancado_fases.fluxo_pagamento.ret).
       ret: impostoDoEstudoAvancado(params),
       // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba

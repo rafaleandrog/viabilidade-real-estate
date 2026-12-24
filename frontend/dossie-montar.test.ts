@@ -313,6 +313,16 @@ test('Avançado: mercado só com dado de procedência, e a comparação é a da 
   assert.ok(!html.includes('sem origem, não entra'));
 });
 
+test('Avançado: análise sem localidade usa a do terreno, lida com ela, antes da UF do estudo', async () => {
+  const analise = { ...ANALISE, localidade: null };
+  // `viabilidade-api.ts` guarda o global ao ser importado: a carga entra depois dele.
+  (globalThis as any).urbiVerso = { api: async (rota: string) => (rota.includes('analise-mercado') ? { analise, regiao: null, localidade: 'Setor Leste, Cidade A/DF' } : { dados: [] }) };
+  const { carregarComplementosAvancado } = await import('./dossie-carga.js');
+  const { mercado } = await carregarComplementosAvancado(1);
+  const html = htmlDossie(dossieAvancado(montarAvancado(FUNDING, { mercado }).entrada));
+  assert.ok(html.includes('Localidade: Setor Leste, Cidade A/DF.'));
+});
+
 test('Avançado: sem análise de mercado, ou sem nenhum indicador com origem, a seção não existe', () => {
   const semAnalise = dossieAvancado(montarAvancado(FUNDING, { mercado: { analise: null, regiao: null } }).entrada);
   assert.ok(!ids(semAnalise).includes('mercado'));
