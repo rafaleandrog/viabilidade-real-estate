@@ -21,7 +21,7 @@ export const caso = {
     { seletor: '[data-ok-reconciliacao-muda="sim"]', minimo: 1 },
   ],
   aceitaNaoReproduzido: [
-    'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante',
+    'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-kpi.formato', 'urbi-kpi.variante',
     // Os seletores e os cartões de fase acima da tabela, que não entram no que se mede.
     'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-badge.interativo', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
   ],

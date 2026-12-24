@@ -24,6 +24,7 @@ export const caso = {
     'urbi-card.titulo',
     'urbi-grid.gap',
     'urbi-grid.min',
+    'urbi-grid.sem-expandir',
     'urbi-kpi.formato',
     'urbi-kpi.variante',
   ],
