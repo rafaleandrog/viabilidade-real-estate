@@ -1,5 +1,5 @@
 <!-- CORPUS-REVISAO: marcador carimbado por scripts/carimbar-corpus-revisao.mjs. NÃO edite à mão. -->
-<!-- corpus=v15-6e94560a -->
+<!-- corpus=v28-e396b25e -->
 
 # Aprendizados — o que toda lente deste repositório precisa saber antes de olhar o diff
 
@@ -165,3 +165,26 @@ de string não mede comportamento de comando.
 
 - Estilo, preferência, nomenclatura, e qualquer código que o diff **não toca**.
 - O que já está em `retirados.md`. Leia-o antes de escrever o achado.
+
+## 12. Telas que gravam e leem: o que procurar
+
+- **`urbiVerso.api` LANÇA em erro**, com o código em `codigo`; não devolve `{ erro }`. Simulador de
+  teste que devolve o erro em vez de lançar deixa o teste verde e a instância quebrada.
+- **Erro com `codigo` não prova que nada foi gravado.** `PLATAFORMA_REINICIOU` e 5xx podem vir
+  depois da escrita (`docs/overview.md` do SDK). Recusa certa é 4xx, ou falha antes de escrever;
+  nos outros casos a tela relê antes de deixar salvar de novo.
+- **Troca de estudo com pedido em voo.** O que a continuação vai usar (id do estudo, campos, o que a
+  pessoa via) é capturado no clique e conferido na volta, antes de pôr a resposta na tela ou de
+  gravar. Janela aberta não sobrevive à troca. Vale para "adicionar linha" e para evento de
+  componente filho, que leva o id.
+- **Voltar ao valor original com a gravação no ar ainda é mudança.** Comparar só com o valor salvo
+  antigo descarta a volta.
+- **"Voltou ao valor gravado" não se decide pelo que a tela exibe.** Percentual ou R$/m² de base zero
+  aparece vazio, e vazio igual a vazio descarta calado o que foi digitado.
+- **Coluna decimal chega do banco como texto** (`"14000.00"`) e não passa em
+  `typeof v === 'number'`. Dado de teste com número esconde o defeito.
+- **`focus()` no `urbi-botao` real não faz nada** (ele não delega o foco): foque o `<button>` de
+  dentro. O simulador do teste de render esconde isso.
+- **`sdk_min` é o MAIOR nível entre todas as props e verbos usados**, não só o da peça nova.
+- **Caso de render que importa `../../index.js` testa o pacote gerado, não a fonte**, quando já houve
+  build (é o caso do CI). O certo é `../../index`, sem extensão.
