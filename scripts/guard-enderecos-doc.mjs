@@ -162,7 +162,7 @@ function simbolosCitados(trecho) {
   const fora = trecho.replace(/`[^`]*`/g, ' ');
 
   // Sem `\s*` antes do parêntese, e isto não é detalhe. Com espaço permitido,
-  // "descrever o custo (`tela-fluxo-custos.ts:625`)" fazia de "custo" um símbolo
+  // "descrever o custo (`tela-fluxo-custos.ts:626`)" fazia de "custo" um símbolo
   // — o parêntese que abre a CITAÇÃO era lido como parêntese de chamada. Media,
   // na árvore real, 7 falsas acusações, todas em português corrente.
   for (const m of fora.matchAll(/([A-Za-z_$][A-Za-z0-9_$]*)\(/g)) chamadas.add(m[1]);
@@ -240,7 +240,7 @@ export function verificar(raiz, EXCECOES) {
   const existe = new Set(inventario);
 
   // Índice por nome de arquivo, para resolver citação sem caminho
-  // (`fluxo-caixa-motor.ts:958`, muito comum na prosa deste repo).
+  // (`fluxo-caixa-motor.ts:963`, muito comum na prosa deste repo).
   const porBase = new Map();
   for (const rel of inventario) {
     const base = rel.slice(rel.lastIndexOf('/') + 1);

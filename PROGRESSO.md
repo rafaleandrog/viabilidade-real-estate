@@ -22,7 +22,7 @@ Sem migração, `versao`, `schema.json`, permissão ou dependência nova. São s
 - **Obras e Receitas**: valor negativo põe as colunas lado a lado (a plataforma recusa negativo empilhado); dois cliques em "Adicionar
   Grupo" criam um; o aviso de uma ação não aparece depois da troca de estudo (`frontend/aviso-estudo.ts`).
 - **"Sair sem salvar"** com pedido já enviado diz que parte foi salva, em vez de "Alterações salvas"; a leitura antiga que chega depois da
-  releitura não desenha mais o valor de antes.
+  releitura não desenha mais o valor de antes na Análise de mercado (falta em `tela-fluxo-ver.ts` e `tela-cenarios.ts`).
 - Roteiro `scripts/celular/roteiros/acertos.mjs`; capturas em `historico/rodada-19/acertos/`.
 
 ## 2026-12-23 — Gráficos em R$ milhões e um só texto de payback (issues 1141 e 1147)
