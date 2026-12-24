@@ -161,6 +161,12 @@ test('"Salvar e continuar" com gravação em curso espera, grava o que foi digit
   });
 });
 
+test('"Sair sem salvar" com o pedido já enviado não diz "Alterações salvas"', opcoes, async () => {
+  assert.deepEqual((await medir(SAIDAS)).abandonadas, [
+    ['alerta: Você saiu sem salvar, mas parte das alterações já tinha sido enviada e foi salva.'], [],
+  ]);
+});
+
 test('salvar antes de seguir: com falha não sai; sem falha grava e só então segue', opcoes, async () => {
   const x = await medir(SAIDAS);
   assert.deepEqual(x.salvarFalhou, { ficou: true, botao: 'ligado' });

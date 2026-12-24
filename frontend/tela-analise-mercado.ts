@@ -112,7 +112,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   }
 
   /** O lado "projeto" do Preliminar, só do estudo e do catálogo de Produtos. */
-  private async _carregarPreliminar() {
+  private async _carregarPreliminar(vale: () => boolean) {
     const desde = this.rascunho?.versao ?? 0;
     const [mercado, regioes, apelo, prod, cfg] = await Promise.all([
       buscarAnaliseMercado(this.estudo.id),
@@ -121,6 +121,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       listarProdutosPreliminar(this.estudo.id),
       buscarConfig(),
     ]);
+    if (!vale()) return;
     this._aplicarApelo(apelo);
     this.regioes = regioes?.erro ? [] : (regioes.dados || []);
     this.receitas = [];
@@ -144,12 +145,17 @@ export class ViabTelaAnaliseMercado extends LitElement {
     this._aplicarMercado(mercado);
   }
 
+  /** Só a leitura mais recente desenha: a que ficou para trás chegaria com o valor de antes de salvar. */
+  private _seq = 0;
+
   private async _carregar() {
+    const seq = ++this._seq;
+    const vale = () => seq === this._seq;
     this.carregando = true;
     try {
       if (this._ehPreliminar) {
-        await this._carregarPreliminar();
-        this.carregando = false;
+        await this._carregarPreliminar(vale);
+        if (vale()) this.carregando = false;
         return;
       }
       const [receitas, custos, curvas, crono, params, mercado, regioes, apelo] = await Promise.all([
@@ -163,6 +169,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
         // O Apelo não derruba a página: sem ele, o bloco mostra o estado vazio.
         buscarApelo(this.estudo.id).catch(() => null),
       ]);
+      if (!vale()) return;
       this._aplicarApelo(apelo);
       this.regioes = regioes?.erro ? [] : (regioes.dados || []);
       this.receitas = receitas?.erro ? [] : (receitas.dados || []);
@@ -193,6 +200,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
           (si: number, t: any) => si + n(t.quantidade), 0), 0);
       this._aplicarMercado(mercado);
     } catch (e: any) {
+      if (!vale()) return;
       urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
     }
     this.carregando = false;
