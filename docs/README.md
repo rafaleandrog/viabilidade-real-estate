@@ -37,7 +37,8 @@ foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, cria
 real**, do módulo imobiliário, ou **Terreno digitado**), área
 líquida de venda e data da última atualização; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
 sai em R$ milhões, com uma casa; passar o ponteiro mostra o valor exato e a definição usada. Um "—" quer
-dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. Em
+dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. Quando
+algum estudo não pôde ser calculado, um aviso acima dos cartões diz quantos. Em
 tela estreita os números ficam abaixo do nome, à esquerda.
 
 Acima dos cartões há uma **busca por nome** (sem acento e sem maiúscula: "agua" acha "Água Branca") e

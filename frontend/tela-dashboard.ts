@@ -10,7 +10,7 @@ import { calcularFluxo, linhasReceitaComPermutaReservada, type FluxoConfig } fro
 import { areaPrivativaTotalLinhas, areaVendavelTotalLinhas, impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
 import { podeCriarEstudo, nomeDoEstudo } from './estudo-status.js';
-import { LARGURA_LADO_A_LADO, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
+import { LARGURA_LADO_A_LADO, avisoDeFalha, cartaoEstudo, menuDoEstudo, totalDoFiltro, type ItemMenu, type ResumoDoCartao } from './estudo-cartao.js';
 import {
   urbiVerso, listarEstudos, criarEstudo, duplicarEstudo, removerEstudo, transicaoStatus,
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
@@ -771,6 +771,7 @@ export class ViabTelaDashboard extends LitElement {
     const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
     const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
     const total = totalDoFiltro(linhas.map((x) => x.r));
+    const falha = avisoDeFalha(linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel').length);
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
       <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
@@ -792,6 +793,7 @@ export class ViabTelaDashboard extends LitElement {
         ${primeiraCarga ? nothing : html`
           <urbi-prosa papel="secundario" data-campo="total" title=${total.title}>${total.texto}</urbi-prosa>`}
       </urbi-linha>
+      ${falha ? html`<urbi-banner variante="alerta" data-campo="falha">${falha}</urbi-banner>` : nothing}
       ${primeiraCarga
         ? html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`
         : linhas.length > 0 ? html`

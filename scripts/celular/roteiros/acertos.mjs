@@ -3,7 +3,7 @@
 //   node scripts/celular/rodar.mjs https://<sua-instancia> --larguras 1360,390 --fotos <pasta> \
 //     --roteiro scripts/celular/roteiros/acertos.mjs
 //
-// Fotografa as fontes do Apelo que abrem na Análise de mercado e em Informações, os arquivos sem
+// Fotografa a tela de Estudos quando as curvas não são lidas, as fontes do Apelo que abrem na Análise de mercado e em Informações, os arquivos sem
 // endereço no Data room e o Avanço da obra com estorno na Gestão. Reprova botão que não abre o
 // endereço do arquivo e gráfico em estado de erro.
 
@@ -25,6 +25,20 @@ export default async function roteiro({ pag, ids, dados, abrir, foto, nome }) {
     corpo.dados.filter((d) => d.documento).slice(0, 2).forEach((d, i) => Object.assign(d, { url: null, url_falhou: i === 1 }));
     return r.fulfill({ response: resposta, json: corpo });
   });
+
+  // Tela de Estudos com a leitura das curvas falhando e um custo preso a uma curva.
+  await pag.route(/\/avancado\/curvas(\?.*)?$/, (r) => r.fulfill({ status: 503, json: { erro: 'INDISPONIVEL', mensagem: 'fora do ar' } }));
+  await pag.route(/\/avancado\/custos$/, async (r) => {
+    const resposta = await r.fetch();
+    const corpo = await resposta.json();
+    corpo.dados[0].curva_id = 1;
+    return r.fulfill({ response: resposta, json: corpo });
+  });
+  await abrir('/');
+  await folga(1200);
+  await foto('estudos-curvas-ilegiveis');
+  await pag.unroute(/\/avancado\/curvas(\?.*)?$/);
+  await pag.unroute(/\/avancado\/custos$/);
 
   await abrir(`/detalhe/${ids.av}/mercado`);
   const lista = pag.locator('viab-apelo-fontes');
