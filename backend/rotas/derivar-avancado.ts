@@ -22,6 +22,7 @@ import {
   vgvVendavelTipologia, type ContextoCusto,
 } from '../../frontend/fluxo-shared.js';
 import { chaveTipologiaLinha, reservarPermutasFisicas } from '../../frontend/fluxo-caixa-motor.js';
+import { areaDoTerreno } from '../../frontend/terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────
 // Criação de um estudo AVANÇADO a partir de um PRELIMINAR
@@ -314,7 +315,7 @@ export function planejarDerivacao(
   }, 0);
   const ctx: ContextoCusto = {
     areaPrivativaTotal: areaPrivativaTotalLinhas([linhaReceita]),
-    areaTerreno: Number(estudo.terreno_manual_area) || Number(estudo.area_terreno_nucleo) || 0,
+    areaTerreno: areaDoTerreno(estudo),
     vgvTotal: vgvTotalCtx,
     vgvVendavel: vgvVendavelCtx,
   };

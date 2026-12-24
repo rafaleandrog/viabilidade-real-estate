@@ -20,6 +20,28 @@ Sem motor, rota, migração, `schema.json` ou `versao`. Nenhum número muda, só
   inteiro ao parar o mouse (`frontend/gantt-rotulos.ts`). Antes o nome longo saía cortado à esquerda. Roteiro `gantt-nomes.mjs`.
 - Roteiro `scripts/celular/roteiros/graficos-em-milhoes.mjs`; capturas em `historico/rodada-19/graficos/`.
 
+## 2026-12-23 — O estudo criado a partir de terreno real recebe os dados do terreno (issue 1200)
+
+Sem migração, `versao`, `schema.json`, permissão ou dependência nova. Nenhum número muda em estudo de terreno digitado (congelado em
+`frontend/terreno-digitado-numeros.test.ts`) nem em estudo que exista hoje na instância de teste: medido só por leitura, os 15 visíveis
+são todos de terreno digitado, sem sobra da outra origem.
+
+- **Uma função diz a área**: `areaDoTerreno` (`frontend/terreno-estudo.ts`), pela `origem_terreno`. A expressão antiga preferia uma das
+  colunas conforme o arquivo, e a sobra da outra origem entrava na conta. `frontend/terreno-estudo.test.ts` reprova a expressão em
+  qualquer arquivo versionado e trava a contagem de chamadas por arquivo.
+- **Coeficientes e UF**: ao criar pelo terreno, a UF vem do cadastro e a Incorporação recebe coeficiente mínimo e máximo. Falta em qualquer
+  lote, ou lote a conferir: não leva, e a tela diz por quê. Vincular ou desvincular dentro do estudo muda só a área, e o resto vai para o
+  aviso (vários lotes: média ponderada pela área). O máximo 3 com que todo estudo nasce não se distingue de um 3 escolhido pela pessoa,
+  por isso nenhum coeficiente é trocado sozinho depois da criação.
+- **Terreno que muda depois**: aviso com os dois valores e "Atualizar do terreno", só em Rascunho e para quem edita. Grava na hora, como
+  "Refazer soma", troca só o que a pessoa via ao clicar e descarta do que está por salvar só esses campos: o digitado ou salvo depois fica.
+- **Localização não é copiada**: lida do cadastro pelo vínculo. A Análise de mercado e o Apelo usam região, depois terreno, depois UF.
+- A importação de coeficientes recusa gleba (com o módulo fora do ar, segue como era). O vínculo repetido é conferido além da primeira página.
+- Rota nova na tela: `/terrenos/<id do imóvel>`, usada por "Ver em Terrenos".
+- `frontend/tela-terreno-nucleo.ts`: os detalhes e o "Remover" de cada imóvel ficam abaixo da linha do nome. Ao lado, em 390px, saíam espremidos, e o
+  smoke não acusa isso: só a foto mostrou.
+- Capturas, e o roteiro de teste na instância, em `historico/rodada-19/estudo-terreno/`; smoke em `scripts/celular/roteiros/estudo-terreno.mjs`.
+
 ## 2026-12-23 — Resumo do Avançado em três abas (issue 1170)
 
 Sem mudança em motor, `schema.json`, migração, `versao` ou rota. Nenhum número muda. O `sdk_min` sobe de 103 para 109: o

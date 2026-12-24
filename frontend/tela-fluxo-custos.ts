@@ -32,6 +32,7 @@ import './viab-num.js';
 import { minDaFileira } from './grade-fileira.js';
 import { larguraNaTabela, type TipoColuna } from './larguras-coluna.js';
 import './larguras-coluna.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 // Sub-tela "Custos" do nível Avançado (Viabilidade › Custos): cinco seções
 // fixas (Terreno / Obra / Diretos / Indiretos / Financeiro) com linhas de custo
@@ -586,7 +587,7 @@ export class ViabFluxoCustos extends LitElement {
       // `_receitaTotal()` a cada leitura do contexto (#834, issue #118).
       this.ctxCusto = {
         areaPrivativaTotal: areaPrivativaTotalLinhas(linhas),
-        areaTerreno: Number(this.estudo?.terreno_manual_area) || Number(this.estudo?.area_terreno_nucleo) || 0,
+        areaTerreno: areaDoTerreno(this.estudo),
         vgvTotal: linhas.reduce((s: number, l: any) => s + vgvLinha(l.tipologias), 0),
         // Placeholder: a base viva de `pct_vgv` sai de `_vgvVendavel()` em `_ctxBase()`.
         vgvVendavel: 0,

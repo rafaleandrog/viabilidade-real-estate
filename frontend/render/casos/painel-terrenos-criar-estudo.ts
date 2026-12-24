@@ -1,10 +1,10 @@
 // Caso de render: "Criar estudo" no detalhe do terreno. A janela é a do Painel, com o terreno já
-// escolhido; salvar cria o estudo, vincula o terreno e grava a área. Se o vínculo falha, o estudo já
-// existe: a tela avisa e abre o estudo, sem deixar a janela aberta para criar um segundo.
+// escolhido; salvar cria o estudo, vincula o terreno e grava a área e, no lote,
+// os coeficientes do cadastro. A UF nasce da do cadastro, na janela. Se o vínculo falha, o estudo já existe: a tela avisa e abre o estudo, sem deixar a janela aberta para criar um segundo.
 
 import '../../tela-dashboard.js';
 import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, montarCaso } from './painel-terrenos-regularizacao.js';
-import { assentar, botaoDe, selecionarTerreno } from './painel-terrenos-parametros.js';
+import { assentar, botaoDe, REGISTRO, selecionarTerreno } from './painel-terrenos-parametros.js';
 
 export const caso = {
   nome: 'painel-terrenos-criar-estudo',
@@ -19,10 +19,13 @@ export const caso = {
     let aviso: any[] = [];
     let destino = '';
     let falhaVinculo = false;
+    let cadastro: any = REGISTRO;
     u.notificar = (...x: any[]) => { aviso = x; };
     u.navegarSub = (s: string) => { destino = s; };
     u.api = async (rota: string, opts?: any) => {
-      if (rota.startsWith('/terrenos/imoveis/3')) return { id: 3, area: '300.00' };
+      if (rota.startsWith('/terrenos/imoveis/3')) return { id: 3, tipo: 'lote', id_legivel: 'LOTE-NORMAL', area: '300.00', parcelamento_id: 30, rua: 'Amsterdam', numero_lote: '4910' };
+      if (rota.startsWith('/terrenos/imoveis/7')) return { id: 7, tipo: 'gleba', area: '1000.00' };
+      if (rota.startsWith('/lote-parametros?imoveis=')) return cadastro ? { dados: [cadastro], total: 1 } : { dados: [], total: 0 };
       if (!opts?.method || opts.method === 'GET') return anterior.api(rota, opts);
       escritas.push([opts.method, rota, JSON.parse(opts.body)]);
       if (rota === '/estudos') return { id: 99 };
@@ -45,17 +48,31 @@ export const caso = {
       await assentar(el); await assentar(el);
     };
 
+    const ufDaJanela = (m: any) => campo(m, 'urbi-input', 'UF').valor;
+    const semUf = ufDaJanela(await abrir('LOTE-NORMAL'));
+    el.mostrarForm = false;
+    await assentar(el);
+    el.parametros = new Map([[3, { ...REGISTRO, uf: 'DF' }], [7, { imovel_nucleo_id: 7, uf: 'GO' }]]);
     const m = await abrir('LOTE-NORMAL');
     const tipo = campo(m, 'urbi-select', 'Tipo de empreendimento');
     const origem = campo(m, 'urbi-select', 'Origem do terreno');
     const janela = {
       terreno: campo(m, 'urbi-input', 'Terreno').valor, tipo: tipo.valor, tipoTravado: tipo.hasAttribute('desabilitado'),
       origem: origem.valor, origemTravada: origem.hasAttribute('desabilitado'),
+      uf: ufDaJanela(m), semUf,
     };
     await salvar(m);
     const sucesso = { escritas, aviso, destino };
 
-    const tipoGleba = campo(await abrir('GLEBA-A'), 'urbi-select', 'Tipo de empreendimento').valor;
+    escritas = []; cadastro = { ...REGISTRO, coef_minimo: null };
+    await salvar(await abrir('LOTE-NORMAL'));
+    const semMinimo = { patch: escritas.at(-1), aviso };
+    escritas = []; cadastro = { ...REGISTRO, imovel_nucleo_id: 7 };
+    await salvar(await abrir('GLEBA-A'));
+    const gleba = { patch: escritas.at(-1), aviso };
+
+    const janelaGleba = await abrir('GLEBA-A');
+    const tipoGleba = [campo(janelaGleba, 'urbi-select', 'Tipo de empreendimento').valor, ufDaJanela(janelaGleba)];
     el.mostrarForm = false;
     await assentar(el);
 
@@ -67,9 +84,10 @@ export const caso = {
     };
     el._abrirForm();
     await assentar(el);
-    const formComum = !!campo(el.shadowRoot.querySelector('urbi-modal'), 'urbi-input', 'Terreno');
+    const comum = el.shadowRoot.querySelector('urbi-modal');
+    const formComum = [!!campo(comum, 'urbi-input', 'Terreno'), ufDaJanela(comum)];
     el.mostrarForm = false;
     await assentar(el);
-    return { janela, ...sucesso, tipoGleba, ...falha, formComum };
+    return { janela, ...sucesso, semMinimo, gleba, tipoGleba, ...falha, formComum };
   },
 };

@@ -126,7 +126,8 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
   await abrir(`/detalhe/${ids.av}/empreendimento/informacoes`);
   await pagina().locator('.dado.terreno-imoveis').waitFor();
   await pagina().locator('viab-terreno-nucleo .item').first().waitFor();
-  conferir(await pagina().locator('.dado.terreno-cidade, .campo.terreno-cidade-campo').count() === 0, `${nome}: terreno do módulo não tem cidade digitada`);
+  conferir(await pagina().locator('.campo.terreno-cidade-campo').count() === 0, `${nome}: a cidade do terreno do módulo não se digita`);
+  conferir((await pagina().locator('.dado.terreno-cidade').textContent()).includes('Brasília/DF'), `${nome}: a cidade do terreno do módulo vem do cadastro`);
   await semRolagemDaPagina();
   await inteira('7-terreno-do-modulo', 2200);
   await origem('manual');

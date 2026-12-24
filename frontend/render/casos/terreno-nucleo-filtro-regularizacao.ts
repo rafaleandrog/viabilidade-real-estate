@@ -35,7 +35,7 @@ export const caso = {
     'urbi-lista.clicavel',
     'urbi-lista.itens',
     'urbi-lista.mensagemVazio',
-    'urbi-lista.render_item',
+    'urbi-lista.render_item', 'urbi-lista.separador',
     'urbi-seletor-arquivo.accept',
     'urbi-seletor-arquivo.texto',
   ],

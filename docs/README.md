@@ -22,7 +22,7 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 |---|---|
 | **Tipo de empreendimento** | **Loteamento** (venda de lotes de uma gleba) ou **Incorporação** (venda de unidades construídas sobre um ou mais lotes). Define quais premissas, custos e indicadores aparecem. Não muda depois de criado: para outro tipo, cria-se um estudo novo. |
 | **Nível de análise** | **Preliminar**: análise estática, sem dimensão temporal — a Proforma sai das premissas na hora. **Avançado**: cronograma, vendas por safra, custos distribuídos no tempo, funding e fluxo de caixa mensal, com TIR, VPL, payback e exposição máxima. Escolhido na criação e imutável depois. As bases dos dois níveis são equivalentes: ver [Fórmulas](formulas). |
-| **Terreno** | Vem do **Núcleo** da instância (uma gleba para Loteamento; um ou mais lotes para Incorporação, com a área somada) ou é **inserido manualmente** (nome e área digitados). A origem se escolhe na criação e o vínculo só muda em Rascunho. |
+| **Terreno** | Vem do **Núcleo** da instância (uma gleba para Loteamento; um ou mais lotes para Incorporação, com a área somada) ou é **inserido manualmente** (nome e área digitados). A origem se escolhe na criação e o vínculo só muda em Rascunho. A área que entra nas contas é sempre a da origem escolhida: o que sobrou da outra origem é ignorado. |
 | **Proforma** | A tabela de resultado do estudo: VGV, deduções da receita, custos diretos e indiretos, resultado e indicadores (margem, ROI, custo de obras sobre VGV). Ver [Fórmulas da Proforma](formulas). |
 | **Benchmark** | Valores de referência por tipo de empreendimento, mantidos pelo administrador: validam os indicadores (verde ou vermelho) e dão as faixas padrão dos cenários. Ver [Benchmarks](benchmarks). |
 | **Membro e função** | Cada estudo tem os próprios membros. `leitor` vê e exporta; `editor` cria, edita e remove; `aprovador` aprova, reprova e devolve. A função nunca passa do nível no app (`aprovador` exige `admin`). Ver [Permissões e ciclo de vida](permissoes). |
@@ -33,7 +33,8 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 
 A tela inicial tem cinco abas: **Estudos**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
 monitoradas**. A aba **Estudos** mostra um cartão por estudo ao qual você tem acesso. No cartão ficam a
-foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, criador, área do terreno, área
+foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, criador, área do terreno (**Terreno
+real**, do módulo imobiliário, ou **Terreno digitado**), área
 líquida de venda e data da última atualização; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
 sai em R$ milhões, com uma casa; passar o ponteiro mostra o valor exato e a definição usada. Um "—" quer
 dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. Em
@@ -91,8 +92,18 @@ telas de configuração: **Benchmark** ([Benchmarks](benchmarks)), **Curvas**
 4. O estudo nasce em **Rascunho**, com você como `editor`.
 
 Pelo **Criar estudo** da aba **Terrenos**, o terreno, a origem e o tipo já vêm definidos (gleba cria
-Loteamento; lote cria Incorporação), e o estudo nasce com o terreno vinculado e a área dele. Se o
+Loteamento; lote cria Incorporação), a UF vem preenchida com a do cadastro do terreno, se houver, e pode
+ser trocada, e o estudo nasce com o terreno vinculado e a área dele. Se o
 vínculo falhar, o estudo é criado mesmo assim e a tela avisa: refaça o vínculo dentro do estudo.
+
+Na Incorporação, o estudo criado assim nasce também com os **coeficientes mínimo e máximo** cadastrados
+no lote. Se o lote está sem coeficiente, sem área ou com o vínculo a conferir, o coeficiente não vai, e a
+tela diz o motivo. Lote vinculado depois, dentro do estudo, muda a área; coeficientes e UF diferentes
+aparecem num aviso, com **Atualizar do terreno** (com mais de um lote, os coeficientes são a média ponderada
+pela área). A cidade e o endereço não são copiados: o estudo os lê do cadastro do terreno.
+
+O cadastro de um terreno tem endereço próprio no app, `/terrenos/{id do imóvel}`: abre a aba
+**Terrenos** com ele selecionado.
 
 O estudo aparece em toda parte — Painel, cabeçalho, exportações, Dossiê e notificações — com o
 nome que a pessoa escreveu, sem sigla, UF ou número. Tipo e UF são dados do estudo, mostrados junto
@@ -162,7 +173,7 @@ Recarregue a página para tentar de novo, e não cadastre outra vez o que parece
 ## Para administradores
 
 Antes do primeiro estudo: conceda ao app a leitura de **imóveis** (sem ela, só o terreno manual funciona), de
-**parcelamentos** (filtra o seletor de lotes e a aba **Terrenos** do Painel) do Núcleo em *Admin → Apps → viabilidade → Núcleo*; crie os
+**parcelamentos** (filtra o seletor de lotes e a aba **Terrenos** do Painel) do Núcleo em *Admin → Instaláveis → Apps → viabilidade → Núcleo*; crie os
 **benchmarks** de cada tipo de empreendimento; revise os **parâmetros** do app (alíquotas e
 percentuais padrão, prazo de arquivamento, limite da coleta de mercado) em *Admin → Apps →
 viabilidade*; e, se for usar a análise de mercado, cadastre as **regiões monitoradas**

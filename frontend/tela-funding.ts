@@ -47,6 +47,7 @@ import {
 } from './funding-liga-desliga.js';
 import { minDaFileira } from './grade-fileira.js';
 import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Página "Funding" do Avançado (#355, item 48 da Rodada 7).
@@ -243,7 +244,7 @@ export class ViabFunding extends LitElement {
         linhasReceita: receitas?.erro ? [] : (receitas.dados || []),
         linhasCusto: this.custos,
         curvas: curvas?.erro ? [] : (curvas.dados || []),
-        areaTerreno: Number(this.estudo?.terreno_manual_area) || Number(this.estudo?.area_terreno_nucleo) || 0,
+        areaTerreno: areaDoTerreno(this.estudo),
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
         // Viabilidade → Financeiro (`estudos.juros_tabela_aa_padrao`). Campo

@@ -27,6 +27,7 @@ import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type Eve
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 /**
  * As leituras do estudo, cada uma como a API a devolve: o objeto da resposta,
@@ -113,7 +114,7 @@ export function fluxoAoVivo(dados: DadosEstudoAvancado, operacoes: any[]): Fluxo
     linhasReceita: receitas.dados || [],
     linhasCusto: custos.dados || [],
     curvas: curvas.dados || [],
-    areaTerreno: n(estudo?.terreno_manual_area) || n(estudo?.area_terreno_nucleo),
+    areaTerreno: areaDoTerreno(estudo),
     ret: impostoDoEstudoAvancado(params),
     jurosTabelaAaEstudo: Number(estudo?.juros_tabela_aa_padrao) || 0,
     operacoesFunding: operacoes,

@@ -397,12 +397,33 @@ rotasLoteParametros.put('/lote-parametros/:imovelId', async (req: Request, res: 
 export const MAX_ITENS_IMPORTACAO = 300;
 
 /**
+ * Quais destes ids são de gleba, que não tem parâmetro de lote. Uma chamada só ao módulo. Com ele fora do
+ * ar a importação segue como sempre foi: o estudo não lê parâmetro de gleba, então nada entra na conta.
+ */
+async function glebasEntre(helper: HelperGlebas | undefined, itens: any[]): Promise<Set<number>> {
+  const ids = [...new Set(itens.map((i) => idImovel(i?.imovel_nucleo_id)).filter((id) => id !== null))];
+  if (!helper || ids.length === 0) return new Set();
+  try {
+    const { achados } = await helper.buscarPorChave('glebas', ['id'], ids.map((id) => ({ id })));
+    return new Set([...achados.values()].map((g) => Number(g.id)));
+  } catch (e) {
+    console.warn('Importação de parâmetros sem conferir gleba no módulo imobiliário:', e);
+    return new Set();
+  }
+}
+
+type HelperGlebas = {
+  buscarPorChave(tabela: string, camposChave: readonly string[], valores: ReadonlyArray<Record<string, any>>):
+    Promise<{ achados: Map<string, Record<string, any>> }>;
+};
+
+/**
  * Importação em lote. Cada item é independente (um erro não derruba os outros): a resposta traz um
  * resultado por `imovel_nucleo_id`. Um mesmo id repetido no lote é recusado nas repetições, para a
  * última linha não vencer a primeira em silêncio.
  */
 export async function importarParametros(
-  dados: DadosParametros, itens: any[],
+  dados: DadosParametros, itens: any[], glebas: ReadonlySet<number> = new Set(),
 ): Promise<{ resultados: Array<{ imovel_nucleo_id: any; ok: boolean; criado?: boolean; erro?: string }> }> {
   const vistos = new Set<number>();
   const resultados: Array<{ imovel_nucleo_id: any; ok: boolean; criado?: boolean; erro?: string }> = [];
@@ -411,6 +432,7 @@ export async function importarParametros(
     if (id === null) { resultados.push({ imovel_nucleo_id: item?.imovel_nucleo_id, ok: false, erro: 'imovel_nucleo_id inválido' }); continue; }
     if (vistos.has(id)) { resultados.push({ imovel_nucleo_id: id, ok: false, erro: 'lote repetido na importação' }); continue; }
     vistos.add(id);
+    if (glebas.has(id)) { resultados.push({ imovel_nucleo_id: id, ok: false, erro: 'gleba não tem parâmetro de lote' }); continue; }
     // A importação é de parâmetros: localização no item é ignorada.
     const v = validarParametros(item && typeof item === 'object'
       ? Object.fromEntries(Object.entries(item).filter(([c]) => !ehLocalizacao(c))) : item);
@@ -442,7 +464,8 @@ rotasLoteParametros.post('/lote-parametros/importar', async (req: Request, res: 
     if (itens.length > MAX_ITENS_IMPORTACAO) {
       erro(res, 400, 'ITENS_DEMAIS', `Máximo de ${MAX_ITENS_IMPORTACAO} lotes por importação`); return;
     }
-    res.json(await importarParametros(req.dados! as unknown as DadosParametros, itens));
+    res.json(await importarParametros(req.dados! as unknown as DadosParametros, itens,
+      await glebasEntre(req.modulos?.imobiliario as HelperGlebas | undefined, itens)));
   } catch (e: any) {
     console.error('Erro em POST /lote-parametros/importar:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);

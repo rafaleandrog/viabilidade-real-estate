@@ -4,6 +4,7 @@
 
 import { agruparDataRoom, type ItemDataRoom } from './data-room.js';
 import { marcosObra, mesRelativoCompleto, rotuloMesRelativo } from './fluxo-shared.js';
+import { areaDoTerreno, cidadeUf, terrenoReal } from './terreno-estudo.js';
 import { totaisTipologias } from './tipologias-totais.js';
 import { fmtM2, fmtNum } from './viab-format.js';
 import { TIPO_LABEL } from './viab-shared.js';
@@ -30,6 +31,8 @@ export interface LeiturasInformacoes {
   parametros?: Record<string, any> | null;
   /** Os nomes dos imóveis vinculados, lidos no módulo imobiliário. */
   imoveis?: string[] | null;
+  /** As cidades ("Brasília/DF") do cadastro desses imóveis. */
+  cidades?: string[] | null;
 }
 
 export interface DadoLeitura { id: string; rotulo: string; valor: string }
@@ -39,18 +42,13 @@ const positivo = (v: unknown): number | null => {
   return v !== null && v !== '' && Number.isFinite(n) && n > 0 ? n : null;
 };
 
-/** A área que a proforma usa: a somada dos imóveis do Núcleo, ou a digitada. */
-export function areaDoTerreno(estudo: any): number | null {
-  return positivo(estudo?.origem_terreno === 'nucleo' ? estudo?.area_terreno_nucleo : estudo?.terreno_manual_area);
-}
-
 /**
  * A cidade do terreno, e o único lugar que sabe de onde ela vem: o terreno digitado a guarda no
- * estudo. O terreno do módulo imobiliário ainda não tem cadastro de cidade no app: `null` não mostra nada.
+ * estudo; a do terreno real está no cadastro de cada imóvel vinculado, e nunca é copiada para o estudo.
  */
-export function cidadeDoTerreno(estudo: any): string | null {
-  if (estudo?.origem_terreno === 'nucleo') return null;
-  return String(estudo?.terreno_manual_cidade ?? '').trim() || SEM_DADO;
+export function cidadeDoTerreno(estudo: any, cidades?: string[] | null): string {
+  if (!terrenoReal(estudo)) return cidadeUf({ cidade: estudo?.terreno_manual_cidade }) || SEM_DADO;
+  return cidades === null ? NAO_LIDO : cidades?.join(', ') || SEM_DADO;
 }
 
 export function dadosEmLeitura(estudo: any, lido: LeiturasInformacoes): DadoLeitura[] {
@@ -62,8 +60,9 @@ export function dadosEmLeitura(estudo: any, lido: LeiturasInformacoes): DadoLeit
   const area = areaDoTerreno(estudo);
   const saida: DadoLeitura[] = [
     dado('tipo', 'Tipo', TIPO_LABEL[estudo?.tipo_empreendimento] ?? SEM_DADO),
+    dado('terreno-origem', 'Terreno', terrenoReal(estudo) ? 'Real' : 'Digitado'),
   ];
-  if (estudo?.origem_terreno !== 'nucleo') {
+  if (!terrenoReal(estudo)) {
     saida.push(dado('terreno-nome', 'Nome do terreno', String(estudo?.terreno_manual_nome ?? '').trim() || SEM_DADO));
   } else {
     const { imoveis } = lido;
@@ -71,9 +70,10 @@ export function dadosEmLeitura(estudo: any, lido: LeiturasInformacoes): DadoLeit
     saida.push(dado('terreno-imoveis', 'Imóveis vinculados',
       vinculos === 0 ? SEM_DADO : dependeDe([imoveis], () => imoveis!.join(', ') || SEM_DADO)));
   }
-  const cidade = cidadeDoTerreno(estudo);
-  if (cidade !== null) saida.push(dado('terreno-cidade', 'Cidade do terreno', cidade));
-  saida.push(dado('terreno-area', 'Área do terreno', area === null ? SEM_DADO : fmtM2(area)));
+  saida.push(
+    dado('terreno-cidade', 'Cidade do terreno', cidadeDoTerreno(estudo, lido.cidades)),
+    dado('terreno-area', 'Área do terreno', area > 0 ? fmtM2(area) : SEM_DADO),
+  );
   if (estudo?.tipo_empreendimento === 'incorporacao') {
     for (const [id, rotulo, campo] of [
       ['coef-minimo', 'Coeficiente mínimo', 'coef_aproveitamento_basico'],

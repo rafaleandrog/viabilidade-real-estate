@@ -39,7 +39,7 @@ uma grava a outra lê. As fontes anexadas também aparecem no Data room, só par
 **Contexto do empreendimento.** Antes das fontes, o prompt inclui um bloco com a localidade, o
 tipo de empreendimento, o número de unidades, a área média por unidade e o preço de venda
 praticado, para o modelo dimensionar o que avalia. A localidade é a região monitorada vinculada ao
-estudo, ou a UF quando não há vínculo. Unidades, área média e preço vêm do catálogo efetivo de
+estudo; sem vínculo, a localização do terreno e, na falta dela, a UF. Unidades, área média e preço vêm do catálogo efetivo de
 Produtos (com a área média derivada da base do %: a ALV no Loteamento, as áreas privativas fechadas na Incorporação), pela mesma agregação que a Proforma usa para o VGV (área média ponderada por unidades,
 preço por m² ponderado pela área); estudo sem catálogo efetivo omite as três linhas do prompt em
 vez de mandar zero.

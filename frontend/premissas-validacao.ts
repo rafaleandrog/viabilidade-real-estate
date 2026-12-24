@@ -12,6 +12,8 @@
 //    válido em todo o app (ver `proforma.ts`, `catalogoEfetivo`/`semProdutos`).
 // "Preenchido" = diferente de vazio E diferente de zero.
 
+import { areaDoTerreno, terrenoReal } from './terreno-estudo.js';
+
 export interface ResultadoValidacao {
   erros: Record<string, string>;  // campo → mensagem (para marcar o input)
   faltando: string[];             // rótulos, para o resumo em banner
@@ -34,7 +36,7 @@ export function campoObrasAtivo(form: any, tipo: string): string {
 // asterisco por campo (é tabela à parte) — ver `validarObrigatorios`.
 export function camposObrigatorios(form: any, tipo: string): Set<string> {
   const s = new Set<string>();
-  if (form.origem_terreno !== 'nucleo') s.add('terreno_manual_area');
+  if (!terrenoReal(form)) s.add('terreno_manual_area');
   s.add(campoObrasAtivo(form, tipo));
   return s;
 }
@@ -49,10 +51,11 @@ export function validarObrigatorios(form: any, tipo: string): ResultadoValidacao
   };
 
   // Área do terreno (via Núcleo já vem preenchida — valida a área somada).
-  if (form.origem_terreno === 'nucleo') {
-    if (n0(form.area_terreno_nucleo) <= 0) faltando.push('Área do terreno (vincule um imóvel do Núcleo)');
+  const temArea = areaDoTerreno(form) > 0;
+  if (terrenoReal(form)) {
+    if (!temArea) faltando.push('Área do terreno (vincule um imóvel do Núcleo)');
   } else {
-    exigir('terreno_manual_area', n0(form.terreno_manual_area) > 0, 'Área do terreno');
+    exigir('terreno_manual_area', temArea, 'Área do terreno');
   }
 
   // Obras (Infraestrutura / Construção), pela MESMA fonte que a Proforma usa:

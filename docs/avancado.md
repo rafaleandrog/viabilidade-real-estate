@@ -165,14 +165,17 @@ De cima para baixo:
 - **Dados gerais**: os campos **Nome**, **Matrícula**, **UF** e **Descrição**, que gravam
   em **Salvar alterações**; e, só para leitura, o tipo, o terreno, os coeficientes (Incorporação), as unidades e a área privativa (do catálogo de Tipologias), o
   início do projeto, o lançamento e a entrega, que é o fim da obra (do Cronograma). Dado que o estudo não
-  tem aparece como "—". Quem só lê o estudo vê os campos como texto. Do terreno digitado aparecem nome,
-  cidade e área; do terreno vindo do módulo imobiliário, os imóveis vinculados e a área somada, sem cidade.
+  tem aparece como "—". Quem só lê o estudo vê os campos como texto. O dado
+  **Terreno** diz se ele é **Real** ou **Digitado**. Do digitado aparecem nome, cidade e área; do real, os imóveis vinculados, a
+  área somada e a cidade que está no cadastro de cada imóvel.
 - **Alterar terreno**: o botão abre os campos do terreno (nome, cidade, área e, na
   Incorporação, coeficientes). Com o terreno vindo do módulo imobiliário, abre a escolha dos imóveis, só em
   Rascunho, e os coeficientes da Incorporação. Os valores digitados aparecem nos dados
   gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
-  **Imóveis vinculados** mostra os imóveis e a soma das áreas; em Rascunho, se a soma diverge da
-  área do estudo, traz o mesmo aviso e o botão **Refazer soma** das [Premissas do Preliminar](preliminar).
+  **Imóveis vinculados** mostra, de cada imóvel, o nome, a área, o endereço, a cidade, a UF e, do lote, os
+  coeficientes, o gabarito, a UOS e o uso, com o atalho **Ver em Terrenos**; no fim, a soma das áreas. Os
+  avisos e os botões são os das [Premissas do Preliminar](preliminar): **Refazer soma** e **Atualizar do
+  terreno**.
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
   imagens da faixa, com **Abrir** ou **Baixar**. Os arquivos das fontes do Apelo aparecem só pelo nome: não
   abrem pelo app. Arquivo e link se acrescentam e removem só no Data room.

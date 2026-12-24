@@ -14,6 +14,7 @@
 import { calcularCascata, CASCATA_LOTEAMENTO, type EstadoLinha, type UnidadeMestre } from './areas-cascata.js';
 import { produtosComAreaDerivada } from './produtos-alv.js';
 import { permutaFisicaPorCategoria, type PermutaPorProdutos } from './permuta-produtos.js';
+import { areaDoTerreno } from './terreno-estudo.js';
 
 export interface ProformaInput {
   tipo_empreendimento: string;
@@ -456,19 +457,9 @@ function estadosCascataLoteamento(e: ProformaInput): Record<string, EstadoLinha>
   };
 }
 
-// Área do terreno: do Núcleo (soma das glebas/lotes vinculados) quando a
-// origem é Núcleo; senão, a área informada manualmente no estudo. Pelo MESMO
-// piso das demais áreas (#612, rodada 2 de revisão): a cascata mostra a âncora
-// cortada em 0, e custoTerreno/teto leem o mesmo 0.
-function areaTerrenoDe(e: ProformaInput): number {
-  return e.origem_terreno === 'nucleo'
-    ? areaM2(e.area_terreno_nucleo)
-    : areaM2(e.terreno_manual_area);
-}
-
 /** ALV da cascata do Loteamento — a área vendável que os produtos repartem (#781). */
 export function alvDoLoteamento(e: ProformaInput): number {
-  const cascata = calcularCascata(CASCATA_LOTEAMENTO, estadosCascataLoteamento(e), areaTerrenoDe(e));
+  const cascata = calcularCascata(CASCATA_LOTEAMENTO, estadosCascataLoteamento(e), areaDoTerreno(e));
   return cascata.find((l) => l.id === 'alv')!.m2;
 }
 
@@ -513,7 +504,7 @@ export function produtosDoEstudo(e: ProformaInput): ProdutoPreliminar[] {
 
 export function calcularProforma(e: ProformaInput): Proforma {
   const lot = e.tipo_empreendimento === 'loteamento';
-  const areaTerreno = areaTerrenoDe(e);
+  const areaTerreno = areaDoTerreno(e);
 
   // BUG7-08: fator de sensibilidade — 1 quando a variável estressada não é a
   // que este cálculo está resolvendo, senão o fator do estudo (Bear/Bull).
