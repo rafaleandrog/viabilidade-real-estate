@@ -794,7 +794,9 @@ verificar() { # <nome> <raiz> <esperado: ok|reprova>
     [ "$esperado" = "ok" ] && ok "$nome" || falha "$nome" "o guard passou, e devia reprovar"
   elif [ "$esperado" != "reprova" ]; then
     falha "$nome" "o guard reprovou código correto (falso positivo)"
-  elif ! printf '%s' "$saida" | grep -qF "$ASSINATURA_REPROVA"; then
+  # Sem pipe de propósito: com `pipefail`, o `grep -q` que acha a assinatura na primeira linha fecha
+  # o pipe, o `printf` das linhas seguintes morre de SIGPIPE e o caso certo saía como FALHA, às vezes.
+  elif [[ "$saida" != *"$ASSINATURA_REPROVA"* ]]; then
     falha "$nome" "saiu 1 SEM o diagnóstico do guard — é crash, não reprovação deliberada"
   else
     ok "$nome"

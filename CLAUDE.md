@@ -1209,25 +1209,24 @@ Git Bash — ver PROGRESSO).
   > (`frontend/tela-fluxo-custos.ts:770-772`); `frontend/exportar.ts:16` importa `fmtR$` em
   > vez de definir formatador próprio; a tabela de sensibilidade da proforma usa `fmtR$(v, false)`
   > (`frontend/tela-proforma.ts:503`, #492). A #449 unificou a célula do Fluxo de Caixa: `celula`
-  > (`frontend/fluxo-tabela.ts:40`) e `celulaFx` (`frontend/exportar.ts:416`, CSV/PDF) chamam a
-  > mesma função (`celula` de `frontend/viab-format.ts`) — 2 casas, limiar de célula vazia
-  > `< R$ 0,005`, mesma representação de negativo — e `_fmtContabil`
+  > (`frontend/fluxo-tabela.ts`) e `celulaFx` (`frontend/exportar.ts`, CSV/PDF) chamam a
+  > mesma função (`celulaFluxo` de `frontend/viab-format.ts`, a 5ª exceção abaixo) — e `_fmtContabil`
   > (`frontend/tela-proforma.ts:358`) e `precoUnit`/`precoTotal`
-  > (`frontend/tela-fluxo-receitas.ts:452-453`) trocaram `fmtNum` sem 2º argumento por
+  > (`frontend/tela-fluxo-receitas.ts:573-574`) trocaram `fmtNum` sem 2º argumento por
   > `fmtR$(v, false)`. A #281 está fechada — a tabela de conformidade completa é
   > `docs/formulas.md` §"Estado de conformidade".
-  > ⚠️ **QUATRO exceções de EXIBIÇÃO, e só quatro.** As quatro seguem o mesmo desenho, de propósito:
+  > ⚠️ **CINCO exceções de EXIBIÇÃO, e só cinco.** As cinco seguem o mesmo desenho, de propósito:
   > símbolo próprio (não um parâmetro de `fmtR$`) para a exceção ser **greppável**, e inventário de
   > call sites travado por **contagem exata** — chamada a menos e chamada a mais reprovam igual.
-  > **`fmtR$` e `celula` não mudaram em nenhuma das quatro**, e em nenhuma delas persistência, entrada,
-  > motor ou Fluxo de Caixa saem das 2 casas. A terceira é a única que alcança uma TABELA e a sua
-  > exportação — a Proforma —, e está dito abaixo por quê.
+  > **`fmtR$` não mudou em nenhuma das cinco**, e em nenhuma delas persistência, entrada ou motor saem
+  > das 2 casas. A terceira e a quinta alcançam uma TABELA e a sua exportação — a Proforma e o Fluxo de
+  > Caixa —, e está dito abaixo por quê.
   >
   > **1ª — card de KPI, declarada pelo autor em 2026-08-26** (leva Avançado, item 4 — issue #581):
   > **o valor em R$ exibido em CARD DE KPI sai sem casas decimais**, e o percentual em card sai com
   > **uma** casa. (a) A exceção existe e é decisão de desenho, não bug. (b) Ela vale **só** para o
-  > valor exibido no card de KPI — a figura que o card publica. (c) **Persistência, entrada, motor,
-  > tabelas, Fluxo de Caixa e exportação continuam em 2 casas** (a Proforma tem a SUA exceção, a 3ª abaixo): é
+  > valor exibido no card de KPI — a figura que o card publica. (c) **Persistência, entrada, motor
+  > e as demais tabelas continuam em 2 casas** (a Proforma e o Fluxo de Caixa têm as SUAS, a 3ª e a 5ª abaixo): é
   > arredondamento de EXIBIÇÃO, nada persistido muda, e `R$ 171.448.400` num card é o mesmo número
   > que `R$ 171.448.400,00` numa linha de tabela. Quem a implementa é `fmtR$Kpi`
   > (`frontend/viab-format.ts:52`) — símbolo próprio, e não um parâmetro de `fmtR$`, para a exceção
@@ -1258,13 +1257,11 @@ Git Bash — ver PROGRESSO).
   > publicado** (`semZeroNegativo`, `frontend/viab-format.ts`): quando a coluna R$ mostra `0`, as
   > duas derivadas saem em módulo — sem `(0)` nem `-0,0%`, e com a magnitude intacta —, porque a
   > classe de sinal é da LINHA e segue o R$ (achado do App do Codex na revisão). (c) Não alcança o Fluxo de Caixa
-  > (`celula`/`celulaFx`, 2 casas), as outras tabelas de `tela-fluxo-ver.ts` ("Fluxo de Caixa Livre ×
-  > Fluxo de Caixa" e "ROI do projeto"), nem os textos de detalhe dentro do card da Proforma. Quem a
-  > implementa é `celulaInteira` (`frontend/viab-format.ts`) — símbolo próprio, e **não** um parâmetro
-  > de `celula`, que é a fonte única do Fluxo de Caixa; o sinal é normalizado depois de arredondar,
+  > (que tem a SUA, a 5ª), nem os textos de detalhe dentro do card da Proforma. Quem a
+  > implementa é `celulaInteira` (`frontend/viab-format.ts`) — símbolo próprio; o sinal é normalizado depois de arredondar,
   > como nas outras duas. A trava é `frontend/proforma-inteiros.test.ts`: contagem exata nos três
-  > consumidores (`exportar.ts`, `tela-fluxo-ver.ts`, a declaração), zero no resto do frontend
-  > versionado, e a rede de que `celulaProforma` e a Proforma do Avançado não voltaram a `celula`.
+  > consumidores (`exportar.ts`, `proforma-avancada-tabela.ts`, a declaração), zero no resto do frontend
+  > versionado, sem passar pela célula do Fluxo de Caixa.
   >
   > **4ª — valores em R$ milhões no Funding, declarada pelo dono em 2026-11-26 (Rodada 16, issue
   > #1005, decisão D12)**: **os cartões de operação e a aba Estrutura de capital do Funding mostram
@@ -1272,8 +1269,8 @@ Git Bash — ver PROGRESSO).
   > `R$ 20,1 mi`. **Desde 2026-12-23 (Rodada 19, issue #1174) vale também na tela de Estudos: no VGV do
   > cartão e no total do filtro, os dois com o valor exato no `title`.** (a) É decisão de desenho do dono,
   > não bug, e vale **só** nessas superfícies.
-  > (b) **Não vale** na página da operação (que mostra reais cheios), nas tabelas, no Fluxo de Caixa
-  > nem na exportação, que seguem em 2 casas; é arredondamento de EXIBIÇÃO, e persistência, entrada e
+  > (b) **Não vale** na página da operação (que mostra reais cheios), nas tabelas
+  > nem na exportação; é arredondamento de EXIBIÇÃO, e persistência, entrada e
   > motor não mudam. Diferente da 2ª, valor não finito sai `—`, nunca zero: num KPI sem base, zero
   > seria dado falso. O sinal é normalizado depois de arredondar, como nas outras três. (c) Quem a
   > implementa é `fmtR$Mi` (`frontend/viab-format.ts`) — símbolo próprio, prefixo do formatador da
@@ -1284,6 +1281,20 @@ Git Bash — ver PROGRESSO).
   > `frontend/estudo-cartao.ts`), uma
   > única ocorrência em `viab-format.ts` (a declaração) e zero no resto do frontend versionado,
   > enumerado por `git ls-files`.
+  >
+  > **5ª — Fluxo de Caixa em reais inteiros, declarada pelo dono em 2026-12-23 (Rodada 19, issue #1171)**:
+  > **os valores em R$ do Fluxo de Caixa do Avançado saem em INTEIROS** — a tabela de Resultados e a do
+  > cartão do fluxo em Cenários, o CSV, o PDF, os números do cabeçalho dos dois arquivos e o saldo devedor
+  > em aberto que acompanha a tabela. (a) É decisão de desenho do dono, não bug, e é arredondamento de
+  > EXIBIÇÃO: persistência, entrada e motor não mudam, e as porcentagens seguem com uma casa. (b) Alcança a
+  > exportação pelo mesmo motivo da 3ª: tela, CSV e PDF passam pela mesma célula, e a paridade é contrato.
+  > (c) O sinal é decidido depois de arredondar: −0,30 sai vazio, nunca `(0)`, e a cor segue o número
+  > publicado. (d) O total é o valor certo arredondado, **nunca** a soma dos arredondados, e pode diferir
+  > em R$ 1 dela. (e) **Não vale** para o relatório de Reconciliação, que mede diferenças de centavos, nem
+  > para o Dossiê, que não imprime essa tabela. Quem a implementa é `celulaFluxo`
+  > (`frontend/viab-format.ts`) — símbolo próprio, e não um parâmetro de outra célula. A trava é
+  > `frontend/fluxo-inteiros.test.ts`: contagem exata (duas em `fluxo-tabela.ts`, duas em `exportar.ts`, a
+  > declaração), zero no resto do frontend versionado, e a comparação célula a célula entre tela, CSV e PDF.
 - Rotas relativas; shell prefixa `/api/viabilidade/`
 - **Rota nova se declara no bloco `rotas` do `manifesto.json`, no mesmo PR.** Cada rota do router tem
   uma entrada com nome em snake_case (`estudo_ler`) e o campo `"rota": "GET /estudos/:id"`, e
@@ -1296,8 +1307,8 @@ Git Bash — ver PROGRESSO).
   - **Sem exceção, inclusive nos documentos de impressão.** O CSS e os SVG dos PDFs de
     `frontend/exportar.ts` (Proforma e Fluxo de Caixa) pintam tudo com `var(--cor-*)`, como o resto
     do app. A janela de impressão é um documento à parte e não herda as variáveis do shell, então
-    ela recebe as regras `:root[data-theme="light"]` das folhas da página (`cssTemaClaro`) e fixa
-    `<html data-theme="light">`: o papel sai claro qualquer que seja o tema escolhido na tela, com
+    ela recebe as regras do tema claro das folhas da página (`cssTemaClaro`: `:root[data-esquema="claro"]`,
+    ou `:root[data-theme="light"]` num shell anterior ao 0.57.4) e fixa os dois atributos no `<html>`: o papel sai claro qualquer que seja o tema escolhido na tela, com
     os valores que a instância dá aos tokens. As bordas são escritas como `border: 1px solid` mais
     um `border-color: var(--cor-*)` à parte, e o SVG pinta com `fill`/`stroke: currentColor` sobre
     um `color: var(--cor-*)` por classe (nunca cor por atributo): se a regra do tema não for

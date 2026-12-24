@@ -8,12 +8,11 @@ import { larguraComOverflowDeDocumento, motivoParaPular, relato } from './apoio.
 
 const pular = await motivoParaPular();
 
-test('KPIs do Fluxo no celular: duas colunas e faixa curta', { skip: pular ?? false }, async () => {
+test('KPIs do Fluxo no celular: os seis dentro da tela', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'leitura-celular-kpis', larguras: [390] });
   assert.deepEqual(a.erroConsole, [], relato(a));
   const x = a.extra?.['390'] as any;
-  assert.equal(x.colunas, 2, `os KPIs saem em ${x.colunas} coluna(s)`);
-  assert.ok(x.alturaFaixa <= 420, `a faixa de KPIs tem ${x.alturaFaixa}px de altura`);
+  assert.deepEqual(x, { cartoes: 6, foraDaTela: 0 });
 });
 
 test('Cascata no celular: deitada, Resultado à vista, linha expansível clicável; no desktop, em colunas', { skip: pular ?? false }, async () => {

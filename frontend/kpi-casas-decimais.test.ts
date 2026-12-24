@@ -10,9 +10,9 @@ import { fmtR$, fmtR$Kpi } from './viab-format.js';
 //
 // Decisão do autor em 2026-08-26 (leva Avançado, item 4): valor em R$ exibido em
 // CARD DE KPI sai sem casas decimais; percentual em card sai com uma casa. Tudo
-// o mais — persistência, entrada, motor, Fluxo de Caixa e as demais tabelas —
-// segue em 2 casas; a cascata e a Proforma têm as SUAS exceções (`fmtR$Milhoes`,
-// `celulaInteira`/#754), cada uma com a sua trava (`CLAUDE.md` § Contratos
+// o mais — persistência, entrada, motor e as demais tabelas — segue em 2 casas;
+// a cascata, a Proforma e o Fluxo de Caixa têm as SUAS exceções (`fmtR$Milhoes`,
+// `celulaInteira`/#754, `celulaFluxo`), cada uma com a sua trava (`CLAUDE.md` § Contratos
 // inegociáveis; `docs/formulas.md` § Estado de conformidade).
 //
 // ⚠️ POR QUE UM TESTE QUE LÊ O FONTE, e não um teste da função pura.
@@ -45,10 +45,9 @@ const ocorrencias = (texto: string, alvo: string) => semComentarios(texto).split
 const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
   { arquivo: 'tela-resumo.ts', chamadas: 6, quais: 'VGV potencial, VPL, Preço médio/m² e os cartões de leitura Terreno, Obra e Funding' },
   {
-    arquivo: 'fluxo-tabela.ts', chamadas: 7,
-    quais: 'os 7 div.kpi-card monetários de `kpisFluxo` — Resultado, VPL, Exposição máxima, '
-      + 'Juros de clientes, Carteira máxima, Receita Bruta e VGV Vendável '
-      + '(Payback e TIR não são monetários)',
+    arquivo: 'fluxo-tabela.ts', chamadas: 5,
+    quais: 'os 5 cartões monetários de `kpisFluxo` — Resultado, Exposição, VPL, Juros de clientes '
+      + 'e Carteira máxima (Payback não é monetário)',
   },
   {
     arquivo: 'kpis-preliminar.ts', chamadas: 2,
@@ -88,10 +87,10 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
  * aqui é vazamento.
  */
 const SEM_EXCECAO: { arquivo: string; motivo: string }[] = [
-  { arquivo: 'exportar.ts', motivo: 'CSV e PDF do Fluxo de Caixa em 2 casas (#449); a Proforma exportada usa `celulaInteira` (#754), a SUA exceção, nunca a do card' },
+  { arquivo: 'exportar.ts', motivo: 'CSV e PDF do Fluxo de Caixa usam `celulaFluxo` e a Proforma exportada `celulaInteira` (#754), as SUAS exceções, nunca a do card' },
   { arquivo: 'tela-proforma.ts', motivo: 'coluna R$ da Proforma e tabela de sensibilidade passam por `celulaProforma`/`celulaInteira` (#754), nunca pelo formatador de card' },
   { arquivo: 'tela-fluxo-custos.ts', motivo: 'Orçamento de Custos, em `rs` com casas-decimais=2' },
-  { arquivo: 'tela-fluxo-ver.ts', motivo: 'células da tabela do Fluxo de Caixa em 2 casas; a Proforma do Avançado usa `celulaInteira` (#754), não o formatador de card' },
+  { arquivo: 'tela-fluxo-ver.ts', motivo: 'os cartões da página saem de `kpisFluxo`, e a tabela, de `celulaFluxo`' },
   { arquivo: 'estudo-cartao.ts', motivo: 'valor exato no título do VGV do cartão e do total do filtro' },
 ];
 
@@ -110,20 +109,20 @@ test('#581 critério 4: a exceção não vazou para tabela, Proforma nem exporta
   for (const { arquivo, motivo } of SEM_EXCECAO) {
     assert.equal(
       ocorrencias(fonte(arquivo), 'fmtR$Kpi('), 0,
-      `${arquivo} não pode usar fmtR$Kpi — ${motivo}. O C7 (2 casas) vale aqui sem exceção.`,
+      `${arquivo} não pode usar fmtR$Kpi — ${motivo}. A exceção do card não vale aqui.`,
     );
   }
 });
 
 // `viab-format.ts` é a CASA da exceção, então não entra na lista de zero acima —
-// mas `celula` (a fonte única da tabela do Fluxo e da exportação) mora no mesmo
+// mas `celulaFluxo` (a fonte única da tabela do Fluxo e da exportação) mora no mesmo
 // arquivo, e chamá-la de lá levaria a exceção para dentro de toda célula de
 // tabela e de todo CSV/PDF. Uma ocorrência é a declaração; duas seriam uso.
-test('#581 critério 4: em viab-format.ts fmtR$Kpi é só declarada — celula não a chama', () => {
+test('#581 critério 4: em viab-format.ts fmtR$Kpi é só declarada — celulaFluxo não a chama', () => {
   assert.equal(
     ocorrencias(fonte('viab-format.ts'), 'fmtR$Kpi('), 1,
     'viab-format.ts deve conter exatamente UMA ocorrência de fmtR$Kpi( — a declaração. '
-    + 'Mais que isso significa que algo daquele módulo (celula, celulaProforma…) passou a chamá-la, '
+    + 'Mais que isso significa que algo daquele módulo (celulaFluxo, celulaInteira…) passou a chamá-la, '
     + 'e a exceção do card vazaria para a tabela e para a exportação.',
   );
 });

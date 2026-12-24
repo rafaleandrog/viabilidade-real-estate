@@ -70,7 +70,8 @@ export type EstadoEtapa = 'concluida' | 'pendente' | 'a_fazer';
  * Uma coisa que falta. `codigo` identifica o tipo (o da divergência, quando
  * vem de uma; senão um código deste módulo); `mensagem` é o texto para o
  * usuário, curto e sem código técnico; `subAba` é a sub-aba da página da
- * etapa para onde o clique leva (ids de `SUBABAS` em `tela-avancado.ts`).
+ * etapa para onde o clique leva (ids de `SUBABAS` em `tela-avancado.ts`), e falta
+ * quando a página não tem sub-abas.
  */
 export interface Pendencia {
   etapa: EtapaId;
@@ -213,15 +214,15 @@ export const MAPA_DIVERGENCIAS: Readonly<Record<string, Regra>> = {
     texto: (d) => `O caixa acumulado fica negativo${mes(d)}, depois do funding` },
 
   // Resultados — reconciliação interna do motor.
-  RECEITA_BRUTA_NAO_CONSERVA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+  RECEITA_BRUTA_NAO_CONSERVA: { etapa: 'resultados',
     texto: () => 'A receita bruta não bate com a venda líquida mais os juros' },
-  RECEITA_TOTAL_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+  RECEITA_TOTAL_NAO_RECONCILIA: { etapa: 'resultados',
     texto: () => 'A receita bruta total não bate com a soma dos meses' },
-  RECEITA_MENSAL_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+  RECEITA_MENSAL_NAO_RECONCILIA: { etapa: 'resultados',
     texto: (d) => `A receita bruta não bate com principal mais juros${mes(d)}` },
-  FLUXO_FUNDING_NAO_RECONCILIA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+  FLUXO_FUNDING_NAO_RECONCILIA: { etapa: 'resultados',
     texto: (d) => `O fluxo com funding não bate com o fluxo livre e as operações${mes(d)}` },
-  CAMADAS_DIVERGEM_PERMUTA_FISICA: { etapa: 'resultados', subAba: 'fluxo-caixa',
+  CAMADAS_DIVERGEM_PERMUTA_FISICA: { etapa: 'resultados',
     texto: (d) => `${nomeOu(d, 'Permuta física')}: o catálogo e as premissas divergem` },
 };
 
@@ -267,7 +268,7 @@ function deDivergencias(etapa: EtapaId, divergencias: Divergencia[] | undefined)
       etapa,
       codigo: d.codigo,
       mensagem: regra ? regra.texto(d) : 'Há uma divergência na reconciliação do fluxo',
-      ...(regra ? (regra.subAba ? { subAba: regra.subAba } : {}) : { subAba: 'fluxo-caixa' }),
+      ...(regra?.subAba ? { subAba: regra.subAba } : {}),
     });
   }
   return out;

@@ -4,7 +4,6 @@ import { calcularFluxo, agregarFluxoPorPeriodos, type FluxoConfig } from './flux
 import { periodosAnuais, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { linhasFluxo, celulaFx } from './exportar.js';
 import { chavesColapso, GRUPO_CUSTO_LABEL, celula as celulaTela } from './fluxo-tabela.js';
-import { seriesEconomicasFluxo } from './fluxo-graficos.js';
 import { fundingDoEstudo, type OperacaoFunding } from './funding-motor.js';
 import { proformaAvancado, linhaInformativaFunding, linhaInformativaReceitaLiquidaEvi, comInformativasAntesDoResultado } from './proforma-avancado.js';
 
@@ -106,7 +105,7 @@ test('#349 CSV/PDF espelham a tabela reduzida: VGV, grupos de receita, 5 custos 
 });
 
 // #449: `celula` (tela, fluxo-tabela.ts) e `celulaFx` (exportação,
-// exportar.ts) chamam a MESMA fonte (`celula` de viab-format.ts) — antes,
+// exportar.ts) chamam a MESMA fonte (`celulaFluxo` de viab-format.ts) — antes,
 // cada uma tinha sua própria expressão de formatação e divergiam em casas
 // decimais, limiar de célula vazia e representação do negativo.
 //
@@ -120,7 +119,7 @@ test('#349 CSV/PDF espelham a tabela reduzida: VGV, grupos de receita, 5 custos 
 // em modo parênteses), `celulaTela` e `celulaFx` com `comParenteses: true`
 // produzem texto IDÊNTICO. O modo exclusivo da exportação é testado à parte.
 test('#449 celula (tela) e celulaFx (exportação, comParenteses=true) produzem texto idêntico', () => {
-  const valores = [1234.56, 0.20, 0.004, -1234.56, -0.004, 0, -0, 1e9];
+  const valores = [1234.56, 0.20, 0.5, -0.5, -0.3, 0.004, -1234.56, -0.004, 0, -0, 1e9, 123_456_789.87];
   for (const custo of [true, false]) {
     for (const v of valores) {
       const daTela = celulaTela(v, custo);
@@ -134,25 +133,15 @@ test('#449 celula (tela) e celulaFx (exportação, comParenteses=true) produzem 
 });
 
 test('#449 celulaFx: comParenteses=false (exclusivo da exportação) usa sinal de menos, não parênteses', () => {
-  assert.equal(celulaFx(-1234.56, { custo: true }, false), '-1.234,56');
-  assert.equal(celulaFx(-1234.56, { custo: false }, false), '-1.234,56');
-  assert.equal(celulaFx(1234.56, { custo: true }, false), '1.234,56');
+  assert.equal(celulaFx(-1234.56, { custo: true }, false), '-1.235');
+  assert.equal(celulaFx(-1234.56, { custo: false }, false), '-1.235');
+  assert.equal(celulaFx(1234.56, { custo: true }, false), '1.235');
 });
 
-test('#241 gráfico econômico usa os mesmos arrays da tabela e respeita visão anual', () => {
+test('#241 a visão anual conserva a venda contratada e lê a carteira no fim do ano', () => {
   const mensal = calcularFluxo(CONFIG);
-  const series = seriesEconomicasFluxo(mensal);
-  assert.deepEqual(series.map((s) => s.rotulo), [
-    'Venda líquida contratada', 'Receita Bruta — VGV', 'Carteira de clientes', 'Repasse',
-  ]);
-  assert.equal(series[0].valores, mensal.vendaLiquidaContratadaMensal);
-  assert.equal(series[1].valores, mensal.receitaBrutaMensal);
-  assert.equal(series[2].valores, mensal.carteiraClientesMensal);
-  assert.equal(series[3].valores, mensal.repasseMensal);
-
   const periodos = periodosAnuais(CONFIG.dataInicio, mensal.prazo);
   const anual = agregarFluxoPorPeriodos(mensal, periodos);
-  assert.equal(seriesEconomicasFluxo(anual)[0].valores.length, periodos.length);
   assert.ok(Math.abs(soma(anual.vendaLiquidaContratadaMensal) - soma(mensal.vendaLiquidaContratadaMensal)) <= 0.01);
   periodos.forEach((p, i) => assert.equal(
     anual.carteiraClientesMensal[i], mensal.carteiraClientesMensal[p.fim] ?? 0));

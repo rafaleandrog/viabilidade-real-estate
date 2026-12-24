@@ -52,7 +52,7 @@ export const caso = {
     for (const [aba, sub] of [
       ['resumo'], ['empreendimento', 'informacoes'], ['empreendimento', 'cronograma'], ['empreendimento', 'tipologias'],
       ['empreendimento', 'data-room'], ['viabilidade', 'receitas'], ['viabilidade', 'financeiro'], ['custos', 'terreno'],
-      ['custos', 'financeiro'], ['funding'], ['resultados', 'fluxo-caixa'], ['cenarios'],
+      ['custos', 'financeiro'], ['funding'], ['resultados'], ['cenarios'],
     ]) {
       await abrir(el, aba, sub);
       await pausa(30);
@@ -162,7 +162,7 @@ export const caso = {
 
     // Exportar por um botão de dentro da página também pergunta.
     await digitarNumero(el, coefMaximo(), '3');
-    await abrir(el, 'resultados', 'fluxo-caixa');
+    await abrir(el, 'resultados');
     await esperarAte(() => !!dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]'));
     const exportar: Record<string, string[]> = {};
     for (const b of dentro('viab-fluxo-ver', 'urbi-botao[data-acao="dossie"]').parentElement.querySelectorAll('urbi-botao')) {

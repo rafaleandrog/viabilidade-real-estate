@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtR$Kpi, fmtR$Milhoes, celulaInteira, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2, parseNumeroBR, celula, negativoContabil,
+  CASAS_DECIMAIS_MONETARIAS, fmtR$, fmtR$Kpi, fmtR$Milhoes, celulaInteira, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2, parseNumeroBR, celulaFluxo, negativoContabil,
  semZeroNegativo, negativoNaProforma } from './viab-format.js';
 
 test('#281: fmtR$ é a fonte única de valores monetários com 2 casas', () => {
@@ -121,47 +121,43 @@ test('fmtM2: ausência vira "—", nunca "0,00 m²"', () => {
   assert.equal(fmtM2(NaN), '—');
 });
 
-// ── #449: célula da tela (fluxo-tabela.ts) e da exportação (exportar.ts)
-// chamam a MESMA função de viab-format.ts — antes cada uma tinha a sua
-// própria expressão de formatação, e divergiam em casas decimais, limiar de
-// célula vazia e representação do negativo.
+// ── A quinta exceção de exibição: o Fluxo de Caixa em reais inteiros. A tela, o
+// CSV e o PDF chamam esta MESMA função.
 
-test('#449 celula: valor literal — 2 casas, thousand separator, célula vazia abaixo de R$ 0,005', () => {
-  assert.equal(celula(1234.56, { comParenteses: false }), '1.234,56');
-  assert.equal(celula(0.004, { comParenteses: false }), '');
-  assert.equal(celula(0.20, { comParenteses: false }), '0,20');
-  assert.equal(celula(0, { comParenteses: false }), '');
-  assert.equal(celula(-0, { comParenteses: false }), '');
+test('celulaFluxo: inteiros, com o sinal decidido depois de arredondar', () => {
+  const contabil = (v: number, custo = false) => celulaFluxo(v, { comParenteses: true, custo });
+  const planilha = (v: number) => celulaFluxo(v, { comParenteses: false });
+  assert.equal(contabil(1234.56), '1.235');
+  assert.equal(contabil(-1234.56), '(1.235)');
+  assert.equal(planilha(-1234.56), '-1.235');
+  assert.equal(contabil(0.5), '1');
+  assert.equal(contabil(-0.5), '(1)');
+  assert.equal(contabil(123_456_789.87), '123.456.790');
+  assert.equal(contabil(1e9), '1.000.000.000');
+  // O que arredonda a zero sai vazio nos dois modos: nunca "(0)" nem "-0".
+  for (const zero of [0, -0, 0.3, -0.3, 0.49, -0.49, NaN, Infinity, null as any, undefined as any]) {
+    for (const custo of [true, false]) assert.equal(contabil(zero, custo), '', `${zero}, custo ${custo}`);
+    assert.equal(planilha(zero), '', String(zero));
+    assert.equal(celulaFluxo(zero, { comParenteses: true, custo: true, sempreExibir: true }), '0', String(zero));
+  }
 });
 
-test('#449 celula: comParenteses=false usa sinal de menos; comParenteses=true usa parênteses', () => {
-  assert.equal(celula(-1234.56, { comParenteses: false }), '-1.234,56');
-  assert.equal(celula(-1234.56, { comParenteses: true }), '(1.234,56)');
-  assert.equal(celula(-0.004, { comParenteses: false }), '');
-  assert.equal(celula(-0.004, { comParenteses: true }), '');
+test('celulaFluxo: custo entre parênteses em qualquer sinal; no CSV fica o sinal do valor', () => {
+  assert.equal(celulaFluxo(1234.56, { comParenteses: true, custo: true }), '(1.235)');
+  assert.equal(celulaFluxo(-1234.56, { comParenteses: true, custo: true }), '(1.235)');
+  assert.equal(celulaFluxo(1234.56, { comParenteses: false, custo: true }), '1.235');
 });
 
-test('#449 celula: custo=true força parênteses mesmo em valor POSITIVO (notação contábil), só com comParenteses=true', () => {
-  assert.equal(celula(1234.56, { comParenteses: true, custo: true }), '(1.234,56)');
-  assert.equal(celula(1234.56, { comParenteses: true, custo: false }), '1.234,56');
-  assert.equal(celula(1234.56, { comParenteses: false, custo: true }), '1.234,56');
+test('celulaFluxo: percentual e sinal não são dinheiro e seguem como eram; o símbolo é pedido', () => {
+  assert.equal(celulaFluxo(0.4321, { comParenteses: true, formato: 'percentual' }), '43,2%');
+  assert.equal(celulaFluxo(0, { comParenteses: true, formato: 'percentual' }), '');
+  assert.equal(celulaFluxo(1, { comParenteses: true, formato: 'sinal' }), 'sim');
+  assert.equal(celulaFluxo(0, { comParenteses: true, formato: 'sinal' }), '');
+  assert.equal(celulaFluxo(-1234.56, { comParenteses: false, comSimbolo: true }), '-R$\u00a01.235');
+  assert.equal(celulaFluxo(0, { comParenteses: false, comSimbolo: true, sempreExibir: true }), 'R$\u00a00');
 });
 
-test('#449 celula: formato percentual e sinal ignoram a formatação monetária', () => {
-  assert.equal(celula(0.4321, { comParenteses: true, formato: 'percentual' }), '43,2%');
-  assert.equal(celula(0, { comParenteses: true, formato: 'percentual' }), '');
-  assert.equal(celula(1, { comParenteses: true, formato: 'sinal' }), 'sim');
-  assert.equal(celula(0, { comParenteses: true, formato: 'sinal' }), '');
-});
-
-test('#449 celula: valores grandes (1e9) não perdem casas nem separador', () => {
-  assert.equal(celula(1e9, { comParenteses: false }), '1.000.000.000,00');
-});
-
-// ── #567: `negativoContabil` é o núcleo de sinal que `celula` (R$) e
-// `celulaProformaM2` (`frontend/tela-proforma.ts`, R$/m²) reusam, e
-// `sempreExibir` é a opção que a Proforma precisa e o Fluxo de Caixa não —
-// mostrar "0,00" numa linha-total que fecha em zero, em vez de célula vazia.
+// ── #567: `negativoContabil` é o núcleo de sinal das células de R$ e de R$/m².
 
 test('#567 negativoContabil: custo sempre entra entre parênteses; receita/resultado só quando negativo', () => {
   assert.equal(negativoContabil(100, true), true);
@@ -170,20 +166,6 @@ test('#567 negativoContabil: custo sempre entra entre parênteses; receita/resul
   assert.equal(negativoContabil(100, false), false);
   assert.equal(negativoContabil(-100, false), true);
   assert.equal(negativoContabil(0, false), false);
-});
-
-test('#567 celula: sempreExibir mostra "0,00"/"(0,00)" em vez de célula vazia abaixo de R$ 0,005', () => {
-  assert.equal(celula(0, { comParenteses: true, custo: true, sempreExibir: true }), '(0,00)');
-  assert.equal(celula(0, { comParenteses: true, custo: false, sempreExibir: true }), '0,00');
-  assert.equal(celula(0.004, { comParenteses: true, custo: true, sempreExibir: true }), '(0,00)');
-  // Sem `sempreExibir`, o limiar de R$ 0,005 do Fluxo de Caixa continua valendo.
-  assert.equal(celula(0, { comParenteses: true, custo: true }), '');
-});
-
-test('#567 celula: sempreExibir NÃO muda a notação — custo sempre parênteses, receita/resultado pelo sinal real', () => {
-  assert.equal(celula(-259_500_000, { comParenteses: true, custo: false, sempreExibir: true }), '(259.500.000,00)');
-  assert.equal(celula(259_500_000, { comParenteses: true, custo: false, sempreExibir: true }), '259.500.000,00');
-  assert.equal(celula(259_500_000, { comParenteses: true, custo: true, sempreExibir: true }), '(259.500.000,00)');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -273,10 +255,6 @@ test('#754 celulaInteira: célula vazia abaixo de 0,5 sem sempreExibir; "0" com 
   assert.equal(celulaInteira(0, { comParenteses: true, sempreExibir: true }), '0');
   assert.equal(celulaInteira(NaN, { comParenteses: true, sempreExibir: true }), '0');
   assert.equal(celulaInteira(Infinity, { comParenteses: true, sempreExibir: true }), '0');
-});
-
-test('#754 celulaInteira: `celula` (Fluxo de Caixa) continua em 2 casas — a exceção não a alcança', () => {
-  assert.equal(celula(1234.56, { comParenteses: false }), '1.234,56');
 });
 
 test('#754 semZeroNegativo: só o sinal sai na faixa em que o R$ publica "0"; a magnitude nunca', () => {

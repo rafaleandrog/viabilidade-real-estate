@@ -1,8 +1,8 @@
 // Retorno por parte — PURO, sem lit e sem DOM.
 //
 // Quem recebe o quê: o incorporador, com o resíduo de caixa, e cada tranche de
-// investimento (dívida e equity). É a fonte ÚNICA de duas telas: Resultados ›
-// Análise Financeira e Funding › Estrutura de capital. Os indicadores de cada
+// investimento (dívida e equity). É a fonte ÚNICA de Funding › Estrutura de
+// capital e do Dossiê. Os indicadores de cada
 // tranche são os de `indicadoresOperacao` (`funding-motor.ts`); nenhuma conta
 // de investidor nasce aqui. O que este módulo decide é QUANDO não há número:
 //

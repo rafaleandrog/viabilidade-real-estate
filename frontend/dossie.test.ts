@@ -125,7 +125,7 @@ for (const [nome, dados] of [['benigno', BASE], ['hostil', HOSTIL]] as const) {
     assert.deepEqual(literaisDeCor(html), []);
     const hex = html.match(/(?<![&\w])#[0-9a-fA-F]{3,8}\b/g) ?? [];
     assert.deepEqual(hex, [], `cor hex no documento: ${hex.join(' ')}`);
-    assert.ok(html.includes('<html lang="pt-BR" data-theme="light">'));
+    assert.ok(html.includes('<html lang="pt-BR" data-theme="light" data-esquema="claro">'));
     assert.ok(html.includes('var(--cor-texto-forte)'));
     assert.ok(html.includes(':root[data-theme="light"]'), 'o tema recebido é embutido');
   });

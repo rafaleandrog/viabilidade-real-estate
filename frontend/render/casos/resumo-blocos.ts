@@ -184,9 +184,15 @@ export function casoResumo(nome: string, o: OpcoesCasoResumo) {
         await assentar();
         return { pagina: (sr().querySelector('urbi-abas.etapas') as any).ativa, aba: (resumo()?.shadowRoot.querySelector('urbi-abas.abas-resumo') as any)?.ativa ?? null };
       };
+      // O endereço antigo da sub-aba que saiu abre o Fluxo de Caixa, com a tabela.
+      const tabelasDoFluxo = async () => {
+        const ver = () => sr().querySelector('viab-fluxo-ver') as any;
+        await esperar(() => !!ver()?.shadowRoot?.querySelector('table.fx'));
+        return ver()?.shadowRoot?.querySelectorAll('table.fx').length ?? 0;
+      };
       const enderecos = {
         proformaAntiga: await aberto('fluxo', 'proforma'),
-        resultados: await aberto('resultados', 'analise-financeira'),
+        resultados: { ...await aberto('resultados', 'analise-financeira'), tabelas: await tabelasDoFluxo() },
         indicadores: await aberto('resumo', 'indicadores'),
       };
       await esperar(() => !!resumo() && !resumo().carregando);

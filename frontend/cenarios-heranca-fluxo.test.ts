@@ -142,7 +142,6 @@ function telaResultados(cfg: FluxoConfig) {
     carregando: false,
     carregado: true,
     calc: c,
-    vista: 'fluxo-caixa',
     visao: 'mensal',
     colapso: {},
     operacoes: OPERACOES,

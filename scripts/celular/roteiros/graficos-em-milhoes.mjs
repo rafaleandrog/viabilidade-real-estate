@@ -6,7 +6,7 @@
 //
 // Fotografa cada gráfico com os dados do estudo e depois com a série forçada a nove dígitos (R$ 987
 // milhões) e com negativos, e reprova rótulo que passe da borda do próprio gráfico. O payback é
-// fotografado no Fluxo de Caixa com a data de início apagada só na leitura (nada é gravado).
+// fotografado em Resultados e no gráfico do Resumo, com a data de início apagada só na leitura (nada é gravado).
 
 const conferir = (ok, mensagem) => { if (!ok) throw new Error(mensagem); };
 
@@ -71,15 +71,15 @@ export default async function roteiro({ pag, ids, abrir, foto, nome }) {
     const resposta = await r.fetch();
     return r.fulfill({ response: resposta, json: { ...await resposta.json(), data_inicio_projeto: null } });
   });
-  await abrir(`/detalhe/${ids.av}/fluxo/fluxo-caixa`);
-  const card = pag.locator('viab-fluxo-ver .kpi-card', { hasText: 'Payback' }).first();
+  await abrir(`/detalhe/${ids.av}/resultados`);
+  const card = pag.locator('viab-fluxo-ver urbi-kpi[data-kpi="payback"]');
   await card.waitFor();
-  const texto = (await card.locator('.valor').textContent()).trim();
+  const texto = await card.evaluate((k) => String(k.valor));
   conferir(/^M\+\d+$|^—$/.test(texto), `${nome}: payback sem data saiu "${texto}"`);
   await card.scrollIntoViewIfNeeded();
   await foto('payback-sem-data-cartao');
-  await abrir(`/detalhe/${ids.av}/fluxo/analise-financeira`);
-  const curva = pag.locator('viab-fluxo-ver svg[aria-label="Fluxo de caixa acumulado"]').filter({ visible: true }).first();
+  await abrir(`/detalhe/${ids.av}/resumo/indicadores`);
+  const curva = pag.locator('viab-tela-resumo svg[aria-label="Fluxo de caixa acumulado"]').filter({ visible: true }).first();
   await curva.waitFor();
   const svg = await curva.evaluate((s) => s.textContent);
   conferir(!svg.includes('null') && /Payback: M\+\d+/.test(svg), `${nome}: marco do payback sem data: ${svg}`);

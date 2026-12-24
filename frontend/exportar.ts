@@ -9,12 +9,9 @@
 // `frontend/rotulos-indicador.ts` para o inventário completo.
 import { vgvBrutoDeProforma, type Proforma } from './proforma.js';
 import { rotuloPermutaFisica, rotuloPermutaFinanceira } from './rotulos-permuta.js';
-// #349: `ROTULOS_COMPONENTES_*` saíram daqui junto com os blocos "Componente ·
-// …" e Carteira, que a exportação deixou de listar para espelhar a tabela.
-// Continuam exportados pelo motor e usados por quem ainda os precisa.
 import { type FluxoCalc, type LinhaCalc } from './fluxo-caixa-motor.js';
 import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
-import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celula as celulaCompartilhada, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
+import { fmtR$, fmtNum, fmtPct, fmtPctOuIndef, celulaFluxo, inteiroExibido, celulaInteira, semZeroNegativo, escaparHtml } from './viab-format.js'; import { celulaTextoCsv } from './csv-escape.js';
 import { type FundingNoFluxo, type FormatoLinhaFinanciamento } from './funding-motor.js'; import { TIPO_LABEL, STATUS_LABEL } from './viab-shared.js';
 import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js';
 import { nomeDoEstudo, nomeArquivoDoEstudo } from './estudo-status.js';
@@ -68,7 +65,7 @@ export function ehLinhaReceitaOuResultado(r: Pick<NotacaoLinha, 'tipo' | 'nature
  * (#754, decisão do autor — ver `CLAUDE.md` § Contratos inegociáveis), com a
  * regra de parênteses do Fluxo de Caixa (`negativoContabil`) aplicada ao valor
  * já arredondado: o que publica zero sai "0", nunca "(0)". O Fluxo de Caixa segue em
- * `celula` (2 casas); esta função é o único ponto em que a Proforma diverge.
+ * `celulaFluxo`; esta função é o único ponto em que a Proforma diverge.
  *
  * `sempreExibir` porque a Proforma controla visibilidade por LINHA
  * (`ocultarSeZero`), não por célula perto de zero: um header como "Custo
@@ -261,14 +258,22 @@ export interface DocumentoComFolhas {
 }
 
 /**
- * O seletor do tema claro, como o `ui.md` do SDK descreve os temas (§ Temas: cada um vive em
- * `:root[data-theme="X"]` no `tokens.css`). É convenção documentada, não API de cópia: nenhum doc
- * garante que a folha fica legível em `document.styleSheets`, e por isso a ausência degrada.
+ * Os seletores do tema claro da plataforma, como o SDK os descreve (`ui.md` § Temas). Desde o shell
+ * 0.57.4 tema e esquema são dois eixos, e o claro é `data-esquema="claro"`; antes dele era
+ * `data-theme="light"`, que o `shell_min` do app ainda admite. É convenção documentada, não API de
+ * cópia: nenhum doc garante que a folha fica legível em `document.styleSheets`, e por isso a
+ * ausência degrada.
  */
-const SELETOR_TEMA_CLARO = ':root[data-theme="light"]';
+const SELETORES_TEMA_CLARO = [':root[data-esquema="claro"]', ':root[data-theme="light"]'];
+
+/** Os atributos do `<html>` de todo documento de impressão: o papel é claro em qualquer tema da tela. */
+export const ATRIBUTOS_PAPEL_CLARO = 'data-theme="light" data-esquema="claro"';
+
+/** `[data-esquema=claro]`, `['claro']` e `["claro"]` são o mesmo seletor: a folha minificada tira as aspas. */
+const seletorSemAspas = (s: string) => s.replace(/[\s'"]+/g, '');
 
 function ehRegraTemaClaro(seletor: string): boolean {
-  return seletor.split(',').some((parte) => parte.replace(/\s+/g, '').replace(/'/g, '"') === SELETOR_TEMA_CLARO);
+  return seletor.split(',').some((parte) => SELETORES_TEMA_CLARO.some((claro) => seletorSemAspas(claro) === seletorSemAspas(parte)));
 }
 
 function coletarTemaClaro(regras: ArrayLike<RegraCssLida>, saida: string[]): void {
@@ -285,12 +290,12 @@ function coletarTemaClaro(regras: ArrayLike<RegraCssLida>, saida: string[]): voi
 }
 
 /**
- * As regras `:root[data-theme="light"]` das folhas de estilo da página, prontas
+ * As regras do tema claro (`SELETORES_TEMA_CLARO`) das folhas de estilo da página, prontas
  * para embutir num `<style>` da janela de impressão.
  *
  * A janela de impressão é um documento à parte: as variáveis `--cor-*` do shell
  * não chegam lá sozinhas. Os documentos (`htmlProforma`, `htmlFluxo`) pintam
- * tudo com token e fixam `data-theme="light"`; esta função leva junto os
+ * tudo com token e fixam o claro (`ATRIBUTOS_PAPEL_CLARO`); esta função leva junto os
  * valores que o tema claro da instância dá a esses tokens — o papel é claro
  * qualquer que seja o tema que o usuário escolheu na tela.
  *
@@ -341,7 +346,7 @@ export function htmlProforma(estudo: any, p: Proforma, lot: boolean, temaCss = '
     ? [['Área vendável', `${fmtNum(p.areaVendavel)} m²`], ['VGV', fmtR$(p.vgv)], ['Vendável / gleba', fmtPctOuIndef(p.eficienciaPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]]
     : [['Área privativa', `${fmtNum(p.areaPrivativa)} m²`], ['VGV', fmtR$(p.vgv)], ['Custo obras/VGV', fmtPctOuIndef(p.custoObrasVgvPct)], ['Margem sobre VGV', fmtPctOuIndef(p.margemLiquidaPct)]];
 
-  const html = `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
+  const html = `<!doctype html><html lang="pt-BR" ${ATRIBUTOS_PAPEL_CLARO}><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))}</title>
   <style>${temaCss}</style>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; color: var(--cor-texto-forte); margin: 32px; }
@@ -417,10 +422,15 @@ export interface LinhaFx {
  * cada uma tinha a sua própria expressão de formatação.
  */
 export function celulaFx(v: number, l: Pick<LinhaFx, 'custo' | 'formato'>, comParenteses: boolean): string {
-  return celulaCompartilhada(v, {
+  return celulaFluxo(v, {
     comParenteses, custo: l.custo,
     formato: l.formato === 'moeda' ? undefined : l.formato,
   });
+}
+
+/** Número em R$ do cabeçalho do CSV (sem símbolo) e do PDF: os inteiros da tabela, e zero sai "0". */
+function numeroDoFluxo(v: number, comSimbolo: boolean): string {
+  return celulaFluxo(v, { comParenteses: false, sempreExibir: true, comSimbolo });
 }
 
 /**
@@ -444,7 +454,7 @@ export function linhasFluxo(c: FluxoCalc, funding: FundingNoFluxo | null = null)
   // VPL é linear no fluxo mensal, então o VPL de um agregado = Σ VPL das suas linhas (#126).
   const somaVpl = (xs: LinhaCalc[]): number => xs.reduce((s, l) => s + l.vpl, 0);
   const vgv = c.receitaBrutaVgv;
-  const pct = (total: number) => (vgv > 0 ? (total / vgv) * 100 : undefined);
+  const pct = (total: number) => (vgv > 0 ? (semZeroNegativo(total) / vgv) * 100 : undefined);
   const totalSerie = (serie: number[]) => serie.reduce((s, v) => s + v, 0);
   const linhas: LinhaFx[] = [];
 
@@ -583,8 +593,8 @@ export function csvFluxo(
       celulaTextoCsv(l.nome, indent),
       l.duracao ? rotuloMesRelativo(dataInicio, l.inicio!) : '',
       l.duracao ? `${l.duracao}m` : '',
-      l.ocultarTotal ? '' : fmtR$(l.total, false),
-      l.vpl !== undefined ? fmtR$(l.vpl, false) : '',
+      l.ocultarTotal ? '' : celulaFx(l.total, { custo: l.custo }, false),
+      l.vpl !== undefined ? celulaFx(l.vpl, { custo: l.custo }, false) : '',
       l.pctVgv !== undefined ? fmtPct(l.pctVgv) : '',
       ...l.mensal.map((v) => celulaFx(v, l, false)),
     ].join(';'));
@@ -593,19 +603,17 @@ export function csvFluxo(
   const k = kpisAposFunding ?? c;
   const sufixo = kpisAposFunding ? ` ${DEPOIS_DO_FUNDING}` : '';
   rows.push(`TIR (a.a.)${sufixo};${k.tir === null ? '' : fmtPct(k.tir)}`);
-  rows.push(`VPL${sufixo};${fmtR$(k.vpl, false)}`);
+  rows.push(`VPL${sufixo};${numeroDoFluxo(k.vpl, false)}`);
   rows.push(`Payback${sufixo};${textoPayback(k)}`);
-  rows.push(`Exposição Máxima${sufixo};${fmtR$(k.exposicaoMaxima, false)}`);
-  if (kpisAposFunding && saldoEmAberto >= 0.01) rows.push(`Saldo devedor em aberto;${fmtR$(saldoEmAberto, false)}`);
-  // #241: as três grandezas de contratação (#227/#229) — mesmo cálculo-base
-  // da tela (tooltip do KPI "VGV Vendável", fluxo-tabela.ts), nunca antes
-  // exportadas.
-  rows.push(`Venda Bruta Contratada;${fmtR$(c.vendaBrutaContratada, false)}`);
-  rows.push(`Desconto Comercial;${fmtR$(c.descontoComercial, false)}`);
-  rows.push(`Venda Líquida Contratada;${fmtR$(c.vendaLiquidaContratada, false)}`);
-  rows.push(`Receita Bruta — VGV;${fmtR$(c.receitaBruta, false)}`);
-  rows.push(`Juros de Clientes;${fmtR$(c.jurosClientes, false)}`);
-  rows.push(`Carteira Máxima;${fmtR$(c.carteiraClientesMaxima, false)}`);
+  rows.push(`Exposição Máxima${sufixo};${numeroDoFluxo(Math.abs(k.exposicaoMaxima), false)}`); // em módulo, como na tela
+  if (kpisAposFunding && inteiroExibido(saldoEmAberto) > 0) rows.push(`Saldo devedor em aberto;${numeroDoFluxo(saldoEmAberto, false)}`);
+  // #241: as três grandezas de contratação (#227/#229), que só os arquivos mostram.
+  rows.push(`Venda Bruta Contratada;${numeroDoFluxo(c.vendaBrutaContratada, false)}`);
+  rows.push(`Desconto Comercial;${numeroDoFluxo(c.descontoComercial, false)}`);
+  rows.push(`Venda Líquida Contratada;${numeroDoFluxo(c.vendaLiquidaContratada, false)}`);
+  rows.push(`Receita Bruta — VGV;${numeroDoFluxo(c.receitaBruta, false)}`);
+  rows.push(`Juros de Clientes;${numeroDoFluxo(c.jurosClientes, false)}`);
+  rows.push(`Carteira Máxima;${numeroDoFluxo(c.carteiraClientesMaxima, false)}`);
   rows.push(`Mês da Carteira Máxima;${c.mesCarteiraClientesMaxima === null ? '' : c.meses[c.mesCarteiraClientesMaxima] ?? `M${c.mesCarteiraClientesMaxima + 1}`}`);
   rows.push('');
   rows.push('Relatório de Reconciliação');
@@ -719,18 +727,18 @@ export function htmlFluxo(
     : c;
   const kpis: [string, string][] = [
     [`TIR${sufixo}`, k.tir === null ? '—' : `${fmtPct(k.tir)} a.a.`],
-    [`VPL${sufixo}`, fmtR$(k.vpl)],
+    [`VPL${sufixo}`, numeroDoFluxo(k.vpl, true)],
     [`Payback${sufixo}`, textoPayback(k)],
-    [`Exposição Máx.${sufixo}`, fmtR$(k.exposicaoMaxima)],
-    ...(kpisAposFunding && saldoEmAberto >= 0.01
-      ? [['Saldo devedor em aberto', fmtR$(saldoEmAberto)] as [string, string]] : []),
-    // #241: mesmo cálculo-base da tela (tooltip do KPI "VGV Vendável").
-    ['Venda Bruta Contratada', fmtR$(c.vendaBrutaContratada)],
-    ['Desconto Comercial', fmtR$(c.descontoComercial)],
-    ['Venda Líquida Contratada', fmtR$(c.vendaLiquidaContratada)],
-    ['Receita Bruta — VGV', fmtR$(c.receitaBruta)],
-    ['Juros de Clientes', fmtR$(c.jurosClientes)],
-    ['Carteira Máxima', fmtR$(c.carteiraClientesMaxima)],
+    [`Exposição Máx.${sufixo}`, numeroDoFluxo(Math.abs(k.exposicaoMaxima), true)],
+    ...(kpisAposFunding && inteiroExibido(saldoEmAberto) > 0
+      ? [['Saldo devedor em aberto', numeroDoFluxo(saldoEmAberto, true)] as [string, string]] : []),
+    // #241: as três grandezas de contratação, que só os arquivos mostram.
+    ['Venda Bruta Contratada', numeroDoFluxo(c.vendaBrutaContratada, true)],
+    ['Desconto Comercial', numeroDoFluxo(c.descontoComercial, true)],
+    ['Venda Líquida Contratada', numeroDoFluxo(c.vendaLiquidaContratada, true)],
+    ['Receita Bruta — VGV', numeroDoFluxo(c.receitaBruta, true)],
+    ['Juros de Clientes', numeroDoFluxo(c.jurosClientes, true)],
+    ['Carteira Máxima', numeroDoFluxo(c.carteiraClientesMaxima, true)],
   ];
   const cab = `
     <h1>${escaparHtml(nomeDoEstudo(estudo))}</h1>
@@ -800,7 +808,7 @@ export function htmlFluxo(
     </section>`);
   }
 
-  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
+  return `<!doctype html><html lang="pt-BR" ${ATRIBUTOS_PAPEL_CLARO}><head><meta charset="utf-8"><title>${escaparHtml(nomeDoEstudo(estudo))} — Fluxo de Caixa</title>
   <style>${temaCss}</style>
   <style>
     @page { size: A4 landscape; margin: 10mm; }

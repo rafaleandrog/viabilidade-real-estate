@@ -3,7 +3,6 @@ import { algumaFalhou, avisoLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import './viab-num.js';
-import { fmtR$ } from './viab-format.js';
 import {
   type EventoCrono, type PeriodoAgregado, periodosAnuais, rotuloMesRelativo, mesRepasse,
   impostoDoEstudoAvancado,
@@ -14,7 +13,7 @@ import {
 } from './fluxo-caixa-motor.js';
 import { marcos, comparacaoCenario, emMilhoes, dominioYEstatico, ESCALA_MILHOES } from './fluxo-graficos.js';
 import {
-  estiloFluxoTabela, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
+  estiloFluxoTabela, avisoSaldoEmAberto, tabelaFluxo, chavesColapso, alternarColapso, controlesFluxo,
 } from './fluxo-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL_ANTES, saldoDevedorEmAberto } from './fluxo-real.js';
 import {
@@ -412,13 +411,9 @@ export class ViabTelaCenarios extends LitElement {
     const simular = (fase = '') =>
       this._calc({ precoVendaPct: this.precoPct, custoObraPct: this.custoPct, velocidadeVendasPct: this.velPct }, fase);
     const cenario = alterado ? simular() : base;
-    const doFluxo = simular(this.faseFiltro);
-    this.ultimoCalc = doFluxo;
     // #186: Mensal/Anual só reagrupa as COLUNAS do gráfico e da tabela de fluxo —
     // os indicadores dos cenários seguem lendo o cálculo mensal.
     const periodos = this._periodos(Math.max(base.prazo, cenario.prazo));
-    const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
-    const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
     // #595: eixo e séries do card de comparação saem de uma função PURA
     // (`comparacaoCenario`), e não montados no template. Duas razões: o
     // alinhamento das duas séries ao eixo vira coisa testável (era ele que
@@ -468,29 +463,32 @@ export class ViabTelaCenarios extends LitElement {
       ${this._renderCenariosSalvos(base, cenario)}
 
       <urbi-card titulo=${alterado ? 'Fluxo de caixa do cenário' : 'Fluxo de caixa do cenário real'}>
-        <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
-          icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
-          @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
-          ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
-        </urbi-botao>
-        ${this.fluxoAberto ? html`
-          ${this._renderSaldoEmAberto(doFluxo)}
-          ${this._renderControlesFluxo()}
-          ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}` : nothing}
+        <urbi-grid class="fluxo-blocos" sem-expandir min="100%" gap="16px">
+          <div>
+            <urbi-botao class="fluxo-alternar" variante="fantasma" pequeno
+              icone=${this.fluxoAberto ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}
+              @click=${() => { this.fluxoAberto = !this.fluxoAberto; }}>
+              ${this.fluxoAberto ? 'Recolher o fluxo' : 'Mostrar o fluxo do cenário'}
+            </urbi-botao>
+          </div>
+          ${this.fluxoAberto ? this._renderFluxo(simular(this.faseFiltro)) : nothing}
+        </urbi-grid>
       </urbi-card>
       </urbi-grid>
     `;
   }
 
-  /**
-   * A tabela fecha o caixa depois do funding sem descontar o que as operações
-   * deixam devendo: sem o aviso, um cenário que não quita parece empatar.
-   */
-  private _renderSaldoEmAberto(cenario: FluxoCalc) {
-    const saldo = saldoDevedorEmAberto(this._fundingCalcDe(cenario));
-    return saldo >= 0.01
-      ? html`<urbi-banner class="aviso-saldo" variante="alerta">Depois do funding, este cenário termina com saldo devedor em aberto de ${fmtR$(saldo)}.</urbi-banner>`
-      : nothing;
+  /** O que o cartão do fluxo mostra aberto. Fechado, nada disto é calculado. */
+  private _renderFluxo(doFluxo: FluxoCalc): TemplateResult {
+    this.ultimoCalc = doFluxo;
+    const periodosFluxo = this._periodos(doFluxo.prazo); // #971: a tabela agrega pelo PRÓPRIO prazo (velocidade + encurta o cenário)
+    const exibFluxo = periodosFluxo ? agregarFluxoPorPeriodos(doFluxo, periodosFluxo) : doFluxo;
+    return html`
+      ${avisoSaldoEmAberto(saldoDevedorEmAberto(this._fundingCalcDe(doFluxo)), 'este cenário', 'As últimas linhas da tabela')}
+      <div>
+        ${this._renderControlesFluxo()}
+        ${tabelaFluxo(exibFluxo, this.dataInicio, this.colapso, (ch) => this._t(ch), this._fundingDe(doFluxo, periodosFluxo))}
+      </div>`;
   }
 
   private _renderControlesFluxo(): TemplateResult {

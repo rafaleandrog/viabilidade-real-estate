@@ -18,8 +18,7 @@ export const caso = {
   // que mudou — passa por TODAS as lentes com "limpo". Reproduzido no PR 506.
   // Estes seletores são a prova de que a tela sob medição está na tela.
   exigir: [
-    { seletor: 'div.fx-kpis', minimo: 1 },
-    { seletor: 'div.kpi-card', minimo: 9 },
+    { seletor: 'urbi-grid.fileira-kpis urbi-kpi', minimo: 4 },
     { seletor: 'table.fx', minimo: 1 },
     { seletor: 'table.fx tbody tr', minimo: 4 },
     // #591: a linha-ponte de deduções tem de sair como CUSTO, não como
@@ -45,6 +44,11 @@ export const caso = {
     'urbi-botao.pequeno',
     'urbi-botao.variante',
     'urbi-card.titulo',
+    'urbi-grid.gap',
+    'urbi-grid.min',
+    'urbi-grid.sem-expandir',
+    'urbi-kpi.formato',
+    'urbi-kpi.variante',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
     const el = document.createElement('viab-fluxo-ver');
@@ -52,7 +56,6 @@ export const caso = {
       carregando: false,
       carregado: true,
       calc: fluxo(),
-      vista: 'fluxo-caixa',
       visao: 'mensal',
       colapso: {},
       operacoes: [],
