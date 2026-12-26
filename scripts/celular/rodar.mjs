@@ -348,11 +348,13 @@ async function semear() {
     cidade: 'Brasília', uf: 'DF', localizacao: 'Setor Sudoeste, ao lado do Parque da Cidade',
   });
   await servidor.dados.criar('lote_parametros', { imovel_nucleo_id: 101, cidade: 'Goiânia', uf: 'GO', localizacao: 'Rodovia GO-020, km 12' });
-  return { inc: inc.id, lot: lot.id, av: av.id };
+  return { inc: inc.id, lot: lot.id, av: av.id, emp: empresa.id };
 }
 
 const LEITURA_FUNDING = /\/avancado\/funding$/;
 const LEITURA_ESTUDO = /\/estudos\/\d+$/;
+const LISTA_ESTUDOS = /\/api\/viabilidade\/estudos$/;
+const LEITURA_PARAMETROS = /\/avancado\/parametros$/;
 const LEITURAS_RESUMO = /\/avancado\/(receitas|custos|cronograma|tipologias|funding|parametros)$/;
 
 /** Roda no navegador: os dois gráficos e o quadro de benchmark do Resumo, com os primitivos reais. */
@@ -392,7 +394,7 @@ function medirTabelasFunding(tela) {
   return erros;
 }
 
-function rotasPadrao({ inc, lot, av }) {
+function rotasPadrao({ inc, lot, av, emp }) {
   const pre = (id) => ['premissas/terreno', 'premissas/custos', 'premissas/permutas', 'premissas/produtos',
     'proforma/proforma', 'proforma/cenarios', 'graficos', 'apelo'].map((s) => `/detalhe/${id}/${s}`);
   const ava = ['resumo', 'resumo/indicadores', 'resumo/pendencias', 'resumo/proforma/vazio', 'resumo/indicadores/vazio',
@@ -406,7 +408,7 @@ function rotasPadrao({ inc, lot, av }) {
     'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'resultados', 'resultados/anual', 'resultados/sem-funding',
     'resultados/prejuizo', 'resultados/vazio', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
-  return ['/', '/empresas', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
+  return ['/', '/empresas', `/empresas/${emp}`, '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
 
 // ── 4. sonda ────────────────────────────────────────────────────────────────
@@ -605,8 +607,8 @@ try {
   await baixarShell();
   const ids = await semear();
   const soTrecho = opcao('--so');
-  // `--rotas` aceita {inc}, {lot} e {av}: os ids saem da semeadura, que o chamador não conhece antes.
-  const rotas = (opcao('--rotas')?.split(',')?.map((r) => r.replace(/\{(inc|lot|av)\}/g, (_, k) => ids[k]))) ?? rotasPadrao(ids).filter((r) => !soTrecho || r.includes(soTrecho));
+  // `--rotas` aceita {inc}, {lot}, {av} e {emp}: os ids saem da semeadura, que o chamador não conhece antes.
+  const rotas = (opcao('--rotas')?.split(',')?.map((r) => r.replace(/\{(inc|lot|av|emp)\}/g, (_, k) => ids[k]))) ?? rotasPadrao(ids).filter((r) => !soTrecho || r.includes(soTrecho));
   const chromium = await carregarChromium();
   const nav = await chromium.launch();
   const fotos = opcao('--fotos');
@@ -708,6 +710,23 @@ try {
           if (estadoResumo === 'vazio') { if (Array.isArray(corpo.dados)) corpo.dados = []; else corpo.data_inicio_projeto = null; }
           else if (/\/custos$/.test(r.request().url())) corpo.dados = corpo.dados.map((c) => ({ ...c, orcamento_valor: Number(c.orcamento_valor || 0) * 3 }));
           return r.fulfill({ response: resposta, json: corpo });
+        });
+      }
+      // A página da Empresa só soma estudo aprovado, e a semeadura não aprova nenhum: aprovado trava a edição
+      // que as outras rotas medem. Na resposta, os três estudos semeados passam a ser da Empresa, e um só segue rascunho.
+      await pag.unroute(LISTA_ESTUDOS);
+      await pag.unroute(LEITURA_PARAMETROS);
+      if (/^\/empresas\/\d+$/.test(rota)) {
+        await pag.route(LISTA_ESTUDOS, async (r) => {
+          const resposta = await r.fetch();
+          const corpo = await resposta.json();
+          corpo.dados = corpo.dados.map((e) => ({ ...e, empresa_id: ids.emp, status: Number(e.id) === Number(ids.lot) ? 'rascunho' : 'aprovado' }));
+          return r.fulfill({ response: resposta, json: corpo });
+        });
+        await pag.route(LEITURA_PARAMETROS, async (r) => {
+          const resposta = await r.fetch();
+          const corpo = await resposta.json();
+          return r.fulfill({ response: resposta, json: { ...corpo, data_inicio_projeto: corpo.data_inicio_projeto ?? 'jan/2027' } });
         });
       }
       await pag.goto(`http://localhost:${PORTA}/?tema=${tema}#${rota}`);

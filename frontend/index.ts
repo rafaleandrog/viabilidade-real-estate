@@ -2,6 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import './tela-dashboard.js';
 import './tela-estudo.js';
+import './tela-empresa.js';
 import type { ViabTelaEstudo } from './tela-estudo.js';
 import './viabilidade-config-benchmarks.js';
 import './viabilidade-config-curvas.js';
@@ -10,16 +11,17 @@ import { urbiVerso } from './viabilidade-api.js';
 import { estiloPagina } from './estilos.js';
 
 // Web component raiz da app. O shell monta <app-viabilidade> e injeta window.urbiVerso.
-// Roteamento interno por sub-rota: '/', '/empresas', '/terrenos', '/terrenos/{id do imóvel}', '/detalhe/{id}',
+// Roteamento interno por sub-rota: '/', '/empresas', '/empresas/{id}', '/terrenos', '/terrenos/{id do imóvel}', '/detalhe/{id}',
 // '/detalhe/{id}/{aba}' e '/detalhe/{id}/{aba}/{subaba}' (#251: a subaba passa a
 // viver na URL, habilitando deep link e histórico do navegador). O vocabulário
 // de aba/subaba é do estudo (Avançado normaliza em tela-avancado) — este parser
 // só carrega os segmentos crus, sem conhecê-los.
 
 interface Rota {
-  tela: 'dashboard' | 'estudo';
+  tela: 'dashboard' | 'estudo' | 'empresa';
   aba?: 'estudos' | 'empresas' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes';
   estudoId?: number;
+  empresaId?: number;    // a Empresa da página do consolidado.
   terrenoId?: number;    // o terreno a abrir na aba Terrenos.
   abaEstudo?: string;    // guia dentro do estudo. Preliminar: premissas|proforma|graficos|apelo.
                          // Avançado: resumo|empreendimento|viabilidade|custos|fluxo|cenarios|mercado.
@@ -33,6 +35,7 @@ function parsearSubRota(sub: string): Rota {
     if (!isNaN(id)) return { tela: 'estudo', estudoId: id, abaEstudo: partes[2], subAbaEstudo: partes[3] };
   }
   if (partes[0] === 'terrenos') return { tela: 'dashboard', aba: 'terrenos', terrenoId: Number(partes[1]) || undefined };
+  if (partes[0] === 'empresas' && Number(partes[1]) > 0) return { tela: 'empresa', empresaId: Number(partes[1]) };
   if (partes[0] === 'empresas') return { tela: 'dashboard', aba: 'empresas' };
   if (partes[0] === 'benchmarks') return { tela: 'dashboard', aba: 'benchmark' };
   // BUG7-16: Curvas como aba geral — a tela já existia só em telas_config.curvas
@@ -100,6 +103,7 @@ export class AppViabilidade extends LitElement {
         .subAba=${this.rota.subAbaEstudo || ''}
       ></viab-tela-estudo>`;
     }
+    if (this.rota.tela === 'empresa') return html`<viab-tela-empresa .empresaId=${this.rota.empresaId ?? 0}></viab-tela-empresa>`;
     return html`<viab-tela-dashboard .aba=${this.rota.aba || 'estudos'} .terrenoId=${this.rota.terrenoId ?? null}></viab-tela-dashboard>`;
   }
 }

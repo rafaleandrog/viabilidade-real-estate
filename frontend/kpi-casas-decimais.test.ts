@@ -85,6 +85,10 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
     arquivo: 'cenarios-kpis.ts', chamadas: 1,
     quais: 'o VPL da tabela de cenários, no mesmo formato da faixa (Resultado e Exposição saem de `kpisFaixaAvancado`)',
   },
+  {
+    arquivo: 'tela-empresa.ts', chamadas: 1,
+    quais: 'os cartões da página da Empresa (VGV, Custo, Resultado e Exposição máxima), num só construtor; a tabela e o CSV dela seguem em `fmtR$`, 2 casas',
+  },
 ];
 
 /**
