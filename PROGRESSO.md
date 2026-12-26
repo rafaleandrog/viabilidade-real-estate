@@ -15,6 +15,7 @@ Sem migração, `versao`, `schema.json`, manifesto, permissão, dependência ou 
 - **Defeito no código** não é dado como queda de internet: só vale como queda o erro de rede que os navegadores usam (pelo texto ou pelo nome), e só depois de o
   pedido sair. O erro do navegador que não se reconhece vai ao console.
 - **Sessão vencida:** o SDK não documenta aviso do shell para ela, então a frase é do app.
+
 ## 2026-12-26 — Valor inválido em estudo e região responde 400, não 500 (issue 1156)
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência. Nenhuma conta mudou.
