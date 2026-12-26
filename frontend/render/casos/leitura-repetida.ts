@@ -3,6 +3,7 @@
 // "Carregar mais". E a conta que quebra com as leituras boas não é chamada de leitura.
 
 import '../../tela-estudo.js';
+import '../../tela-analise-mercado.js';
 import '../../tela-graficos.js';
 import '../../tela-premissas.js';
 import '../../tela-proforma.js';
@@ -119,6 +120,29 @@ async function estudoRelido(raiz: HTMLElement) {
   return { abriu, falhou, depois: avisos(el) };
 }
 
+/** Trocar a região com a releitura fora do ar: as coletas da antiga não ficam sob o nome da nova. */
+async function regiaoTrocada(raiz: HTMLElement) {
+  const regioes = [{ id: 1, nome: 'Um', ativa: true }, { id: 2, nome: 'Dois', ativa: true }];
+  let atual = 1;
+  let caido = false;
+  responder = (rota) => {
+    if (rota === '/mercado/regioes') return { dados: regioes };
+    if (rota.endsWith('/analise-mercado/regiao')) { atual = 2; caido = true; return { ok: true }; }
+    if (!rota.endsWith('/analise-mercado')) return undefined;
+    return caido ? ERRO : { analise: null, regiao: regioes[atual - 1], coletas: [{ id: atual, tipo: 'anuncio', titulo: `Coleta da região ${atual}` }] };
+  };
+  const el = await montar(raiz, 'viab-tela-analise-mercado', { estudo: PRELIMINAR, editavel: true });
+  const estado = () => ({ avisos: avisos(el), coleta: [...el.shadowRoot.querySelectorAll('urbi-tabela')].flatMap((n: any) => n.linhas ?? []).map((l: any) => l.item) });
+  const antes = estado();
+  await el._trocarRegiao('2');
+  await assentar(el);
+  const falhou = estado();
+  caido = false;
+  tentar(el);
+  await assentar(el);
+  return { antes, falhou, depois: estado() };
+}
+
 async function benchmarksSemeados(raiz: HTMLElement) {
   let lidas = 0;
   responder = (rota) => {
@@ -152,6 +176,7 @@ export const caso = {
       lotes: await lotes(raiz),
       conta: await contaQuebrada(raiz),
       estudo: await estudoRelido(raiz),
+      regiao: await regiaoTrocada(raiz),
       benchmarks: await benchmarksSemeados(raiz),
     };
   },

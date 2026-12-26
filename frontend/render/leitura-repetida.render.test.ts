@@ -38,6 +38,11 @@ test('leitura repetida: dois cliques, lotes do Terreno e conta que quebra', { sk
   assert.match(m.estudo.falhou.avisos[0], /^Não foi possível ler o estudo\. Falha\./);
   assert.deepEqual(m.estudo.depois, []);
 
+  assert.deepEqual(m.regiao.antes, { avisos: [], coleta: ['Coleta da região 1'] });
+  assert.match(m.regiao.falhou.avisos[0], /^Não foi possível ler a análise de mercado\. Falha\.Tentar/);
+  assert.deepEqual(m.regiao.falhou.coleta, [], 'a coleta da região de antes não fica sob a nova');
+  assert.deepEqual(m.regiao.depois, { avisos: [], coleta: ['Coleta da região 2'] });
+
   assert.equal(m.benchmarks.itens, 1, 'a lista já lida fica');
   assert.equal(m.benchmarks.lidas, 2);
   assert.match(m.benchmarks.avisos[0], /^Não foi possível ler os benchmarks\. Falha\..*última leitura/);

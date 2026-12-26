@@ -396,6 +396,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
       const r = await definirRegiaoMercado(this.estudo.id, id);
       if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Erro ao vincular a região', 'erro'); return; }
       this.regiao = this.regioes.find((x: any) => Number(x.id) === id) ?? null;
+      // O retrato na tela é da região de antes: se a releitura falhar, ele não serve para a nova.
+      this._mercadoLido = false;
       // Recarrega para trazer as coletas da região nova.
       this._carregar();
     } catch (e: any) {
