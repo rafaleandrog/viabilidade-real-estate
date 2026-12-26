@@ -121,7 +121,10 @@ function aceita(modo: Modo, editavel: boolean): string[] {
       'urbi-grafico-medidor.max', 'urbi-grafico-medidor.min');
     l.push('urbi-botao.desabilitado');
   }
-  if (modo === 'erro') tira('urbi-badge.cor');
+  if (modo === 'erro') {
+    tira('urbi-badge.cor', 'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo', 'urbi-tabela.mensagemVazio');
+    return l;
+  }
   if (editavel) l.push('urbi-select.opcoes');
   return l;
 }
@@ -157,7 +160,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
       const el = raiz.querySelector('viab-tela-analise-mercado') as any;
       const pag = el?.shadowRoot;
       const lidoDoApelo = () => (Array.from(pag?.querySelectorAll('viab-apelo-nota, viab-apelo-fontes') ?? []) as any[]).map((b) => ({
-        falha: (b.shadowRoot.querySelector('urbi-banner[variante="erro"]')?.textContent ?? '').trim(),
+        falha: (b.shadowRoot.querySelector('urbi-banner.falha-leitura')?.textContent ?? '').trim(),
         vazio: !!b.shadowRoot.querySelector('urbi-estado-vazio, urbi-tabela'),
         botoes: (Array.from(b.shadowRoot.querySelectorAll('urbi-botao')) as any[]).map((x) => (x.textContent || '').trim()),
       }));
@@ -195,6 +198,7 @@ export function casoDe(nome: string, modo: Modo, editavel: boolean) {
       const mp = preco?.querySelector('urbi-grafico-medidor') as any;
       return {
         local, apelo,
+        falhas: (Array.from(pag?.querySelectorAll('urbi-banner.falha-leitura') ?? []) as any[]).map((b) => b.textContent.trim()),
         medidorPreco: mp ? { rotulo: mp.getAttribute('rotulo'), min: mp.min, max: mp.max, valor: mp.valor, faixas: mp.faixas.length } : null,
         textoPreco: (preco?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         coletar: coletas,

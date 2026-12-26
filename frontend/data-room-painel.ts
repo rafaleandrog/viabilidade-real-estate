@@ -13,6 +13,7 @@ import {
   type CategoriaDataRoom, type ItemDataRoom,
 } from './data-room.js';
 import type { SecaoDataRoom } from './documento-regras.js';
+import { avisoLeitura, falhaDasLeituras, semLancar, type FalhaLeitura } from './leitura.js';
 import { acoesDoArquivo } from './arquivo-acoes.js';
 import './data-room-janela.js';
 
@@ -31,7 +32,7 @@ export class ViabDataRoom extends LitElement {
   @state() private carregando = true;
   @state() private docsEmpreendimento: any[] | null = null;
   @state() private docsApelo: any[] | null = null;
-  @state() private avisos: string[] = [];
+  @state() private falha: FalhaLeitura | null = null;
   /** A janela aberta: adicionar na seção, ou editar o item. */
   @state() private janela: { secao: SecaoDataRoom; item: ItemDataRoom | null } | null = null;
   /** O item cuja gravação está em curso: as ações dele esperam. */
@@ -74,19 +75,18 @@ export class ViabDataRoom extends LitElement {
     const seq = ++this.seqCarga;
     // Recarga depois de uma carga concluída mantém a lista na tela (sem piscar o loading).
     if (!this.cargaConcluida) this.carregando = true;
-    const [emp, ape] = await Promise.allSettled([
-      listarDocumentosEmpreendimento(id),
-      buscarApelo(id),
+    const [emp, ape] = await Promise.all([
+      semLancar(listarDocumentosEmpreendimento(id)),
+      semLancar(buscarApelo(id)),
     ]);
     // Descarta se o estudo trocou ou se uma carga mais nova do mesmo estudo já foi disparada.
     if (!respostaDaCargaVale(seq, this.seqCarga, id, this.estudo?.id)) return;
-    const avisos: string[] = [];
-    // O wrapper da API devolve `{ erro }` em vez de lançar: resposta com erro é falha, não lista vazia.
-    if (emp.status === 'fulfilled' && !emp.value?.erro) this.docsEmpreendimento = emp.value?.dados || [];
-    else { this.docsEmpreendimento = null; avisos.push('Não foi possível carregar os documentos do Empreendimento.'); }
-    if (ape.status === 'fulfilled' && !ape.value?.erro) this.docsApelo = ape.value?.documentos || [];
-    else { this.docsApelo = null; avisos.push('Não foi possível carregar as fontes comerciais.'); }
-    this.avisos = avisos;
+    // Resposta com erro é falha, não lista vazia.
+    this.docsEmpreendimento = emp?.erro ? null : emp?.dados || [];
+    this.docsApelo = ape?.erro ? null : ape?.documentos || [];
+    this.falha = falhaDasLeituras('os documentos do Data room', [
+      ['os documentos do Empreendimento', emp], ['as fontes comerciais', ape],
+    ]);
     this.cargaConcluida = true;
     this.carregando = false;
   }
@@ -174,12 +174,12 @@ export class ViabDataRoom extends LitElement {
     const colunas = this._colunas();
     return html`
       <urbi-stack>
-        ${this.avisos.map((a) => html`<urbi-banner variante="alerta">${a}</urbi-banner>`)}
+        ${this.falha ? avisoLeitura(this.falha, () => this._carregar()) : nothing}
         ${CATEGORIAS_DATA_ROOM.filter(({ id }) => categoriaVisivel(id, grupos[id], indisponiveis)).map(({ id, rotulo }) => html`
           <urbi-card titulo=${rotulo} data-categoria=${id}>
             <!-- A vaga existe sempre, mesmo vazia: o cartão só lê "acoes" ao se desenhar, e o
                  botão que nascesse depois, quando a pessoa passa a poder editar, não apareceria. -->
-            <span slot="acoes">${this.editavel && id !== 'outros' ? html`
+            <span slot="acoes">${this.editavel && id !== 'outros' && this.docsEmpreendimento !== null ? html`
               <urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus"
                 .ariaLabel=${`Adicionar em ${rotulo}`} title="Adicionar arquivo ou link"
                 @click=${() => { this.janela = { secao: id as SecaoDataRoom, item: null }; }}></urbi-botao>` : nothing}</span>

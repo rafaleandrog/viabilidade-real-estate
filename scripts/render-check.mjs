@@ -1140,7 +1140,7 @@ export async function verificarRender(opcoes) {
 <script src="./sondas.js"></script>
 <script>
   window.urbiVerso = {
-    api: async () => ({ dados: [] }),
+    api: async (rota) => (rota === '/config' ? { parametros: { aliquota_ret_pct: 4 } } : { dados: [] }),
     usuario: () => ({ id: 1, nome: 'Render Check', email: 'render@check', tipo: 'interno', avatar_url: '' }),
     contexto: () => ({ nivel: 'admin', roles: [] }),
     navegar: () => {},

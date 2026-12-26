@@ -104,7 +104,7 @@ export const EXCECOES = [
   },
   {
     arquivo: "referencia/padrao-incorporacao.md",
-    endereco: "frontend/tela-fluxo-custos.ts:705-717",
+    endereco: "frontend/tela-fluxo-custos.ts:717-729",
     motivo:
       "LIMITE DO GUARD — a frase afirma a AUSENCIA do simbolo no alvo (\"nao le X\", \"sem ler X\", \"nao ha campo\"). Exigir que ele apareca inverte o sentido do texto. Classe conhecida, sem deteccao automatica confiavel.",
   },

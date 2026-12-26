@@ -143,12 +143,12 @@ export function totalDoFiltro(resumos: readonly ResumoDoCartao[]): { texto: stri
 
 /**
  * Quantos estudos da lista ficaram sem número por falha: a dica do "—" não existe no toque.
- * Só a falha de leitura se resolve recarregando; a de cálculo se repete com os mesmos dados.
+ * Só a falha de leitura se resolve tentando de novo; a de cálculo se repete com os mesmos dados.
  */
-export function avisoDeFalha(deLeitura: number, deCalculo: number): string {
+export function avisoDeFalha(deLeitura: number, deCalculo: number, motivo = ''): string {
   const quem = (n: number) => (n === 1 ? 'Os números de 1 estudo não puderam' : `Os números de ${n} estudos não puderam`);
   return [
-    deLeitura > 0 ? `${quem(deLeitura)} ser lidos agora e aparecem como “—”. Recarregue a página para tentar de novo.` : '',
+    deLeitura > 0 ? `${quem(deLeitura)} ser lidos agora e aparecem como “—”.${motivo ? ` ${motivo.replace(/[.!?…]*$/, '.')}` : ''}` : '',
     deCalculo > 0 ? `${quem(deCalculo)} ser calculados com os dados informados e aparecem como “—”. Confira os dados ${deCalculo === 1 ? 'desse estudo' : 'desses estudos'}.` : '',
   ].filter(Boolean).join(' ');
 }

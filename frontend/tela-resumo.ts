@@ -8,6 +8,8 @@ import { fundingDoEstudo, receitaLiquidaComCorretagemMensal } from './funding-mo
 import { proformaAvancado } from './proforma-avancado.js';
 import { estiloTabelaProforma, tabelaProformaAvancada, type DadosDaProforma } from './proforma-avancada-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL_ANTES } from './fluxo-real.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDe, type FalhaLeitura } from './leitura.js';
+import { falhaDoEstudo, MOTIVO_SEM_CALCULO } from './indicadores-ao-vivo.js';
 import {
   graficoFluxoMensal, graficoFluxoAcumulado, tamanhoCheio, LARGURA_MINIMA_GRAFICO_CHEIO,
 } from './fluxo-graficos.js';
@@ -86,9 +88,12 @@ export class ViabTelaResumo extends LitElement {
   @state() private fundingIlegivel = false;
   @state() private benchmarks: any[] = [];
   /** A leitura dos benchmarks falhou: sem ela não se sabe se há referência. */
-  @state() private benchmarksIlegiveis = false;
-  /** Leituras essenciais que falharam, com o motivo; com alguma, nenhum número é publicado. */
-  @state() private falhas: string[] = [];
+  @state() private falhaBenchmarks: FalhaLeitura | null = null;
+  @state() private falhaTipologias: FalhaLeitura | null = null;
+  /** Leitura essencial que falhou, com o motivo: nenhum número é publicado. */
+  @state() private falha: FalhaLeitura | null = null;
+  /** As leituras vieram, mas a conta quebrou com elas: também sem número nenhum. */
+  @state() private semCalculo = false;
   /** Largura, na tela, do espaço dos gráficos; 0 até a aba Indicadores aparecer. */
   @state() private larguraGrafico = 0;
   @state() private proforma: DadosDaProforma | null = null;
@@ -131,7 +136,7 @@ export class ViabTelaResumo extends LitElement {
     if (changed.has('estudo') && this._montadoDe !== null && this.estudo?.id !== this._montadoDe) {
       this._montadoDe = null;
       this.calc = null; this.leitura = null; this.proforma = null; this.dados = null;
-      this.falhas = []; this.benchmarks = []; this.grupoPizza = '';
+      this.falha = null; this.semCalculo = false; this.benchmarks = []; this.grupoPizza = '';
       this.carregando = true;
     }
     if (changed.has('contexto') && this.isConnected) this._inscrever();
@@ -172,11 +177,14 @@ export class ViabTelaResumo extends LitElement {
     this._montadoDe = e.estudoId;
     // Sem uma leitura essencial os indicadores saem todos vazios, inclusive o VGV;
     // sem as operações de funding o VGV fica, e a página só avisa.
-    this.falhas = e.indicadores.vgv === null ? e.indicadores.motivos : [];
+    const semNumeros = e.indicadores.vgv === null;
+    this.falha = semNumeros ? falhaDoEstudo(e.dados) : null;
+    this.semCalculo = semNumeros && !this.falha;
     try {
       this._aplicar(e.dados);
-    } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro ao montar o resumo', 'erro');
+    } catch (err) {
+      console.error('Erro ao montar o Resumo:', err);
+      this.semCalculo = !this.falha;
     }
     this.carregando = false;
   }
@@ -226,7 +234,8 @@ export class ViabTelaResumo extends LitElement {
       : null;
     this.calc = livre;
     this.benchmarks = listaOuVazia(bm);
-    this.benchmarksIlegiveis = !!bm?.erro;
+    this.falhaBenchmarks = bm?.erro ? falhaDe('os benchmarks', bm) : null;
+    this.falhaTipologias = tipologias?.erro ? falhaDe('as tipologias', tipologias) : null;
     this.proforma = {
       receitas: config.linhasReceita, custos: config.linhasCusto, tipologias: listaOuVazia(tipologias),
       funding: funding?.noFluxo ?? null,
@@ -258,15 +267,19 @@ export class ViabTelaResumo extends LitElement {
     `;
   }
 
+  /** O contexto relê o estudo inteiro, inclusive o que tinha falhado; as três abas se refazem com ele. */
+  private _tentar = () => this.contexto?.recarregar(['receitas']);
+
+  private _renderFalha(): TemplateResult {
+    return this.falha
+      ? avisoLeitura(this.falha, this._tentar, 'Os números do estudo não estão disponíveis.')
+      : html`<urbi-banner class="falha-calculo" variante="alerta">${MOTIVO_SEM_CALCULO}${botaoTentarDeNovo(this._tentar)}</urbi-banner>`;
+  }
+
   /** O conteúdo de uma aba de números, ou o motivo de ainda não haver nenhum. */
   private _comNumeros(conteudo: (c: FluxoCalc) => TemplateResult): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Consolidando o resumo..."></urbi-loading>`;
-    if (this.falhas.length > 0) {
-      return html`<urbi-stack class="falha-leitura">
-        ${this.falhas.map((m) => html`<urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">${m}</urbi-banner>`)}
-        <urbi-linha><urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => this.contexto?.recarregar(['receitas'])}>Tentar de novo</urbi-botao></urbi-linha>
-      </urbi-stack>`;
-    }
+    if (this.falha || this.semCalculo) return this._renderFalha();
     const c = this.calc;
     if (!c || (c.linhasReceita.length === 0 && c.linhasCusto.length === 0)) {
       return html`<urbi-estado-vazio icone="fa-solid fa-gauge-high"
@@ -274,13 +287,14 @@ export class ViabTelaResumo extends LitElement {
     }
     return html`
       <urbi-grid class="blocos" min="100%" gap=${VAO}>
-        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
+        ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}${botaoTentarDeNovo(this._tentar)}</urbi-banner>` : nothing}
         ${conteudo(c)}
       </urbi-grid>`;
   }
 
   private _renderProforma(c: FluxoCalc): TemplateResult {
-    return html`<urbi-card class="proforma">${this.proforma ? tabelaProformaAvancada(c, this.proforma) : nothing}</urbi-card>`;
+    return html`${this.falhaTipologias ? avisoLeitura(this.falhaTipologias, this._tentar, 'O que depende delas na Proforma não aparece.') : nothing}
+      <urbi-card class="proforma">${this.proforma ? tabelaProformaAvancada(c, this.proforma) : nothing}</urbi-card>`;
   }
 
   private _renderIndicadores(c: FluxoCalc): TemplateResult {
@@ -417,6 +431,7 @@ export class ViabTelaResumo extends LitElement {
     }
     return html`
       <urbi-grid class="blocos" min="100%" gap=${VAO}>
+        ${this.falha || this.semCalculo ? this._renderFalha() : nothing}
         ${p.total > 0 ? nothing : p.linhas.some((l) => l.estado === 'a_fazer')
           // Etapa não iniciada (ou que não pôde ser lida) não conta como pendência, mas também não está pronta.
           ? html`<urbi-banner class="sem-pendencia" variante="info">Nenhuma pendência nas etapas iniciadas. As etapas "A fazer" ainda precisam ser preenchidas.</urbi-banner>`
@@ -518,8 +533,8 @@ export class ViabTelaResumo extends LitElement {
     const campos = Object.keys(ROTULO_BENCHMARK) as CampoBenchmark[];
     return html`
       <urbi-card class="benchmark" titulo="Indicadores e benchmark">
-        ${this.benchmarksIlegiveis
-          ? html`<urbi-prosa papel="alerta">Não foi possível ler os benchmarks: a comparação não está disponível.</urbi-prosa>`
+        ${this.falhaBenchmarks
+          ? avisoLeitura(this.falhaBenchmarks, this._tentar, 'A comparação não está disponível.')
           : html`<urbi-grid class="linha-benchmark" min=${MIN_BENCHMARK} gap=${VAO}>
             ${campos.map((campo) => {
               const rotulo = ROTULO_BENCHMARK[campo];

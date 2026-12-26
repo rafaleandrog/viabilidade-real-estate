@@ -15,6 +15,7 @@ import {
   type LinhaResolvida,
 } from './areas-cascata.js';
 import { listarBenchmarks, buscarConfig, listarProdutosPreliminar } from './viabilidade-api.js';
+import { avisoLeitura, falhaDasLeituras, semLancar } from './leitura.js';
 // A mesma guarda de corrida que `viab-imagem-principal.ts` usa nos três pontos
 // do seu `_carregar()`. Reusada, e não recopiada: a cópia inline divergiria da
 // função que o teste exercita.
@@ -51,6 +52,8 @@ export class ViabTelaGraficos extends LitElement {
   // o aviso "ainda faltam alocar" numa piscada, mesmo em estudo consistente
   // (e para sempre, se a mesma `Promise.all` de benchmarks/config falhar).
   @state() private produtosCarregados = false;
+  /** As respostas que falharam, por leitura: sem produtos ou sem alíquota não há número a desenhar. */
+  @state() private _falhas: { produtos?: any; aliquota?: any; benchmarks?: any } = {};
   private _idCarregado: number | null = null;
 
   static styles = [estiloConteudo, css`
@@ -85,7 +88,7 @@ export class ViabTelaGraficos extends LitElement {
     }
     .detalhamento-custo { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--cor-borda); }
     .detalhamento-custo urbi-checkbox { display: block; margin-bottom: 8px; }
-    urbi-banner.aviso-consistencia { display: block; margin-bottom: 16px; }
+    urbi-banner.aviso-consistencia, urbi-banner.falha-leitura { display: block; margin-bottom: 16px; }
   `];
 
   connectedCallback() { super.connectedCallback(); this._init(); }
@@ -113,6 +116,12 @@ export class ViabTelaGraficos extends LitElement {
     this._idCarregado = id ?? null;
     this.produtos = [];
     this.produtosCarregados = false;
+    this._falhas = {};
+    await this._ler(id);
+  }
+
+  /** As leituras da aba. "Tentar de novo" refaz só elas: o aviso fica até a resposta chegar. */
+  private async _ler(id = this.estudo?.id) {
     // Achado real da revisão (Codex, P2, rodada 3 do PR #707): produtos
     // não pode ficar preso ao MESMO Promise.all de benchmarks/config — se
     // `/preliminar/produtos` responde mas um dos outros dois falha,
@@ -121,28 +130,40 @@ export class ViabTelaGraficos extends LitElement {
     // catálogo já conhecido. As duas cargas resolvem independentes.
     const rascunho = this.rascunho;
     const desde = rascunho?.versao ?? 0;
-    listarProdutosPreliminar(id).then((prod) => {
+    void semLancar(listarProdutosPreliminar(id)).then((prod) => {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
+      this._falhas = { ...this._falhas, produtos: prod?.erro ? prod : undefined };
+      if (prod?.erro) { console.error('Erro ao ler os produtos:', prod.mensagem); return; }
       this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
       this.produtosCarregados = true;
-    }).catch((e) => console.error(e));
-    try {
-      const [bm, cfg] = await Promise.all([
-        listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
-      ]);
-      if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
-      this.benchmarks = bm?.dados || [];
-      this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
-    } catch (e) { console.error(e); }
+    });
+    const [bm, cfg] = await Promise.all([
+      semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
+    ]);
+    if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
+    this._falhas = { ...this._falhas, benchmarks: bm?.erro ? bm : undefined, aliquota: cfg?.erro ? cfg : undefined };
+    if (!bm?.erro) this.benchmarks = bm?.dados || [];
+    if (!cfg?.erro) this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
+  }
+
+  private get _falha() {
+    const { produtos, aliquota, benchmarks } = this._falhas;
+    return falhaDasLeituras('os dados dos gráficos', [
+      ['os produtos do estudo', produtos], ['a alíquota do RET', aliquota], ['os benchmarks', benchmarks],
+    ]);
   }
 
   render() {
     if (!this.estudo) return nothing;
+    const falha = this._falha;
+    // Sem o catálogo ou sem a alíquota, todo número daqui sairia errado. Só os medidores usam os benchmarks.
+    if (falha && (this._falhas.produtos || this._falhas.aliquota)) return avisoLeitura(falha, () => this._ler());
     const lot = this.estudo.tipo_empreendimento === 'loteamento';
     const p = calcularProforma({ ...this.estudo, aliquota_ret_pct: this.aliquotaRet,
       produtos: produtosComRascunho(this.produtos, this.rascunho, this.estudo) } as ProformaInput);
+    const aviso = falha ? avisoLeitura(falha, () => this._ler(), 'Os medidores não aparecem.') : nothing;
     if (this.produtosCarregados && p.semProdutos) {
-      return html`<urbi-card titulo="Gráficos">
+      return html`${aviso}<urbi-card titulo="Gráficos">
         <div class="gr-vazio">
           <urbi-estado-vazio icone=${SEM_PRODUTOS_ICONE}
             mensagem=${SEM_PRODUTOS_MENSAGEM}
@@ -152,6 +173,7 @@ export class ViabTelaGraficos extends LitElement {
       </urbi-card>`;
     }
     return html`
+      ${aviso}
       ${this._renderKpisPreliminar(p)}
       ${this._renderConsistencia(p, lot)}
       <div class="graficos">
@@ -160,7 +182,7 @@ export class ViabTelaGraficos extends LitElement {
         </urbi-card>
       </div>
       ${this._renderAlocacaoAreas(p, lot)}
-      ${this._renderMedidores(p)}
+      ${falha ? nothing : this._renderMedidores(p)}
     `;
   }
 

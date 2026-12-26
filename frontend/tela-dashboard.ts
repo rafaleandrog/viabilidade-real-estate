@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { STATUS_LABEL, TIPO_LABEL, NIVEL_LABEL, COR_STATUS } from './viab-shared.js';
@@ -179,7 +179,9 @@ export class ViabTelaDashboard extends LitElement {
   @property({ attribute: false }) terrenoId: number | null = null;
 
   @state() private estudos: any[] = [];
-  @state() private estudosIlegiveis = false;
+  @state() private falhaEstudos: FalhaLeitura | null = null;
+  /** O motivo da última leitura de números que falhou, para o aviso que conta quantos ficaram sem. */
+  private _motivoNumeros = '';
   // #406: VGV/Resultado/Margem dos estudos Avançados, preenchidos sob demanda
   // (não bloqueia o primeiro render da lista — os cartões Preliminar aparecem
   // na hora, os Avançados mostram "…" até o próprio cálculo resolver).
@@ -212,7 +214,7 @@ export class ViabTelaDashboard extends LitElement {
   @state() private terrenoSel: { id: number; _tipo: string } | null = null;
   /** Estudos que a pessoa acessa, com os imóveis de cada um. `null` = ainda não lidos (só se lê ao selecionar um terreno). */
   @state() private estudosTerreno: any[] | null = null;
-  @state() private estudosTerrenoErro = '';
+  @state() private falhaEstudosTerreno: FalhaLeitura | null = null;
   private estudosTerrenoSeq = 0;
   @state() private terrenosCarregando = false;
   @state() private terrenosDisponivel = true;
@@ -247,7 +249,7 @@ export class ViabTelaDashboard extends LitElement {
     { id: 'terrenos', label: 'Terrenos', icone: 'fa-solid fa-map-location-dot' },
     { id: 'benchmark', label: 'Benchmark', icone: 'fa-solid fa-gauge-high' },
     { id: 'curvas', label: 'Curvas', icone: 'fa-solid fa-wave-square' },
-    // O mesmo ícone que a própria tela usa (`viabilidade-config-mercado.ts:96`),
+    // O mesmo ícone que a própria tela usa (`viabilidade-config-mercado.ts:90`),
     // e distinto do `fa-map-location-dot` de Terrenos: duas abas de topo com o
     // mesmo ícone é exatamente o tipo de coisa que faz não achar a página.
     { id: 'regioes', label: 'Regiões monitoradas', icone: 'fa-solid fa-location-dot' },
@@ -317,7 +319,7 @@ export class ViabTelaDashboard extends LitElement {
           return indexarParametros(r.dados);
         })
         .catch((e: any) => {
-          this.parametrosAviso = `não foi possível carregar a localização e os parâmetros (${e?.message || 'indisponível'}).`;
+          this.parametrosAviso = `não foi possível ler a localização e os parâmetros (${e?.message || 'indisponível'}).`;
           return new Map<number, any>();
         });
       const [glebas, lotes] = await Promise.all([
@@ -334,7 +336,7 @@ export class ViabTelaDashboard extends LitElement {
       } catch (e: any) {
         falhaTransitoria = true;
         this.terrenosAvisoLotes = `não foi possível ler os parcelamentos (${e?.message || 'indisponível'}). `
-          + 'Um administrador pode liberar a leitura em Admin → Instaláveis → Apps → viabilidade → Núcleo.';
+          + 'Se a leitura não estiver liberada, um administrador a libera em Admin → Instaláveis → Apps → viabilidade → Núcleo.';
       }
       const g = glebas.map((o: any) => ({ ...o, _tipo: 'gleba' }));
       const l = lotes
@@ -347,7 +349,7 @@ export class ViabTelaDashboard extends LitElement {
       this.terrenosCarregados = !falhaTransitoria && !this.parametrosAviso;
     } catch (e: any) {
       this.terrenosDisponivel = false;
-      this.terrenosMotivo = e?.message || 'Indisponível';
+      this.terrenosMotivo = e?.message || '';
     }
     this.terrenosCarregando = false;
     this._abrirTerrenoDaRota();
@@ -366,13 +368,13 @@ export class ViabTelaDashboard extends LitElement {
   private async _carregarEstudosTerreno() {
     const seq = ++this.estudosTerrenoSeq;
     this.estudosTerreno = null;
-    this.estudosTerrenoErro = '';
+    this.falhaEstudosTerreno = null;
     try {
       const res = await listarEstudos({});
       if (res?.erro || !Array.isArray(res?.dados)) throw new Error(res?.mensagem || 'resposta inesperada');
       if (seq === this.estudosTerrenoSeq) this.estudosTerreno = res.dados;
     } catch (e: any) {
-      if (seq === this.estudosTerrenoSeq) this.estudosTerrenoErro = e?.message || 'indisponível';
+      if (seq === this.estudosTerrenoSeq) this.falhaEstudosTerreno = falhaDe('os estudos deste terreno', e);
     }
   }
 
@@ -440,7 +442,7 @@ export class ViabTelaDashboard extends LitElement {
       if (atual?.erro || !Array.isArray(atual?.dados)) throw new Error(atual?.mensagem || 'resposta inesperada');
       this.parametros = indexarParametros(atual.dados);
     } catch (e: any) {
-      this.parametrosAviso = `${oque} pode ter gravado, mas a lista não pôde ser atualizada (${e?.message || 'indisponível'}). Volte a esta aba para recarregar.`;
+      this.parametrosAviso = `${oque} pode ter gravado, mas a lista não pôde ser atualizada (${e?.message || 'indisponível'}).`;
       this.terrenosCarregados = false;
     }
   }
@@ -491,21 +493,27 @@ export class ViabTelaDashboard extends LitElement {
   private async _carregar() {
     const carga = ++this._carga;
     this.carregando = true;
-    this.calculosAvancado = {};
-    this.estudosIlegiveis = false;
-    try {
-      const res = await listarEstudos({});
-      if (carga !== this._carga) return;
-      this.estudosIlegiveis = algumaFalhou(res);
-      this.estudos = res?.dados || [];
-    } catch (e) {
-      if (carga !== this._carga) return;
-      this.estudosIlegiveis = true;
-      console.error('Erro ao listar estudos:', e);
-    }
+    const res = await semLancar(listarEstudos({}));
+    if (carga !== this._carga) return;
     this.carregando = false;
+    if (!res || res.erro) {
+      // A lista já lida fica, com os números dela: só o que ficou sem número é calculado de novo.
+      console.error('Erro ao listar estudos:', res?.mensagem);
+      this.falhaEstudos = falhaDe('os estudos', res);
+    } else {
+      this.falhaEstudos = null;
+      this.estudos = res.dados || [];
+      this.calculosAvancado = {};
+    }
     this._calcularAvancados(carga);
   }
+
+  /** "Tentar de novo" dos números: relê só os estudos cuja leitura falhou. */
+  private _tentarNumeros = () => {
+    this.calculosAvancado = Object.fromEntries(Object.entries(this.calculosAvancado)
+      .filter(([id, c]) => c !== 'indisponivel' || this._falhaDeCalculo.has(Number(id)))) as typeof this.calculosAvancado;
+    return this._calcularAvancados(this._carga);
+  };
 
   /**
    * #406: dispara o cálculo de VGV/Resultado/Margem de todo estudo Avançado
@@ -514,11 +522,12 @@ export class ViabTelaDashboard extends LitElement {
    * entre todas as linhas, em vez de N vezes dentro de cada uma.
    */
   private async _calcularAvancados(carga: number) {
-    const avancados = this.estudos.filter((e) => e.nivel_analise === 'avancado');
+    const avancados = this.estudos.filter((e) => e.nivel_analise === 'avancado' && this.calculosAvancado[e.id] === undefined);
     if (avancados.length === 0) return;
-    const curvasRes = await listarCurvas().catch(() => null);
+    const curvasRes = await semLancar(listarCurvas());
     // `null`: as curvas não foram lidas. Não é o mesmo que "não há curva".
     const curvas = curvasRes && !curvasRes.erro ? (curvasRes.dados || []) : null;
+    if (curvasRes?.mensagem) this._motivoNumeros = curvasRes.mensagem;
     await Promise.all(avancados.map((e) => this._calcularUmAvancado(e, curvas, carga)));
   }
 
@@ -547,16 +556,17 @@ export class ViabTelaDashboard extends LitElement {
       // Falha na leitura das operações NÃO é "estudo sem funding": o prazo do
       // fluxo poderia sair mais curto que o da tela do estudo. Vira erro, e o
       // estudo cai no estado `indisponivel` do catch abaixo.
-      if (operacoes?.erro) throw new Error('não foi possível ler as operações de funding');
+      if (operacoes?.erro) throw new Error(operacoes.mensagem || '');
       // O mesmo vale para as outras quatro: uma lista vazia no lugar da que
       // falhou daria um número plausível e errado.
-      if ([receitas, custos, crono, params].some((r) => !r || r.erro)) throw new Error('não foi possível ler os dados do estudo');
+      const ilegivel = [receitas, custos, crono, params].find((r) => !r || r.erro);
+      if (ilegivel !== undefined) throw new Error(ilegivel?.mensagem || '');
       const ops = operacoes?.dados || [];
       const linhasReceita = receitas.dados || [];
       const linhasCusto = custos.dados || [];
       // Sem o cadastro de curvas, a linha de custo presa a uma curva seria
       // distribuída por igual. Quem não usa curva tem o número certo e segue.
-      if (!curvas && linhasCusto.some((c: any) => c.curva_id != null)) throw new Error('não foi possível ler as curvas de desembolso');
+      if (!curvas && linhasCusto.some((c: any) => c.curva_id != null)) throw new Error(this._motivoNumeros);
       const cronograma = crono.dados || [];
       const taxaDescontoAa = Number(params.taxa_desconto_aa ?? 12);
       const config: FluxoConfig = {
@@ -616,8 +626,9 @@ export class ViabTelaDashboard extends LitElement {
           roiPct: p.roiPct,
         },
       };
-    } catch (e) {
+    } catch (e: any) {
       if (carga !== this._carga) return;
+      if (!lido) this._motivoNumeros = e?.message || '';
       console.error(`Erro ao calcular VGV/Resultado/Margem do estudo ${estudo.id}:`, e);
       if (lido) this._falhaDeCalculo.add(estudo.id); else this._falhaDeCalculo.delete(estudo.id);
       this.calculosAvancado = { ...this.calculosAvancado, [estudo.id]: 'indisponivel' };
@@ -628,7 +639,7 @@ export class ViabTelaDashboard extends LitElement {
     return html`
       <urbi-shell-page dashboard titulo=${this._tituloPagina}>
         <!-- Sem a lista, não se convida a criar: o estudo pode já existir. -->
-        ${this.aba === 'estudos' && !this.estudosIlegiveis && this._podeCriar ? html`
+        ${this.aba === 'estudos' && !this.falhaEstudos && this._podeCriar ? html`
           <urbi-botao
             slot="actions"
             variante="primario"
@@ -775,7 +786,8 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderEstudos(): TemplateResult {
-    if (this.estudosIlegiveis && !this.carregando) return avisoLeitura('os estudos');
+    const tentar = () => this._carregar();
+    if (this.falhaEstudos && this.estudos.length === 0) return avisoLeitura(this.falhaEstudos, tentar);
     // A releitura depois de uma ação mantém a lista na tela: a página não salta.
     const primeiraCarga = this.carregando && this.estudos.length === 0;
     const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
@@ -783,9 +795,11 @@ export class ViabTelaDashboard extends LitElement {
     const total = totalDoFiltro(linhas.map((x) => x.r));
     const falhos = linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel');
     const deCalculo = falhos.filter(({ l }) => this._falhaDeCalculo.has(l.id)).length;
-    const falha = avisoDeFalha(falhos.length - deCalculo, deCalculo);
+    const deLeitura = falhos.length - deCalculo;
+    const falha = avisoDeFalha(deLeitura, deCalculo, this._motivoNumeros);
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
+      ${this.falhaEstudos ? avisoLeitura(this.falhaEstudos, tentar, LEITURA_ANTERIOR) : nothing}
       <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
         <urbi-linha quebrar gap="12px">
           <urbi-input
@@ -805,7 +819,7 @@ export class ViabTelaDashboard extends LitElement {
         ${primeiraCarga ? nothing : html`
           <urbi-prosa papel="secundario" data-campo="total" title=${total.title}>${total.texto}</urbi-prosa>`}
       </urbi-linha>
-      ${falha ? html`<urbi-banner variante="alerta" data-campo="falha">${falha}</urbi-banner>` : nothing}
+      ${falha ? html`<urbi-banner variante="alerta" data-campo="falha">${falha}${deLeitura > 0 ? botaoTentarDeNovo(this._tentarNumeros) : nothing}</urbi-banner>` : nothing}
       ${primeiraCarga
         ? html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`
         : linhas.length > 0 ? html`
@@ -827,6 +841,9 @@ export class ViabTelaDashboard extends LitElement {
     `;
   }
 
+  /** Relê a aba Terrenos. Com um cadastro sendo gravado, espera: a releitura traria o valor de antes. */
+  private _tentarTerrenos = () => { if (!this.parametrosSalvando) return this._carregarTerrenos(); };
+
   private _renderTerrenos(): TemplateResult {
     if (this.terrenosCarregando) {
       return html`<urbi-loading mensagem="Carregando imóveis do Núcleo..."></urbi-loading>`;
@@ -834,11 +851,9 @@ export class ViabTelaDashboard extends LitElement {
     if (!this.terrenosDisponivel) {
       return html`
         <urbi-card titulo="Terrenos (via Núcleo)">
-          <urbi-banner variante="alerta">
-            Integração com o Núcleo indisponível ou sem permissão de leitura (${this.terrenosMotivo}).
-            Um administrador pode liberar em <strong>Admin → Instaláveis → Apps → viabilidade → Núcleo</strong>.
-            Enquanto isso, cadastre o terreno no estudo pelo modo <strong>“Inserir novo”</strong>.
-          </urbi-banner>
+          ${avisoLeitura({ oQue: 'os imóveis do Núcleo', motivo: this.terrenosMotivo }, this._tentarTerrenos,
+            'Se a leitura não estiver liberada, um administrador a libera em Admin → Instaláveis → Apps → viabilidade → Núcleo. '
+            + 'Enquanto isso, cadastre o terreno no estudo pelo modo “Inserir novo”.')}
         </urbi-card>
       `;
     }
@@ -867,6 +882,7 @@ export class ViabTelaDashboard extends LitElement {
       ${this.terrenosAvisoLotes ? html`
         <urbi-banner variante="alerta">
           Lotes ocultos: sem saber quais parcelamentos são de regularização fundiária, ${this.terrenosAvisoLotes}
+          ${botaoTentarDeNovo(this._tentarTerrenos)}
         </urbi-banner>` : nothing}
       <urbi-linha quebrar>
         <urbi-input
@@ -892,7 +908,7 @@ export class ViabTelaDashboard extends LitElement {
           </urbi-botao>` : nothing}
       </urbi-linha>
       ${this.parametrosAviso ? html`
-        <urbi-banner variante="alerta">Cadastro dos terrenos indisponível: ${this.parametrosAviso}</urbi-banner>` : nothing}
+        <urbi-banner variante="alerta">Cadastro dos terrenos indisponível: ${this.parametrosAviso}${botaoTentarDeNovo(this._tentarTerrenos)}</urbi-banner>` : nothing}
       ${orfaos.length ? html`
         <urbi-banner variante="alerta">${orfaos.length} cadastro(s) apontam para lote ou gleba que não existe mais (ou foi
           removido) no módulo. Os valores ficam guardados, mas não aparecem na tabela.</urbi-banner>` : nothing}
@@ -1023,9 +1039,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   private _renderEstudosDoTerreno(t: any): TemplateResult {
-    if (this.estudosTerrenoErro) {
-      return html`<urbi-banner variante="alerta">Não foi possível ler os estudos deste terreno (${this.estudosTerrenoErro}).</urbi-banner>`;
-    }
+    if (this.falhaEstudosTerreno) return avisoLeitura(this.falhaEstudosTerreno, () => this._carregarEstudosTerreno());
     if (this.estudosTerreno == null) return html`<urbi-loading mensagem="Carregando estudos..."></urbi-loading>`;
     const estudos = estudosDoTerreno(this.estudosTerreno, t);
     // A listagem só traz o que a pessoa acessa: "nenhum" não afirma que o terreno está livre.

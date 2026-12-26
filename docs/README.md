@@ -166,13 +166,17 @@ tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (
 
 ### Quando a tela não consegue ler
 
-No Painel, nas Curvas, nos Benchmarks, nas Regiões, na Proforma do Preliminar e nos Cenários do
-Avançado, quando a leitura que enche a tela falha (erro do servidor ou falta de rede), a tela mostra o aviso **Não foi possível
-ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
-Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
+Em qualquer tela, quando uma leitura falha (erro do servidor ou falta de rede), o aviso **Não foi possível ler…** fica
+na tela, para quem edita e para quem só lê. Ele diz o que não foi lido e, quando há, o motivo, e tem o botão **Tentar de
+novo**, que lê outra vez sem recarregar a página e sem descartar o que ainda não foi salvo.
+
+- Se nada foi lido, o aviso fica no lugar do conteúdo. Não é o mesmo que estar vazio: nada foi apagado, e não é para
+  cadastrar outra vez o que parecer ter sumido.
+- Se a falha foi ao reler, o que já estava na tela continua, e o aviso diz que são os dados da última leitura.
+- Número que depende do que não foi lido sai como “—”, nunca como zero.
 
 Em Estudos, o estudo cujos números não saem mostra “—”, e um aviso acima da lista diz o motivo: se faltou ler os
-dados, recarregue a página; se a conta não fecha com os dados informados, confira os dados do estudo.
+dados, **Tentar de novo** relê; se a conta não fecha com os dados informados, confira os dados do estudo.
 
 ## Para administradores
 

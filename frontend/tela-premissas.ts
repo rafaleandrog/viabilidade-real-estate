@@ -4,6 +4,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
 import { textoPrecoSugerido } from './sem-produtos.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2 } from './viab-format.js';
 import {
   urbiVerso, listarBenchmarks, buscarConfig,
@@ -381,6 +382,11 @@ export class ViabTelaPremissas extends LitElement {
   // e da config, que compartilham o `Promise.all` de `_init` e derrubam
   // `_catalogoCarregado` quando falham.
   @state() private _produtosLidos = false;
+  /** O que não foi lido. O formulário segue na tela: ele vem do estudo, não destas leituras. */
+  @state() private falha: FalhaLeitura | null = null;
+  @state() private _semProdutos = false;
+  @state() private _semAliquota = false;
+  @state() private _semBenchmarks = false;
   @state() private confirmRemoverProduto: any | null = null;
   // O que o último "Salvar alterações" recusou aqui: por campo e em banner.
   @state() private erros: Record<string, string> = {};
@@ -441,6 +447,7 @@ export class ViabTelaPremissas extends LitElement {
     .checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     urbi-card + urbi-card { margin-top: 16px; }
     urbi-banner { margin-top: 12px; }
+    urbi-banner.falha-leitura { margin: 0 0 16px; }
     /* Campo único com unidade: rótulo em cima; [tag de unidade][valor] embutidos. */
     .campo-unidade { display: flex; flex-direction: column; gap: 4px; }
     /* #4: mesmo rótulo de 2 linhas ancorado ao rodapé do viab-num, para o campo
@@ -650,31 +657,50 @@ export class ViabTelaPremissas extends LitElement {
     this.produtos = [];
     this._catalogoCarregado = false;
     this._produtosLidos = false;
+    this.falha = null;
+    this._semProdutos = false;
+    this._semAliquota = false;
+    this._semBenchmarks = false;
+    await this._ler(id);
+  }
+
+  /** As leituras da aba. "Tentar de novo" refaz só elas: nada do que foi digitado sai da tela. */
+  private async _ler(id = this.estudo?.id) {
     const rascunho = this.rascunho;
     const desde = rascunho.versao;
     try {
       // A ordem das chamadas (benchmarks, config, produtos) é a que os testes de
       // corrida (#597) enumeram — não a reordene.
-      const [bm, cfg] = await Promise.all([
-        listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
-        listarProdutosPreliminar(this.estudo.id).then((r) => {
-          if (!respostaAindaVale(id, this.estudo?.id)) return;
+      const [bm, cfg, prod] = await Promise.all([
+        semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
+        semLancar(listarProdutosPreliminar(this.estudo.id)).then((r) => {
+          if (!respostaAindaVale(id, this.estudo?.id)) return r;
+          // Leitura que falhou não mexe no que já estava lido nem no digitado.
+          if (!r || r.erro) return r ?? { erro: true };
           // O que foi gravado enquanto a leitura viajava pode não estar nela.
-          this.produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r?.dados || []);
-          this._produtosLidos = !!r && !r.erro;
-          if (!this._produtosLidos) return;
+          this.produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r.dados || []);
+          this._produtosLidos = true;
           const perdidos = rascunho.conciliarLista('produto', this.produtos);
           if (perdidos.length > 0) {
             urbiVerso.notificar(`${perdidos.join(', ')}: o produto foi removido, e a mudança nele foi descartada.`, 'alerta');
           }
+          return r;
         }),
       ]);
       if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
-      this.benchmarks = bm?.dados || [];
-      this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
+      this._semProdutos = !!prod?.erro && !this._produtosLidos;
+      this._semAliquota = !!cfg?.erro;
+      this._semBenchmarks = !!bm?.erro;
+      this.falha = falhaDasLeituras('os dados das Premissas', [
+        ['os benchmarks', bm], ['a alíquota do RET', cfg], ['os produtos do estudo', prod],
+      ]);
+      if (!bm?.erro) this.benchmarks = bm?.dados || [];
+      if (!cfg?.erro) this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
+      if (this.falha) { console.error('Erro ao ler as Premissas:', this.falha.motivo); return; }
       this._catalogoCarregado = true;
     } catch (e) {
       if (!respostaAindaVale(id, this.estudo?.id)) return;
+      this.falha = falhaDe('os dados das Premissas');
       console.error(e);
       // ⚠️ Nunca marca `_catalogoCarregado` aqui: o VGV segue INDEFINIDO (não
       // 0) até um fetch bem-sucedido, mesmo que a sessão nunca volte a tentar.
@@ -869,6 +895,7 @@ export class ViabTelaPremissas extends LitElement {
     this._obrigCache = camposObrigatorios(this.form, this.estudo.tipo_empreendimento);
 
     return html`
+      ${this.falha ? avisoLeitura(this.falha, () => this._ler(), 'O que você digitou continua aqui.') : nothing}
       ${this.secao === 'terreno' ? html`
         ${!avancado ? html`
           <urbi-card titulo="Imagem principal" data-recolhivel="premissas-imagem" data-padrao-fechado
@@ -937,7 +964,7 @@ export class ViabTelaPremissas extends LitElement {
             <h4>Impostos</h4>
             <div class="checks">
               <urbi-checkbox
-                label="Sujeito a RET (alíquota fixa ${this.aliquotaRet}%)"
+                label=${this._semAliquota ? 'Sujeito a RET (alíquota não lida)' : `Sujeito a RET (alíquota fixa ${this.aliquotaRet}%)`}
                 ?desabilitado=${dis}
                 ?marcado=${!!this.form.sujeito_ret}
                 @urbi:checkbox-change=${(e: CustomEvent) => this._marcar('sujeito_ret', e.detail.marcado, (v) => !!v)}
@@ -965,16 +992,18 @@ export class ViabTelaPremissas extends LitElement {
           <div slot="detalhe" class="detalhe-produtos" @click=${(e: Event) => e.stopPropagation()}>
           <div class="secao grupo grupo-a">
             <h4>Produtos</h4>
-            ${this._renderTabelaProdutos(dis, lot)}
+            ${this._semProdutos
+              ? html`<urbi-prosa papel="secundario">O catálogo aparece aqui quando a leitura der certo.</urbi-prosa>`
+              : this._renderTabelaProdutos(dis, lot)}
           </div>
-          ${this._renderAlocacaoAlv()}
+          ${this._semProdutos ? nothing : this._renderAlocacaoAlv()}
 
           ${this._renderRodapeForm()}
         </div>
         </urbi-card>
         ${this.confirmRemoverProduto ? this._renderConfirmRemoverProduto() : nothing}
 
-        ${this._renderResumo(lot)}
+        ${this._semProdutos || this._semAliquota ? nothing : this._renderResumo(lot)}
       ` : nothing}
 
       ${this.secao === 'permutas' ? html`
@@ -1742,7 +1771,7 @@ export class ViabTelaPremissas extends LitElement {
               Preço sugerido/m² para atingir o piso de resultado final (${fmtPctEntrada(Number(piso.valor))}):
               <strong>${textoSug ?? fmtR$(precoSug as number) + '/m²'}</strong>
             </urbi-banner>`
-          : html`<p class="sec">Defina o benchmark “resultado_final” para calcular o preço sugerido/m².</p>`}
+          : this._semBenchmarks ? nothing : html`<p class="sec">Defina o benchmark “resultado_final” para calcular o preço sugerido/m².</p>`}
       </urbi-hospedeiro>
         </urbi-card>
     `;

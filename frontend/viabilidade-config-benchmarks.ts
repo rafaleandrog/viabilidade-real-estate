@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
+import { algumaFalhou, avisoLeitura, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
 import { TIPO_LABEL } from './viab-shared.js';
 import { estiloConteudo } from './estilos.js';
@@ -62,7 +62,7 @@ export class ViabConfigBenchmarks extends LitElement {
   @state() private tipo: 'loteamento' | 'incorporacao' = 'incorporacao';
   @state() private itens: any[] = [];
   @state() private carregando = true;
-  @state() private ilegivel = false;
+  @state() private falha: FalhaLeitura | null = null;
   @state() private mostrarNovo = false;
   @state() private novoCampo = '';
   @state() private removerId: number | null = null;
@@ -89,7 +89,7 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
+    this.falha = null;
     const carga = ++this._carga;
     const tipo = this.tipo;
     try {
@@ -98,7 +98,7 @@ export class ViabConfigBenchmarks extends LitElement {
       let res = await listarBenchmarks(tipo);
       if (carga !== this._carga) return;
       // Lista que não veio não é lista vazia: nem estado vazio, nem semeadura.
-      if (algumaFalhou(res)) { this.ilegivel = true; this.carregando = false; return; }
+      if (algumaFalhou(res)) { this.falha = falhaDe('os benchmarks', res); this.carregando = false; return; }
       let itens = res?.dados || [];
       // #13: auto-seed silencioso no 1º acesso (sem botão). Seed é idempotente e
       // admin-only no backend — só tenta para quem pode escrever (não somenteLeitura).
@@ -118,13 +118,11 @@ export class ViabConfigBenchmarks extends LitElement {
         // Se a releitura falhar, fica a lista já lida. Sem nada lido (o 1º acesso, que acabou de
         // semear), "nenhum benchmark" seria falso: é leitura que falhou.
         let releu = false;
-        try {
-          res = await listarBenchmarks(tipo);
-          releu = !algumaFalhou(res);
-          if (releu) itens = res?.dados || [];
-        } catch (e) { console.error(e); }
+        res = await semLancar(listarBenchmarks(tipo));
+        releu = !algumaFalhou(res);
+        if (releu) itens = res?.dados || [];
         if (!releu && !itens.length) {
-          if (carga === this._carga) { this.ilegivel = true; this.carregando = false; }
+          if (carga === this._carga) { this.falha = falhaDe('os benchmarks', res); this.carregando = false; }
           return;
         }
       }
@@ -132,7 +130,7 @@ export class ViabConfigBenchmarks extends LitElement {
       this.itens = itens;
       this._gravados = new Map(itens.map((b: any) => [b.id, b]));
     } catch (e) {
-      if (carga === this._carga) this.ilegivel = true;
+      if (carga === this._carga) this.falha = falhaDe('os benchmarks', e);
       console.error(e);
     }
     if (carga === this._carga) this.carregando = false;
@@ -175,7 +173,7 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private _renderConteudo(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando benchmarks..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('os benchmarks');
+    if (this.falha) return avisoLeitura(this.falha, () => this._carregar());
     const metas = this._itensMeta();
     return html`
       <urbi-stack>

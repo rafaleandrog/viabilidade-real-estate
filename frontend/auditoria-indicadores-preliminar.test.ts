@@ -100,7 +100,7 @@ test('2.3 — CONSERTADO: sem o wiring, "Resultado final" é descartado, não du
   const benchmarks: BenchmarkCampo[] = [{ campo: 'margem_liquida' }, { campo: 'resultado_final' }];
   const { exibiveis, descartados } = resolverIndicadoresBenchmark(benchmarks, {
     margem_liquida: p.margemLiquidaPct,
-    // resultado_final NÃO é passado — é o conserto: tela-graficos.ts:254
+    // resultado_final NÃO é passado — é o conserto: tela-graficos.ts:276
     // parou de mapeá-lo.
   });
   assert.equal(exibiveis.length, 1);

@@ -29,6 +29,7 @@ import {
 } from './viabilidade-api.js';
 import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import './viab-num.js';
 import { permutaPorGrupo, type PermutaDoGrupo } from './receitas-permuta.js';
 import { leituraAbsorcao, leituraPagamento } from './receitas-leitura.js';
@@ -86,10 +87,13 @@ export class ViabFluxoReceitas extends LitElement {
   @state() private tipologias: any[] = [];      // catálogo do estudo
   // Linhas de Custos: só para ler a permuta física (Terreno › Preço › Permuta
   // física), que tira unidades de dentro das alocações. Falha ao carregar não
-  // trava a aba — a permuta deixa de aparecer e `custosFalhou` põe um aviso no
+  // trava a aba — a permuta deixa de aparecer e `falhaCustos` põe um aviso no
   // topo, para o VGV cheio do rodapé não passar por VGV à venda.
   @state() private custos: any[] = [];
-  @state() private custosFalhou = false;
+  @state() private falhaCustos: FalhaLeitura | null = null;
+  @state() private falha: FalhaLeitura | null = null;
+  /** As leituras deste estudo já deram certo uma vez: falhar depois não tira da tela o que se leu. */
+  private _lido = false;
   @state() private carregando = true;
   @state() private crono: EventoCrono[] = [];
   @state() private dataInicio: string | null = null;
@@ -221,7 +225,9 @@ export class ViabFluxoReceitas extends LitElement {
     this.confirmAbs = null;
     this.modalPag = null;
     this.confirmRemover = null;
-    this.carregando = true;
+    this.falha = null;
+    this.falhaCustos = null;
+    this._lido = false;
     void this._carregar();
   }
 
@@ -232,37 +238,38 @@ export class ViabFluxoReceitas extends LitElement {
     const seq = ++this._seq;
     const { rascunho, _escritas: escritas } = this;
     const desde = rascunho.versao;
-    try {
-      const [fases, tipologias, crono, params, custos] = await Promise.all([
-        listarFasesAvancado(id, 'receita'),
-        listarTipologiasCatalogo(id),
-        buscarCronogramaAvancado(id),
-        buscarParametrosAvancado(id),
-        listarCustosAvancado(id).catch(() => null),
-      ]);
-      if (seq !== this._seq || id !== this._idCarregado) return;
-      // Um grupo criado, removido ou aplicado durante a leitura pode não estar nela.
-      if (escritas !== this._escritas) return await this._carregar();
-      this.custosFalhou = !custos || !!custos.erro;
-      this.custos = this.custosFalhou ? [] : (custos.dados || []);
-      if (!tipologias?.erro) this.tipologias = tipologias.dados || [];
-      if (!crono?.erro) this.crono = crono.dados || [];
-      if (!params?.erro) this.dataInicio = params.data_inicio_projeto ?? null;
-      if (fases?.erro) urbiVerso.notificar(fases.mensagem || 'Erro ao carregar os grupos', 'erro');
-      else {
-        this.fases = fases.dados || [];
-        rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
-        this._conciliar(rascunho, !tipologias?.erro);
-      }
-    } catch (e: any) {
-      if (seq !== this._seq) return;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar receitas', 'erro');
+    if (!this._lido) this.carregando = true;
+    const [fases, tipologias, crono, params, custos] = await Promise.all([
+      semLancar(listarFasesAvancado(id, 'receita')),
+      semLancar(listarTipologiasCatalogo(id)),
+      semLancar(buscarCronogramaAvancado(id)),
+      semLancar(buscarParametrosAvancado(id)),
+      semLancar(listarCustosAvancado(id)),
+    ]);
+    if (seq !== this._seq || id !== this._idCarregado) return;
+    // Um grupo criado, removido ou aplicado durante a leitura pode não estar nela.
+    if (escritas !== this._escritas) return await this._carregar();
+    // Sem uma destas a tela não abre: o saldo, o VGV e as duas janelas dependem delas, e lista vazia
+    // convidaria a cadastrar de novo o que já existe. Nada é conciliado com o digitado.
+    this.falha = falhaDasLeituras('os dados de Receitas', [
+      ['os grupos de receita', fases], ['as tipologias', tipologias], ['o cronograma', crono], ['os parâmetros do estudo', params],
+    ]);
+    if (!this.falha) {
+      this.falhaCustos = custos?.erro ? falhaDe('os custos do estudo', custos) : null;
+      this.custos = this.falhaCustos ? [] : (custos.dados || []);
+      this.tipologias = tipologias.dados || [];
+      this.crono = crono.dados || [];
+      this.dataInicio = params.data_inicio_projeto ?? null;
+      this.fases = fases.dados || [];
+      this._lido = true;
+      rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+      this._conciliar(rascunho);
     }
     this.carregando = false;
   }
 
   /** Mudança em grupo, alocação ou tipologia que não existe mais sai do rascunho, com aviso. */
-  private _conciliar(rascunho: RascunhoEstudo, catalogoLido: boolean): void {
+  private _conciliar(rascunho: RascunhoEstudo): void {
     const alocacoes = this.fases.flatMap((f) => f.alocacoes || []);
     const perdidas = [
       ...rascunho.conciliarLista('receita', this.fases),
@@ -271,7 +278,6 @@ export class ViabFluxoReceitas extends LitElement {
     if (perdidas.length > 0) {
       urbiVerso.notificar(`${perdidas.join(', ')}: a linha foi removida, e a mudança nela foi descartada.`, 'alerta');
     }
-    if (!catalogoLido) return;
     const trocas = alocacoes.filter((a) => {
       const nova = rascunho.dados('alocacao', Number(a.id)).tipologia_id;
       return nova !== undefined && !this._tip(nova);
@@ -355,17 +361,16 @@ export class ViabFluxoReceitas extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando receitas..."></urbi-loading>`;
+    if (this.falha && !this._lido) return avisoLeitura(this.falha, () => this._carregar());
     const fases = this._fasesDigitadas();
     this._digitadas = fases;
     this._permuta = permutaPorGrupo(fases, this.tipologias, this.custos);
     const semCatalogo = this.tipologias.length === 0;
     return html`
-      ${this.custosFalhou ? html`
-        <div class="aviso-cat aviso-permuta">
-          <urbi-banner variante="alerta">
-            Não foi possível ler os Custos deste estudo: a permuta física não está descontada dos Grupos nem do Resumo das vendas. Recarregue a aba para tentar de novo.
-          </urbi-banner>
-        </div>` : nothing}
+      ${this.falha ? html`<div class="aviso-cat">${avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR)}</div>` : nothing}
+      ${this.falhaCustos ? html`
+        <div class="aviso-cat aviso-permuta">${avisoLeitura(this.falhaCustos, () => this._carregar(),
+          'A permuta física não está descontada dos Grupos nem do Resumo das vendas.')}</div>` : nothing}
       ${semCatalogo ? html`
         <div class="aviso-cat">
           <urbi-banner variante="info">

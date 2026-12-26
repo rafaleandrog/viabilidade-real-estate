@@ -10,6 +10,7 @@ import './tela-graficos.js';
 import './tela-analise-mercado.js';
 import { podeEditarEstudo, funcaoDaPermissao, premissasSoLeitura } from './estudo-status.js';
 import { buscarConfig, buscarAnaliseMercado, listarProdutosPreliminar } from './viabilidade-api.js';
+import { avisoLeitura, EVENTO_TENTAR_DE_NOVO, falhaDasLeituras, semLancar } from './leitura.js';
 import { calcularProforma, type Proforma, type ProformaInput } from './proforma.js';
 import { respostaAindaVale } from './viab-imagem-principal.js';
 import { abasDasEtapasPreliminar, situacoesDasEtapasPreliminar } from './etapas-barra.js';
@@ -118,9 +119,10 @@ export class ViabTelaPreliminar extends LitElement {
   @state() private _aliquotaRet = 4;
   /** A análise de mercado (`undefined` = não leu; `null` = nunca rodou). */
   @state() private _mercado: { analise: any; regiao: any } | null | undefined;
-  /** A última leitura dos produtos, ou da alíquota do RET, falhou. */
-  @state() private _falhouProdutos = false;
-  @state() private _falhouAliquota = false;
+  /** A última resposta de cada leitura, quando ela falhou; `null` = deu certo (ou ainda não veio). */
+  @state() private _falhaProdutos: any = null;
+  @state() private _falhaAliquota: any = null;
+  @state() private _falhaMercado: any = null;
   private _idCarregado: number | null = null;
 
   connectedCallback() {
@@ -136,8 +138,8 @@ export class ViabTelaPreliminar extends LitElement {
     const anterior = changed.get('aba') as string | undefined;
     if (changed.has('aba') && anterior && anterior !== this._aba && this.isConnected) {
       if (anterior === 'apelo') void this._lerMercado();
-      if (anterior === 'premissas' || this._falhouProdutos) void this._lerProdutos();
-      if (this._falhouAliquota) void this._lerAliquota();
+      if (anterior === 'premissas' || this._falhaProdutos) void this._lerProdutos();
+      if (this._falhaAliquota) void this._lerAliquota();
     }
   }
 
@@ -147,8 +149,9 @@ export class ViabTelaPreliminar extends LitElement {
     this._idCarregado = id;
     this._produtos = undefined;
     this._mercado = undefined;
-    this._falhouProdutos = false;
-    this._falhouAliquota = false;
+    this._falhaProdutos = null;
+    this._falhaAliquota = null;
+    this._falhaMercado = null;
     await Promise.all([this._lerProdutos(), this._lerMercado(), this._lerAliquota()]);
   }
 
@@ -157,40 +160,48 @@ export class ViabTelaPreliminar extends LitElement {
     if (id == null) return;
     const rascunho = this.rascunho;
     const desde = rascunho.versao;
-    try {
-      const r = await listarProdutosPreliminar(id);
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      // Leitura que falhou não vira "catálogo vazio": o sinal de Premissas fica
-      // "a fazer" e a faixa diz o motivo.
-      this._falhouProdutos = !r || !!r.erro;
-      if (!this._falhouProdutos) this._produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r.dados || []);
-    } catch (e) {
-      console.error(e);
-      if (respostaAindaVale(id, this.estudo?.id)) this._falhouProdutos = true;
-    }
+    const r = await semLancar(listarProdutosPreliminar(id));
+    if (!respostaAindaVale(id, this.estudo?.id)) return;
+    // Leitura que falhou não vira "catálogo vazio": o sinal de Premissas fica
+    // "a fazer", a faixa diz o motivo e o aviso embaixo dela oferece reler.
+    this._falhaProdutos = !r || r.erro ? (r ?? { erro: true }) : null;
+    if (!this._falhaProdutos) this._produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r.dados || []);
   }
 
   private async _lerMercado() {
     const id = this.estudo?.id;
     if (id == null) return;
-    try {
-      const r = await buscarAnaliseMercado(id);
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      if (r && !r.erro) this._mercado = { analise: r.analise ?? null, regiao: r.regiao ?? null };
-    } catch (e) { console.error(e); }
+    const r = await semLancar(buscarAnaliseMercado(id));
+    if (!respostaAindaVale(id, this.estudo?.id)) return;
+    this._falhaMercado = !r || r.erro ? (r ?? { erro: true }) : null;
+    if (!this._falhaMercado) this._mercado = { analise: r.analise ?? null, regiao: r.regiao ?? null };
   }
 
   private async _lerAliquota() {
     const id = this.estudo?.id;
-    try {
-      const cfg = await buscarConfig();
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      this._falhouAliquota = !cfg || !!cfg.erro || cfg.parametros?.aliquota_ret_pct == null;
-      this._aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
-    } catch (e) {
-      console.error(e);
-      if (respostaAindaVale(id, this.estudo?.id)) this._falhouAliquota = true;
-    }
+    const cfg = await semLancar(buscarConfig());
+    if (!respostaAindaVale(id, this.estudo?.id)) return;
+    this._falhaAliquota = cfg?.erro ? cfg : cfg?.parametros?.aliquota_ret_pct == null ? { erro: true } : null;
+    this._aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
+  }
+
+  /** Relê só o que falhou aqui: pelo aviso da casca, ou por um "Tentar de novo" da página aberta. */
+  private _relerFalhas = (): void => {
+    if (this._falhaProdutos) void this._lerProdutos();
+    if (this._falhaAliquota) void this._lerAliquota();
+    if (this._falhaMercado) void this._lerMercado();
+  };
+
+  /** O que faltou ler para a faixa e para os sinais das etapas. */
+  private _renderFalha(): TemplateResult | typeof nothing {
+    const falha = falhaDasLeituras('os dados do resumo do topo', [
+      ['os produtos do estudo', this._falhaProdutos], ['a alíquota do RET', this._falhaAliquota],
+      ['a análise de mercado', this._falhaMercado],
+    ]);
+    if (!falha) return nothing;
+    return html`<urbi-hospedeiro class="falha-da-casca">${avisoLeitura(falha, this._relerFalhas,
+      this._falhaProdutos || this._falhaAliquota
+        ? 'Os indicadores do topo não estão disponíveis.' : 'O sinal da etapa Análise de Mercado pode estar desatualizado.')}</urbi-hospedeiro>`;
   }
 
   /** O cálculo estático de uma linha do estudo, refeito só quando ela, o catálogo ou a alíquota mudam. */
@@ -218,7 +229,7 @@ export class ViabTelaPreliminar extends LitElement {
   }
 
   private _renderFaixa(): TemplateResult {
-    const motivos = [this._falhouProdutos ? MOTIVO_PRODUTOS : '', this._falhouAliquota ? MOTIVO_CONFIG : ''].filter(Boolean);
+    const motivos = [this._falhaProdutos ? MOTIVO_PRODUTOS : '', this._falhaAliquota ? MOTIVO_CONFIG : ''].filter(Boolean);
     return renderFaixa(kpisFaixaPreliminar(this._proformaSalva, motivos.join(' ') || undefined));
   }
 
@@ -274,7 +285,8 @@ export class ViabTelaPreliminar extends LitElement {
     // antes da barra, fora do que rola (ver `tela-avancado.ts`).
     return html`
       ${this._renderFaixa()}
-      <urbi-abas class="etapas"
+      ${this._renderFalha()}
+      <urbi-abas class="etapas" @viab:tentar-de-novo=${this._relerFalhas}
         .abas=${abasDasEtapasPreliminar(PAGINAS, this._situacoes)}
         .ativa=${this.aba}
         @urbi:aba-selecionar=${(e: CustomEvent) => {
@@ -292,7 +304,7 @@ export class ViabTelaPreliminar extends LitElement {
   private _aoAlterarProdutos = (e: CustomEvent<{ produtos: any[] }>): void => {
     if (!Array.isArray(e.detail?.produtos)) return;
     this._produtos = e.detail.produtos;
-    this._falhouProdutos = false;
+    this._falhaProdutos = null;
   };
 
   private _renderPagina(): TemplateResult {

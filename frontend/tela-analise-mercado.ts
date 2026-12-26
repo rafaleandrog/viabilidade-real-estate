@@ -25,6 +25,7 @@ import {
   buscarApelo, buscarAnaliseMercado, rodarAnaliseMercado, coletarMercadoAgora, listarRegioesMercado, definirRegiaoMercado,
 } from './viabilidade-api.js';
 import { minDaFileira } from './grade-fileira.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -87,6 +88,20 @@ export class ViabTelaAnaliseMercado extends LitElement {
   @state() private documentosApelo: any[] = [];
   /** O Apelo não foi lido e não há leitura anterior na tela. */
   @state() private apeloIlegivel = false;
+  /** A última leitura do Apelo falhou; `apeloIlegivel` diz se há uma anterior na tela. */
+  @state() private falhaApelo: FalhaLeitura | null = null;
+  @state() private falha: FalhaLeitura | null = null;
+  /** O lado "projeto" não foi lido: os três números saem "—", e a análise não roda sobre eles. */
+  @state() private projetoIlegivel = false;
+  /** O retrato de mercado não foi lido, e não há um anterior deste estudo na tela. */
+  @state() private mercadoIlegivel = false;
+  @state() private falhaRegioes = false;
+  /** A releitura depois de "Coletar agora" falhou: a lista da tela é a de antes. */
+  @state() private falhaColetas: FalhaLeitura | null = null;
+  /** O retrato deste estudo já foi lido uma vez. */
+  private _mercadoLido = false;
+  /** A página deste estudo já abriu: reler não a desmonta, nem apaga o texto da fonte por anexar. */
+  private _aberta = false;
   /**
    * Estudo Preliminar (Rodada 18, fase 15): as rotas do Avançado respondem 422
    * `NIVEL_INVALIDO` e o Preliminar não tem cronograma nem fluxo. O lado
@@ -100,7 +115,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private crono: EventoCrono[] = [];
   private areaPrivativaTotal = 0;
   private unidades = 0;
-  private carregado = false;
+  private _idCarregado: number | null = null;
 
   // A página é composta só de primitivos `urbi-*` (Rodada 18, fase 12); a única
   // regra própria é o limite do seletor, abaixo.
@@ -110,25 +125,41 @@ export class ViabTelaAnaliseMercado extends LitElement {
   `];
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
-      this._carregar();
-    }
+    const id = this.estudo?.id ?? null;
+    if (id === null || id === this._idCarregado) return;
+    this._idCarregado = id;
+    this._mercadoLido = false;
+    this._aberta = false;
+    this.apelo = null;
+    this.documentosApelo = [];
+    this._carregar();
+  }
+
+  /** Diz na tela o que não foi lido. `projeto` são as leituras de que os números do estudo saem. */
+  private _aplicarFalhas(projeto: [string, any][], mercado: any, regioes: any) {
+    this.projetoIlegivel = projeto.some(([, r]) => r?.erro);
+    this.falhaRegioes = !!regioes?.erro;
+    this.falhaColetas = null;
+    this.falha = falhaDasLeituras('os dados da análise de mercado', [
+      ...projeto, ['a análise de mercado', mercado], ['as regiões monitoradas', regioes],
+    ]);
   }
 
   /** O lado "projeto" do Preliminar, só do estudo e do catálogo de Produtos. */
   private async _carregarPreliminar(vale: () => boolean) {
     const desde = this.rascunho?.versao ?? 0;
     const [mercado, regioes, apelo, prod, cfg] = await Promise.all([
-      buscarAnaliseMercado(this.estudo.id),
-      listarRegioesMercado(),
+      semLancar(buscarAnaliseMercado(this.estudo.id)),
+      semLancar(listarRegioesMercado()),
       this._lerApelo(),
-      listarProdutosPreliminar(this.estudo.id),
-      buscarConfig(),
+      semLancar(listarProdutosPreliminar(this.estudo.id)),
+      // Só a alíquota do RET, que não entra nos dois números daqui: preço de tabela e custo de obra.
+      semLancar(buscarConfig()),
     ]);
     if (!vale()) return;
     this._aplicarApelo(apelo);
-    this.regioes = regioes?.erro ? [] : (regioes.dados || []);
+    this._aplicarFalhas([['os produtos do estudo', prod]], mercado, regioes);
+    if (!regioes?.erro) this.regioes = regioes.dados || [];
     this.receitas = [];
     this.crono = [];
     this.calc = null;
@@ -156,36 +187,41 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private async _carregar() {
     const seq = ++this._seq;
     const vale = () => seq === this._seq;
-    this.carregando = true;
+    if (!this._aberta) this.carregando = true;
     try {
       if (this._ehPreliminar) {
         await this._carregarPreliminar(vale);
-        if (vale()) this.carregando = false;
         return;
       }
       const [receitas, custos, curvas, crono, params, mercado, regioes, apelo] = await Promise.all([
-        listarReceitasAvancado(this.estudo.id),
-        listarCustosAvancado(this.estudo.id),
-        listarCurvas(),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        buscarAnaliseMercado(this.estudo.id),
-        listarRegioesMercado(),
+        semLancar(listarReceitasAvancado(this.estudo.id)),
+        semLancar(listarCustosAvancado(this.estudo.id)),
+        semLancar(listarCurvas()),
+        semLancar(buscarCronogramaAvancado(this.estudo.id)),
+        semLancar(buscarParametrosAvancado(this.estudo.id)),
+        semLancar(buscarAnaliseMercado(this.estudo.id)),
+        semLancar(listarRegioesMercado()),
         // O Apelo não derruba a página: sem ele, os blocos dizem que a leitura falhou.
         this._lerApelo(),
       ]);
       if (!vale()) return;
       this._aplicarApelo(apelo);
-      this.regioes = regioes?.erro ? [] : (regioes.dados || []);
-      this.receitas = receitas?.erro ? [] : (receitas.dados || []);
-      this.crono = crono?.erro ? [] : (crono.dados || []);
+      this._aplicarFalhas([
+        ['as receitas', receitas], ['os custos do estudo', custos], ['as curvas de distribuição', curvas],
+        ['o cronograma', crono], ['os parâmetros do estudo', params],
+      ], mercado, regioes);
+      if (!regioes?.erro) this.regioes = regioes.dados || [];
+      this._aplicarMercado(mercado);
+      if (this.projetoIlegivel) return;
+      this.receitas = receitas.dados || [];
+      this.crono = crono.dados || [];
       const config: FluxoConfig = {
-        dataInicio: params?.erro ? null : (params.data_inicio_projeto ?? null),
-        taxaDescontoAa: params?.erro ? 12 : Number(params.taxa_desconto_aa ?? 12),
+        dataInicio: params.data_inicio_projeto ?? null,
+        taxaDescontoAa: Number(params.taxa_desconto_aa ?? 12),
         cronograma: this.crono,
         linhasReceita: this.receitas,
-        linhasCusto: custos?.erro ? [] : (custos.dados || []),
-        curvas: curvas?.erro ? [] : (curvas.dados || []),
+        linhasCusto: custos.dados || [],
+        curvas: curvas.dados || [],
         areaTerreno: areaDoTerreno(this.estudo),
         // #346: RET global (era por Grupo, avancado_fases.fluxo_pagamento.ret).
         ret: impostoDoEstudoAvancado(params),
@@ -203,15 +239,22 @@ export class ViabTelaAnaliseMercado extends LitElement {
       this.unidades = this.receitas.reduce(
         (s: number, l: any) => s + (l.tipologias ?? []).reduce(
           (si: number, t: any) => si + n(t.quantidade), 0), 0);
-      this._aplicarMercado(mercado);
     } catch (e: any) {
+      // As leituras não lançam: aqui só chega erro de cálculo sobre o que foi lido.
+      console.error('Erro ao calcular o lado do projeto na Análise de mercado:', e);
       if (!vale()) return;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar a análise de mercado', 'erro');
+      this.calc = null;
+      urbiVerso.notificar('Não foi possível calcular os números do projeto com os dados do estudo.', 'erro');
+    } finally {
+      if (vale()) { this.carregando = false; this._aberta = true; }
     }
-    this.carregando = false;
   }
 
+  /** Falha de leitura mantém o retrato que já estava na tela; sem ele, a página diz que não leu. */
   private _aplicarMercado(mercado: any) {
+    this.mercadoIlegivel = !!mercado?.erro && !this._mercadoLido;
+    if (mercado?.erro && this._mercadoLido) return;
+    this._mercadoLido = !mercado?.erro;
     this.analise = mercado?.erro ? null : (mercado?.analise ?? null);
     this.regiao = mercado?.erro ? null : (mercado?.regiao ?? null);
     this.localidade = mercado?.erro ? '' : String(mercado?.localidade ?? '');
@@ -222,7 +265,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   /** A falha vira resposta: o Apelo não derruba a página, e quem aplica sabe que não leu. */
   private async _lerApelo(): Promise<any> {
     const seq = ++this._seqApelo;
-    const res = await buscarApelo(this.estudo.id).catch((e: any) => ({ erro: true, mensagem: e?.message }));
+    const res = await semLancar(buscarApelo(this.estudo.id));
     return { ...res, seq };
   }
 
@@ -233,9 +276,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
     if (res.seq !== this._seqApelo) return;
     // Falha de leitura não zera o que já estava na tela: avisa e mantém. Sem nada na tela,
     // os blocos dizem que não leram, em vez de "Nenhuma fonte anexada".
+    this.falhaApelo = res.erro ? falhaDe('o Apelo Comercial', res) : null;
     if (res.erro) {
       this.apeloIlegivel = this.apelo === null && this.documentosApelo.length === 0;
-      urbiVerso.notificar(res.mensagem || 'Não foi possível ler o apelo', 'erro');
       return;
     }
     this.apeloIlegivel = false;
@@ -252,17 +295,20 @@ export class ViabTelaAnaliseMercado extends LitElement {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando análise de mercado..."></urbi-loading>`;
 
     const m = this.analise;
-    const precoProjeto = this._ehPreliminar ? (this._preliminar?.preco ?? null) : precoMedioM2Projeto(this.receitas);
-    const custoProjeto = this._ehPreliminar
+    // Número sobre leitura que falhou não aparece: os três saem "—", e o aviso do topo diz por quê.
+    const semProjeto = this.projetoIlegivel;
+    const precoProjeto = semProjeto ? null
+      : this._ehPreliminar ? (this._preliminar?.preco ?? null) : precoMedioM2Projeto(this.receitas);
+    const custoProjeto = semProjeto ? null : this._ehPreliminar
       ? (this._preliminar?.custo ?? null)
       : custoObraM2Projeto(this.calc?.linhasCusto ?? [], this.areaPrivativaTotal);
-    const vsoProjeto = this._ehPreliminar ? null : vsoProjetoPct(this.receitas, this.crono);
+    const vsoProjeto = semProjeto || this._ehPreliminar ? null : vsoProjetoPct(this.receitas, this.crono);
 
     // Sem NENHUM lado: o estudo ainda não tem dados para comparar nada.
     // O Apelo não depende dos dados do projeto: com Apelo gravado, ou para quem pode anexar
     // a primeira fonte, a página aparece mesmo sem tipologia, custo ou retrato.
     const temApelo = this.apelo !== null || this.documentosApelo.length > 0 || this.apeloIlegivel || this.editavel;
-    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m && !temApelo) {
+    if (precoProjeto === null && custoProjeto === null && vsoProjeto === null && !m && !temApelo && !this.falha) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-chart-simple"
           mensagem="Defina as tipologias, os custos e o cronograma nas outras abas para comparar o projeto com o mercado."></urbi-estado-vazio>`;
@@ -274,9 +320,13 @@ export class ViabTelaAnaliseMercado extends LitElement {
       precoProjeto, lerIndicador(m, 'preco_medio_m2').valor, numeroOuNulo(this.apelo?.score_geral));
     return html`
       <urbi-stack>
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregar(),
+        semProjeto ? 'Os números do projeto não aparecem até a leitura dar certo.' : this.mercadoIlegivel ? ''
+          // Lista nunca lida não tem "última leitura": o seletor de região é que some.
+          : this.falhaRegioes && this.regioes.length === 0 ? 'Escolher a região fica disponível depois da leitura.' : LEITURA_ANTERIOR) : nothing}
       ${this._renderCabecalho()}
       ${this._renderAcoes(precoProjeto, custoProjeto, vsoProjeto)}
-      ${this._renderLimitacao()}
+      ${this.mercadoIlegivel ? nothing : this._renderLimitacao()}
       ${frase ? html`
         <urbi-prosa>${frase.map((t) => t.negrito ? html`<b>${t.texto}</b>` : t.texto)}</urbi-prosa>` : nothing}
 
@@ -292,18 +342,19 @@ export class ViabTelaAnaliseMercado extends LitElement {
               : 'Os números do projeto são derivados deste estudo: preço é o VGV sobre a área privativa, custo de obra é o total do grupo Obra sobre a mesma área, e a velocidade é a premissa de absorção lida como VSO. Não há nada a digitar aqui.'}
           </urbi-prosa>
         </urbi-card>
-        ${this._renderRiscos()}
+        ${this.mercadoIlegivel ? nothing : this._renderRiscos()}
       </urbi-grid>
 
+      ${this.falhaApelo && !this.apeloIlegivel
+        ? avisoLeitura(this.falhaApelo, () => this._recarregarApelo(), 'A nota e as fontes na tela são da última leitura.') : nothing}
       <urbi-grid min=${minDaFileira('420px', 2)} @viab:apelo-alterado=${() => this._recarregarApelo()}>
         <viab-apelo-nota .estudo=${this.estudo} .apelo=${this.apelo} .documentos=${this.documentosApelo}
-          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel}></viab-apelo-nota>
+          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel} .motivo=${this.falhaApelo?.motivo ?? ''}></viab-apelo-nota>
         <viab-apelo-fontes .estudo=${this.estudo} .documentos=${this.documentosApelo}
-          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel}></viab-apelo-fontes>
+          .editavel=${this.editavel} .ilegivel=${this.apeloIlegivel} .motivo=${this.falhaApelo?.motivo ?? ''}></viab-apelo-fontes>
       </urbi-grid>
 
-      ${this._renderMacro()}
-      ${this._renderColetas()}
+      ${this.mercadoIlegivel ? nothing : html`${this._renderMacro()}${this._renderColetas()}`}
       </urbi-stack>
     `;
   }
@@ -313,7 +364,8 @@ export class ViabTelaAnaliseMercado extends LitElement {
    * nunca por carga de tela: ela custa IA e o usuário decide quando gastar.
    */
   private _renderAcoes(preco: number | null, custo: number | null, vso: number | null): TemplateResult {
-    if (!this.editavel) return html`${nothing}`;
+    // Sem ter lido a região do estudo e a lista delas, o seletor diria "Não vinculada" e trocaria a gravada.
+    if (!this.editavel || this.mercadoIlegivel || (this.falhaRegioes && this.regioes.length === 0)) return html`${nothing}`;
     return html`
       <urbi-linha alinhar="centro" quebrar>
         <urbi-prosa papel="secundario" inline>Região monitorada</urbi-prosa>
@@ -324,7 +376,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
           @urbi:select-change=${(e: CustomEvent) => this._trocarRegiao(e.detail.valor)}
         ></urbi-select>
         <urbi-botao variante="primario" icone="fa-solid fa-wand-magic-sparkles"
-          ?carregando=${this.analisando}
+          ?carregando=${this.analisando} ?desabilitado=${this.projetoIlegivel}
           @click=${() => this._analisar(preco, custo, vso)}>
           ${this.analise ? 'Refazer análise' : 'Analisar mercado'}
         </urbi-botao>
@@ -345,7 +397,6 @@ export class ViabTelaAnaliseMercado extends LitElement {
       if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Erro ao vincular a região', 'erro'); return; }
       this.regiao = this.regioes.find((x: any) => Number(x.id) === id) ?? null;
       // Recarrega para trazer as coletas da região nova.
-      this.carregado = false;
       this._carregar();
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao vincular a região', 'erro');
@@ -353,7 +404,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
   }
 
   private async _analisar(preco: number | null, custo: number | null, vso: number | null) {
-    if (this.analisando) return;
+    if (this.analisando || this.projetoIlegivel) return;
     this.analisando = true;
     try {
       const r = await rodarAnaliseMercado(this.estudo.id, {
@@ -401,8 +452,9 @@ export class ViabTelaAnaliseMercado extends LitElement {
   private async _coletar() {
     if (this.coletando) return;
     this.coletando = true;
+    const id = this.estudo.id;
     try {
-      const r = await coletarMercadoAgora(this.estudo.id);
+      const r = await coletarMercadoAgora(id);
       if (r?.erro) {
         urbiVerso.notificar(r.mensagem || 'Não foi possível coletar', 'erro');
       } else {
@@ -412,16 +464,16 @@ export class ViabTelaAnaliseMercado extends LitElement {
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Não foi possível coletar', 'erro');
     }
-    try {
-      const mercado = await buscarAnaliseMercado(this.estudo.id);
-      // Falha ao reler não apaga o que já estava na tela.
-      if (mercado?.erro) urbiVerso.notificar(mercado.mensagem || 'Não foi possível reler as coletas', 'erro');
-      else this._aplicarMercado(mercado);
-    } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Não foi possível reler as coletas', 'erro');
-    } finally {
-      this.coletando = false;
-    }
+    await this._relerColetas(id);
+    this.coletando = false;
+  }
+
+  /** Falha ao reler não apaga o que já estava na tela: o cartão das coletas diz que a lista é a de antes. */
+  private async _relerColetas(id: number) {
+    const mercado = await semLancar(buscarAnaliseMercado(id));
+    if (this.estudo?.id !== id) return;
+    this.falhaColetas = mercado?.erro ? falhaDe('as coletas da região', mercado) : null;
+    if (!mercado?.erro) this._aplicarMercado(mercado);
   }
 
   /** Data e resultado da última coleta da região e, para quem edita, "Coletar agora". */
@@ -458,6 +510,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
     ];
     return html`
       <urbi-card titulo="Coletado sobre a região">
+        ${this.falhaColetas ? avisoLeitura(this.falhaColetas, () => this._relerColetas(this.estudo.id), LEITURA_ANTERIOR) : nothing}
         ${this._renderUltimaColeta()}
         <urbi-tabela .colunas=${colunas} .linhas=${linhas} responsivo="multiline"
           mensagem-vazio=${this.regiao
@@ -534,7 +587,7 @@ export class ViabTelaAnaliseMercado extends LitElement {
       ${this._termo('Projeto', projeto === null ? '—' : fmt(projeto))}
       ${this._termo('Mercado', mercado.valor === null ? '—' : fmt(mercado.valor))}
       ${mercado.valor === null
-        ? html`<urbi-prosa papel="dica">Sem dado de mercado para este indicador.</urbi-prosa>`
+        ? this.mercadoIlegivel ? nothing : html`<urbi-prosa papel="dica">Sem dado de mercado para este indicador.</urbi-prosa>`
         : html`
           <urbi-linha alinhar="centro" quebrar>
             <urbi-badge cor=${mercado.confianca === 'alta' ? 'sucesso' : mercado.confianca === 'media' ? 'info' : 'alerta'}>

@@ -24,7 +24,7 @@ test('releitura: a lista atrasada, com dado ou com erro, é descartada', async (
     b.resolver({ dados: [] }); await nova;
     atrasada(a); await antiga;
     assert.deepEqual(tela.estudos, []);
-    assert.equal(tela.estudosIlegiveis, false);
+    assert.equal(tela.falhaEstudos, null);
   }
 });
 

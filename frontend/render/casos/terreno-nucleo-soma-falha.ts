@@ -45,6 +45,7 @@ export const caso = {
         return { dados: [{ id: 4, id_legivel: 'L4' }], total: 1, paginas: 1 };
       }
       if (rota.startsWith('/terrenos/')) return { dados: [], total: 0, paginas: 1 };
+      if (rota.startsWith('/lote-parametros')) return { dados: [] };
       const v = rota.match(/^\/estudos\/(\d+)\/imoveis(?:\/(\d+)\/remover)?$/);
       if (v) {
         const lista = mundo.vinculos.get(Number(v[1])) ?? [];

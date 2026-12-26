@@ -74,8 +74,8 @@ arredonda a zero fica em branco; a exposição máxima sai sem sinal, como na te
 valor exato arredondado, e por isso pode diferir em R$ 1 da soma das parcelas arredondadas. O relatório de reconciliação
 continua com os centavos, porque é a diferença que ele mede.
 
-Se as operações de Funding não puderem ser lidas, o app não gera o CSV, o PDF nem o dossiê, e pede para
-recarregar a página.
+Se as operações de Funding não puderem ser lidas, o app não gera o CSV, o PDF nem o dossiê, e a página
+mostra o aviso com **Tentar de novo**.
 
 A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 
@@ -110,7 +110,7 @@ Na visão do investidor (Equity Multiple, Yield e LTV), o que a tela mostraria c
 linha; nos demais indicadores e nas tabelas sai "—".
 
 Se a leitura do Apelo (no Preliminar), dos cenários salvos ou da análise de mercado (no Avançado)
-falhar, a seção correspondente deixa de sair, e o resto do dossiê é gerado.
+falhar, a seção correspondente deixa de sair, um aviso diz qual faltou, e o resto do dossiê é gerado.
 
 ### Cores do PDF
 

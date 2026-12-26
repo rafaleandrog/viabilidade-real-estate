@@ -9,6 +9,7 @@ import {
 import { avisoDoEstudo } from './aviso-estudo.js';
 import { nomeDeArquivo, SECAO_PADRAO } from './documento-regras.js';
 import { deveRecarregarDataRoom } from './data-room.js';
+import { avisoLeitura, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
 
 // Imagem principal (capa) do estudo — Preliminar e Avançado (S7 · #89).
 //
@@ -58,7 +59,7 @@ export class ViabImagemPrincipal extends LitElement {
   @state() private carregando = true;
   @state() private enviando = false;
   /** A leitura falhou: não se sabe se há imagem. */
-  @state() private naoLida = false;
+  @state() private falha: FalhaLeitura | null = null;
   private idCarregado: number | null = null;
   private ativaAntes = true;
   /** Só a leitura mais recente desenha; trocar ou remover também invalida as que estão em voo. */
@@ -83,7 +84,7 @@ export class ViabImagemPrincipal extends LitElement {
     if (precisaCarregar(this.estudo?.id, this.idCarregado)) {
       this.idCarregado = this.estudo.id;
       this.carregando = true;
-      this.naoLida = false;
+      this.falha = null;
       this.doc = null; // a do estudo anterior não fica na tela se a leitura falhar
       this._carregar();
     } else if (voltou && this.estudo?.id != null) {
@@ -109,31 +110,29 @@ export class ViabImagemPrincipal extends LitElement {
   private async _carregar() {
     const id = this.estudo?.id;
     const seq = ++this.seqCarga;
-    try {
-      const res = await listarDocumentosEmpreendimento(id);
-      if (!respostaAindaVale(id, this.estudo?.id)) return; // estudo mudou de novo enquanto isto estava em voo
-      if (seq !== this.seqCarga) return;
-      // O wrapper devolve `{ erro }` em vez de lançar: falha ao ler não é "sem imagem".
-      this.naoLida = !!res?.erro;
-      if (res?.erro) urbiVerso.notificar(res.mensagem || 'Erro ao carregar imagem', 'erro');
-      else this.doc = (res?.dados || []).find((d: any) => d.principal) || null;
-    } catch (e: any) {
-      if (!respostaAindaVale(id, this.estudo?.id) || seq !== this.seqCarga) return;
-      this.naoLida = true;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar imagem', 'erro');
+    const res = await semLancar(listarDocumentosEmpreendimento(id));
+    if (!respostaAindaVale(id, this.estudo?.id)) return; // estudo mudou de novo enquanto isto estava em voo
+    // Trocar ou remover a imagem durante a leitura a deixa para trás: vale o que se fez aqui.
+    if (seq === this.seqCarga) {
+      // Falha ao ler não é "sem imagem".
+      this.falha = res?.erro ? falhaDe('a imagem principal', res) : null;
+      if (!res?.erro) this.doc = (res?.dados || []).find((d: any) => d.principal) || null;
     }
-    if (respostaAindaVale(id, this.estudo?.id)) this.carregando = false;
+    this.carregando = false;
   }
 
   render(): TemplateResult {
     if (this.carregando) {
       return html`<urbi-loading mensagem="Carregando imagem..."></urbi-loading>`;
     }
-    const dis = !this.editavel;
+    // Sem ter lido, não se sabe se há imagem: escolher outra trocaria a que está gravada.
+    const dis = !this.editavel || (!!this.falha && !this.doc);
+    const falha = this.falha ?? (this.doc?.url_falhou && !this.doc?.url ? falhaDe('o arquivo da imagem principal') : null);
     return html`
+      ${falha ? avisoLeitura(falha, () => this._carregar(), this.doc ? 'O arquivo continua guardado.' : '') : nothing}
       ${this.doc?.url
         ? html`<img class="previa" src=${this.doc.url} alt="Imagem principal do estudo" />`
-        : html`<p class="vazio">${this._semImagem()}</p>`}
+        : falha ? nothing : html`<p class="vazio">${this._semImagem()}</p>`}
       ${!dis ? html`
         <div class="acoes">
           <urbi-seletor-arquivo
@@ -150,9 +149,8 @@ export class ViabImagemPrincipal extends LitElement {
 
   /** Por que não há imagem na tela: só é "nenhuma" quando a leitura disse isso. */
   private _semImagem(): string {
-    if (this.doc?.url_falhou) return 'A imagem principal não abriu agora. Recarregue a página para tentar de novo.';
-    if (this.doc) return 'O arquivo da imagem principal não está mais disponível. Escolha outra imagem.';
-    return this.naoLida ? 'Não foi possível carregar a imagem principal.' : 'Nenhuma imagem principal definida.';
+    return this.doc
+      ? 'O arquivo da imagem principal não está mais disponível. Escolha outra imagem.' : 'Nenhuma imagem principal definida.';
   }
 
   private get _temDataRoom(): boolean { return this.estudo?.nivel_analise === 'avancado'; }
@@ -171,7 +169,7 @@ export class ViabImagemPrincipal extends LitElement {
         secao: SECAO_PADRAO, nome: nomeDeArquivo(file.name),
       });
       if (doc?.erro) { avisar(doc.mensagem || 'Erro ao anexar', 'erro'); return; }
-      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.naoLida = false; this.doc = doc; }
+      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.falha = null; this.doc = doc; }
       avisar('Imagem principal atualizada.', 'sucesso');
       this._notificarMudanca();
     } catch (err: any) {
@@ -191,7 +189,7 @@ export class ViabImagemPrincipal extends LitElement {
         ? await editarDocumentoEmpreendimento(id, this.doc.id, { imagem_principal: false })
         : await removerDocumentoEmpreendimento(id, this.doc.id);
       if (res?.erro) { avisar(res.mensagem || 'Erro ao remover', 'erro'); return; }
-      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.naoLida = false; this.doc = null; }
+      if (respostaAindaVale(id, this.estudo?.id)) { this.seqCarga++; this.falha = null; this.doc = null; }
       avisar(this._temDataRoom
         ? 'O estudo ficou sem imagem principal. O arquivo continua no Data room.' : 'Imagem removida.', 'sucesso');
       this._notificarMudanca();

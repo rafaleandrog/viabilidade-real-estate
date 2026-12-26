@@ -178,7 +178,7 @@ De cima para baixo:
   terreno**.
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são
   imagens da faixa, com **Abrir** ou **Baixar**, inclusive os arquivos das fontes do Apelo Comercial. Se a
-  releitura da lista falhar, a página mantém a anterior e avisa que ela pode estar desatualizada. Arquivo e link se acrescentam e removem só no Data room.
+  releitura da lista falhar, a página mantém a anterior, com um aviso e **Tentar de novo**. Arquivo e link se acrescentam e removem só no Data room.
 
 O lápis do cabeçalho também renomeia o estudo e grava na hora; o nome que já estava digitado em Informações
 e por salvar é descartado.

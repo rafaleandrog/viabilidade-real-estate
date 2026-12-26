@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import './viab-num.js';
@@ -89,7 +89,12 @@ export class ViabTelaCenarios extends LitElement {
 
   /** A leitura das operações de funding falhou: o prazo do fluxo pode sair mais curto, e a tela avisa. */
   @state() private fundingIlegivel = false;
-  @state() private ilegivel = false;
+  /** O que não foi lido para simular. Com uma simulação já montada, ela fica, com o aviso em cima. */
+  @state() private falha: FalhaLeitura | null = null;
+  /** A lista de cenários salvos não foi lida: a simulação segue, e o aviso fica no cartão da lista. */
+  @state() private falhaCenarios: FalhaLeitura | null = null;
+  /** A lista já foi lida neste estudo: sem ela, a posição de um cenário novo é desconhecida. */
+  @state() private cenariosLidos = false;
   @state() private carregando = true;
   /** O cartão do fluxo do cenário nasce fechado. */
   @state() private fluxoAberto = false;
@@ -124,7 +129,7 @@ export class ViabTelaCenarios extends LitElement {
   private dataInicio: string | null = null;
   private faixaPreco: Faixa = { min: -15, max: 15 };
   private faixaCusto: Faixa = { min: -15, max: 15 };
-  private carregado = false;
+  private _idCarregado: number | null = null;
   // Memória dos fluxos já calculados, por par de deltas (#131). Arrastar um
   // slider dispara um render por pixel e cada render precisa do fluxo da base,
   // do cenário vivo E de cada cenário salvo — sem cache seriam N+2 execuções do
@@ -195,44 +200,71 @@ export class ViabTelaCenarios extends LitElement {
   `];
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
+    if (this.estudo?.id && this.estudo.id !== this._idCarregado) {
+      this._idCarregado = this.estudo.id;
+      // A simulação e a lista do estudo anterior não ficam na tela deste.
+      this.baseConfig = null; this.falha = null; this.falhaCenarios = null; this.cenariosLidos = false;
+      this.cenarios = []; this.precoPct = 0; this.custoPct = 0; this.velPct = 0; this.faseFiltro = '';
       this._carregar();
     }
   }
 
   /** Só a leitura mais recente desenha: a que ficou para trás chegaria com o valor de antes de salvar. */
   private _seq = 0;
+  /** O mesmo para a lista de cenários, que também é relida sozinha. */
+  private _seqLista = 0;
+
+  /** Aplica a lista de cenários salvos; a que falhou não apaga a que está na tela. */
+  private _receberCenarios(resposta: any) {
+    if (!resposta || resposta.erro) { this.falhaCenarios = falhaDe('os cenários salvos', resposta); return; }
+    this.falhaCenarios = null;
+    this.cenariosLidos = true;
+    this.cenarios = resposta.dados || [];
+  }
+
+  /** Relê só a lista: depois de gravar um cenário, e no "Tentar de novo" do cartão dela. */
+  private async _relerCenarios() {
+    const id = this.estudo?.id;
+    const seq = ++this._seqLista;
+    const resposta = await semLancar(listarCenarios(id));
+    if (seq === this._seqLista && this.estudo?.id === id) this._receberCenarios(resposta);
+  }
 
   private async _carregar() {
     const seq = ++this._seq;
+    const seqLista = ++this._seqLista;
     this.carregando = true;
-    this.ilegivel = false;
     try {
       const [receitas, custos, curvas, crono, params, bm, cens, operacoes] = await Promise.all([
-        listarReceitasAvancado(this.estudo.id),
-        listarCustosAvancado(this.estudo.id),
-        listarCurvas(),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        listarBenchmarks(this.estudo.tipo_empreendimento),
-        listarCenarios(this.estudo.id),
-        listarFundingOperacoes(this.estudo.id),
+        semLancar(listarReceitasAvancado(this.estudo.id)),
+        semLancar(listarCustosAvancado(this.estudo.id)),
+        semLancar(listarCurvas()),
+        semLancar(buscarCronogramaAvancado(this.estudo.id)),
+        semLancar(buscarParametrosAvancado(this.estudo.id)),
+        semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)),
+        semLancar(listarCenarios(this.estudo.id)),
+        semLancar(listarFundingOperacoes(this.estudo.id)),
       ]);
       if (seq !== this._seq) return;
+      if (seqLista === this._seqLista) this._receberCenarios(cens);
+      this.falha = falhaDasLeituras('os dados do estudo para os cenários', [
+        ['as receitas', receitas], ['os custos', custos], ['as curvas de distribuição', curvas],
+        ['o cronograma', crono], ['os parâmetros do estudo', params], ['os benchmarks', bm],
+      ]);
+      // Sem uma delas a simulação sairia errada: fica a anterior, se havia uma.
+      if (this.falha) { this.carregando = false; return; }
       // Falha de leitura não é "sem funding": a aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
-      this.ilegivel = algumaFalhou(receitas, custos, curvas, crono, params, bm, cens);
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
-      this.crono = crono?.erro ? [] : (crono.dados || []);
-      this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
+      this.crono = crono.dados || [];
+      this.dataInicio = params.data_inicio_projeto ?? null;
       this.baseConfig = {
         dataInicio: this.dataInicio,
-        taxaDescontoAa: params?.erro ? 12 : Number(params.taxa_desconto_aa ?? 12),
+        taxaDescontoAa: Number(params.taxa_desconto_aa ?? 12),
         cronograma: this.crono,
-        linhasReceita: receitas?.erro ? [] : (receitas.dados || []),
-        linhasCusto: custos?.erro ? [] : (custos.dados || []),
-        curvas: curvas?.erro ? [] : (curvas.dados || []),
+        linhasReceita: receitas.dados || [],
+        linhasCusto: custos.dados || [],
+        curvas: curvas.dados || [],
         areaTerreno: areaDoTerreno(this.estudo),
         // #346: RET global (era por Grupo, avancado_fases.fluxo_pagamento.ret).
         ret: impostoDoEstudoAvancado(params),
@@ -246,12 +278,10 @@ export class ViabTelaCenarios extends LitElement {
       };
       this.faixaPreco = faixaDoBenchmark(bm?.dados || [], 'preco');
       this.faixaCusto = faixaDoBenchmark(bm?.dados || [], 'custo_obras'); this.faixaVelocidade = faixaDaVelocidade(bm?.dados || []);
-      this.cenarios = cens?.erro ? [] : (cens.dados || []);
       this.cacheCalc.clear();  // baseConfig novo invalida tudo que estava memorizado
     } catch (e: any) {
       if (seq !== this._seq) return;
-      this.ilegivel = true;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar os cenários', 'erro');
+      this.falha = falhaDe('os dados do estudo para os cenários', e);
     }
     this.carregando = false;
   }
@@ -400,8 +430,8 @@ export class ViabTelaCenarios extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando cenários..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('os dados deste estudo para os cenários');
     const cfg = this.baseConfig;
+    if (this.falha && !cfg) return avisoLeitura(this.falha, () => this._carregar());
     if (!cfg || (cfg.linhasReceita.length === 0 && cfg.linhasCusto.length === 0)) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-sliders"
@@ -447,7 +477,8 @@ export class ViabTelaCenarios extends LitElement {
     // Uma coluna só, com o vão de 16px dos dois cartões do alto (o do `urbi-stack` é fixo em 8px).
     return html`
       <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
-      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}</urbi-banner>` : nothing}
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL_ANTES}${botaoTentarDeNovo(() => this._carregar())}</urbi-banner>` : nothing}
       <div class="topo">
         ${this._renderControles()}
         <urbi-card expandir class="graf-card" titulo="Fluxo acumulado — cenário real × cenário simulado (R$ milhões)">
@@ -541,7 +572,7 @@ export class ViabTelaCenarios extends LitElement {
               @urbi:input-change=${(e: CustomEvent) => this.nomeNovo = e.detail.valor}
             ></urbi-input>
             <urbi-botao variante="primario" icone="fa-solid fa-floppy-disk"
-              ?desabilitado=${this.salvando || this.gerando} @click=${this._salvar}>Salvar cenário</urbi-botao>
+              ?desabilitado=${this.salvando || this.gerando || this._listaDesconhecida} @click=${this._salvar}>Salvar cenário</urbi-botao>
           </div>` : nothing}
         </urbi-grid>
       </urbi-card>
@@ -561,8 +592,11 @@ export class ViabTelaCenarios extends LitElement {
     this.colapso = alternarColapso(this.colapso, chave);
   }
 
+  /** Nunca se leu a lista: gravar agora daria ao cenário uma posição que pode já ser de outro. */
+  private get _listaDesconhecida(): boolean { return this.falhaCenarios !== null && !this.cenariosLidos; }
+
   private _salvar = async () => {
-    if (!this.editavel || this.salvando || this.gerando || !this.estudo?.id) return;
+    if (!this.editavel || this.salvando || this.gerando || this._listaDesconhecida || !this.estudo?.id) return;
     this.salvando = true;
     try {
       const nome = this.nomeNovo.trim() || `Preço ${this.precoPct >= 0 ? '+' : ''}${this.precoPct}% · Obra ${this.custoPct >= 0 ? '+' : ''}${this.custoPct}% · Vendas ${this.velPct >= 0 ? '+' : ''}${this.velPct}%`;
@@ -573,9 +607,7 @@ export class ViabTelaCenarios extends LitElement {
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro ao salvar o cenário', 'erro'); return; }
       this.nomeNovo = '';
       urbiVerso.notificar('Cenário salvo.', 'sucesso');
-      const cens = await listarCenarios(this.estudo.id);
-      if (cens?.erro) urbiVerso.notificar('A lista de cenários não foi relida. Recarregue a página.', 'erro');
-      else this.cenarios = cens.dados || [];
+      await this._relerCenarios();
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro ao salvar o cenário', 'erro');
     } finally {
@@ -676,7 +708,11 @@ export class ViabTelaCenarios extends LitElement {
       <urbi-card class="secao-cenarios" titulo="Cenários salvos">
         <urbi-grid sem-expandir min="100%" gap="12px">
         <urbi-tabela class="cen" responsivo="multiline" .colunas=${this._colunasSalvos()} .linhas=${this._linhasSalvos(base, cenario)}></urbi-tabela>
-        ${this.cenarios.length === 0
+        ${this.falhaCenarios
+          ? avisoLeitura(this.falhaCenarios, () => this._relerCenarios(),
+            this.cenariosLidos ? 'A lista acima pode estar desatualizada.' : 'Salvar um cenário fica disponível depois da leitura.')
+          : nothing}
+        ${this.cenarios.length === 0 && !this.falhaCenarios
           ? html`<urbi-estado-vazio icone="fa-solid fa-layer-group"
               mensagem=${this.editavel
                 ? 'Nenhum cenário salvo. Ajuste os parâmetros acima e clique em “Salvar cenário”, ou use “Gerar otimista, base e pessimista”.'
@@ -685,7 +721,7 @@ export class ViabTelaCenarios extends LitElement {
         ${this.editavel ? html`
           <urbi-linha justificar="fim">
             <urbi-botao class="gerar-padrao" variante="secundario" pequeno icone="fa-solid fa-wand-magic-sparkles"
-              ?desabilitado=${this.gerando || this.salvando} @click=${this._abrirGerarPadrao}>
+              ?desabilitado=${this.gerando || this.salvando || this._listaDesconhecida} @click=${this._abrirGerarPadrao}>
               Gerar otimista, base e pessimista
             </urbi-botao>
           </urbi-linha>` : nothing}
@@ -757,13 +793,9 @@ export class ViabTelaCenarios extends LitElement {
         this.rascunhoPadrao = null;
         urbiVerso.notificar(todos ? 'Cenários otimista, base e pessimista salvos.' : 'Cenários salvos.', 'sucesso');
       }
-      if (r.gravados > 0) {
-        const cens = await listarCenarios(estudoId);
-        if (cens?.erro) urbiVerso.notificar('A lista de cenários não foi relida. Recarregue a página.', 'erro');
-        else this.cenarios = cens.dados || [];
-      }
+      if (r.gravados > 0) await this._relerCenarios();
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'A lista de cenários não foi relida. Recarregue a página.', 'erro');
+      urbiVerso.notificar(e?.message || 'Erro ao salvar os cenários', 'erro');
     } finally {
       this.gerando = false;
     }

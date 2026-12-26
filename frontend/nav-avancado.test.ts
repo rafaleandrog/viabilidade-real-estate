@@ -26,6 +26,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { nothing } from 'lit';
 
 const { ViabTelaAvancado } = await import('./tela-avancado.js');
 const { ETAPAS } = await import('./etapas-estado.js');
@@ -411,7 +412,9 @@ test('toda página: a faixa de indicadores antes da barra, e no slot só a pági
     const tr = el.render() as ResultadoLit;
     const faixa = tr.values[0] as ResultadoLit;
     assert.ok(faixa?.strings?.[0]?.includes('class="faixa-indicadores"'), `${pagina}: a faixa não é o primeiro bloco da tela`);
-    assert.ok(tr.strings[1].includes('<urbi-abas class="etapas"'), `${pagina}: a barra não vem logo depois da faixa`);
+    // Entre as duas só cabe o aviso do que não foi lido, que aqui não existe.
+    assert.equal(tr.values[1], nothing, `${pagina}: aviso sem falha nenhuma`);
+    assert.ok(tr.strings[2].includes('<urbi-abas class="etapas"'), `${pagina}: a barra não vem logo depois da faixa`);
     assert.ok(slotDaPagina(el).pagina?.strings, `${pagina}: a página não foi montada`);
   }
 });

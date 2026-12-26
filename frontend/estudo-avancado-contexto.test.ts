@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EstudoAvancadoContexto, RECARGA, type Leitores, type Leitura, type EstadoEstudoAvancado } from './estudo-avancado-contexto.js';
 import { avisarSeGravou } from './estudo-alterado.js';
-import { MOTIVO_FUNDING_ILEGIVEL } from './indicadores-ao-vivo.js';
+import { MOTIVO_FUNDING_ILEGIVEL, MOTIVO_SEM_CALCULO } from './indicadores-ao-vivo.js';
 
 class HospedeiroFalso extends EventTarget {
   controladores: any[] = [];
@@ -309,6 +309,29 @@ test('leitor que lança vira leitura com erro, não carga perdida', async () => 
   assert.ok(ultimo, 'o estado chegou');
   assert.equal(ultimo!.indicadores.resultado, null);
   assert.equal(ultimo!.indicadores.motivos.length, 1);
+});
+
+test('conta que quebra vira estado com motivo, e não "Calculando…" para sempre; a próxima inscrição relê', async () => {
+  const erros = console.error;
+  console.error = () => {};
+  let quebra = true;
+  try {
+    // Uma linha nula na lista derruba o cálculo, e não a leitura.
+    const { ctx, chamadas } = await montar({ receitas: () => ({ dados: quebra ? [null] : [] }) });
+    const vistos: EstadoEstudoAvancado[] = [];
+    const sair = ctx.inscrever((e) => vistos.push(e));
+    await esperar(); await esperar();
+    assert.equal(vistos.length, 1, 'quem espera o estado o recebe');
+    assert.equal(vistos[0].indicadores.resultado, null);
+    assert.equal(vistos[0].indicadores.motivos.join(), MOTIVO_SEM_CALCULO);
+    sair();
+    quebra = false;
+    chamadas.length = 0;
+    ctx.inscrever((e) => vistos.push(e));
+    await esperar(); await esperar();
+    assert.ok(chamadas.includes('receitas'), 'o estado quebrado ficou vencido');
+    assert.ok(!vistos.at(-1)!.indicadores.motivos.includes(MOTIVO_SEM_CALCULO));
+  } finally { console.error = erros; }
 });
 
 test('trocar de estudo descarta o estado e recarrega inteiro; resposta do estudo anterior é descartada', async () => {
