@@ -283,6 +283,11 @@
       "icone": "fa-solid fa-chart-line"
     },
     {
+      "titulo": "Empresas",
+      "rota": "/empresas",
+      "icone": "fa-solid fa-building"
+    },
+    {
       "titulo": "Terrenos",
       "rota": "/terrenos",
       "icone": "fa-solid fa-map-location-dot"

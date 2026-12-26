@@ -16,7 +16,7 @@ import {
   listarGlebasNucleo, listarLotesNucleo, listarParcelamentosNucleo, listarLoteParametros, salvarLoteParametros, importarLoteParametros,
   listarReceitasAvancado, listarCustosAvancado, listarCurvas,
   buscarCronogramaAvancado, buscarParametrosAvancado, listarFundingOperacoes,
-  vincularImovel, atualizarEstudo, marcarSituacaoTerreno, voltarSituacaoAoAutomatico,
+  vincularImovel, atualizarEstudo, listarEmpresas, marcarSituacaoTerreno, voltarSituacaoAoAutomatico,
 } from './viabilidade-api.js';
 import {
   coletarPaginas, idsParcelamentosRegularizacao, loteForaDaRegularizacao, filtrarTerrenos, estudosDoTerreno,
@@ -30,6 +30,8 @@ import {
 import './tela-lote-parametros.js';
 import './tela-situacao-terreno.js';
 import './tela-lote-parametros-importar.js';
+import { chaveDaEmpresa, LIMITE_NO_FILTRO, nomeCurto, opcoesDeFiltro, type Empresa } from './empresas.js';
+import './tela-empresas.js';
 import './viabilidade-config-benchmarks.js';
 import './viabilidade-config-curvas.js';
 import './viabilidade-config-mercado.js';
@@ -89,7 +91,7 @@ export function semAcento(t: string): string {
  */
 export function linhasEstudosFiltradas(
   estudos: any[],
-  filtros: { tipo?: string; status?: string; busca?: string },
+  filtros: { tipo?: string; status?: string; empresa?: string; busca?: string },
   mostrarArquivados: boolean,
 ): any[] {
   const termo = semAcento(filtros.busca ?? '').trim();
@@ -97,6 +99,7 @@ export function linhasEstudosFiltradas(
     (!termo || semAcento(String(e.nome || '')).includes(termo)) &&
     (!filtros.tipo || e.tipo_empreendimento === filtros.tipo) &&
     (!filtros.status || e.status === filtros.status) &&
+    (!filtros.empresa || chaveDaEmpresa(e.empresa_id) === filtros.empresa) &&
     // Arquivado é o estado "fora do radar": some da lista a menos que o botão
     // de arquivados esteja ligado. Filtrar por status "Arquivado" no seletor
     // continua funcionando — quem pediu explicitamente quer ver.
@@ -177,13 +180,17 @@ export class ViabTelaDashboard extends LitElement {
   // telas_config.curvas em Admin → Apps, inalterado).
   // #437: 'regioes' — dupla exposição igual a Benchmark e Curvas (aba de topo
   // aqui + telas_config.mercado_regioes em Admin → Apps, inalterado).
-  @property({ type: String }) aba: 'estudos' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes' = 'estudos';
+  @property({ type: String }) aba: 'estudos' | 'empresas' | 'terrenos' | 'benchmark' | 'curvas' | 'regioes' = 'estudos';
 
   /** O terreno que a rota pede para abrir na aba Terrenos. */
   @property({ attribute: false }) terrenoId: number | null = null;
 
   @state() private estudos: any[] = [];
   @state() private falhaEstudos: FalhaLeitura | null = null;
+  /** As Empresas, para o nome no cartão e o filtro. `null` = ainda não lidas. */
+  @state() private empresas: Empresa[] | null = null;
+  @state() private falhaEmpresas: FalhaLeitura | null = null;
+  private _cargaEmpresas = 0;
   /** O motivo da última leitura de números que falhou, para o aviso que conta quantos ficaram sem. */
   private _motivoNumeros = '';
   // #406: VGV/Resultado/Margem dos estudos Avançados, preenchidos sob demanda
@@ -259,6 +266,7 @@ export class ViabTelaDashboard extends LitElement {
 
   private readonly _abas = [
     { id: 'estudos', label: 'Estudos', icone: 'fa-solid fa-chart-line' },
+    { id: 'empresas', label: 'Empresas', icone: 'fa-solid fa-building' },
     { id: 'terrenos', label: 'Terrenos', icone: 'fa-solid fa-map-location-dot' },
     { id: 'benchmark', label: 'Benchmark', icone: 'fa-solid fa-gauge-high' },
     { id: 'curvas', label: 'Curvas', icone: 'fa-solid fa-wave-square' },
@@ -279,7 +287,7 @@ export class ViabTelaDashboard extends LitElement {
     // mudada. Carregar aqui também lia `/estudos` duas vezes a cada abertura (e, no
     // Avançado, refazia cada cálculo). Só o elemento reconectado ao DOM, que não passa
     // por uma mudança de `aba`, carrega daqui. Nas outras abas, nada de estudos (#683).
-    if (this.hasUpdated && this.aba === 'estudos') this._carregar();
+    if (this.hasUpdated && this.aba === 'estudos') { this._carregar(); void this._carregarEmpresas(); }
   }
 
   disconnectedCallback() {
@@ -303,7 +311,7 @@ export class ViabTelaDashboard extends LitElement {
 
   updated(changed: Map<string, unknown>) {
     this._medirLista();
-    if (changed.has('aba') && this.aba === 'estudos') this._carregar();
+    if (changed.has('aba') && this.aba === 'estudos') { this._carregar(); void this._carregarEmpresas(); }
     // Não recarrega com o PUT do modal em voo: o recarregamento zeraria `terrenoAberto` e o cache sob ele.
     // De volta à aba, os estudos do terreno selecionado são relidos: um vínculo pode ter mudado lá fora.
     if (changed.has('aba') && this.aba === 'terrenos' && this.terrenoSel) this._carregarEstudosTerreno();
@@ -570,6 +578,18 @@ export class ViabTelaDashboard extends LitElement {
     this._calcularAvancados(carga);
   }
 
+  /** Os nomes das Empresas. Falhou: a lista de estudos segue valendo, e os nomes já lidos ficam. */
+  private async _carregarEmpresas(): Promise<void> {
+    const carga = ++this._cargaEmpresas;
+    const res = await semLancar(listarEmpresas());
+    if (carga !== this._cargaEmpresas) return;
+    if (res?.erro || !Array.isArray(res?.dados)) { this.falhaEmpresas = falhaDe('as Empresas', res); return; }
+    this.falhaEmpresas = null;
+    this.empresas = res.dados;
+    // Empresa excluída enquanto era o filtro: a lista voltaria vazia sem dizer por quê.
+    if (this.filtros.empresa && !(this.filtros.empresa in opcoesDeFiltro(res.dados))) this.filtros = { ...this.filtros, empresa: '' };
+  }
+
   /** "Tentar de novo" dos números: relê só os estudos cuja leitura falhou. */
   private _tentarNumeros = () => {
     this.calculosAvancado = Object.fromEntries(Object.entries(this.calculosAvancado)
@@ -717,6 +737,7 @@ export class ViabTelaDashboard extends LitElement {
             const id = e.detail?.id;
             urbiVerso.navegarSub(
               id === 'terrenos' ? '/terrenos'
+                : id === 'empresas' ? '/empresas'
                 : id === 'benchmark' ? '/benchmarks'
                 : id === 'curvas' ? '/curvas'
                 : id === 'regioes' ? '/regioes'
@@ -745,6 +766,8 @@ export class ViabTelaDashboard extends LitElement {
                nesta issue. -->
           ${this.aba === 'estudos' ? html`
             <urbi-hospedeiro slot="estudos">${this._renderEstudos()}</urbi-hospedeiro>` : nothing}
+          ${this.aba === 'empresas' ? html`
+            <urbi-hospedeiro slot="empresas"><viab-tela-empresas></viab-tela-empresas></urbi-hospedeiro>` : nothing}
           ${this.aba === 'terrenos' ? html`
             <urbi-hospedeiro slot="terrenos">${this._renderTerrenos()}</urbi-hospedeiro>` : nothing}
           ${this.aba === 'benchmark' ? html`
@@ -801,7 +824,7 @@ export class ViabTelaDashboard extends LitElement {
   }
 
   /** Um filtro da linha: botão com a escolha atual no rótulo, e as opções no menu da tela. */
-  private _renderFiltro(chave: 'tipo' | 'status', rotulo: string, todos: string, opcoes: Record<string, string>, extras: ItemMenu[] = [], sufixo = '') {
+  private _renderFiltro(chave: 'tipo' | 'status' | 'empresa', rotulo: string, todos: string, opcoes: Record<string, string>, extras: ItemMenu[] = [], sufixo = '') {
     const atual = this.filtros[chave] ?? '';
     const marca = (id: string) => (id === atual ? 'fa-solid fa-check' : 'fa-solid');
     const itens: ItemMenu[] = [
@@ -809,13 +832,14 @@ export class ViabTelaDashboard extends LitElement {
       ...Object.entries(opcoes).map(([id, r]) => ({ id, rotulo: r, icone: marca(id) })),
       ...extras,
     ];
+    const escolha = opcoes[atual] ?? atual;
     return html`
-      <urbi-botao data-filtro=${chave} variante="secundario" icone="fa-solid fa-filter"
+      <urbi-botao data-filtro=${chave} title=${atual ? `${rotulo}: ${escolha}` : `Filtrar por ${rotulo.toLowerCase()}`} variante="secundario" icone="fa-solid fa-filter"
         @click=${(e: Event) => this._abrirMenu(e.currentTarget as HTMLElement, `Filtrar por ${rotulo.toLowerCase()}`, itens, (id) => {
           if (id === 'arquivados') this.mostrarArquivados = !this.mostrarArquivados;
           else this.filtros = { ...this.filtros, [chave]: id };
         })}
-      >${rotulo}${atual ? `: ${opcoes[atual] ?? atual}` : ''}${sufixo}</urbi-botao>`;
+      >${rotulo}${atual ? `: ${nomeCurto(escolha, LIMITE_NO_FILTRO)}` : ''}${sufixo}</urbi-botao>`;
   }
 
   /** Selo de status: só informa. O status muda pelas transições do menu "⋯", que seguem a alçada do servidor. */
@@ -853,15 +877,18 @@ export class ViabTelaDashboard extends LitElement {
     // A releitura depois de uma ação mantém a lista na tela: a página não salta.
     const primeiraCarga = this.carregando && this.estudos.length === 0;
     const linhas = this._linhasFiltradas().map((l) => ({ l, r: resumoListagem(l, this.calculosAvancado) as ResumoDoCartao }));
-    const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status);
+    const buscando = !!(this.filtros.busca || this.filtros.tipo || this.filtros.status || this.filtros.empresa);
     const total = totalDoFiltro(linhas.map((x) => x.r));
     const falhos = linhas.filter(({ l }) => this.calculosAvancado[l.id] === 'indisponivel');
     const deCalculo = falhos.filter(({ l }) => this._falhaDeCalculo.has(l.id)).length;
     const deLeitura = falhos.length - deCalculo;
     const falha = avisoDeFalha(deLeitura, deCalculo, this._motivoNumeros);
+    const comEmpresas = (this.empresas?.length ?? 0) > 0;
     const arquivados = this.mostrarArquivados ? 0 : this.estudos.filter((e) => e.status === 'arquivado').length;
     return html`
       ${this.falhaEstudos ? avisoLeitura(this.falhaEstudos, tentar, LEITURA_ANTERIOR) : nothing}
+      ${this.falhaEmpresas ? avisoLeitura(this.falhaEmpresas, () => this._carregarEmpresas(),
+        this.empresas ? 'Os nomes na tela são os da última leitura.' : 'A Empresa de cada estudo e o filtro por Empresa não aparecem.') : nothing}
       <urbi-linha quebrar justificar="entre" gap="12px" data-campo="filtros">
         <urbi-linha quebrar gap="12px">
           <urbi-input
@@ -876,6 +903,7 @@ export class ViabTelaDashboard extends LitElement {
               { id: 'sep-arquivados', rotulo: '', separador: true },
               { id: 'arquivados', icone: 'fa-solid fa-box-archive', rotulo: this.mostrarArquivados ? 'Ocultar arquivados' : 'Mostrar arquivados' },
             ], this.mostrarArquivados ? ' (com arquivados)' : '')}
+            ${comEmpresas ? this._renderFiltro('empresa', 'Empresa', 'Todas as Empresas', opcoesDeFiltro(this.empresas!)) : nothing}
           </urbi-linha>
         </urbi-linha>
         ${primeiraCarga ? nothing : html`
@@ -889,7 +917,7 @@ export class ViabTelaDashboard extends LitElement {
             ${repeat(linhas, ({ l }) => l.id, ({ l, r }) => cartaoEstudo(l, r, this.calculosAvancado[l.id] === 'indisponivel', {
               abrir: () => this._abrirEstudo(l),
               menu: (gatilho) => this._menuDoEstudo(gatilho, l),
-            }, this.empilhado))}
+            }, this.empilhado, this.empresas))}
           </urbi-stack>`
         : buscando ? html`<urbi-estado-vazio icone="fa-solid fa-magnifying-glass"
             mensagem="Nenhum estudo encontrado"

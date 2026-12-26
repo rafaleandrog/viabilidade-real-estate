@@ -12,6 +12,7 @@ import type { ViabTelaAvancado } from './tela-avancado.js';
 import {
   urbiVerso, buscarEstudo, transicaoStatus, atualizarEstudo,
   listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado, duplicarEstudo,
+  listarEmpresas, alocarEstudoEmpresa,
 } from './viabilidade-api.js';
 import { avisoLeitura, falhaDe, falhaNaConta, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import {
@@ -25,6 +26,7 @@ import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
 import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
 import { SequenciaDeCargas, semAcessoAoEstudo } from './estudo-carga.js';
+import { nomeDaEmpresa, opcoesDeAlocacao, SEM_EMPRESA, type Empresa } from './empresas.js';
 import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from './membros-regras.js';
 
 /** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
@@ -93,6 +95,18 @@ export class ViabTelaEstudo extends LitElement {
   @state() private salvandoNome = false;
   /** A renomeação pelo lápis ainda sem resposta: "Salvar alterações" espera por ela. */
   private _nomeEmCurso: Promise<void> | null = null;
+  // A Empresa do estudo: o nome vai no subtítulo e a janela grava na hora, fora do rascunho.
+  /** `null` = ainda não lidas. */
+  @state() private empresas: Empresa[] | null = null;
+  @state() private falhaEmpresas: FalhaLeitura | null = null;
+  @state() private empresaAberta = false;
+  /** A escolha na janela: o id em texto, vazio para "Sem Empresa". */
+  @state() private empresaEscolha = '';
+  @state() private empresaErro = '';
+  @state() private salvandoEmpresa = false;
+  /** Uma gravação ficou sem resposta e a releitura também: a Empresa na tela pode não ser a gravada. */
+  @state() private empresaIncerta = false;
+  private _leituraEmpresas = 0;
   @state() private duplicando = false;
   // Criar um estudo Avançado a partir deste Preliminar: modal de confirmação e, no estudo NOVO, o
   // relatório da derivação (guardado por `guardarRelatorio` e consumido uma vez em `_carregar`).
@@ -302,6 +316,9 @@ export class ViabTelaEstudo extends LitElement {
       this.editarAlvo = false;
       this.salvandoNome = false;
       this._nomeEmCurso = null;
+      this.empresaAberta = false;
+      this.salvandoEmpresa = false;
+      this.empresaIncerta = false;
       this._carregar();
     }
   }
@@ -344,6 +361,8 @@ export class ViabTelaEstudo extends LitElement {
           this._recompor();
           this.membros = estudo.membros || [];
           this.falhaMembros = null;
+          // O nome da Empresa só faz falta no estudo alocado; a janela lê a lista ao abrir.
+          if (estudo.empresa_id != null) void this._carregarEmpresas();
           // Estudo recém-criado por "Criar estudo Avançado a partir deste": o relatório vem de
           // `guardarRelatorio` e só a primeira abertura o mostra.
           const relatorio = consumirRelatorio(id);
@@ -396,6 +415,7 @@ export class ViabTelaEstudo extends LitElement {
       // Título e UF do cabeçalho são os gravados: o digitado em Informações ainda não vale.
       this._estudoSalvo?.uf || '',
       p.funcao ? `sua função: ${p.funcao}` : '',
+      this._textoEmpresa(),
     ].filter(Boolean).join(' · ');
     return html`
       <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this._estudoSalvo)}
@@ -412,6 +432,8 @@ export class ViabTelaEstudo extends LitElement {
         ${this._renderAcoesStatus(p, st, funcaoEfetiva)}
 
         ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
+        ${this.falhaEmpresas && !this.empresaAberta && this._estudoSalvo?.empresa_id != null
+          ? avisoLeitura(this.falhaEmpresas, () => this._carregarEmpresas()) : nothing}
         ${this._renderRelatorioDerivacao()}
 
         ${this.estudo.nivel_analise === 'avancado'
@@ -445,6 +467,7 @@ export class ViabTelaEstudo extends LitElement {
       ${this.mostrarMembros ? this._renderMembros(p) : nothing}
       ${this.confirmarStatus ? this._renderConfirmStatus() : nothing}
       ${this.editarAlvo ? this._renderEditarNome() : nothing}
+      ${this.empresaAberta ? this._renderEmpresa(st) : nothing}
       ${this.derivarAberto ? this._renderDerivarAvancado() : nothing}
       ${this._pergunta ? this._renderPergunta() : nothing}
     `;
@@ -486,6 +509,10 @@ export class ViabTelaEstudo extends LitElement {
       ${acoesDoEstudo(st, funcaoEfetiva).duplicar
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-copy"
             ?desabilitado=${this.duplicando} @click=${this._duplicar}>Duplicar</urbi-botao>`
+        : nothing}
+      ${this._podeAlocar
+        ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-building" class="abrir-empresa"
+            title="Escolher, trocar ou tirar a Empresa do estudo" @click=${this._abrirEmpresa}>Empresa</urbi-botao>`
         : nothing}
       <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-users"
         @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
@@ -750,6 +777,100 @@ export class ViabTelaEstudo extends LitElement {
       </urbi-modal>
     `;
   }
+
+  /** Alocar é de quem edita o estudo, em qualquer status: o aprovado, travado para edição, também muda de Empresa. */
+  private get _podeAlocar(): boolean {
+    const p = this._estudoSalvo?._permissao || {};
+    return !!(p.podeEditar || p.podeAprovar);
+  }
+
+  private _textoEmpresa(): string {
+    const id = this._estudoSalvo?.empresa_id;
+    if (id == null) return 'sem Empresa';
+    return `Empresa: ${this.empresas || this.falhaEmpresas ? nomeDaEmpresa(id, this.empresas) : '…'}`;
+  }
+
+  private async _carregarEmpresas(): Promise<void> {
+    const leitura = ++this._leituraEmpresas;
+    const res = await semLancar(listarEmpresas());
+    if (leitura !== this._leituraEmpresas) return;
+    if (res?.erro || !Array.isArray(res?.dados)) { this.falhaEmpresas = falhaDe('as Empresas', res); return; }
+    this.falhaEmpresas = null;
+    this.empresas = res.dados;
+  }
+
+  private _abrirEmpresa = () => {
+    this.empresaEscolha = String(this._estudoSalvo?.empresa_id ?? '');
+    this.empresaErro = '';
+    this.empresaAberta = true;
+    void this._carregarEmpresas();
+  };
+
+  private _fecharEmpresa = () => { if (!this.salvandoEmpresa) this.empresaAberta = false; };
+
+  private _renderEmpresa(st: string): TemplateResult {
+    const lista = this.empresas;
+    const mudou = this.empresaIncerta || this.empresaEscolha !== String(this._estudoSalvo?.empresa_id ?? '');
+    return html`
+      <urbi-modal title="Empresa do estudo" maxWidth="480px" @urbi-modal:close=${this._fecharEmpresa}>
+        <div class="form-campos">
+          ${this.falhaEmpresas ? avisoLeitura(this.falhaEmpresas, () => this._carregarEmpresas(), lista ? LEITURA_ANTERIOR : '') : nothing}
+          ${lista ? html`
+            <urbi-select label="Empresa" pesquisavel .valor=${this.empresaEscolha} .opcoes=${opcoesDeAlocacao(lista)}
+              placeholder=${SEM_EMPRESA} ?desabilitado=${this.salvandoEmpresa}
+              @urbi:select-change=${(e: CustomEvent) => { this.empresaEscolha = String(e.detail?.valor ?? ''); this.empresaErro = ''; }}></urbi-select>
+            ${lista.length === 0 ? html`<urbi-prosa papel="dica">Nenhuma Empresa ainda. Crie a primeira na aba Empresas da tela inicial.</urbi-prosa>` : nothing}`
+            : this.falhaEmpresas ? nothing : html`<urbi-loading mensagem="Carregando Empresas..."></urbi-loading>`}
+          ${this.empresaEscolha && st !== 'aprovado' ? html`
+            <urbi-banner variante="alerta" class="aviso-consolidado">Este estudo não está aprovado: só entra no consolidado depois de aprovado.</urbi-banner>` : nothing}
+          ${this.empresaErro ? html`<urbi-banner variante="erro">${this.empresaErro}</urbi-banner>` : nothing}
+          <div class="form-acoes">
+            <urbi-botao variante="fantasma" ?desabilitado=${this.salvandoEmpresa} @click=${this._fecharEmpresa}>Cancelar</urbi-botao>
+            <urbi-botao class="salvar-empresa" variante="primario" ?carregando=${this.salvandoEmpresa}
+              ?desabilitado=${!lista || !mudou} @click=${this._salvarEmpresa}>Salvar</urbi-botao>
+          </div>
+        </div>
+      </urbi-modal>`;
+  }
+
+  /** Grava a Empresa na hora. Não passa pelo rascunho: o que falta salvar no estudo continua pendente. */
+  private _salvarEmpresa = async () => {
+    if (this.salvandoEmpresa || !this._estudoSalvo) return;
+    // O estudo da tela, nunca o da URL, que muda antes dele.
+    const id = Number(this._estudoSalvo.id);
+    const empresaId = this.empresaEscolha ? Number(this.empresaEscolha) : null;
+    this.salvandoEmpresa = true;
+    this.empresaErro = '';
+    // Uma gravação do estudo em curso devolve a linha com a Empresa de antes: espera por ela.
+    if (this._nomeEmCurso) await this._nomeEmCurso;
+    if (this._rascunho) await gravacaoEmCurso(this._rascunho);
+    const res = await semLancar(alocarEstudoEmpresa(id, empresaId));
+    // Outro estudo aberto no meio do caminho: a janela e a linha já são dele.
+    if (Number(this._estudoSalvo?.id) !== id) return;
+    if (res?.erro) {
+      // A gravação sem resposta pode ter valido, e a Empresa pode ter sido excluída depois de a lista ser lida:
+      // relê as duas coisas antes de liberar a janela.
+      const [atual] = await Promise.all([semLancar(buscarEstudo(id)), this._carregarEmpresas()]);
+      if (Number(this._estudoSalvo?.id) !== id) return;
+      this.empresaIncerta = !!atual?.erro;
+      const gravou = !atual?.erro && String(atual.empresa_id ?? '') === String(empresaId ?? '');
+      if (!atual?.erro && !gravou) {
+        this._estudoSalvo = { ...this._estudoSalvo, empresa_id: atual.empresa_id ?? null };
+        this._recompor();
+      }
+      if (!gravou) {
+        this.empresaErro = res.mensagem || 'Não foi possível gravar a Empresa.';
+        this.salvandoEmpresa = false;
+        return;
+      }
+    }
+    this.salvandoEmpresa = false;
+    this.empresaIncerta = false;
+    this._estudoSalvo = { ...this._estudoSalvo, empresa_id: empresaId };
+    this._recompor();
+    this.empresaAberta = false;
+    urbiVerso.notificar(empresaId === null ? 'O estudo ficou sem Empresa.' : `Estudo alocado em ${nomeDaEmpresa(empresaId, this.empresas)}.`, 'sucesso');
+  };
 
   private _abrirEditarNome = () => {
     this.editarAlvo = true;

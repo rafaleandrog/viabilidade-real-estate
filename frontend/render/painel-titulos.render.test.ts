@@ -8,7 +8,7 @@ import { declaracoesOciosas, motivoParaPular, naoDeclaradas, relato } from './ap
 
 const pular = await motivoParaPular();
 
-test('Painel: o título da página é o nome da aba aberta, nas cinco abas', { skip: pular ?? false }, async () => {
+test('Painel: o título da página é o nome da aba aberta, em cada uma das seis abas', { skip: pular ?? false }, async () => {
   const a = await verificarRender({ caso: 'painel-titulos', larguras: [1280] });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro durante a montagem' + relato(a));
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou antes da medição' + relato(a));
@@ -18,6 +18,7 @@ test('Painel: o título da página é o nome da aba aberta, nas cinco abas', { s
   const abas = (a.extra?.['1280'] ?? []) as TituloDaAba[];
   assert.deepEqual(abas.map((m) => [m.conteudo, m.titulo]), [
     ['estudos', 'Estudos'],
+    ['empresas', 'Empresas'],
     ['terrenos', 'Terrenos'],
     ['benchmark', 'Benchmark'],
     ['curvas', 'Curvas'],

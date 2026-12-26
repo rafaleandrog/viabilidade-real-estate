@@ -57,6 +57,8 @@ Aprovado ou Reprovado as quatro sub-abas de Premissas ficam em modo de leitura p
 Arquivado só o `aprovador` edita, e para o `editor` elas ficam em modo de leitura (ver
 [Permissões e ciclo de vida](permissoes)).
 
+O cabeçalho do estudo diz em qual [Empresa](empresas) ele está; quem é editor ou aprovador a troca pelo botão **Empresa**.
+
 ### Criar um estudo Avançado a partir deste
 
 No cabeçalho do estudo, ao lado de **Membros**, o botão **Criar estudo Avançado a partir deste** aparece
