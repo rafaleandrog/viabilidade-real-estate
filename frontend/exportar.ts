@@ -17,7 +17,7 @@ import type { Divergencia, PermutaFisicaTipologia } from './fluxo-invariantes.js
 import { nomeDoEstudo, nomeArquivoDoEstudo } from './estudo-status.js';
 import { DEPOIS_DO_FUNDING } from './fluxo-real.js';
 
-function baixar(nome: string, conteudo: string, mime: string) {
+export function baixar(nome: string, conteudo: string, mime: string) {
   const blob = new Blob(['﻿' + conteudo], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

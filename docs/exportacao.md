@@ -1,6 +1,6 @@
 ---
 titulo: Exportação
-descricao: O que sai em PDF, Excel e CSV — a Proforma do Preliminar, o Fluxo de Caixa do Avançado e o Dossiê do projeto para investidor —, com a mesma notação de sinal e os mesmos números da tela.
+descricao: O que sai em PDF, Excel e CSV — a Proforma do Preliminar, o Fluxo de Caixa do Avançado, o fluxo consolidado da Empresa e o Dossiê do projeto para investidor —, com os mesmos números da tela.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
@@ -10,10 +10,10 @@ descricao: O que sai em PDF, Excel e CSV — a Proforma do Preliminar, o Fluxo d
 
 ## O que é
 
-Três saídas são exportáveis: a **Proforma** do estudo Preliminar (PDF e Excel), o **Fluxo de
-Caixa** do estudo Avançado (CSV e PDF) e o **Dossiê do projeto** (PDF, nos dois níveis), que
-apresenta o estudo a quem vai investir. Como a Proforma e o fluxo são calculados no frontend, a
-exportação também é: nada é recalculado na hora de exportar, o que garante fidelidade ao que está
+Quatro saídas são exportáveis: a **Proforma** do estudo Preliminar (PDF e Excel), o **Fluxo de
+Caixa** do estudo Avançado (CSV e PDF), o **fluxo de caixa consolidado** da Empresa (CSV) e o
+**Dossiê do projeto** (PDF, nos dois níveis), que apresenta o estudo a quem vai investir. Como a
+Proforma e o fluxo são calculados no frontend, a exportação também é: nada é recalculado na hora de exportar, o que garante fidelidade ao que está
 na tela. Sai o que está **salvo**: com alteração por salvar, o app pergunta antes se quer salvar.
 
 ## Para usuários
@@ -78,6 +78,14 @@ Se as operações de Funding não puderem ser lidas, o app não gera o CSV, o PD
 mostra o aviso com **Tentar de novo**.
 
 A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
+
+### Fluxo consolidado da Empresa
+
+Na [página da Empresa](empresas), o botão **CSV** baixa a tabela na visão da tela, mensal ou anual, com todas as
+linhas abertas por estudo (`<empresa>_fluxo-consolidado-<visão>.csv`). Antes da tabela vão a Empresa, os estudos no
+fluxo e o que ficou de fora; depois dela, o VGV, o custo, o resultado, a exposição máxima e, quando houver, o saldo
+devedor em aberto. Os valores saem com **duas casas**, como na página; o negativo e o custo levam o sinal de menos, e
+na tela, parênteses. Enquanto faltar um estudo aprovado na soma por falha, o arquivo não sai.
 
 ### Dossiê do projeto
 

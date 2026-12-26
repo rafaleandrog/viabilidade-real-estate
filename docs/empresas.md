@@ -1,12 +1,12 @@
 ---
 titulo: Empresas
-descricao: Como agrupar estudos numa Empresa — criar, editar e excluir, escolher a Empresa de cada estudo e filtrar por ela.
+descricao: Como agrupar estudos numa Empresa e ver o fluxo de caixa dos aprovados somado — criar, editar e excluir, escolher a Empresa de cada estudo e ler a página da Empresa.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
 # Empresas
 
-> Uma Empresa reúne os estudos de um mesmo negócio.
+> Uma Empresa reúne os estudos de um mesmo negócio e soma o caixa dos aprovados num calendário só.
 
 ## O que é
 
@@ -20,6 +20,8 @@ está. Ela não é o grupo comercial das receitas do estudo Avançado, que divid
 | **Alocar** | Escolher a Empresa de um estudo. Um estudo fica em **no máximo uma** Empresa; escolher outra o tira da anterior. |
 | **Estudos** | Quantos estudos estão na Empresa, em qualquer status, nível ou tipo. |
 | **Aprovados** | Quantos deles estão aprovados. |
+| **Consolidado** | A soma dos estudos aprovados da Empresa que você pode abrir. Cada estudo entra com os números da própria tela dele. |
+| **Exposição máxima** | O pior saldo do caixa somado, mês a mês. Não é a soma das exposições: a sobra de um estudo cobre a falta de outro no mesmo mês. |
 
 As duas contagens incluem os estudos que você não acessa. A Empresa não dá acesso a estudo nenhum: quem vê
 cada estudo continua sendo quem é membro dele.
@@ -31,6 +33,8 @@ cada estudo continua sendo quem é membro dele.
 Na tela inicial, a aba **Empresas** mostra um cartão por Empresa, em ordem de nome, com a descrição, quem
 criou e quando, e os números **Estudos** e **Aprovados**. Nome ou descrição que não cabe aparece cortado, e
 inteiro ao passar o ponteiro. Sem nenhuma Empresa, a aba explica o que ela é.
+
+Clicar no cartão, ou na seta dele, abre a [página da Empresa](#a-página-da-empresa).
 
 Quem tem nível de escrita ou admin no app também vê:
 
@@ -59,6 +63,40 @@ e Status, mostra só os estudos de uma delas, ou os que estão **Sem Empresa**; 
 Empresa cadastrada. A lista mostra só os estudos que você acessa, então pode ter menos estudos que a contagem
 do cartão da Empresa.
 
+### A página da Empresa
+
+Só estudo **aprovado** soma. A página calcula cada um com os dados atuais dele, pelo mesmo caminho da tela do
+estudo, e soma no calendário: o primeiro mês de cada Avançado é a data de início do projeto dele.
+
+De cima para baixo:
+
+- **Cartões:** VGV, custo e resultado, somados da Proforma de cada estudo; a exposição máxima e o mês dela; e
+  quantos estudos estão aprovados. "4 de 5" quer dizer que você acessa quatro dos cinco. Resultado e exposição
+  são antes do funding. O valor com centavos aparece ao passar o ponteiro.
+- **Avisos** do que ficou de fora, descritos abaixo.
+- **Linha do tempo dos estudos:** uma barra por estudo, do primeiro ao último mês do fluxo dele.
+- **Caixa mensal por estudo, antes do funding:** as colunas empilham os estudos, com entrada acima do zero e saída
+  abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto no mês da exposição máxima.
+- **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, com duas casas. **Anual** e **Mensal** trocam a
+  visão, e cada linha abre por estudo. As linhas de depois do funding aparecem quando algum estudo tem funding.
+  **CSV** baixa a visão da tela com todos os estudos abertos, os mesmos valores e os totais.
+- **Estudos da Empresa:** todos os que você acessa, com nome (abre o estudo), tipo, status, terreno e a situação
+  dele, e a coluna **No consolidado**: Soma, Só nos totais ou Não soma.
+
+O que cada aviso diz:
+
+| Aviso | O que significa |
+|---|---|
+| **Só nos totais** | Estudo Preliminar aprovado: entra no VGV, no custo e no resultado. Como não tem fluxo mensal, não entra na exposição, nos gráficos nem na tabela. |
+| **Fora da soma** | Avançado aprovado sem a data de início do projeto, ou Preliminar aprovado sem produto com preço. |
+| **Não entra na sua visão** | Quantos estudos da Empresa você não acessa. Por isso duas pessoas podem ver totais diferentes. |
+| **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta os dois. |
+| **Saldo devedor em aberto** | Algum estudo da tabela termina o prazo devendo. O valor é informado à parte e não entra nas linhas. |
+
+Se um estudo aprovado não puder ser lido ou calculado, um aviso diz qual. Os outros continuam somados, os cartões,
+o gráfico e a tabela passam a dizer **(parcial)**, e o CSV não sai enquanto faltar um. **Tentar de novo** resolve a falha
+de leitura; a de cálculo só se resolve corrigindo os dados do estudo.
+
 ### Excluir uma Empresa
 
 A confirmação diz quantos estudos ficarão sem Empresa. Nenhum estudo é excluído. O administrador
@@ -84,7 +122,8 @@ Terreno com a situação marcada à mão não muda em nenhum dos dois casos. Ver
 - `PUT /estudos/:id/empresa` recebe `{ empresa_id }`; `null` tira o estudo da Empresa. `POST` e `PATCH /estudos`
   ignoram `empresa_id`, que vem nas leituras de `/estudos`.
 - Empresa que não existe ou foi excluída, na alocação: `400 EMPRESA_INVALIDA`.
-- A aba tem endereço próprio no app, `/empresas`.
+- A aba tem endereço próprio no app, `/empresas`, e cada Empresa também: `/empresas/<id>`.
+- Não há rota que devolva o consolidado: a conta é feita na tela, com as leituras de cada estudo.
 
 ## Veja também
 

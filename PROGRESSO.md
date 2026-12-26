@@ -17,6 +17,20 @@ Só aparência: sem migração, `versao`, `schema.json`, manifesto ou backend. N
 - Cada geometria tem teste de render (`painel-terrenos-alinhamento`, `empresas-lista` e `terreno-nucleo-situacao`), conferido por mutação.
 - **Fica para o dono:** conferir na instância, depois da release. As outras tabelas do app que empilham no celular têm o mesmo desalinho e não
   foram tocadas.
+## 2026-12-26 — Página da Empresa com o fluxo consolidado (issue 1223, fase 6 de Terrenos e Empresas)
+
+Só frontend, documentação e smoke: sem migração, `versao`, `schema.json`, rota de backend ou dependência. Nenhum número existente muda.
+
+- **Rota `/empresas/<id>`** (`frontend/tela-empresa.ts`), aberta pelo cartão da aba Empresas: cartões, avisos, linha do tempo, caixa mensal por
+  estudo com o acumulado, tabela anual e mensal com CSV, e a lista dos estudos com terreno e situação.
+- **A carga é de `frontend/empresa-carga.ts`:** lê os estudos aprovados quatro por vez e calcula cada um por `fluxoAoVivo` e `proformaAvancado`, os
+  da tela do próprio estudo; o Preliminar, por `calcularProforma`. A soma é de `consolidarEmpresa`, sem mudança.
+- **Estudo que falha é dito pelo nome**, todo total passa a dizer "(parcial)", e o CSV não sai, porque o arquivo não levaria o aviso.
+- **O gráfico é SVG do app** (`frontend/empresa-graficos.ts`): o `urbi-grafico-colunas` empilhado não aceita valor negativo.
+- **Provas:** `frontend/tela-empresa.test.ts` percorre carga, soma, falha, acesso e CSV contra as rotas do app sobre um banco em memória;
+  `frontend/render/empresa-pagina.render.test.ts` mede em 1360, 390 e 360px.
+- **Smoke com os primitivos reais** (`scripts/celular/rodar.mjs`, que ganhou a rota): sem conteúdo cortado em 1360, 900, 390 e 360px, nos dois temas.
+- **Fica para o dono:** conferir na instância, depois da release.
 
 ## 2026-12-26 — Aba Empresas e alocação pela tela (issue 1221, fase 4 de Terrenos e Empresas)
 
