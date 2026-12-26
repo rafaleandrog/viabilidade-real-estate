@@ -159,6 +159,7 @@ test('o que não soma sai na lista com o motivo, e não mexe em número nenhum',
   const grande = [1e6], nada = [0];
   const semCalculo: Item = { ...avancado({ id: 20, data_inicio_projeto: 'jan/2020' }, grande, nada), calculo: null };
   const naoFinito = avancado({ id: 21, data_inicio_projeto: 'jan/2020' }, [NaN], nada);
+  const nivelTrocado: Item = { ...preliminar({ id: 22 }), calculo: avancado({ id: 22 }, grande, nada).calculo };
   const r = consolidarEmpresa([
     ...['rascunho', 'em_analise', 'reprovado', 'arquivado', null].map((status, i) =>
       avancado({ id: 10 + i, status, data_inicio_projeto: 'jan/2020' }, grande, nada)),
@@ -166,17 +167,17 @@ test('o que não soma sai na lista com o motivo, e não mexe em número nenhum',
     avancado({ id: 16, data_inicio_projeto: '2027-01' }, grande, nada),
     preliminar({ id: 17, status: 'rascunho' }),
     preliminar({ id: 18 }, { vgv: 0, investimentoTotal: 500, resultado: -500, semProdutos: true }),
-    semCalculo, naoFinito,
+    semCalculo, naoFinito, nivelTrocado,
     { acesso: false, id: 30 }, { acesso: false },
     ...DOIS(),
   ]);
   assert.deepEqual(r.foraDaSoma.map((e) => [e.id, e.motivo]), [
     [10, 'nao_aprovado'], [11, 'nao_aprovado'], [12, 'nao_aprovado'], [13, 'nao_aprovado'], [14, 'nao_aprovado'],
     [15, 'sem_data_inicio'], [16, 'sem_data_inicio'], [17, 'nao_aprovado'], [18, 'sem_produtos'],
-    [20, 'sem_calculo'], [21, 'sem_calculo'], [30, 'sem_acesso'], [null, 'sem_acesso'],
+    [20, 'sem_calculo'], [21, 'sem_calculo'], [22, 'sem_calculo'], [30, 'sem_acesso'], [null, 'sem_acesso'],
   ]);
   assert.equal(r.foraDaSoma[0].nome, 'Estudo 10');
-  assert.equal(r.foraDaSoma[11].nome, null);
+  assert.equal(r.foraDaSoma[12].nome, null);
   assert.deepEqual({ ...r, foraDaSoma: [] }, consolidarEmpresa(DOIS()));
 });
 
@@ -207,8 +208,21 @@ test('terreno repetido: só entre aprovados, com terreno real, contando estudo e
     { acesso: false, id: 6 },
   ]);
   assert.deepEqual(r.terrenosRepetidos, [
-    { imovelId: 200, estudos: [{ id: 1, nome: 'Estudo 1' }, { id: 2, nome: 'Estudo 2' }, { id: 5, nome: 'Estudo 5' }] },
+    { tipo: 'lote', imovelId: 200, estudos: [{ id: 1, nome: 'Estudo 1' }, { id: 2, nome: 'Estudo 2' }, { id: 5, nome: 'Estudo 5' }] },
   ]);
+});
+
+test('terreno repetido: gleba e lote de mesmo id são terrenos diferentes, e o vínculo sem tipo segue o empreendimento', () => {
+  const com = (id: number, tipo_empreendimento: string, tipo_imovel?: string | null) => preliminar({
+    id, tipo_empreendimento, origem_terreno: 'nucleo', imoveis: [{ imovel_nucleo_id: 10, tipo_imovel }],
+  });
+  const repetidos = (...lista: Item[]) => consolidarEmpresa(lista).terrenosRepetidos
+    .map((t) => [t.tipo, t.imovelId, t.estudos.map((e) => e.id)]);
+  assert.deepEqual(repetidos(com(1, 'loteamento', 'gleba'), com(2, 'incorporacao', 'lote')), []);
+  assert.deepEqual(repetidos(com(1, 'loteamento'), com(2, 'incorporacao', null)), []);
+  assert.deepEqual(repetidos(
+    com(1, 'loteamento', 'gleba'), com(2, 'incorporacao', 'lote'), com(3, 'loteamento', null), com(4, 'incorporacao'),
+  ), [['gleba', 10, [1, 3]], ['lote', 10, [2, 4]]]);
 });
 
 test('soma em 2 casas, sem resíduo binário, e a entrada fica intacta', () => {

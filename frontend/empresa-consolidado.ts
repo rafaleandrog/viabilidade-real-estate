@@ -45,8 +45,9 @@ export interface LinhaEstudo {
   status?: string | null;
   nivel_analise?: string | null;
   data_inicio_projeto?: string | null;
+  tipo_empreendimento?: string | null;
   origem_terreno?: string | null;
-  imoveis?: readonly { imovel_nucleo_id: number | string }[] | null;
+  imoveis?: readonly { imovel_nucleo_id: number | string; tipo_imovel?: string | null }[] | null;
 }
 
 /** O que a tela calculou de um estudo Avançado. */
@@ -158,8 +159,11 @@ export interface EmpresaConsolidada {
   /** Preliminares aprovados: somam só nos totais. */
   foraDoFluxoMensal: EstudoSomado[];
   foraDaSoma: EstudoForaDaSoma[];
-  /** Terrenos do módulo imobiliário citados por mais de um estudo aprovado, some ele ou não. */
-  terrenosRepetidos: { imovelId: number; estudos: { id: number | string; nome: string }[] }[];
+  /**
+   * Terrenos do módulo imobiliário citados por mais de um estudo aprovado, some ele ou não.
+   * Gleba e lote podem ter o mesmo id: o terreno é o par tipo e id.
+   */
+  terrenosRepetidos: { tipo: 'gleba' | 'lote'; imovelId: number; estudos: { id: number | string; nome: string }[] }[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -229,13 +233,24 @@ function calculoLegivel(c: CalculoAvancado | CalculoPreliminar): boolean {
 }
 
 function terrenosRepetidos(aprovados: readonly LinhaEstudo[]): EmpresaConsolidada['terrenosRepetidos'] {
-  const porImovel = new Map<number, { id: number | string; nome: string }[]>();
+  const porTerreno = new Map<string, EmpresaConsolidada['terrenosRepetidos'][number]>();
   for (const e of aprovados) {
     // Com terreno digitado, vínculo de imóvel é sobra de antes da troca de origem.
-    const ids = terrenoReal(e) ? new Set((e.imoveis ?? []).map((i) => Number(i.imovel_nucleo_id))) : [];
-    for (const id of ids) porImovel.set(id, [...(porImovel.get(id) ?? []), { id: e.id, nome: nomeDoEstudo(e) }]);
+    if (!terrenoReal(e)) continue;
+    const doEstudo = new Set<string>();
+    for (const v of e.imoveis ?? []) {
+      const imovelId = Number(v.imovel_nucleo_id);
+      // Vínculo antigo sem tipo: vale o que o empreendimento exige, como em `backend/terreno-situacao.ts`.
+      const tipo = (v.tipo_imovel ?? (e.tipo_empreendimento === 'loteamento' ? 'gleba' : 'lote')) === 'gleba' ? 'gleba' : 'lote';
+      const chave = `${tipo}:${imovelId}`;
+      if (doEstudo.has(chave)) continue;
+      doEstudo.add(chave);
+      const terreno = porTerreno.get(chave) ?? { tipo, imovelId, estudos: [] };
+      terreno.estudos.push({ id: e.id, nome: nomeDoEstudo(e) });
+      porTerreno.set(chave, terreno);
+    }
   }
-  return [...porImovel].filter(([, estudos]) => estudos.length > 1).map(([imovelId, estudos]) => ({ imovelId, estudos }));
+  return [...porTerreno.values()].filter((t) => t.estudos.length > 1);
 }
 
 /** Soma os estudos de uma Empresa. Função pura: não muta a entrada e preserva a ordem dela. */
