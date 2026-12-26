@@ -39,8 +39,9 @@ export const servidor = {
   segurar: null as Promise<void> | null,
 };
 
-/** Props dos primitivos fiéis: o espelho não sabe que o caso os desenha. */
+/** Props dos primitivos fiéis (o espelho não sabe que o caso os desenha) e a do link do estudo. */
 export const aceitaDosFieis = [
+  'urbi-botao.href',
   'urbi-input.icone', 'urbi-input.label', 'urbi-input.placeholder', 'urbi-select.label', 'urbi-select.opcoes',
   'urbi-tabela.clicavel', 'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.mensagemVazio', 'urbi-tabela.responsivo',
 ];
