@@ -12,7 +12,8 @@ import { urbiVerso, listarEmpresas, criarEmpresa, atualizarEmpresa, removerEmpre
 // Aba Empresas do Painel: a lista em cartões, criar, editar e excluir. Alocar um estudo
 // é na tela dele (`tela-estudo.ts`), por quem o edita.
 //
-// O cartão não abre nada ainda, e por isso não é clicável nem tem seta.
+// O clique em qualquer ponto do cartão abre a página da Empresa (`tela-empresa.ts`); no teclado, quem
+// abre é a seta, como no cartão do estudo (`estudo-cartao.ts`).
 
 /** O que está aberto na janela: `id` nulo é uma Empresa nova. */
 interface Formulario { id: number | null; nome: string; descricao: string }
@@ -101,8 +102,11 @@ export class ViabTelaEmpresas extends LitElement {
         <urbi-prosa><strong>${valor}</strong></urbi-prosa>
         <urbi-prosa papel="fraco">${rotulo}</urbi-prosa>
       </div>`;
+    const abrir = () => urbiVerso.navegarSub(`/empresas/${e.id}`);
+    // Os botões param o clique, para o cartão não agir junto.
+    const parar = (fn: (ev: Event) => void) => (ev: Event) => { ev.stopPropagation(); fn(ev); };
     return html`
-      <urbi-card role="listitem" data-empresa=${e.id}>
+      <urbi-card clicavel role="listitem" data-empresa=${e.id} @urbi:card-click=${abrir}>
         <urbi-grid min=${minDaFileira('260px', 2)} gap="12px">
           <urbi-linha expandir gap="16px">
             <urbi-avatar tamanho="40" nome=${e.nome} icone="fa-regular fa-building"></urbi-avatar>
@@ -117,10 +121,14 @@ export class ViabTelaEmpresas extends LitElement {
               ${numero('estudos', 'Estudos', e.estudos_alocados, 'Estudos nesta Empresa, em qualquer status, inclusive os que você não acessa')}
               ${numero('aprovados', 'Aprovados', e.estudos_aprovados, 'Estudos aprovados: os que entram no consolidado')}
             </urbi-grid>
-            ${podeGerir ? html`
-              <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
-                title="Mais ações" .ariaLabel=${`Mais ações de ${e.nome}`}
-                @click=${(ev: Event) => this._abrirMenu(ev.currentTarget as HTMLElement, e)}></urbi-botao>` : nothing}
+            <urbi-linha gap="0">
+              ${podeGerir ? html`
+                <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
+                  title="Mais ações" .ariaLabel=${`Mais ações de ${e.nome}`}
+                  @click=${parar((ev) => this._abrirMenu(ev.currentTarget as HTMLElement, e))}></urbi-botao>` : nothing}
+              <urbi-botao class="cartao-abrir" variante="fantasma" pequeno icone="fa-solid fa-arrow-right"
+                title="Abrir Empresa" .ariaLabel=${`Abrir ${e.nome}`} @click=${parar(abrir)}></urbi-botao>
+            </urbi-linha>
           </urbi-linha>
         </urbi-grid>
       </urbi-card>`;

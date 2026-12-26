@@ -58,7 +58,8 @@ aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem n
 no app.
 
 A aba **Empresas** lista os agrupamentos de estudos, com quantos estudos cada um tem e quantos estão
-aprovados. A Empresa de cada estudo se escolhe no cabeçalho dele. Ver [Empresas](empresas).
+aprovados. O cartão abre a página da Empresa, com o fluxo de caixa dos aprovados
+somado. A Empresa de cada estudo se escolhe no cabeçalho dele. Ver [Empresas](empresas).
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
 detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não

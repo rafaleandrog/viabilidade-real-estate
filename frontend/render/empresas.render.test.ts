@@ -36,7 +36,8 @@ test('aba Empresas: cartões, criar, editar e excluir', { skip: pular ?? false }
   }
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.textos, [['120', '48'], ['1', '0'], ['0', '0']]);
-  assert.deepEqual(m.links, [false, false, false], 'o cartão ainda não abre nada, e não finge abrir');
+  assert.deepEqual(m.links, [true, true, true], 'o cartão abre a página da Empresa, e a seta é o caminho do teclado');
+  assert.deepEqual(m.destinos, [`/empresas/${m.ids[1]}`, `/empresas/${m.ids[2]}`], 'cartão e seta abrem uma vez cada; o menu não abre');
   assert.deepEqual(m.itens, ['editar', 'sep-excluir', 'excluir']);
   assert.deepEqual(m.criou, [['POST', '/empresas', { nome: 'Leste', descricao: 'Nova' }]]);
   assert.deepEqual(m.editou, [['PATCH', '/empresas/2', { nome: 'Sul II', descricao: '' }]]);
