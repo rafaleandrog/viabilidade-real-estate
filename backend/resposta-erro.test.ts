@@ -90,6 +90,7 @@ const CORPOS: Record<string, unknown> = {
   'POST /avancado/curvas': { nome: 'A', valores: [{ mes: 1, pct: 100 }] },
   'PATCH /avancado/curvas/:cid': { nome: 'A' },
   'POST /mercado/regioes': { nome: 'A', uf: 'DF' },
+  'POST /empresas': { nome: 'A' },
   'PATCH /mercado/regioes/:rid': { nome: 'A' },
   'POST /estudos/:id/imoveis': { imovel_nucleo_id: 1, tipo_imovel: 'gleba' },
 };

@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Empresas e alocação de estudos no servidor (issue 1220, fase 3 de Terrenos e Empresas)
+
+Migração `046`, sem dado a transformar, e `versao` 0.1.45. Só servidor: nenhuma tela, dependência ou conta alterada.
+
+- **Tabela `empresas`** (exclusão reversível) e coluna `estudos.empresa_id`: um estudo fica em no máximo uma Empresa.
+- **Rotas em `backend/rotas/empresas.ts`:** listar com as contagens, criar, renomear, excluir e `PUT /estudos/:id/empresa`. Quem tem escrita
+  exclui por `PATCH …/remover`, porque o shell reserva `DELETE` ao administrador.
+- **Usado** passa a ocorrer: alocar, desalocar e excluir Empresa refazem a situação do terreno na mesma transação.
+- Excluir a Empresa anula `empresa_id` pela rota, inclusive em estudo na Lixeira, porque o banco só anula na exclusão definitiva. Restaurada,
+  a Empresa volta sem estudos.
+- A cópia de um estudo nasce sem Empresa, e `PATCH /estudos/:id` ignora `empresa_id`.
+- **Fica para o dono:** sincronizar o schema e rodar a migração na instância.
 ## 2026-12-26 — Consolidação do fluxo de caixa por Empresa, sem tela ainda (issue 1222)
 
 Fase 5 do arco Terrenos e Empresas. Sem migração, `versao`, `schema.json`, manifesto, rota ou tela: nada muda para o usuário.

@@ -10,6 +10,7 @@
         "tipo_empreendimento": { "tipo": "texto", "limite": 20, "opcoes": ["loteamento", "incorporacao"], "obrigatorio": true },
         "uf":                  { "tipo": "texto", "limite": 2 },
         "regiao_mercado_id":  { "tipo": "referencia", "tabela_ref": "mercado_regioes", "ao_deletar": "anular" },
+        "empresa_id":          { "tipo": "referencia", "tabela_ref": "empresas", "ao_deletar": "anular" },
         "sequencia":           { "tipo": "inteiro" },
         "nivel_analise":       { "tipo": "texto", "limite": 20, "opcoes": ["preliminar", "avancado"], "padrao": "preliminar" },
         "status":              { "tipo": "texto", "limite": 20, "opcoes": ["rascunho", "em_analise", "aprovado", "reprovado", "arquivado"], "padrao": "rascunho" },
@@ -172,7 +173,7 @@
         "investidor_carencia_meses":        { "tipo": "inteiro", "padrao": 0 },
         "investidor_parcelas":              { "tipo": "inteiro", "padrao": 0 }
       },
-      "indices": [["tipo_empreendimento"], ["status"], ["autor_id"]],
+      "indices": [["tipo_empreendimento"], ["status"], ["autor_id"], ["empresa_id"]],
       "unicos": [["id_legivel"]]
     },
 
@@ -553,6 +554,16 @@
       },
       "indices": [["imovel_nucleo_id"]],
       "unicos": [["tipo_imovel", "imovel_nucleo_id"]]
+    },
+
+    "empresas": {
+      "acesso_externo": "restrito",
+      "soft_delete": true,
+      "colunas": {
+        "nome":              { "tipo": "texto", "limite": 200, "obrigatorio": true },
+        "descricao":         { "tipo": "texto_longo" },
+        "autor_id":          { "tipo": "referencia", "tabela_ref": "shell.usuarios", "campos_incluir": ["nome as autor_nome", "avatar_url as autor_avatar_url"] }
+      }
     }
   }
 }

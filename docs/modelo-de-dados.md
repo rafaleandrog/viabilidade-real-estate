@@ -97,6 +97,7 @@ só unidades e preço.
 | `mercado_regioes` | As regiões monitoradas (`nome`, `uf`, `palavras_chave`, `ativa`) e o estado da última coleta (`ultima_coleta_em`, `_status`, `_itens`, `_msg`). |
 | `lote_parametros` | O cadastro do **terreno** (lote ou gleba do módulo imobiliário) no schema do app, sem escrever nada no módulo. Um registro por imóvel, ligado pelo `imovel_nucleo_id` — o id do imóvel no módulo, numeração que lote e gleba dividem —, **único**. Localização, em lote e gleba: `cidade` (até 100 caracteres), `uf` (sigla) e `localizacao` (bairro, setor ou endereço, até 200). Parâmetros urbanísticos, só em lote: `coef_minimo`, `coef_maximo` (decimal 6,2), `gabarito_maximo` (decimal 8,2), `uos` e `uso` (texto, informativos; na tela a UOS é escolhida numa lista e o uso sai dela) e `origem` (de onde veio o dado, por exemplo o nome do arquivo importado). **Carimbo** do lote no momento do cadastro dos parâmetros (registro só com localização não tem): `parcelamento_id`, `rua`, `numero_lote`, `quadra`, `conjunto` e `area_m2`, tirados dos campos do lote — nunca do nome legível. A aba Terrenos compara o carimbo com o lote de hoje: parcelamento, rua, número, quadra ou conjunto diferentes marcam o vínculo como "Lote mudou" e bloqueiam a edição dos parâmetros até reconfirmar; só a área diferente alerta (pode ser retificação) e o registro segue valendo. `carimbo_chave` é mantida pelo servidor (um resumo de tamanho fixo da identidade do lote) e serve só para a gravação conferir, num único comando, que ninguém reconfirmou o vínculo no meio; não é editável; `conteudo_chave` faz o mesmo para o conteúdo editável (localização, coeficientes, gabarito, UOS, uso e origem). Registro geral da instância, não de um estudo; editável por quem tem nível de escrita no app. |
 | `terreno_situacoes` | A situação de cada **terreno** do módulo imobiliário, no schema do app, sem escrever nada no módulo. Único por `[tipo_imovel, imovel_nucleo_id]`: gleba e lote podem ter o mesmo id. `situacao` (`em_estudo`, `comprometido`, `usado`), `origem` (`automatica` ou `manual`), `observacao` e `autor_id`. Terreno sem linha é **livre**. Ver [Situação do terreno](#situação-do-terreno). |
+| `empresas` | As **Empresas**, que agrupam estudos: `nome` (obrigatório, até 200 caracteres), `descricao` e `autor_id`, com `soft_delete`. O nome pode se repetir. Um estudo fica em no máximo uma, em `estudos.empresa_id`. Ver [Empresas](#empresas). |
 | `mercado_coletas` | O que a coleta (rotina diária ou **Coletar agora**) guardou por região (`tipo`, `titulo`, `resumo`, `url`, `fonte`, `publicado_em`, `relevancia`, `preco_m2`, `bruto`). `preco_m2` (decimal 12,2) é opcional: o preço de venda por m², só quando o item o traz. |
 
 ## Situação do terreno
@@ -106,7 +107,7 @@ vários estudos, inclusive em mais de um aprovado.
 
 | Situação | Quando |
 |---|---|
-| `usado` | há estudo aprovado que cita o terreno e está alocado a uma Empresa; o app ainda não tem Empresas, então a regra não a produz |
+| `usado` | há estudo aprovado que cita o terreno e está alocado a uma [Empresa](#empresas) |
 | `comprometido` | há estudo aprovado que cita o terreno |
 | `em_estudo` | há estudo em Rascunho ou Em análise que cita o terreno |
 | sem linha (livre) | nenhum dos casos acima |
@@ -115,17 +116,28 @@ Vale a situação mais forte, na ordem da tabela. Estudo reprovado, arquivado ou
 
 O app refaz a situação dos terrenos afetados na mesma transação de cada escrita que a muda: vincular ou
 desvincular terreno, mudar o status, excluir ou duplicar o estudo, criar um Avançado a partir de um
-Preliminar e arquivar os parados. Se a situação não puder ser gravada, a escrita também não é. Restaurar
+Preliminar, arquivar os parados, alocar ou desalocar o estudo e excluir a Empresa. Se a situação não puder ser gravada, a escrita também não é. Restaurar
 um estudo pela Lixeira da plataforma não passa pelo app: `GET /imoveis/situacao` já responde a situação
 certa, e a linha gravada é corrigida na leitura seguinte de quem tem nível de escrita no app, ou por
 `POST /imoveis/situacao/recalcular`. A leitura de quem tem só leitura não grava nada.
 
 Linha com `origem` `manual` nunca é alterada nem apagada por essa regra.
 
+## Empresas
+
+`estudos.empresa_id` aponta para a Empresa do estudo; vazio quer dizer que ele não está em nenhuma. Estudo de
+qualquer status, nível ou origem de terreno pode ser alocado, mas só o **aprovado** conta em
+`estudos_aprovados` e torna `usado` o terreno que cita.
+
+A coluna só muda por `PUT /estudos/:id/empresa`: `POST` e `PATCH /estudos` a ignoram, e o estudo criado por
+duplicação ou a partir de um Preliminar nasce sem Empresa. Excluir a Empresa é reversível pela Lixeira da
+plataforma, mas os estudos dela ficam sem Empresa na mesma transação, inclusive os que estão na Lixeira:
+restaurada, ela volta sem estudos.
+
 ## O que a duplicação de estudo copia
 
 `POST /estudos/:id/duplicar` cria o estudo novo com as colunas de `estudos` (menos as geradas pelo
-shell) e depois copia as estruturas filhas e vincula o criador como editor, tudo numa única
+shell e `empresa_id`) e depois copia as estruturas filhas e vincula o criador como editor, tudo numa única
 transação: se qualquer passo falhar, nada é gravado, e um clone pela metade é pior que nenhum.
 `POST /estudos` grava o estudo e o vínculo do criador do mesmo jeito, e o salvamento do
 cronograma do Avançado grava o cronograma e a reancoragem dos custos numa só transação.
@@ -156,7 +168,7 @@ membro.
 
 | Estrutura | Levada | Como |
 |---|---|---|
-| `estudos` | sim | as colunas do Preliminar, menos as geradas pelo shell e **menos as doze colunas de permuta física** (o par residencial e o par `_nr_`); `nivel_analise` vira `avancado` e `considerar_ret` e `ret_pct` seguem o regime de imposto do Preliminar |
+| `estudos` | sim | as colunas do Preliminar, menos as geradas pelo shell, `empresa_id` e **menos as doze colunas de permuta física** (o par residencial e o par `_nr_`); `nivel_analise` vira `avancado` e `considerar_ret` e `ret_pct` seguem o regime de imposto do Preliminar |
 | `estudo_imoveis`, `preliminar_produtos`, `analise_mercado`, `apelo_comercial` | sim | como na duplicação |
 | `avancado_tipologias` | gerada | uma por produto do catálogo efetivo; produto sem área, preço ou unidades não vira tipologia |
 | `avancado_fases` e `avancado_alocacoes` | gerada | um grupo de receita com uma alocação por tipologia, com 100% das unidades |
