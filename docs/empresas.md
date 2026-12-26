@@ -72,8 +72,8 @@ Alocar pede a função `editor` ou `aprovador` no estudo, que por sua vez exige 
 `admin` do app aloca qualquer estudo, mesmo sem ser membro. Ver [Permissões e ciclo de vida](permissoes).
 
 O estudo aprovado e alocado numa Empresa torna **usado** o terreno do módulo imobiliário que ele cita. Tirar o
-estudo da Empresa, ou excluí-la, desfaz isso, a menos que outro estudo aprovado e alocado cite o mesmo terreno
-ou que a situação dele tenha sido marcada à mão. Ver [Modelo de dados](modelo-de-dados).
+estudo da Empresa, ou excluí-la, desfaz isso, a menos que outro estudo aprovado e alocado cite o mesmo terreno.
+Terreno com a situação marcada à mão não muda em nenhum dos dois casos. Ver [Modelo de dados](modelo-de-dados).
 
 ## Instruções para não humanos
 
