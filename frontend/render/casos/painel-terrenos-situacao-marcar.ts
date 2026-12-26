@@ -12,7 +12,7 @@ export const caso = {
   nome: 'painel-terrenos-situacao-marcar',
   exigir: [{ seletor: '#ancora-painel', minimo: 1 }],
   aceitaNaoReproduzido: [
-    ...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-banner.variante', 'urbi-botao.pequeno',
+    ...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, 'urbi-banner.variante', 'urbi-botao.pequeno', 'urbi-prosa.pre',
     ...aceitaDosFieis,
   ],
   montar,
@@ -46,8 +46,10 @@ export const caso = {
     naJanela('urbi-select').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'usado' } }));
     naJanela('urbi-textarea').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Reservado' } }));
     servidor.falharGravacao = 'O módulo imobiliário não respondeu; nada foi gravado';
+    servidor.chamadas.length = 0;
     await salvar();
-    const falhou = { erro: limpo(naJanela('urbi-banner')), digitado: [naJanela('urbi-select').valor, naJanela('urbi-textarea').valor], avisos: [...avisos] };
+    const falhou = { erro: limpo(naJanela('urbi-banner')), digitado: [naJanela('urbi-select').valor, naJanela('urbi-textarea').valor], avisos: [...avisos],
+      releu: servidor.chamadas.filter(([m]) => m === 'GET').length };
     servidor.falharGravacao = '';
     servidor.chamadas.length = 0;
     await salvar();

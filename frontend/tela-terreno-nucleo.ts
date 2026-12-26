@@ -602,7 +602,7 @@ export class ViabTerrenoNucleo extends LitElement {
     if (!s) return nothing;
     const outros = this._outros(s);
     return html`<div class="situacao">${seloSituacao(s)}
-      ${s.observacao ? html`<urbi-prosa papel="secundario">${s.observacao}</urbi-prosa>` : nothing}
+      ${s.observacao ? html`<urbi-prosa papel="secundario" pre>${s.observacao}</urbi-prosa>` : nothing}
       ${outros ? html`<urbi-prosa papel="secundario">Outros estudos: ${outros}</urbi-prosa>` : nothing}</div>`;
   }
 
@@ -717,7 +717,7 @@ export class ViabTerrenoNucleo extends LitElement {
 
   private _renderCandidato(o: OpcaoCandidato): TemplateResult {
     const s = situacaoDe(this.situacoes, 'lote', o.valor);
-    return html`<urbi-hospedeiro>${o.rotulo} ${s ? seloSituacao(s) : nothing}
+    return html`<urbi-hospedeiro><urbi-linha quebrar><span>${o.rotulo}</span> ${s ? seloSituacao(s) : nothing}</urbi-linha>
       ${this._outros(s) ? html`<urbi-prosa papel="secundario">Outros estudos: ${this._outros(s)}</urbi-prosa>` : nothing}</urbi-hospedeiro>`;
   }
 

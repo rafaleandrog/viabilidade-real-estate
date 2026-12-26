@@ -372,6 +372,19 @@ test('marcar a gleba não mexe no lote de mesmo id', async () => {
   assert.deepEqual(tabela(d), doZero(d));
 });
 
+test('voltar ao automático com o estudo numa Empresa devolve "usado", e não o status do estudo', async () => {
+  const d = await cenario();
+  d.crua('estudos', 7).status = 'aprovado';
+  d.tabelas.empresas = [{ id: 9, nome: 'SPE Sul', removido_em: null }];
+  const lote14 = async () => terrenos((await pedir(d, 'GET', '/imoveis/situacao')).j).get('lote:14');
+  assert.equal((await pedir(d, 'PUT', '/estudos/7/empresa', { empresa_id: 9 })).status, 200);
+  assert.deepEqual([(await lote14()).situacao, (await lote14()).origem], ['usado', 'automatica']);
+  assert.equal((await pedir(d, 'PUT', '/imoveis/situacao/lote/14', { situacao: 'comprometido' }, EDITOR)).status, 200);
+  assert.deepEqual([(await lote14()).situacao, (await lote14()).origem], ['comprometido', 'manual']);
+  assert.equal((await pedir(d, 'PATCH', '/imoveis/situacao/lote/14/remover', {}, EDITOR)).status, 200);
+  assert.equal(tabela(d)['lote:14'], 'usado');
+});
+
 test('marcação recusada não grava nada, e a mensagem diz o campo', async () => {
   const d = await cenario();
   const antes = structuredClone(d.tabelas);

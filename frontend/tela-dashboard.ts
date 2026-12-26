@@ -932,7 +932,8 @@ export class ViabTelaDashboard extends LitElement {
       { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => areaTerreno(l).replace(' ', '\u00a0') }, // o "m²" não cai sozinho para a linha de baixo
       // Meia tela não comporta os demais parâmetros sem rolar de lado: eles ficam no painel de detalhe.
       { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: 'direita', valor: (l: any) => this._parametro(l, 'coef_maximo') },
-      { id: 'situacao', label: 'Situação', colapsarMobile: true, render: (l: any) => this._celulaSituacao(l) },
+      // Sem `colapsarMobile`: numa coluna só, ele põe as outras lado a lado no celular, e o nome do imóvel sai cortado.
+      { id: 'situacao', label: 'Situação', render: (l: any) => this._celulaSituacao(l) },
       { id: 'vinculo', label: 'Vínculo', alinhamento: 'centro', render: (l: any) => this._vinculoLote(l) },
     ];
     const linhas = filtrarTerrenos(this.terrenos, this.filtroTerreno, this.buscaTerreno, this.parametros)
@@ -1063,7 +1064,7 @@ export class ViabTelaDashboard extends LitElement {
     const s = this._situacao(t);
     if (!s) return nothing;
     return html`
-      ${s.observacao ? html`<urbi-prosa papel="secundario" class="observacao">${s.observacao}</urbi-prosa>` : nothing}
+      ${s.observacao ? html`<urbi-prosa papel="secundario" class="observacao" pre>${s.observacao}</urbi-prosa>` : nothing}
       ${s.semAcesso ? html`<urbi-prosa papel="dica">${textoSemAcesso(s.semAcesso)}</urbi-prosa>` : nothing}
       ${podeEditar ? html`
         <urbi-linha quebrar>

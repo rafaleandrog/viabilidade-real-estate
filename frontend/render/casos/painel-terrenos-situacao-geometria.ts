@@ -16,13 +16,14 @@ export const caso = {
     const t = tela(raiz).shadowRoot.querySelector('urbi-tabela');
     const i = t.colunas.findIndex((c: any) => c.id === 'situacao');
     const caixa = t.shadowRoot.querySelector('.wrap');
-    // No celular a tabela vira um bloco por linha, e a célula ocupa a largura dele: mede-se o conteúdo.
+    // No celular, sem `colapsarMobile` em coluna nenhuma, cada célula ocupa a largura do bloco: mede-se o conteúdo.
+    // Com ele em alguma, as outras dividem uma linha que não quebra, e o nome do imóvel passa da borda.
     const larguraCelular = raiz.getBoundingClientRect().width;
     const conteudo = [...t.shadowRoot.querySelectorAll('tbody tr')].flatMap((tr: any) => [...tr.cells[i].querySelectorAll('urbi-badge, urbi-botao, urbi-prosa')])
       .map((n: any) => n.getBoundingClientRect().width);
     return {
       caixa: caixa.clientWidth, tabela: caixa.scrollWidth, situacao: Math.round(t.shadowRoot.querySelectorAll('th')[i].getBoundingClientRect().width),
-      blocoNoCelular: t.colunas[i].colapsarMobile === true, maiorConteudo: Math.round(Math.max(...conteudo)), larguraCelular,
+      ladoALado: t.colunas.filter((c: any) => c.colapsarMobile).map((c: any) => c.id), responsivo: t.getAttribute('responsivo'), maiorConteudo: Math.round(Math.max(...conteudo)), larguraCelular,
     };
   },
 };

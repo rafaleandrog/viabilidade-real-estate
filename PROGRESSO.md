@@ -15,7 +15,8 @@ Sem migração, `versao`, `schema.json`, dependência ou mudança de conta. O ma
   conferido no módulo antes de gravar. A plataforma só deixa `admin` usar `DELETE`, então a tela usa `PATCH …/remover`.
 - **Leitura que falha** mostra "—" e o aviso com "Tentar de novo", nunca "Livre". A situação é relida a cada entrada na aba.
 - `GET /imoveis/situacao` lê a tabela antes dos estudos: quem só lê não recebe mais metade de antes e metade de depois de uma gravação.
-- Medido no navegador com desenho aproximado dos componentes; a instância não foi usada.
+- **Celular, medido com os componentes reais** (`scripts/celular/rodar.mjs`, 390 e 360px): `colapsarMobile` numa coluna só da `urbi-tabela` põe
+  as outras lado a lado, e o nome do imóvel saía cortado. A prop saiu e o teste recusa que volte.
 - **Fica para o dono:** a conferência visual na instância.
 
 ## 2026-12-26 — Empresas e alocação de estudos no servidor (issue 1220, fase 3 de Terrenos e Empresas)

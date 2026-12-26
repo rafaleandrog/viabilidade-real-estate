@@ -50,7 +50,8 @@ test('Terrenos: marcar à mão, voltar ao automático, e o leitor sem os control
   assert.deepEqual(m.abreCom, ['Situação de GLEBA-A', 'usado', observacao, ['Comprometido', 'Usado']]);
   assert.equal(m.cancelou, true);
   assert.deepEqual(m.automatico, ['Marcar situação'], 'sem marca não há o que desfazer');
-  assert.deepEqual(m.falhou, { erro: 'O módulo imobiliário não respondeu; nada foi gravado', digitado: ['usado', 'Reservado'], avisos: [] });
+  assert.deepEqual(m.falhou, { erro: 'O módulo imobiliário não respondeu; nada foi gravado', digitado: ['usado', 'Reservado'], avisos: [], releu: 1 },
+    'a gravação que falhou relê: a resposta pode ter se perdido depois de gravar');
   assert.deepEqual(m.marcou, {
     fechou: true,
     chamadas: [['PUT', '/imoveis/situacao/lote/3', { situacao: 'usado', observacao: 'Reservado' }], ['GET', '/imoveis/situacao', null]],
@@ -69,6 +70,9 @@ test('Terrenos: com a coluna Situação a tabela cabe em meia tela, e no celular
   const medidas = await medida('painel-terrenos-situacao-geometria', larguras);
   medidas.forEach((m, i) => {
     if (larguras[i] > 600) assert.ok(m.tabela <= m.caixa, `${larguras[i]}px: a tabela rola de lado (${m.tabela} em ${m.caixa})`);
-    else assert.ok(m.blocoNoCelular && m.maiorConteudo <= m.larguraCelular, `${larguras[i]}px: a célula passa da borda (${m.maiorConteudo})`);
+    else {
+      assert.deepEqual([m.responsivo, m.ladoALado], ['multiline', []], `${larguras[i]}px: toda coluna empilha, senão o nome do imóvel sai cortado`);
+      assert.ok(m.maiorConteudo <= m.larguraCelular, `${larguras[i]}px: a célula passa da borda (${m.maiorConteudo})`);
+    }
   });
 });
