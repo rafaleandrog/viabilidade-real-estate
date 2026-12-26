@@ -43,11 +43,15 @@ export const MENSAGEM_DO_ARQUIVO: Record<string, string> = {
 const IA_FORA: Resposta = {
   http: 503, codigo: 'IA_INDISPONIVEL', mensagem: 'A IA não está configurada para este app. Peça ao administrador da plataforma para configurá-la.',
 };
+const MATERIAL_GRANDE: Resposta = {
+  http: 413, codigo: 'IA_MATERIAL_GRANDE', mensagem: 'O material é grande demais para a IA analisar de uma vez. Use documentos ou textos menores.',
+};
 const CAUSAS_DA_IA: Record<string, Resposta> = {
   SLOT_NAO_CONFIGURADO: IA_FORA,
   SLOT_INVALIDO: IA_FORA,
   IA_NAO_HABILITADA: IA_FORA,
-  ENTRADA_MUITO_GRANDE: { http: 413, codigo: 'IA_MATERIAL_GRANDE', mensagem: 'O material é grande demais para a IA analisar de uma vez. Use documentos ou textos menores.' },
+  ENTRADA_MUITO_GRANDE: MATERIAL_GRANDE,
+  JANELA_EXCEDIDA: MATERIAL_GRANDE,
   RESPOSTA_TRUNCADA: { http: 502, codigo: 'IA_FALHOU', mensagem: 'A resposta da IA veio cortada. Use documentos ou textos menores.' },
 };
 const IA_FALHOU: Resposta = { http: 502, codigo: 'IA_FALHOU', mensagem: 'A IA não respondeu agora. Tente de novo em alguns minutos.' };
@@ -84,7 +88,7 @@ function causaConhecida(e: any, escrita: boolean): Resposta | null {
     if (Number(e.status) === 403) {
       return { http: 403, codigo: String(e.codigo ?? 'SEM_PERMISSAO'), mensagem: 'O app não tem permissão para usar o módulo imobiliário. Peça ao administrador da plataforma.' };
     }
-    // Os outros 4xx são pedido errado do app ao módulo: repetir não resolve, fica no genérico.
+    // Os outros 4xx não dizem que o módulo está fora do ar: a rota que os espera os trata, e o resto é o genérico.
     return Number(e.status) >= 500
       ? { http: 502, codigo: 'MODULO_FALHOU', mensagem: 'O módulo imobiliário não respondeu. Tente de novo em alguns minutos.' }
       : null;

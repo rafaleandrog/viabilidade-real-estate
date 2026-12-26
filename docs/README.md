@@ -236,7 +236,8 @@ mensagem nomeia o campo como a tela o chama. O código é `CAMPO_INVALIDO`, salv
 existe).
 
 Toda rota responde o erro como `{ erro: true, codigo, mensagem }`, com a mensagem pronta para mostrar à pessoa.
-Pedido de escrita sem corpo, ou com corpo que não é um objeto, recebe `400` (em geral `CORPO_INVALIDO`). A falha que a
+Pedido de escrita que precisa de dados e chega sem corpo, ou com corpo que não é um objeto, recebe `400` (em geral
+`CORPO_INVALIDO`); ação que não recebe dados, como duplicar um estudo, dispensa o corpo. A falha que a
 rota não previu sai assim, e o texto técnico fica só no log do servidor:
 
 | Causa | Resposta |

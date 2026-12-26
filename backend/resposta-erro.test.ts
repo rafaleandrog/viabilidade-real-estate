@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
+import ts from 'typescript';
 import { rotas } from './rotas.js';
 import { importarParametros } from './rotas/lote-parametros.js';
 import { Recusa, daIA, erroInesperado, registrarErro, textoDaFalha } from './rotas/resposta-erro.js';
@@ -201,6 +202,7 @@ const CAUSAS_IA: typeof CAUSAS = [
   ['não habilitada', { codigo: 'IA_NAO_HABILITADA' }, 503, 'IA_INDISPONIVEL'],
   ['slot inválido', { codigo: 'SLOT_INVALIDO', status: 400 }, 503, 'IA_INDISPONIVEL'],
   ['entrada grande', { codigo: 'ENTRADA_MUITO_GRANDE', status: 413 }, 413, 'IA_MATERIAL_GRANDE'],
+  ['além da janela do modelo', { codigo: 'JANELA_EXCEDIDA' }, 413, 'IA_MATERIAL_GRANDE'],
   ['cortada', { codigo: 'RESPOSTA_TRUNCADA' }, 502, 'IA_FALHOU'],
   ['sem código', {}, 502, 'IA_FALHOU'],
 ];
@@ -312,33 +314,38 @@ const FONTES = execFileSync('git', ['ls-files', '--cached', '--others', '--exclu
   .split('\n').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== MODULO);
 const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
-/** Os `catch` do texto: o que está entre parênteses e o corpo. */
-function capturas(fonte: string): { variavel: string; corpo: string }[] {
-  return [...fonte.matchAll(/\bcatch\s*(?:\(([^)]*)\)\s*)?\{/g)].map((m) => {
-    const inicio = m.index! + m[0].length;
-    let fim = inicio;
-    for (let n = 1; n > 0; fim++) n += fonte[fim] === '{' ? 1 : fonte[fim] === '}' ? -1 : 0;
-    return { variavel: (m[1] ?? '').replace(/:.*$/, '').trim(), corpo: fonte.slice(inicio, fim - 1) };
-  });
-}
+/** Recebem o erro inteiro sem o devolver à pessoa: o ponto único, o texto da falha e o log. */
+const DESTINO_SEGURO = /^(erroInesperado|textoDaFalha|console\.(error|warn))$/;
 
 /**
- * Vezes em que um erro capturado é usado fora do que é sabidamente seguro: entregue ao ponto
- * único, ao log, relançado, ou só lido pelo código e pelo status. Conta o resto em vez de
- * procurar as formas de ler a mensagem, que não têm fim.
+ * Vezes em que um erro capturado é usado fora do que é sabidamente seguro: entregue a um
+ * `DESTINO_SEGURO`, relançado, testado, ou só lido pelo código, status e nome. Conta o resto em
+ * vez de procurar as formas de ler a mensagem, que não têm fim. Lê a árvore do compilador, e não
+ * o texto: chave ou aspas dentro de uma frase não confundem.
  */
 function usosDoErro(fonte: string): number {
-  return capturas(fonte).reduce((n, { variavel: v, corpo }) => {
-    if (v === '') return n;
-    if (!/^\w+$/.test(v)) return n + 1; // desestruturado no próprio `catch`
-    const resto = corpo
-      .replace(new RegExp(`erroInesperado\\(req, res, ${v}\\)|\\bthrow ${v};`, 'g'), '')
-      .replace(new RegExp(`textoDaFalha\\(((?:'[^']*'|\`[^\`]*\`), )${v}, `, 'g'), '')
-      .replace(new RegExp(`console\\.(?:error|warn)\\((?:'[^']*'|\`[^\`]*\`), ${v}\\)`, 'g'), '')
-      .replace(new RegExp(`\\b${v}\\??\\.(?:codigo|status|name)\\b`, 'g'), '')
-      .replace(new RegExp(`\\b${v} && `, 'g'), '');
-    return n + (resto.match(new RegExp(`\\b${v}\\b`, 'g')) ?? []).length;
-  }, 0);
+  let usos = 0;
+  const seguro = (n: ts.Identifier): boolean => {
+    const p = n.parent;
+    if (ts.isPropertyAccessExpression(p)) return p.expression !== n || /^(codigo|status|name)$/.test(p.name.text);
+    if (ts.isCallExpression(p)) return p.expression !== n && DESTINO_SEGURO.test(p.expression.getText());
+    if (ts.isBinaryExpression(p)) return p.left === n && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken;
+    return ts.isThrowStatement(p) || (ts.isPropertyAssignment(p) && p.name === n);
+  };
+  const varrer = (n: ts.Node, erro: string): void => {
+    if (ts.isIdentifier(n) && n.text === erro && !seguro(n)) usos++;
+    ts.forEachChild(n, (f) => varrer(f, erro));
+  };
+  const visitar = (n: ts.Node): void => {
+    if (ts.isCatchClause(n) && n.variableDeclaration) {
+      const nome = n.variableDeclaration.name;
+      if (ts.isIdentifier(nome)) varrer(n.block, nome.text);
+      else usos++; // desestruturado no próprio `catch`
+    }
+    ts.forEachChild(n, visitar);
+  };
+  visitar(ts.createSourceFile('x.ts', fonte, ts.ScriptTarget.Latest, true));
+  return usos;
 }
 
 /**
@@ -357,6 +364,7 @@ test('fora de resposta-erro.ts, ninguém responde ERRO_INTERNO nem usa o texto d
   for (const f of FONTES) {
     const fonte = semComentarios(readFileSync(RAIZ + f, 'utf8'));
     assert.doesNotMatch(fonte, /ERRO_INTERNO|status\(\s*500\s*\)|\berro\(\s*res\s*,\s*500\b|function erro\(|\.catch\(/, `${f}: use erroInesperado(req, res, e)`);
+    // `.catch(` some daqui para a falha passar sempre por um `catch` que a conta enxerga.
     const n = usosDoErro(fonte);
     if (n > 0) achados[f] = n;
   }
@@ -364,13 +372,13 @@ test('fora de resposta-erro.ts, ninguém responde ERRO_INTERNO nem usa o texto d
 });
 
 test('a trava vê as formas de ler o texto de um erro, e deixa passar o uso seguro', () => {
-  for (const s of ['catch (e) { res.json({ m: e.message }); }', 'catch (erro) { res.json({ m: String(erro) }); }',
+  for (const s of ['catch (e) { if (a === "}") return; res.json({ m: e.message }); }', 'catch (e) { res.json(e); }', 'catch (erro) { res.json({ m: String(erro) }); }',
     'catch ({ message }) { res.json({ message }); }', 'catch (x) { res.json({ m: `${x}` }); }',
     'catch (e: any) { const { message: m } = e; res.json({ m }); }', "catch (e) { console.error('a', e); erro(res, 400, 'X', e.toString()); }"]) {
-    assert.ok(usosDoErro(s) > 0, s);
+    assert.ok(usosDoErro('try {} ' + s) > 0, s);
   }
-  for (const s of ['catch (e) { erroInesperado(req, res, e); }', "catch (e) { console.warn('a', e); }", 'catch { return null; }',
+  for (const s of ['catch (e) { erroInesperado(req, res, e); }', "catch (e) { console.warn('a', e, id); }", 'catch { return null; }',
     "catch (e) { if (e.status === 404) return null; throw e; }"]) {
-    assert.equal(usosDoErro(s), 0, s);
+    assert.equal(usosDoErro('try {} ' + s), 0, s);
   }
 });
