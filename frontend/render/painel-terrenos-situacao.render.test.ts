@@ -76,3 +76,28 @@ test('Terrenos: com a coluna Situação a tabela cabe em meia tela, e no celular
     }
   });
 });
+
+test('Terrenos: botões do detalhe na largura toda, links no selo, células na mesma borda e "Importar" na linha dos campos', { skip: pular ?? false }, async () => {
+  const larguras = [1360, 390, 360];
+  const medidas = await medida('painel-terrenos-alinhamento', larguras);
+  medidas.forEach((m, i) => {
+    const l = larguras[i];
+    assert.deepEqual([m.larguras['GLEBA-A'].length, m.larguras['LOTE-NORMAL'].length], [4, 3], `${l}px: com marca, dois botões de situação; sem marca, um`);
+    for (const [nome, ls] of Object.entries(m.larguras) as [string, number[]][]) {
+      assert.equal(new Set(ls).size, 1, `${l}px, ${nome}: todos os botões do detalhe têm a mesma largura (${ls})`);
+    }
+    assert.equal(m.links.length, 4);
+    for (const d of m.links) assert.ok(Math.abs(d) <= 1, `${l}px: o nome do estudo começa no selo (${d}px)`);
+    const estreita = l <= 600;
+    for (const c of m.celulas) {
+      for (const id of ['nome', 'situacao', ...(estreita ? ['area', 'coef_maximo', 'vinculo'] : [])]) {
+        assert.ok(Math.abs(c[id][0]) <= 4, `${l}px: ${id} encosta na borda esquerda (${c[id]})`);
+      }
+      if (!estreita) for (const id of ['area', 'coef_maximo']) assert.ok(Math.abs(c[id][1]) <= 1, `${l}px: ${id} segue à direita (${c[id]})`);
+    }
+    const [computador, celular] = [[null, 'direita', 'direita', null, 'centro'], [null, null, null, null, null]];
+    assert.deepEqual([m.antes, m.depois], estreita ? [celular, computador] : [computador, celular], `${l}px: o alinhamento acompanha a largura`);
+    assert.equal(m.fundos.length, 4);
+    if (!estreita) assert.ok(Math.max(...m.fundos) - Math.min(...m.fundos) <= 1, `${l}px: campos e botão terminam na mesma linha (${m.fundos})`);
+  });
+});

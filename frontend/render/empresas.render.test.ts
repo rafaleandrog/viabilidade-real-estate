@@ -30,6 +30,11 @@ test('aba Empresas: cartões, criar, editar e excluir', { skip: pular ?? false }
       assert.equal(g.nomeAltura, g0.nomeAltura, `${l}px: o nome longo fica em uma linha`);
       assert.equal(g.empilhado, l < 900, `${l}px: números abaixo do nome só no celular`);
       assert.ok(g.nomeLargura >= 200, `${l}px: sobra largura para o nome (${g.nomeLargura}px)`);
+      // O desenho do cartão de estudo: à direita e juntos no computador; em três colunas, a partir da foto, no celular.
+      if (l >= 900) {
+        assert.ok(g.sobras.every((s: number) => Math.abs(s) <= 1), `${l}px: número e rótulo encostam à direita (${g.sobras})`);
+        assert.ok(g.inicioDosNumeros > 0.7, `${l}px: os números ficam no fim do cartão (${g.inicioDosNumeros})`);
+      } else assert.ok(Math.abs(g.passo - (g.larguraDoBloco + 8) / 3) <= 1, `${l}px: cada número ocupa um terço (${g.passo} de ${g.larguraDoBloco})`);
     }
     assert.ok(g0.estudos < g0.aprovados);
     if (l < 900) assert.equal(g0.estudos, g0.foto, `${l}px: os números começam na linha da foto`);

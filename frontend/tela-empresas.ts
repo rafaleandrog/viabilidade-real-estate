@@ -14,6 +14,9 @@ import { urbiVerso, listarEmpresas, criarEmpresa, atualizarEmpresa, removerEmpre
 //
 // O cartão não abre nada ainda, e por isso não é clicável nem tem seta.
 
+/** Largura mínima de cada metade do cartão (identidade e números) para ficarem lado a lado. */
+const MEIO_CARTAO = 400;
+
 /** O que está aberto na janela: `id` nulo é uma Empresa nova. */
 interface Formulario { id: number | null; nome: string; descricao: string }
 
@@ -27,6 +30,10 @@ export class ViabTelaEmpresas extends LitElement {
   @state() private excluirAlvo: Empresa | null = null;
   @state() private excluirErro = '';
   @state() private gravando = false;
+  /** Lista estreita: os números ficam abaixo do nome, como no cartão de estudo. */
+  @state() private empilhado = false;
+  private _medidor: ResizeObserver | null = null;
+  private _medida: Element | null = null;
   private _carga = 0;
   private _aoEscolher: ((id: string) => void) | null = null;
 
@@ -44,6 +51,21 @@ export class ViabTelaEmpresas extends LitElement {
   disconnectedCallback() {
     window.removeEventListener('urbi:contexto-app', this._aoMudarContexto);
     super.disconnectedCallback();
+    this._medidor?.disconnect();
+    this._medida = null;
+  }
+
+  /** Mede a linha do topo, que tem a largura da lista e não depende dos cartões. */
+  updated() {
+    const topo = this.renderRoot.querySelector('[data-campo="topo"]');
+    if (topo === this._medida) return;
+    this._medidor ??= new ResizeObserver(([m]) => {
+      // As duas metades, os 12px entre elas e o respiro com a borda do `urbi-card` (34px).
+      if (m.contentRect.width > 0) this.empilhado = m.contentRect.width < 2 * MEIO_CARTAO + 12 + 34;
+    });
+    this._medidor.disconnect();
+    this._medida = topo;
+    if (topo) this._medidor.observe(topo);
   }
 
   /** O nível chega depois da tela montada, e pode mudar com ela aberta: os controles seguem o de agora. */
@@ -96,14 +118,23 @@ export class ViabTelaEmpresas extends LitElement {
 
   private _cartao(e: Empresa, podeGerir: boolean): TemplateResult {
     const origem = ['Criada', e.autor_nome ? `por ${e.autor_nome}` : '', e.criado_em ? `em ${formatarData(e.criado_em)}` : ''].filter(Boolean).join(' ');
+    // Lado a lado, a metade vazia antes dos números os deixa nas duas últimas colunas do cartão de estudo.
+    const lado = this.empilhado ? 'inicio' : 'fim';
     const numero = (chave: string, rotulo: string, valor: number, dica: string) => html`
       <div data-numero=${chave} title=${dica}>
-        <urbi-prosa><strong>${valor}</strong></urbi-prosa>
-        <urbi-prosa papel="fraco">${rotulo}</urbi-prosa>
+        <urbi-linha justificar=${lado}><urbi-prosa><strong>${valor}</strong></urbi-prosa></urbi-linha>
+        <urbi-linha justificar=${lado}><urbi-prosa papel="fraco">${rotulo}</urbi-prosa></urbi-linha>
       </div>`;
+    const numeros = html`
+      ${numero('estudos', 'Estudos', e.estudos_alocados, 'Estudos nesta Empresa, em qualquer status, inclusive os que você não acessa')}
+      ${numero('aprovados', 'Aprovados', e.estudos_aprovados, 'Estudos aprovados: os que entram no consolidado')}`;
+    const menu = podeGerir ? html`
+      <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
+        title="Mais ações" .ariaLabel=${`Mais ações de ${e.nome}`}
+        @click=${(ev: Event) => this._abrirMenu(ev.currentTarget as HTMLElement, e)}></urbi-botao>` : nothing;
     return html`
       <urbi-card role="listitem" data-empresa=${e.id}>
-        <urbi-grid min=${minDaFileira('260px', 2)} gap="12px">
+        <urbi-grid min=${this.empilhado ? '100%' : minDaFileira(`${MEIO_CARTAO}px`, 2)} gap="12px">
           <urbi-linha expandir gap="16px">
             <urbi-avatar tamanho="40" nome=${e.nome} icone="fa-regular fa-building"></urbi-avatar>
             <div expandir>
@@ -112,16 +143,15 @@ export class ViabTelaEmpresas extends LitElement {
               ${origem !== 'Criada' ? html`<urbi-prosa papel="dica" data-campo="origem">${origem}</urbi-prosa>` : nothing}
             </div>
           </urbi-linha>
-          <urbi-linha expandir gap="12px">
-            <urbi-grid expandir min=${minDaFileira('80px', 2)} gap="8px">
-              ${numero('estudos', 'Estudos', e.estudos_alocados, 'Estudos nesta Empresa, em qualquer status, inclusive os que você não acessa')}
-              ${numero('aprovados', 'Aprovados', e.estudos_aprovados, 'Estudos aprovados: os que entram no consolidado')}
-            </urbi-grid>
-            ${podeGerir ? html`
-              <urbi-botao class="cartao-menu" variante="fantasma" pequeno icone="fa-solid fa-ellipsis"
-                title="Mais ações" .ariaLabel=${`Mais ações de ${e.nome}`}
-                @click=${(ev: Event) => this._abrirMenu(ev.currentTarget as HTMLElement, e)}></urbi-botao>` : nothing}
-          </urbi-linha>
+          ${this.empilhado ? html`
+            <urbi-grid min=${minDaFileira('80px', 3)} gap="8px">
+              ${numeros}<urbi-linha justificar="fim">${menu}</urbi-linha>
+            </urbi-grid>` : html`
+            <urbi-linha expandir gap="12px">
+              <div expandir></div>
+              <urbi-grid expandir min=${minDaFileira('80px', 2)} gap="8px">${numeros}</urbi-grid>
+              ${menu}
+            </urbi-linha>`}
         </urbi-grid>
       </urbi-card>`;
   }
