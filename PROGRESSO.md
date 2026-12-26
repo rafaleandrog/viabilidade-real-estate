@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Queda de internet e servidor fora do ar têm aviso próprio (issue 1213)
+
+Sem migração, `versao`, `schema.json`, manifesto, permissão, dependência ou número novo.
+
+- **Um ponto único:** todo pedido sai por `chamar` ou `enviarArquivo`, em `frontend/viabilidade-api.ts`, e a falha vira frase em português
+  ali (`frontend/erro-api.ts`). O compilador e um teste recusam pedido por fora. `codigo`, `status` e a mensagem do app passam intactos.
+- **Ao gravar sem resposta**, o aviso diz que não deu para confirmar e manda conferir antes de repetir. Em Salvar alterações o rascunho
+  fica, e o que foi recusado sai separado do que ficou sem confirmação.
+- **Defeito no código** não é dado como queda de internet: só vale como queda o erro de rede que os navegadores usam (pelo texto ou pelo nome), e só depois de o
+  pedido sair. O erro do navegador que não se reconhece vai ao console.
+- **Sessão vencida:** o SDK não documenta aviso do shell para ela, então a frase é do app.
+
 ## 2026-12-26 — Valor inválido em estudo e região responde 400, não 500 (issue 1156)
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência. Nenhuma conta mudou.

@@ -33,9 +33,10 @@
 // app fixa: `SEGMENTOS_CROSS_APP` não aparece em lugar nenhum do bundle.
 
 import type { SecaoDataRoom } from './documento-regras.js';
+import { conferirResposta, erroDoEnvio, traduzirErro, type TipoPedido } from './erro-api.js';
 
-interface UrbiVersoApi {
-  api(url: string, opts?: RequestInit): Promise<any>;
+// Sem `api`: pedido ao servidor sai por `chamar`, abaixo, e o compilador recusa o resto.
+interface UrbiVersoApp {
   usuario(): { id: number; nome: string; email: string; tipo: string; avatar_url: string };
   contexto(): { nivel: string | null; roles: string[] };
   navegar(rota: string): void;
@@ -53,10 +54,46 @@ interface UrbiVersoApi {
 
 declare global {
   // eslint-disable-next-line no-var
-  var urbiVerso: UrbiVersoApi;
+  var urbiVerso: UrbiVersoApp;
 }
 
-export const urbiVerso = globalThis.urbiVerso as UrbiVersoApi;
+export const urbiVerso = globalThis.urbiVerso;
+
+/**
+ * O ponto único de saída: todo pedido ao servidor passa por aqui (ou por `enviarArquivo`), e é aqui que
+ * a falha do navegador vira frase em português, uma vez só (`erro-api.ts`). Quem trava é `erro-api.test.ts`.
+ */
+async function chamar(caminho: string, opcoes?: RequestInit): Promise<any> {
+  const metodo = (opcoes?.method ?? 'GET').toUpperCase();
+  const tipo: TipoPedido = metodo === 'GET' || metodo === 'HEAD' ? 'leitura' : 'escrita';
+  let pedido: Promise<any>;
+  try {
+    pedido = (urbiVerso as unknown as { api(c: string, o?: RequestInit): Promise<any> }).api(caminho, opcoes);
+  } catch (e) {
+    // Falhou antes de o pedido sair: é defeito, nunca queda de internet, e nada chegou ao servidor.
+    throw traduzirErro(e, 'leitura', { saiu: false });
+  }
+  try {
+    return conferirResposta(await pedido);
+  } catch (e) {
+    // Pedido cancelado pela própria tela: segue como veio.
+    throw opcoes?.signal?.aborted ? e : traduzirErro(e, tipo);
+  }
+}
+
+/** Upload provisório da API de dados. É `fetch` nativo (caminho absoluto), com o erro na mesma forma do `api()`. */
+async function enviarArquivo(caminho: string, file: File): Promise<{ upload_id: number }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch(caminho, { method: 'POST', body: fd, credentials: 'same-origin' });
+    const corpo = await res.json().catch((e) => { if (res.ok === false) return null; throw e; });
+    if (res.ok === false || corpo?.erro) throw erroDoEnvio(res.status, corpo);
+    return conferirResposta(corpo);
+  } catch (e) {
+    throw traduzirErro(e, 'envio');
+  }
+}
 
 // #860: toda remoção de DENTRO de um estudo é `PATCH …/remover`, nunca DELETE. O shell
 // só deixa `admin` usar DELETE em rota de app (SDK, permissoes.md § Contrato uniforme
@@ -69,15 +106,15 @@ export function listarEstudos(filtros: { tipo_empreendimento?: string; status?: 
   if (filtros.tipo_empreendimento) qs.set('tipo_empreendimento', filtros.tipo_empreendimento);
   if (filtros.status) qs.set('status', filtros.status);
   const sufixo = qs.toString() ? `?${qs}` : '';
-  return urbiVerso.api(`/estudos${sufixo}`);
+  return chamar(`/estudos${sufixo}`);
 }
 
 export function criarEstudo(dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/estudos`, { method: 'POST', body: JSON.stringify(dados) });
 }
 
 export function buscarEstudo(id: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${id}`);
+  return chamar(`/estudos/${id}`);
 }
 
 // `signal` (opcional) liga o PATCH a um AbortController — permite cancelar uma
@@ -85,94 +122,94 @@ export function buscarEstudo(id: number): Promise<any> {
 // antiga chegue depois e sobrescreva o valor atual do campo (#87). Chamadas sem
 // o argumento seguem idênticas (signal = undefined ⇒ fetch sem aborto).
 export function atualizarEstudo(id: number, dados: Record<string, any>, signal?: AbortSignal): Promise<any> {
-  return urbiVerso.api(`/estudos/${id}`, { method: 'PATCH', body: JSON.stringify(dados), signal });
+  return chamar(`/estudos/${id}`, { method: 'PATCH', body: JSON.stringify(dados), signal });
 }
 
 export function removerEstudo(id: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${id}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${id}/remover`, { method: 'PATCH' });
 }
 
 export function duplicarEstudo(id: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${id}/duplicar`, { method: 'POST' });
+  return chamar(`/estudos/${id}/duplicar`, { method: 'POST' });
 }
 
 /** Cria um estudo Avançado novo a partir de um Preliminar. Responde `{ estudo, relatorio }`. */
 export function derivarAvancado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/derivar-avancado`, { method: 'POST' });
+  return chamar(`/estudos/${estudoId}/derivar-avancado`, { method: 'POST' });
 }
 
 export function transicaoStatus(id: number, status: string): Promise<any> {
-  return urbiVerso.api(`/estudos/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
+  return chamar(`/estudos/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
 }
 
 // ── Membros ──
 export function listarMembros(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/membros`);
+  return chamar(`/estudos/${estudoId}/membros`);
 }
 export function adicionarMembro(estudoId: number, usuarioId: number, funcao: string): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/membros`, {
+  return chamar(`/estudos/${estudoId}/membros`, {
     method: 'POST', body: JSON.stringify({ usuario_id: usuarioId, funcao }),
   });
 }
 export function alterarFuncaoMembro(estudoId: number, usuarioId: number, funcao: string): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/membros/${usuarioId}`, {
+  return chamar(`/estudos/${estudoId}/membros/${usuarioId}`, {
     method: 'PATCH', body: JSON.stringify({ funcao }),
   });
 }
 export function removerMembro(estudoId: number, usuarioId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/membros/${usuarioId}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/membros/${usuarioId}/remover`, { method: 'PATCH' });
 }
 
 // ── Imóveis ──
 export function listarImoveis(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/imoveis`);
+  return chamar(`/estudos/${estudoId}/imoveis`);
 }
 export function vincularImovel(estudoId: number, imovelNucleoId: number, tipoImovel?: string): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/imoveis`, {
+  return chamar(`/estudos/${estudoId}/imoveis`, {
     method: 'POST', body: JSON.stringify({ imovel_nucleo_id: imovelNucleoId, tipo_imovel: tipoImovel }),
   });
 }
 export function desvincularImovel(estudoId: number, vinculoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/imoveis/${vinculoId}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/imoveis/${vinculoId}/remover`, { method: 'PATCH' });
 }
 
 // ── Benchmarks ──
 export function listarBenchmarks(tipo?: string): Promise<any> {
   const sufixo = tipo ? `?tipo_empreendimento=${tipo}` : '';
-  return urbiVerso.api(`/benchmarks${sufixo}`);
+  return chamar(`/benchmarks${sufixo}`);
 }
 export function criarBenchmark(dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/benchmarks`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/benchmarks`, { method: 'POST', body: JSON.stringify(dados) });
 }
 export function atualizarBenchmark(id: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/benchmarks/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
+  return chamar(`/benchmarks/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
 }
 export function removerBenchmark(id: number): Promise<any> {
-  return urbiVerso.api(`/benchmarks/${id}`, { method: 'DELETE' });
+  return chamar(`/benchmarks/${id}`, { method: 'DELETE' });
 }
 /** Semeia os indicadores padrão que faltam; com `campos`, só esses (#971). */
 export function semearBenchmarks(campos?: string[]): Promise<any> {
-  return urbiVerso.api(`/benchmarks/semear`, campos
+  return chamar(`/benchmarks/semear`, campos
     ? { method: 'POST', body: JSON.stringify({ campos }) }
     : { method: 'POST' });
 }
 
 // ── Config ──
 export function buscarConfig(): Promise<any> {
-  return urbiVerso.api(`/config`);
+  return chamar(`/config`);
 }
 
 // ── Avançado: parâmetros globais e cronograma ──
 export function buscarParametrosAvancado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/parametros`);
+  return chamar(`/estudos/${estudoId}/avancado/parametros`);
 }
 export function atualizarParametrosAvancado(estudoId: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/parametros`, {
+  return chamar(`/estudos/${estudoId}/avancado/parametros`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function buscarCronogramaAvancado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cronograma`);
+  return chamar(`/estudos/${estudoId}/avancado/cronograma`);
 }
 /**
  * #252: salva vários eventos numa única chamada — uma reancoragem só. O
@@ -181,7 +218,7 @@ export function buscarCronogramaAvancado(estudoId: number): Promise<any> {
  * "UI e API andam sempre juntas" — endpoint sem tela que o chame é dívida.
  */
 export function atualizarCronogramaLote(estudoId: number, eventos: Record<string, Record<string, any>>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cronograma`, {
+  return chamar(`/estudos/${estudoId}/avancado/cronograma`, {
     method: 'PATCH', body: JSON.stringify({ eventos }),
   });
 }
@@ -189,61 +226,61 @@ export function atualizarCronogramaLote(estudoId: number, eventos: Record<string
 // ── Avançado: curvas de distribuição (globais) ──
 /** `comUso` pede `estudos_em_uso` em cada curva (só a aba Curvas do Painel mostra o número). */
 export function listarCurvas(comUso = false): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas${comUso ? '?com_uso=1' : ''}`);
+  return chamar(`/avancado/curvas${comUso ? '?com_uso=1' : ''}`);
 }
 export function criarCurva(dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/avancado/curvas`, { method: 'POST', body: JSON.stringify(dados) });
 }
 export function atualizarCurva(id: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
+  return chamar(`/avancado/curvas/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
 }
 export function removerCurva(id: number): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas/${id}`, { method: 'DELETE' });
+  return chamar(`/avancado/curvas/${id}`, { method: 'DELETE' });
 }
 export function semearCurvas(): Promise<any> {
-  return urbiVerso.api(`/avancado/curvas/semear`, { method: 'POST' });
+  return chamar(`/avancado/curvas/semear`, { method: 'POST' });
 }
 
 // ── Avançado: receitas no formato do motor (fases + alocações joinadas) ──
 // Usado por tela-fluxo-ver / gráficos / exportar (cada fase = uma linha de receita).
 export function listarReceitasAvancado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/receitas`);
+  return chamar(`/estudos/${estudoId}/avancado/receitas`);
 }
 
 // ── Preliminar: catálogo de Produtos (#315) ──
 export function listarProdutosPreliminar(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/preliminar/produtos`);
+  return chamar(`/estudos/${estudoId}/preliminar/produtos`);
 }
 export function criarProdutoPreliminar(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/preliminar/produtos`, {
+  return chamar(`/estudos/${estudoId}/preliminar/produtos`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarProdutoPreliminar(estudoId: number, pid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/preliminar/produtos/${pid}`, {
+  return chamar(`/estudos/${estudoId}/preliminar/produtos/${pid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerProdutoPreliminar(estudoId: number, pid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/preliminar/produtos/${pid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/preliminar/produtos/${pid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: catálogo de Tipologias (nível estudo — Lote 6 · #19) ──
 export function listarTipologiasCatalogo(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/tipologias`);
+  return chamar(`/estudos/${estudoId}/avancado/tipologias`);
 }
 export function criarTipologia(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/tipologias`, {
+  return chamar(`/estudos/${estudoId}/avancado/tipologias`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarTipologia(estudoId: number, tid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/tipologias/${tid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/tipologias/${tid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerTipologia(estudoId: number, tid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/tipologias/${tid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/tipologias/${tid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: Fases (Absorção/Fluxo por fase — Lote 6 · #21) ──
@@ -252,91 +289,91 @@ export function removerTipologia(estudoId: number, tid: number): Promise<any> {
 // — #168: antes as duas telas faziam CRUD na mesma lista sem discriminador.
 export function listarFasesAvancado(estudoId: number, tipo?: 'cronograma' | 'receita'): Promise<any> {
   const sufixo = tipo ? `?tipo=${tipo}` : '';
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases${sufixo}`);
+  return chamar(`/estudos/${estudoId}/avancado/fases${sufixo}`);
 }
 export function criarFaseAvancado(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases`, {
+  return chamar(`/estudos/${estudoId}/avancado/fases`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarFaseAvancado(estudoId: number, fid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases/${fid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/fases/${fid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerFaseAvancado(estudoId: number, fid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases/${fid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/fases/${fid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: Alocações de venda (tipologia → fase — Lote 6 · #19) ──
 export function criarAlocacao(estudoId: number, fid: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes`, {
+  return chamar(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarAlocacao(estudoId: number, fid: number, aid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes/${aid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes/${aid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerAlocacao(estudoId: number, fid: number, aid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes/${aid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/fases/${fid}/alocacoes/${aid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: linhas de custo ──
 export function listarCustosAvancado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/custos`);
+  return chamar(`/estudos/${estudoId}/avancado/custos`);
 }
 export function criarCustoAvancado(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/custos`, {
+  return chamar(`/estudos/${estudoId}/avancado/custos`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarCustoAvancado(estudoId: number, cid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/custos/${cid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/custos/${cid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerCustoAvancado(estudoId: number, cid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/custos/${cid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/custos/${cid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: Funding — operações (#355, substitui o Capital Stack) ──
 export function listarFundingOperacoes(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/funding`);
+  return chamar(`/estudos/${estudoId}/avancado/funding`);
 }
 export function criarFundingOperacao(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/funding`, {
+  return chamar(`/estudos/${estudoId}/avancado/funding`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarFundingOperacao(estudoId: number, oid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/funding/${oid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/funding/${oid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerFundingOperacao(estudoId: number, oid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/funding/${oid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/funding/${oid}/remover`, { method: 'PATCH' });
 }
 
 // ── Avançado: Cenários salvos (Etapa 8 · #56) ──
 // Cada cenário guarda um par de deltas percentuais (preço de venda, custo de
 // obra); o motor reaplica-os (aplicarCenario) ao recalcular o fluxo.
 export function listarCenarios(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cenarios`);
+  return chamar(`/estudos/${estudoId}/avancado/cenarios`);
 }
 export function criarCenario(estudoId: number, dados: Record<string, any> = {}): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cenarios`, {
+  return chamar(`/estudos/${estudoId}/avancado/cenarios`, {
     method: 'POST', body: JSON.stringify(dados),
   });
 }
 export function atualizarCenario(estudoId: number, cid: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cenarios/${cid}`, {
+  return chamar(`/estudos/${estudoId}/avancado/cenarios/${cid}`, {
     method: 'PATCH', body: JSON.stringify(dados),
   });
 }
 export function removerCenario(estudoId: number, cid: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/avancado/cenarios/${cid}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/avancado/cenarios/${cid}/remover`, { method: 'PATCH' });
 }
 
 // ── Módulo imobiliário (glebas/lotes/imóveis/parcelamentos) ──
@@ -347,7 +384,7 @@ export function removerCenario(estudoId: number, cid: number): Promise<any> {
 // Resposta de erro sempre LANÇA: os consumidores leem `dados ?? []`, e um `{ erro: true }`
 // resolvido viraria lista vazia — "nenhum lote" no lugar de "sem permissão".
 async function terrenos(caminho: string): Promise<any> {
-  const r = await urbiVerso.api(`/terrenos${caminho}`);
+  const r = await chamar(`/terrenos${caminho}`);
   if (r?.erro) throw new Error(r.mensagem || 'Módulo imobiliário indisponível');
   return r;
 }
@@ -382,110 +419,100 @@ export function buscarImovelNucleo(id: number): Promise<any> {
 // ligados ao imóvel do módulo imobiliário pelo id dele (único). Nada é escrito no módulo.
 /** Todos os cadastros; com `imoveis`, só os desses ids (até 200 por chamada; a lista vai separada por vírgula). */
 export function listarLoteParametros(imoveis?: number[]): Promise<any> {
-  return urbiVerso.api(imoveis ? `/lote-parametros?imoveis=${imoveis}` : `/lote-parametros`);
+  return chamar(imoveis ? `/lote-parametros?imoveis=${imoveis}` : `/lote-parametros`);
 }
 export function salvarLoteParametros(imovelId: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/lote-parametros/${imovelId}`, { method: 'PUT', body: JSON.stringify(dados) });
+  return chamar(`/lote-parametros/${imovelId}`, { method: 'PUT', body: JSON.stringify(dados) });
 }
 export function importarLoteParametros(itens: Record<string, any>[]): Promise<any> {
-  return urbiVerso.api(`/lote-parametros/importar`, { method: 'POST', body: JSON.stringify({ itens }) });
+  return chamar(`/lote-parametros/importar`, { method: 'POST', body: JSON.stringify({ itens }) });
 }
 
 // ── Apelo Comercial (IA) ──
 export function buscarApelo(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/apelo-comercial`);
+  return chamar(`/estudos/${estudoId}/apelo-comercial`);
 }
 
 // ── Análise de Mercado (#199) ──
 // Snapshot de MERCADO do estudo. `{ analise: null }` é resposta normal: o
 // estudo existe e nunca rodou a análise. Quem preenche é a rota de IA (#200).
 export function buscarAnaliseMercado(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/analise-mercado`);
+  return chamar(`/estudos/${estudoId}/analise-mercado`);
 }
 // Roda a análise de IA (#200). Sob demanda — nunca por carga de tela. `projeto`
 // leva os números já derivados na tela, que entram só como contexto do prompt.
 export function rodarAnaliseMercado(estudoId: number, projeto: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/analise-mercado`, {
+  return chamar(`/estudos/${estudoId}/analise-mercado`, {
     method: 'POST', body: JSON.stringify({ projeto }),
   });
 }
 /** "Coletar agora" (#1120): a coleta da rotina diária, só para a região do estudo. */
 export function coletarMercadoAgora(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/analise-mercado/coletar`, { method: 'POST' });
+  return chamar(`/estudos/${estudoId}/analise-mercado/coletar`, { method: 'POST' });
 }
 export function definirRegiaoMercado(estudoId: number, regiaoId: number | null): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/analise-mercado/regiao`, {
+  return chamar(`/estudos/${estudoId}/analise-mercado/regiao`, {
     method: 'PATCH', body: JSON.stringify({ regiao_mercado_id: regiaoId }),
   });
 }
 
 // ── Regiões monitoradas (#200) — registro global, coletadas diariamente ──
 export function listarRegioesMercado(): Promise<any> {
-  return urbiVerso.api(`/mercado/regioes`);
+  return chamar(`/mercado/regioes`);
 }
 export function lerColetasRecentesMercado(): Promise<any> {
-  return urbiVerso.api(`/mercado/coletas-recentes`);
+  return chamar(`/mercado/coletas-recentes`);
 }
 export function criarRegiaoMercado(dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/mercado/regioes`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/mercado/regioes`, { method: 'POST', body: JSON.stringify(dados) });
 }
 export function atualizarRegiaoMercado(id: number, dados: Record<string, any>): Promise<any> {
-  return urbiVerso.api(`/mercado/regioes/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
+  return chamar(`/mercado/regioes/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
 }
 export function removerRegiaoMercado(id: number): Promise<any> {
-  return urbiVerso.api(`/mercado/regioes/${id}`, { method: 'DELETE' });
+  return chamar(`/mercado/regioes/${id}`, { method: 'DELETE' });
 }
 export function listarColetasMercado(regiaoId: number): Promise<any> {
-  return urbiVerso.api(`/mercado/regioes/${regiaoId}/coletas`);
+  return chamar(`/mercado/regioes/${regiaoId}/coletas`);
 }
-export async function uploadDocumentoApelo(file: File): Promise<{ upload_id: number }> {
-  const fd = new FormData();
-  fd.append('file', file);
-  const res = await fetch('/api/dados/viabilidade/apelo_comercial_documentos/__upload?coluna=documento', {
-    method: 'POST', body: fd, credentials: 'same-origin',
-  });
-  return res.json();
+export function uploadDocumentoApelo(file: File): Promise<{ upload_id: number }> {
+  return enviarArquivo('/api/dados/viabilidade/apelo_comercial_documentos/__upload?coluna=documento', file);
 }
 export function anexarDocumentoApelo(estudoId: number, dados: { upload_id?: number; tipo_dado?: string; texto_adicional?: string; nome_arquivo?: string }): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/apelo-comercial/documentos`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/estudos/${estudoId}/apelo-comercial/documentos`, { method: 'POST', body: JSON.stringify(dados) });
 }
 export function removerDocumentoApelo(estudoId: number, docId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/apelo-comercial/documentos/${docId}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/apelo-comercial/documentos/${docId}/remover`, { method: 'PATCH' });
 }
 export function analisarApelo(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/apelo-comercial`, { method: 'POST' });
+  return chamar(`/estudos/${estudoId}/apelo-comercial`, { method: 'POST' });
 }
 
 // ── Documentos do estudo: itens do Data room (arquivo ou link) e imagem principal ──
 export function listarDocumentosEmpreendimento(estudoId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos`);
+  return chamar(`/estudos/${estudoId}/empreendimento/documentos`);
 }
-export async function uploadDocumentoEmpreendimento(file: File): Promise<{ upload_id: number }> {
-  const fd = new FormData();
-  fd.append('file', file);
-  const res = await fetch('/api/dados/viabilidade/estudo_documentos/__upload?coluna=documento', {
-    method: 'POST', body: fd, credentials: 'same-origin',
-  });
-  return res.json();
+export function uploadDocumentoEmpreendimento(file: File): Promise<{ upload_id: number }> {
+  return enviarArquivo('/api/dados/viabilidade/estudo_documentos/__upload?coluna=documento', file);
 }
 /** Cria um item do Data room: arquivo (`upload_id`) ou link, um dos dois. */
 export function anexarDocumentoEmpreendimento(estudoId: number, dados: {
   secao: SecaoDataRoom; nome: string; upload_id?: number; link?: string; categoria?: string; nome_arquivo?: string;
 }): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos`, { method: 'POST', body: JSON.stringify(dados) });
+  return chamar(`/estudos/${estudoId}/empreendimento/documentos`, { method: 'POST', body: JSON.stringify(dados) });
 }
 export function editarDocumentoEmpreendimento(estudoId: number, docId: number, dados: {
   nome?: string; secao?: SecaoDataRoom; imagem_principal?: boolean;
 }): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos/${docId}`, { method: 'PATCH', body: JSON.stringify(dados) });
+  return chamar(`/estudos/${estudoId}/empreendimento/documentos/${docId}`, { method: 'PATCH', body: JSON.stringify(dados) });
 }
 export function removerDocumentoEmpreendimento(estudoId: number, docId: number): Promise<any> {
-  return urbiVerso.api(`/estudos/${estudoId}/empreendimento/documentos/${docId}/remover`, { method: 'PATCH' });
+  return chamar(`/estudos/${estudoId}/empreendimento/documentos/${docId}/remover`, { method: 'PATCH' });
 }
 
 // ── Usuários (para gestão de membros) ──
 export async function listarUsuarios(): Promise<any[]> {
-  const res = await urbiVerso.api('/shell/apps/viabilidade/roles/usuarios');
+  const res = await chamar('/shell/apps/viabilidade/roles/usuarios');
   const usuarios = Array.isArray(res) ? res : (res?.usuarios || []);
   return [...usuarios].sort((a, b) =>
     (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR', { sensitivity: 'base' }));
