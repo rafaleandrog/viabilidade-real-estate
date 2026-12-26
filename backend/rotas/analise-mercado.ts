@@ -274,7 +274,11 @@ rotasAnaliseMercado.patch('/mercado/regioes/:rid', async (req: Request, res: Res
     }
     if (Object.keys(dados).length === 0) { erro(res, 400, 'NENHUM_CAMPO', 'Nenhum campo para atualizar'); return; }
     const conferido = validarCampos('mercado_regioes', dados);
-    if ('mensagem' in conferido) { erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem); return; }
+    if ('mensagem' in conferido) {
+      // A existência vem antes do valor, como em `/estudos`.
+      if (!(await req.dados!.buscar('mercado_regioes', rid))) { erro(res, 404, 'REGIAO_NAO_ENCONTRADA', 'Região não encontrada'); return; }
+      erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem); return;
+    }
     const atualizada = await req.dados!.atualizar('mercado_regioes', rid, conferido.dados);
     if (!atualizada) { erro(res, 404, 'REGIAO_NAO_ENCONTRADA', 'Região não encontrada'); return; }
     res.json(atualizada);

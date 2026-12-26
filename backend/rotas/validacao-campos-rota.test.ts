@@ -15,6 +15,15 @@ import { ROTULOS_DE_CAMPO, ROTULOS_DE_OPCAO, validarCampos } from './validacao-c
 const TABELAS = (esquema as any).tabelas as Record<string, { colunas: Record<string, any> }>;
 type Tabela = 'estudos' | 'mercado_regioes';
 
+/** NUMERIC(p,s): arredonda o número ESCRITO (metade para cima), em inteiros exatos. */
+function estoura(v: number, precisao: number, escala: number): boolean {
+  const texto = String(Math.abs(v));
+  if (texto.includes('e')) return Math.abs(v) >= 1;
+  const [inteiro, fracao = ''] = texto.split('.');
+  const comUmaAMais = BigInt(inteiro + fracao.padEnd(escala + 1, '0').slice(0, escala + 1));
+  return (comUmaAMais + BigInt(5)) / BigInt(10) >= BigInt(10) ** BigInt(precisao);
+}
+
 function recusaDoBanco(tabela: string, dados: Record<string, any>): string | null {
   for (const [campo, v] of Object.entries(dados)) {
     const c = TABELAS[tabela]?.colunas[campo];
@@ -23,13 +32,13 @@ function recusaDoBanco(tabela: string, dados: Record<string, any>): string | nul
     if (c.opcoes && !c.opcoes.includes(v)) return `${campo}: fora das opções`;
     if (c.tipo === 'booleano' && typeof v !== 'boolean') return `${campo}: booleano`;
     if ((c.tipo === 'texto' || c.tipo === 'texto_longo') && typeof v !== 'string') return `${campo}: texto`;
-    if (c.tipo === 'texto' && v.length > c.limite) return `${campo}: longo demais`;
+    if (c.tipo === 'texto' && [...v].length > c.limite) return `${campo}: longo demais`;
     if (c.tipo === 'inteiro' || c.tipo === 'referencia') {
-      if (!Number.isInteger(v) || Math.abs(v) > 2147483647) return `${campo}: inteiro`;
+      if (!Number.isInteger(v) || v > 2147483647 || v < -2147483648) return `${campo}: inteiro`;
     }
     if (c.tipo === 'decimal') {
       if (typeof v !== 'number' || !Number.isFinite(v)) return `${campo}: número`;
-      if (Math.abs(Number(v.toFixed(c.escala))) >= 10 ** (c.precisao - c.escala)) return `${campo}: estouro`;
+      if (estoura(v, c.precisao, c.escala)) return `${campo}: estouro`;
     }
   }
   return null;
@@ -133,10 +142,12 @@ const COM_REGRA_PROPRIA = new Set([
 test('toda coluna e toda opção das duas tabelas têm o nome da tela, e só elas', () => {
   for (const tabela of ['estudos', 'mercado_regioes'] as Tabela[]) {
     const colunas = TABELAS[tabela].colunas;
-    // A cópia antiga do nome só o servidor escreve (e nenhum arquivo novo a cita).
-    const doCliente = Object.keys(colunas).filter((c) => c !== ['nome', 'exibicao'].join('_'));
+    // Fora: a cópia antiga do nome, que só o servidor escreve, e as colunas
+    // aposentadas, que nenhuma tela mostra — a mensagem delas usa o nome da coluna.
+    const semTela = (c: string) => c === ['nome', 'exibicao'].join('_') || c.startsWith('licenciamento');
+    const doCliente = Object.keys(colunas).filter((c) => !semTela(c));
     assert.deepEqual(Object.keys(ROTULOS_DE_CAMPO[tabela]).sort(), doCliente.sort(), tabela);
-    const comOpcoes = Object.entries(colunas).filter(([, c]) => c.opcoes);
+    const comOpcoes = Object.entries(colunas).filter(([k, c]) => c.opcoes && !semTela(k));
     assert.deepEqual(Object.keys(ROTULOS_DE_OPCAO[tabela]).sort(), comOpcoes.map(([k]) => k).sort(), tabela);
     for (const [campo, c] of comOpcoes) {
       assert.deepEqual(Object.keys(ROTULOS_DE_OPCAO[tabela][campo]).sort(), [...c.opcoes].sort(), campo);
@@ -150,7 +161,7 @@ test('PATCH /estudos: valor que a coluna não guarda volta 400 com o nome do cam
       if (COM_REGRA_PROPRIA.has(campo)) continue;
       const codigo = campo === 'origem_terreno' ? 'ORIGEM_INVALIDA' : 'CAMPO_INVALIDO';
       for (const v of sujos(c)) {
-        await recusa(pedir, banco, 'PATCH', '/estudos/1', { [campo]: v }, `"${ROTULOS_DE_CAMPO.estudos[campo]}"`, codigo);
+        await recusa(pedir, banco, 'PATCH', '/estudos/1', { [campo]: v }, `"${ROTULOS_DE_CAMPO.estudos[campo] ?? campo}"`, codigo);
       }
     }
   });
@@ -284,4 +295,29 @@ test('duplicar não passa pelo validador: a cópia segue como antes', () => {
   // Linha antiga com um valor que o PATCH hoje recusaria segue duplicável.
   const copia = montarCopiaEstudo({ id: 1, nome: 'x', permuta_fisica_modo: 'unidade', ret_pct: '4.00' });
   assert.deepEqual(copia, { nome: 'x', permuta_fisica_modo: 'unidade', ret_pct: 4 });
+});
+
+test('o limite do banco: arredonda o número escrito, conta caracteres e usa o intervalo inteiro', async () => {
+  await comApp(async (pedir, banco) => {
+    // `toFixed` diria 999.99 e 999999.99; o banco arredonda para cima e estoura.
+    for (const [campo, v] of [['ret_pct', 999.995], ['gabarito_maximo', 999999.995], ['ret_pct', -999.995]] as const) {
+      await recusa(pedir, banco, 'PATCH', '/estudos/1', { [campo]: v }, `"${ROTULOS_DE_CAMPO.estudos[campo]}"`);
+    }
+    for (const corpo of [{ ret_pct: 999.994 }, { gabarito_maximo: 999999.994 }, { matricula: '😀'.repeat(100) }]) {
+      const r = await pedir('PATCH', '/estudos/1', corpo);
+      assert.equal(r.status, 200, `${JSON.stringify(corpo)} → ${JSON.stringify(r.corpo)}`);
+    }
+    const r = await pedir('PATCH', '/mercado/regioes/7', { ordem: -2147483648 });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    await recusa(pedir, banco, 'PATCH', '/mercado/regioes/7', { ordem: -2147483649 }, '"Ordem"');
+  });
+});
+
+test('PATCH de região que não existe responde 404 mesmo com valor sujo', async () => {
+  await comApp(async (pedir, banco) => {
+    const r = await pedir('PATCH', '/mercado/regioes/999', { ativa: 'x' });
+    assert.equal(r.status, 404, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.codigo, 'REGIAO_NAO_ENCONTRADA');
+    assert.equal(banco.escritas.length, 0);
+  });
 });

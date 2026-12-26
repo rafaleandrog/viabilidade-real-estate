@@ -48,8 +48,8 @@ const STATUS = ['rascunho', 'em_analise', 'aprovado', 'reprovado', 'arquivado'];
 // `if (valor === null || valor === undefined) continue;` — `null` em coluna
 // opcional é ACEITO. O que o shell recusa é `typeof valor !== 'number'`, e o
 // que a tela mandava era STRING (coluna `decimal` volta do Postgres como
-// string). Quem trata isso agora é `coagirNumericosDeclarados`
-// (`./coercao-numerica.ts`), que tem o histórico completo. Esta lista continua
+// string). Quem trata isso agora é `validarCampos` (`./validacao-campos.ts`),
+// que converte o texto numérico antes de gravar. Esta lista continua
 // porque o motivo SEMÂNTICO acima vale por si.
 const CAMPOS_SOMENTE_AVANCADO = new Set([
   'taxa_desconto_aa', 'juros_tabela_aa_padrao',
@@ -108,7 +108,7 @@ const CAMPOS_APOSENTADOS = new Set([
 // Só que o shell ACEITA `null` (medido em `validarUpdate`, no shell) e recusa
 // STRING — e `ret_pct` tem `padrao: 4`, então nunca é `null`: a lista era um
 // no-op para o sintoma que motivou a issue. Quem resolve é
-// `coagirNumericosDeclarados` (`./coercao-numerica.ts`). Não recrie a lista.
+// `validarCampos` (`./validacao-campos.ts`). Não recrie a lista.
 
 
 // Nunca via PATCH: identidade/estado/autor gerados, colunas de soft-delete

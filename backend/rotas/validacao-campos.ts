@@ -46,7 +46,6 @@ export const ROTULOS_DE_OPCAO: Record<Tabela, Record<string, Record<string, stri
     permuta_financeira_residencial_modo: PERMUTA_FINANCEIRA,
     permuta_financeira_nao_residencial_modo: PERMUTA_FINANCEIRA,
     projetos_modo: { pct_vgv: '% VGV', valor_fixo: 'R$ (fixo)', pct_constr: '% Construção' },
-    licenciamento_modo: { pct_vgv: '% VGV', valor_fixo: 'R$ (fixo)' },
     infra_modo: { pct_vgv: '% VGV', valor_fixo: 'R$', valor_m2: 'R$/m²' },
     construcao_modo: { valor_m2: 'R$/m²', valor_total: 'R$ (total)' },
     permuta_fisica_modo: PERMUTA_FISICA,
@@ -80,7 +79,6 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     terreno_manual_nome: 'Nome do terreno',
     terreno_manual_cidade: 'Cidade do terreno',
     terreno_manual_area: 'Área do terreno',
-    area_terreno_nucleo: 'Área do terreno',
     area_media_lote_m2: 'Área média do lote',
     preco_venda_m2: 'Preço de venda',
     preco_venda_m2_residencial: 'Preço venda residencial',
@@ -136,9 +134,6 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     projetos_pct: 'Projetos (%)',
     projetos_valor_fixo: 'Projetos (R$)',
     projetos_valor_canonico: 'Projetos (R$)',
-    licenciamento_modo: 'Unidade de Licenciamento',
-    licenciamento_pct: 'Licenciamento (% VGV)',
-    licenciamento_valor_fixo: 'Licenciamento (R$)',
     infra_modo: 'Unidade de Infraestrutura',
     custo_infra_m2: 'Infraestrutura (R$/m²)',
     infra_valor_fixo: 'Infraestrutura (R$)',
@@ -206,6 +201,7 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     investidor_juros_aa: 'Juros do investidor',
     investidor_carencia_meses: 'Carência do investidor',
     investidor_parcelas: 'Parcelas do investidor',
+    area_terreno_nucleo: 'Área do terreno',
   },
   mercado_regioes: {
     nome: 'Nome',
@@ -221,6 +217,9 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
 };
 
 const INT4_MAX = 2147483647;
+
+// VARCHAR(n) conta caracteres; `length` conta unidades UTF-16.
+const tamanho = (s: string): number => [...s].length;
 
 const lista = (itens: string[]): string =>
   itens.length < 2 ? itens.join('') : `${itens.slice(0, -1).join(', ')} ou ${itens[itens.length - 1]}`;
@@ -240,12 +239,12 @@ function conferir(tabela: Tabela, campo: string, col: Coluna, valor: unknown): {
     case 'texto':
     case 'texto_longo': {
       if (campo === 'uf') {
-        return typeof valor === 'string' && valor.length <= col.limite!
+        return typeof valor === 'string' && tamanho(valor) <= col.limite!
           ? { valor }
           : { erro: `${nome} aceita a sigla do estado, com até ${col.limite} letras (ex.: DF).` };
       }
       if (typeof valor !== 'string') return { erro: `${nome} aceita só texto.` };
-      if (col.tipo === 'texto' && col.limite && valor.length > col.limite) {
+      if (col.tipo === 'texto' && col.limite && tamanho(valor) > col.limite) {
         return { erro: `${nome} aceita até ${col.limite} caracteres.` };
       }
       return { valor };
@@ -256,7 +255,7 @@ function conferir(tabela: Tabela, campo: string, col: Coluna, valor: unknown): {
     case 'referencia': {
       const n = numeroEstrito(valor);
       if (n === null || !Number.isInteger(n)) return { erro: `${nome} aceita só número inteiro.` };
-      if (Math.abs(n) > INT4_MAX) return { erro: `${nome} aceita número inteiro até ${INT4_MAX}.` };
+      if (n > INT4_MAX || n < -INT4_MAX - 1) return { erro: `${nome} aceita número inteiro até ${INT4_MAX}.` };
       return { valor: n };
     }
     case 'decimal': {
@@ -264,8 +263,12 @@ function conferir(tabela: Tabela, campo: string, col: Coluna, valor: unknown): {
       if (n === null) return { erro: `${nome} aceita só número.` };
       // NUMERIC(p,s): o banco arredonda para `s` casas e recusa o que passar da precisão.
       const escala = col.escala ?? 2;
-      const teto = 10 ** ((col.precisao ?? 10) - escala) - 10 ** -escala;
-      if (Math.abs(Number(n.toFixed(escala))) > teto) {
+      const inteiras = (col.precisao ?? 10) - escala;
+      const teto = 10 ** inteiras - 10 ** -escala;
+      // O banco arredonda o número escrito, metade para cima: a partir do teto mais meia casa, estoura.
+      // `toFixed` não serve: arredonda o binário, e `999.995` viraria `999.99`.
+      const primeiroQueEstoura = Number(`${'9'.repeat(inteiras)}.${'9'.repeat(escala)}5`);
+      if (Math.abs(n) >= primeiroQueEstoura) {
         const texto = teto.toLocaleString('pt-BR', { minimumFractionDigits: escala, maximumFractionDigits: escala });
         return { erro: `${nome} aceita número até ${texto}.` };
       }

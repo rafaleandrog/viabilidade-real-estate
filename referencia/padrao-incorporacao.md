@@ -385,7 +385,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > `permuta_fisica_modo: 'area_m2'`, valores nulos, `quantidade: 0` — é **exatamente o padrão de
 > criação declarado no `schema.json`** (`permuta_fisica_modo.padrao = "area_m2"`,
 > `permuta_fisica_quantidade.padrao = 0`, `schema.json:116,121`), e o `POST /estudos` monta os
-> dados por allowlist (`backend/rotas/estudos.ts:177-191`) sem citar campo de permuta algum.
+> dados por allowlist (`backend/rotas/estudos.ts:525-535`) sem citar campo de permuta algum.
 >
 > **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:490` devolve
 > `nothing` quando `nivel_analise === 'avancado'`, e Premissas é a **única** escritora de
