@@ -59,6 +59,8 @@ Arquivado só o `aprovador` edita, e para o `editor` elas ficam em modo de leitu
 
 ### Criar um estudo Avançado a partir deste
 
+O cabeçalho do estudo diz em qual [Empresa](empresas) ele está; quem é editor ou aprovador a troca pelo botão **Empresa**.
+
 No cabeçalho do estudo, ao lado de **Membros**, o botão **Criar estudo Avançado a partir deste** aparece
 para quem pode editar o estudo Preliminar. Ele abre uma confirmação que lista o que vai e o que fica a
 completar, e o botão **Criar** gera um estudo Avançado **novo**, em Rascunho, com você como editor.

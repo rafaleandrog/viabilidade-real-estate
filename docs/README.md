@@ -31,18 +31,18 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 
 ### O Painel
 
-A tela inicial tem cinco abas: **Estudos**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
+A tela inicial tem seis abas: **Estudos**, **Empresas**, **Terrenos**, **Benchmark**, **Curvas** e **Regiões
 monitoradas**. A aba **Estudos** mostra um cartão por estudo ao qual você tem acesso. No cartão ficam a
 foto do estudo (ou o ícone do tipo), o nome e, embaixo dele, tipo, nível, criador, área do terreno (**Terreno
 real**, do módulo imobiliário, ou **Terreno digitado**), área
-líquida de venda e data da última atualização; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
+líquida de venda, data da última atualização e a [Empresa](empresas), se o estudo estiver em uma; ao lado, **VGV**, **Margem**, **ROI** e o status. O VGV
 sai em R$ milhões, com uma casa; passar o ponteiro mostra o valor exato e a definição usada. Um "—" quer
 dizer que o número não existe ou não pôde ser calculado, e o motivo aparece ao passar o ponteiro. Quando
 algum estudo não pôde ser calculado, um aviso acima dos cartões diz quantos. Em
 tela estreita os números ficam abaixo do nome, à esquerda.
 
 Acima dos cartões há uma **busca por nome** (sem acento e sem maiúscula: "agua" acha "Água Branca") e
-os filtros **Tipo** e **Status**, que combinam com ela. À direita, a contagem e o VGV somado dos estudos
+os filtros **Tipo**, **Status** e **Empresa** (este, quando há alguma cadastrada), que combinam com ela. À direita, a contagem e o VGV somado dos estudos
 que o filtro mostra; estudo sem VGV fica fora da soma, e o texto diz quantos. Os arquivados não aparecem
 até você escolher **Mostrar arquivados** (no menu de Status) ou filtrar por Arquivado. Sem estudos, ou
 sem resultado para a busca, a aba mostra um aviso, cada caso com o seu texto.
@@ -56,6 +56,9 @@ ações que a sua função permite: **Abrir**, as transições de status, **Dupl
 com o motivo; o `aprovador` em qualquer status). O `leitor` só vê **Abrir**. É no cabeçalho do estudo
 aberto que se **renomeia**. O botão **Novo estudo** só aparece para quem tem nível de escrita ou admin
 no app.
+
+A aba **Empresas** lista os agrupamentos de estudos, com quantos estudos cada um tem e quantos estão
+aprovados. A Empresa de cada estudo se escolhe no cabeçalho dele. Ver [Empresas](empresas).
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
 detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não

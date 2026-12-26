@@ -517,3 +517,22 @@ export async function listarUsuarios(): Promise<any[]> {
   return [...usuarios].sort((a, b) =>
     (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR', { sensitivity: 'base' }));
 }
+
+// ── Empresas: o agrupamento de estudos do consolidado ──
+export function listarEmpresas(): Promise<any> {
+  return chamar(`/empresas`);
+}
+export function criarEmpresa(dados: { nome: string; descricao?: string }): Promise<any> {
+  return chamar(`/empresas`, { method: 'POST', body: JSON.stringify(dados) });
+}
+export function atualizarEmpresa(id: number, dados: { nome?: string; descricao?: string }): Promise<any> {
+  return chamar(`/empresas/${id}`, { method: 'PATCH', body: JSON.stringify(dados) });
+}
+/** Exclui a Empresa e devolve quantos estudos ficaram sem ela. PATCH: `DELETE` a plataforma só deixa para admin. */
+export function removerEmpresa(id: number): Promise<any> {
+  return chamar(`/empresas/${id}/remover`, { method: 'PATCH' });
+}
+/** Aloca o estudo na Empresa; `null` tira o estudo da Empresa em que ele está. */
+export function alocarEstudoEmpresa(estudoId: number, empresaId: number | null): Promise<any> {
+  return chamar(`/estudos/${estudoId}/empresa`, { method: 'PUT', body: JSON.stringify({ empresa_id: empresaId }) });
+}

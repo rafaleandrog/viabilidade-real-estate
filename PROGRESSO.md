@@ -4,6 +4,19 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Aba Empresas e alocação pela tela (issue 1221, fase 4 de Terrenos e Empresas)
+
+Só frontend e documentação: sem migração, `versao`, `schema.json`, manifesto ou backend. Nenhum número muda.
+
+- **Aba Empresas** no Painel (`frontend/tela-empresas.ts`, rota `/empresas`): cartões, criar, editar e excluir com a contagem dos estudos que
+  ficam sem Empresa. O cartão ainda não abre nada; a página da Empresa é a fase 6.
+- **No estudo**, a Empresa vai no subtítulo para todos, e o botão "Empresa" (editor e aprovador, em qualquer status) abre a janela que grava na
+  hora, fora do rascunho, com o aviso de que só o aprovado entra no consolidado.
+- **Na tela de Estudos**, o nome da Empresa no cartão e o filtro. Os nomes são lidos à parte: se falharem, a lista de estudos segue na tela.
+- As regras puras ficam em `frontend/empresas.ts`. `frontend/empresas.test.ts` percorre criar, alocar, ver, tirar e excluir com as telas contra as
+  rotas do app sobre um banco em memória; o roteiro `scripts/celular/roteiros/empresas.mjs` faz o mesmo com os primitivos reais.
+- **Fica para o dono:** conferir na instância, depois da release.
+
 ## 2026-12-26 — Empresas e alocação de estudos no servidor (issue 1220, fase 3 de Terrenos e Empresas)
 
 Migração `046`, sem dado a transformar, e `versao` 0.1.45. Só servidor: nenhuma tela, dependência ou conta alterada.

@@ -261,6 +261,11 @@ async function semear() {
     const [medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max] = limites;
     await j('PATCH', `/benchmarks/${b.id}`, { medidor_min, medidor_faixa1_ate, medidor_faixa2_ate, medidor_max });
   }
+  // Empresas: uma de nome longo com o Avançado dentro, para a aba, o cartão e o cabeçalho do estudo serem
+  // medidos com nome que não cabe; e uma vazia.
+  const empresa = await j('POST', '/empresas', { nome: 'Incorporadora Parque das Águas Claras Participações e Empreendimentos S.A.', descricao: 'Estudos da zona norte com o sócio local, incluindo os que dependem de desapropriação' });
+  await j('POST', '/empresas', { nome: 'Loteadora Sul' });
+  await j('PUT', `/estudos/${av.id}/empresa`, { empresa_id: empresa.id });
   // Regiões monitoradas: sem uma linha, /regioes mostra só o estado vazio, e
   // os KPIs e os cartões nunca seriam medidos. A coleta busca numa fonte externa, que aqui não
   // existe, então o resultado dela entra direto no banco em memória.
@@ -401,7 +406,7 @@ function rotasPadrao({ inc, lot, av }) {
     'funding/financiamento-producao', 'funding/financiamento-producao/desligado', 'funding/estrutura', 'funding/estrutura/vazio', 'resultados', 'resultados/anual', 'resultados/sem-funding',
     'resultados/prejuizo', 'resultados/vazio', 'fluxo/proforma', 'fluxo/analise-financeira', 'cenarios', 'cenarios/simulado', 'cenarios/fluxo', 'mercado']
     .map((s) => `/detalhe/${av}/${s}`);
-  return ['/', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
+  return ['/', '/empresas', '/terrenos', '/terrenos/detalhe', '/benchmarks', '/curvas', '/regioes', ...pre(inc), ...pre(lot), ...ava];
 }
 
 // ── 4. sonda ────────────────────────────────────────────────────────────────

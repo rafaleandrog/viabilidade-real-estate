@@ -1,4 +1,4 @@
-// Caso de render: o título da página em cada uma das cinco abas do Painel.
+// Caso de render: o título da página em cada uma das seis abas do Painel.
 //
 // Monta um Painel só e troca de aba, como quem usa a tela. Lê o que chegou ao
 // `urbi-shell-page` e os títulos de dentro de cada aba, para a página não dizer

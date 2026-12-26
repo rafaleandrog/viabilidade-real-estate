@@ -19,6 +19,7 @@ import type { ResumoListagem } from './tela-dashboard.js';
 import { COR_STATUS, NIVEL_LABEL, STATUS_LABEL, TIPO_LABEL, formatarData } from './viab-shared.js';
 import { fmtM2, fmtPct, fmtPctOuIndef, fmtR$, fmtR$Mi } from './viab-format.js';
 import { areaDoTerreno, terrenoReal } from './terreno-estudo.js';
+import { nomeDaEmpresa, nomeCurto, type Empresa } from './empresas.js';
 
 /** O que `resumoListagem` devolve para um estudo. */
 export type ResumoDoCartao = ResumoListagem | null | 'carregando';
@@ -80,12 +81,16 @@ export function numerosDoCartao(estudo: any, r: ResumoDoCartao, falhou: boolean)
 /** A área com o número colado à unidade: a segunda linha só quebra entre um dado e outro. */
 const area = (v: number) => fmtM2(v).replaceAll(' ', NBSP);
 
-/** Os pedaços da segunda linha, cada um com a dica por extenso. */
-export function detalhesDoCartao(estudo: any, r: ResumoDoCartao): { chave: string; texto: string; title: string }[] {
+/**
+ * Os pedaços da segunda linha, cada um com a dica por extenso. A Empresa só aparece no estudo alocado:
+ * quem não está em nenhuma se acha pelo filtro. `empresas` nula = os nomes ainda não foram lidos.
+ */
+export function detalhesDoCartao(estudo: any, r: ResumoDoCartao, empresas: readonly Empresa[] | null = null): { chave: string; texto: string; title: string }[] {
   const nivel = estudo?.nivel_analise === 'avancado' ? 'avancado' : 'preliminar';
   const terreno = areaDoTerreno(estudo);
   const real = terrenoReal(estudo);
   const venda = r === 'carregando' ? CALCULANDO_AREA : r && r.areaLiquidaVenda > 0 ? area(r.areaLiquidaVenda) : SEM_VALOR;
+  const empresa = estudo?.empresa_id == null ? null : nomeDaEmpresa(estudo.empresa_id, empresas);
   return [
     { chave: 'tipo', texto: TIPO_LABEL[estudo?.tipo_empreendimento] || SEM_VALOR, title: 'Tipo de empreendimento' },
     { chave: 'nivel', texto: NIVEL_LABEL[nivel], title: 'Nível de análise' },
@@ -94,6 +99,7 @@ export function detalhesDoCartao(estudo: any, r: ResumoDoCartao): { chave: strin
       title: real ? 'Área do terreno, somada dos imóveis vinculados do módulo imobiliário' : 'Área do terreno, digitada no estudo' },
     { chave: 'venda', texto: `Venda${NBSP}${venda}`, title: 'Área líquida de venda' },
     { chave: 'atualizacao', texto: formatarData(estudo?.atualizado_em || estudo?.criado_em), title: 'Data da última atualização' },
+    ...(empresa === null ? [] : [{ chave: 'empresa', texto: `Empresa${NBSP}${nomeCurto(empresa)}`, title: `Empresa em que o estudo está: ${empresa}` }]),
   ];
 }
 
@@ -174,7 +180,8 @@ export const LARGURA_LADO_A_LADO = 2 * MEIO_CARTAO + 12 + 34;
  * esquerda, na linha vertical da foto; o status e os botões vêm ao lado ou, no
  * celular, embaixo.
  */
-export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, acoes: AcoesDoCartao, empilhado: boolean): TemplateResult {
+export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, acoes: AcoesDoCartao, empilhado: boolean,
+  empresas: readonly Empresa[] | null = null): TemplateResult {
   const nome = nomeDoEstudo(estudo);
   const parar = (fn: (e: Event) => void) => (e: Event) => { e.stopPropagation(); fn(e); };
   const lado = empilhado ? 'inicio' : 'fim';
@@ -204,7 +211,7 @@ export function cartaoEstudo(estudo: any, r: ResumoDoCartao, falhou: boolean, ac
             icone=${estudo.imagem_principal_url ? '' : iconeDoTipo(estudo.tipo_empreendimento)}></urbi-avatar>
           <div expandir>
             <urbi-prosa truncar data-campo="nome" title=${nome}><strong>${nome}</strong></urbi-prosa>
-            <urbi-prosa papel="dica" data-campo="detalhes">${detalhesDoCartao(estudo, r).map((d, i) => html`${i ? `${NBSP}· ` : ''}<span data-detalhe=${d.chave} title=${d.title}>${d.texto}</span>`)}</urbi-prosa>
+            <urbi-prosa papel="dica" data-campo="detalhes">${detalhesDoCartao(estudo, r, empresas).map((d, i) => html`${i ? `${NBSP}· ` : ''}<span data-detalhe=${d.chave} title=${d.title}>${d.texto}</span>`)}</urbi-prosa>
           </div>
         </urbi-linha>
         ${empilhado ? html`
