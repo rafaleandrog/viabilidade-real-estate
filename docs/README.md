@@ -23,6 +23,8 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 | **Tipo de empreendimento** | **Loteamento** (venda de lotes de uma gleba) ou **Incorporação** (venda de unidades construídas sobre um ou mais lotes). Define quais premissas, custos e indicadores aparecem. Não muda depois de criado: para outro tipo, cria-se um estudo novo. |
 | **Nível de análise** | **Preliminar**: análise estática, sem dimensão temporal — a Proforma sai das premissas na hora. **Avançado**: cronograma, vendas por safra, custos distribuídos no tempo, funding e fluxo de caixa mensal, com TIR, VPL, payback e exposição máxima. Escolhido na criação e imutável depois. As bases dos dois níveis são equivalentes: ver [Fórmulas](formulas). |
 | **Terreno** | Vem do **Núcleo** da instância (uma gleba para Loteamento; um ou mais lotes para Incorporação, com a área somada) ou é **inserido manualmente** (nome e área digitados). A origem se escolhe na criação e o vínculo só muda em Rascunho. A área que entra nas contas é sempre a da origem escolhida: o que sobrou da outra origem é ignorado. |
+| **Situação do terreno** | O que os estudos fazem com um terreno do módulo imobiliário: Livre, Em estudo, Comprometido ou Usado. O app a mantém sozinho, e ela pode ser marcada à mão. É aviso, não trava. |
+| **Empresa** | Um agrupamento de estudos, com o fluxo de caixa dos aprovados somado num calendário só. Ver [Empresas](empresas). |
 | **Proforma** | A tabela de resultado do estudo: VGV, deduções da receita, custos diretos e indiretos, resultado e indicadores (margem, ROI, custo de obras sobre VGV). Ver [Fórmulas da Proforma](formulas). |
 | **Benchmark** | Valores de referência por tipo de empreendimento, mantidos pelo administrador: validam os indicadores (verde ou vermelho) e dão as faixas padrão dos cenários. Ver [Benchmarks](benchmarks). |
 | **Membro e função** | Cada estudo tem os próprios membros. `leitor` vê e exporta; `editor` cria, edita e remove; `aprovador` aprova, reprova e devolve. A função nunca passa do nível no app (`aprovador` exige `admin`). Ver [Permissões e ciclo de vida](permissoes). |
@@ -176,7 +178,8 @@ administradores). O `aprovador` pode reabrir um Arquivado. Aprovado é estado fi
 No Preliminar, a Proforma sai em PDF e Excel a partir da própria aba. No Avançado, o que se exporta
 é o **Fluxo de Caixa** (CSV e PDF), na visão mensal ou anual escolhida; a Proforma do Avançado não
 tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (PDF), que o botão
-**Exportar** do cabeçalho do estudo abre de qualquer página. Ver [Exportação](exportacao).
+**Exportar** do cabeçalho do estudo abre de qualquer página. A página da Empresa exporta o fluxo de caixa
+consolidado em CSV. Ver [Exportação](exportacao).
 
 ### Quando a tela não consegue ler
 
@@ -281,7 +284,7 @@ O app publica três eventos no barramento da instância: `estudo_criado`, `estud
 
 ## Veja também
 
-- Telas: [Estudo Preliminar](preliminar) · [Estudo Avançado](avancado) · [Administração](administracao)
+- Telas: [Estudo Preliminar](preliminar) · [Estudo Avançado](avancado) · [Empresas](empresas) · [Administração](administracao)
 - Regras: [Fórmulas da Proforma](formulas) · [Funding](funding) · [Benchmarks](benchmarks) · [Permissões e ciclo de vida](permissoes)
 - Mercado: [Análise de Mercado](analise-mercado) · [Apelo Comercial (IA)](apelo-comercial)
 - Dados: [Modelo de Dados](modelo-de-dados) · [Exportação](exportacao)

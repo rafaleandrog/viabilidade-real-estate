@@ -68,13 +68,19 @@ do cartão da Empresa.
 Só estudo **aprovado** soma. A página calcula cada um com os dados atuais dele, pelo mesmo caminho da tela do
 estudo, e soma no calendário: o primeiro mês de cada Avançado é a data de início do projeto dele.
 
+A linha do tempo, o gráfico e o fluxo de caixa, com o botão **CSV**, só aparecem quando há ao menos um Avançado
+aprovado na soma. Sem nenhum aprovado na soma, os cartões em R$ mostram “—”.
+
+O custo é o total do estudo. Num Avançado, isso é o custo direto, o indireto, a corretagem e o marketing: na Proforma,
+esses dois últimos aparecem antes, como deduções da receita.
+
 De cima para baixo:
 
 - **Cartões:** VGV, custo e resultado, somados da Proforma de cada estudo; a exposição máxima e o mês dela; e
   quantos estudos estão aprovados. "4 de 5" quer dizer que você acessa quatro dos cinco. Resultado e exposição
   são antes do funding. O valor com centavos aparece ao passar o ponteiro.
 - **Avisos** do que ficou de fora, descritos abaixo.
-- **Linha do tempo dos estudos:** uma barra por estudo, do primeiro ao último mês do fluxo dele.
+- **Linha do tempo dos estudos:** uma barra por Avançado da soma, do primeiro ao último mês do fluxo dele.
 - **Caixa mensal por estudo, antes do funding:** as colunas empilham os estudos, com entrada acima do zero e saída
   abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto no mês da exposição máxima.
 - **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, com duas casas. **Anual** e **Mensal** trocam a
@@ -105,7 +111,8 @@ novo em cada um.
 
 ## Para administradores
 
-Criar, editar e excluir Empresa exige nível `escrita` ou `admin` no app; quem tem `leitura` só vê a lista.
+Criar, editar e excluir Empresa exige nível `escrita` ou `admin` no app; quem tem `leitura` vê a lista e a
+página de cada uma.
 Alocar pede a função `editor` ou `aprovador` no estudo, que por sua vez exige o nível correspondente no app; o
 `admin` do app aloca qualquer estudo, mesmo sem ser membro. Ver [Permissões e ciclo de vida](permissoes).
 

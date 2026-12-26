@@ -87,6 +87,8 @@ fluxo e o que ficou de fora; depois dela, o VGV, o custo, o resultado, a exposi�
 devedor em aberto. Os valores saem com **duas casas**, como na página; o negativo e o custo levam o sinal de menos, e
 na tela, parênteses. Enquanto faltar um estudo aprovado na soma por falha, o arquivo não sai.
 
+O botão só aparece quando há ao menos um estudo Avançado aprovado na soma: sem fluxo mensal, não há tabela.
+
 ### Dossiê do projeto
 
 Um PDF para apresentar o projeto a um investidor, montado do que o estudo já tem, sem redigitar. O
