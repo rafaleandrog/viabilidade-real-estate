@@ -429,6 +429,17 @@ export function importarLoteParametros(itens: Record<string, any>[]): Promise<an
   return chamar(`/lote-parametros/importar`, { method: 'POST', body: JSON.stringify({ itens }) });
 }
 
+// ── Situação do terreno (`frontend/terrenos-situacao.ts`) ──
+export function listarSituacoesTerrenos(): Promise<any> {
+  return chamar(`/imoveis/situacao`);
+}
+export function marcarSituacaoTerreno(tipo: string, imovelId: number, dados: { situacao: string; observacao: string }): Promise<any> {
+  return chamar(`/imoveis/situacao/${tipo}/${imovelId}`, { method: 'PUT', body: JSON.stringify(dados) });
+}
+export function voltarSituacaoAoAutomatico(tipo: string, imovelId: number): Promise<any> {
+  return chamar(`/imoveis/situacao/${tipo}/${imovelId}/remover`, { method: 'PATCH' });
+}
+
 // ── Apelo Comercial (IA) ──
 export function buscarApelo(estudoId: number): Promise<any> {
   return chamar(`/estudos/${estudoId}/apelo-comercial`);

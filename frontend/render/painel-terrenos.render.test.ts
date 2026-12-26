@@ -235,9 +235,9 @@ test('Terrenos: cadastro de lote e gleba — ler, buscar, gravar por grupo, falh
   const { m, a } = await medida('painel-terrenos-cadastro');
   assert.equal(m.orfaos, false, 'gleba com cadastro não vira órfã' + relato(a));
   assert.deepEqual([m.gleba.linhas['Cidade'], m.gleba.linhas['UF'], m.gleba.linhas['Bairro, setor ou endereço']], ['Goiânia', 'GO', 'Setor Bueno'], 'o cartão da gleba' + relato(a));
-  assert.deepEqual(m.gleba.botoes, ['Editar localização', 'Criar estudo'], 'uma janela só' + relato(a));
+  assert.deepEqual(m.gleba.botoes, ['Marcar situação', 'Editar localização', 'Criar estudo'], 'uma janela só para o cadastro' + relato(a));
   assert.match(m.glebaSem.texto, /Nenhuma cidade ou localização cadastrada/, 'sem cadastro' + relato(a));
-  assert.deepEqual(m.lote.botoes, ['Editar localização e parâmetros', 'Criar estudo'], 'no lote, a mesma janela edita os dois' + relato(a));
+  assert.deepEqual(m.lote.botoes, ['Marcar situação', 'Editar localização e parâmetros', 'Criar estudo'], 'no lote, a mesma janela edita os dois' + relato(a));
   assert.deepEqual(m.buscas.cidade.linhas, ['GLEBA-A'], 'busca por cidade sem acento' + relato(a));
   assert.deepEqual(m.buscas.local.linhas, ['GLEBA-A'], 'busca por localização' + relato(a));
   assert.deepEqual(m.buscas.nada, { linhas: [], vazio: 'Nenhum terreno bate com a busca e o filtro.' }, 'busca sem resultado' + relato(a));

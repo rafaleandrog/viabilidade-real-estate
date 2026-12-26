@@ -43,7 +43,7 @@ class Tabela extends LitElement {
     const cols = this.colunas ?? [];
     return html`<div class="wrap"><table>
       <thead><tr>${cols.map((c) => html`<th style=${c.largura ? `width:${c.largura}` : ''}>${c.label ?? ''}</th>`)}</tr></thead>
-      <tbody>${(this.linhas ?? []).map((l) => html`<tr>${cols.map((c) => html`<td>${c.render ? c.render(l) : l[c.id]}</td>`)}</tr>`)}</tbody>
+      <tbody>${(this.linhas ?? []).map((l) => html`<tr>${cols.map((c) => html`<td>${c.render ? c.render(l) : c.valor ? c.valor(l) : l[c.id]}</td>`)}</tr>`)}</tbody>
     </table></div>`;
   }
 }
