@@ -37,8 +37,17 @@ export class ViabTelaEmpresas extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    window.addEventListener('urbi:contexto-app', this._aoMudarContexto);
     void this._carregar();
   }
+
+  disconnectedCallback() {
+    window.removeEventListener('urbi:contexto-app', this._aoMudarContexto);
+    super.disconnectedCallback();
+  }
+
+  /** O nível chega depois da tela montada, e pode mudar com ela aberta: os controles seguem o de agora. */
+  private _aoMudarContexto = () => this.requestUpdate();
 
   private get _podeGerir(): boolean {
     return podeGerirEmpresas(urbiVerso.contexto()?.nivel);
@@ -56,7 +65,8 @@ export class ViabTelaEmpresas extends LitElement {
 
   render(): TemplateResult {
     const tentar = () => this._carregar();
-    if (!this.empresas) {
+    // Sem o nível ainda, "só leitura" seria um palpite: espera por ele como espera pela lista.
+    if (!this.empresas || urbiVerso.contexto()?.carregado === false) {
       return this.falha ? avisoLeitura(this.falha, tentar) : html`<urbi-loading mensagem="Carregando Empresas..."></urbi-loading>`;
     }
     const podeGerir = this._podeGerir;

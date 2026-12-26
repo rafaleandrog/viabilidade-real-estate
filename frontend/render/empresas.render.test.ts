@@ -54,11 +54,13 @@ test('aba Empresas: vazia explica o que é; falha de leitura não convida a cria
   assert.match(m.falha, /^Não foi possível ler as Empresas\. O servidor não respondeu\./);
   assert.equal(m.convite, false);
   assert.equal(m.releu, true, '"Tentar de novo" relê');
+  assert.deepEqual(m.nivel, [[true, false], [false, true], [false, false]], '[carregando, Nova Empresa]: sem o nível, com escrita, com leitura');
 });
 
 test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?? false }, async () => {
   const a = await medir('estudo-empresa');
   for (const l of LARGURAS) assert.equal((a.extra?.[String(l)] as any).dentro, true, `${l}px: campo e botão dentro da janela`);
+  for (const l of LARGURAS) assert.equal((a.extra?.[String(l)] as any).botaoDentro, true, `${l}px: o botão Empresa do cabeçalho cabe na tela`);
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.opcoes, ['Sem Empresa', 'Norte', 'Sul']);
   assert.match(m.antes.sub, / · sem Empresa$/);
@@ -78,8 +80,19 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   assert.equal(m.voltou, true);
 });
 
+test('rota /empresas abre a aba, e a aba leva à rota', { skip: pular ?? false }, async () => {
+  const m = (await medir('empresas-rota')).extra?.['1360'] as any;
+  assert.deepEqual(m, { aberta: 'empresas', tela: true, navegou: ['/empresas'], pelaRota: ['estudos', 'empresas'] });
+});
+
 test('tela de Estudos: a Empresa no cartão e no filtro', { skip: pular ?? false }, async () => {
-  const m = (await medir('painel-estudos-empresa')).extra?.['1360'] as any;
+  const a = await medir('painel-estudos-empresa');
+  for (const l of LARGURAS) {
+    const f = (a.extra?.[String(l)] as any).longa.caixa;
+    assert.ok(f.largura > 0 && f.esquerda >= 0 && f.direita <= l + 0.5, `${l}px: o filtro com nome longo cabe na tela (${JSON.stringify(f)})`);
+    assert.equal(f.linhas, 1, `${l}px: o rótulo do filtro fica em uma linha`);
+  }
+  const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.nomes, ['Empresa Incorporadora Parque das Águas Claras P…', 'Empresa Sul', null]);
   assert.equal(m.itens.length, 4);
   assert.deepEqual(m.itens.slice(0, 2), ['Todas as Empresas', 'Sem Empresa']);

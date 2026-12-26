@@ -2,6 +2,7 @@
 // memória). O mock de `urbiVerso` vai para `globalThis` ANTES do import, como em `estudos-carga.test.ts`.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
@@ -160,6 +161,68 @@ test('ponta a ponta: cria a Empresa, aloca o estudo pela tela dele, vê na Empre
   await tela._salvarEmpresa();
   assert.equal(tela.empresaAberta, true);
   assert.match(tela.empresaErro, /aceita só uma Empresa cadastrada/);
+});
+
+test('estudo já alocado: abrir a tela lê o nome da Empresa', async () => {
+  const empresa = await dados.criar('empresas', { nome: 'Leste', autor_id: 1 });
+  const estudo = await dados.criar('estudos', { nome: 'Pátio 2', status: 'rascunho', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', autor_id: 1, empresa_id: empresa.id });
+  const tela = new ViabTelaEstudo() as any;
+  tela.estudoId = estudo.id;
+  await tela._carregar();
+  for (let i = 0; i < 100 && !tela.empresas; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(tela._textoEmpresa(), 'Empresa: Leste');
+
+  // O servidor grava e a resposta se perde: a tela relê o estudo e mostra o que ficou gravado.
+  const api = (globalThis as any).urbiVerso.api;
+  let semRede = false;
+  (globalThis as any).urbiVerso.api = async (rota: string, op: any = {}) => {
+    if (semRede) throw new Error('Sem conexão.');
+    const r = await api(rota, op);
+    if (op.method === 'PUT') throw new Error('A resposta se perdeu.');
+    return r;
+  };
+  try {
+    tela._abrirEmpresa();
+    tela.empresaEscolha = '';
+    await tela._salvarEmpresa();
+    assert.deepEqual([tela.empresaAberta, tela.salvandoEmpresa, tela.empresaIncerta], [true, false, false]);
+    assert.equal(tela._textoEmpresa(), 'sem Empresa');
+    // Nem a releitura chega: a janela deixa gravar de novo a escolha que a tela dá como a atual.
+    semRede = true;
+    await tela._salvarEmpresa();
+    assert.equal(tela.empresaIncerta, true);
+  } finally { (globalThis as any).urbiVerso.api = api; }
+  tela.empresaEscolha = String(empresa.id);
+  await tela._salvarEmpresa();
+  assert.deepEqual([tela.empresaIncerta, tela._textoEmpresa()], [false, 'Empresa: Leste']);
+  await dados.atualizar('estudos', estudo.id, { empresa_id: null });
+  await dados.remover('empresas', empresa.id);
+});
+
+test('alocar espera a renomeação em curso, que devolve a linha com a Empresa de antes', async () => {
+  const estudo = await dados.criar('estudos', { nome: 'Pátio 3', status: 'rascunho', tipo_empreendimento: 'incorporacao', nivel_analise: 'preliminar', autor_id: 1, empresa_id: null });
+  const tela = new ViabTelaEstudo() as any;
+  tela.estudoId = estudo.id;
+  await tela._carregar();
+  let soltar = () => {};
+  tela._nomeEmCurso = new Promise<void>((ok) => { soltar = ok; });
+  const api = (globalThis as any).urbiVerso.api;
+  const puts: string[] = [];
+  (globalThis as any).urbiVerso.api = (rota: string, op: any = {}) => { if (op.method === 'PUT') puts.push(rota); return api(rota, op); };
+  try {
+    const gravando = tela._salvarEmpresa();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(puts, []);
+    soltar();
+    await gravando;
+    assert.deepEqual(puts, [`/estudos/${estudo.id}/empresa`]);
+  } finally { (globalThis as any).urbiVerso.api = api; }
+});
+
+test('menu do app: toda aba do Painel tem a sua entrada, na mesma ordem', () => {
+  const { nav } = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
+  const abas = (new ViabTelaDashboard() as any)._abas;
+  assert.deepEqual(nav.map((n: any) => [n.titulo, n.icone]), abas.map((a: any) => [a.label, a.icone]));
 });
 
 test('leitura das Empresas que falha não vira lista vazia, nem apaga a que já estava na tela', async () => {

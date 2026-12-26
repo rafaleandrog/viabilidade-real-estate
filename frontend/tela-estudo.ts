@@ -104,6 +104,8 @@ export class ViabTelaEstudo extends LitElement {
   @state() private empresaEscolha = '';
   @state() private empresaErro = '';
   @state() private salvandoEmpresa = false;
+  /** Uma gravação ficou sem resposta e a releitura também: a Empresa na tela pode não ser a gravada. */
+  @state() private empresaIncerta = false;
   private _leituraEmpresas = 0;
   @state() private duplicando = false;
   // Criar um estudo Avançado a partir deste Preliminar: modal de confirmação e, no estudo NOVO, o
@@ -316,6 +318,7 @@ export class ViabTelaEstudo extends LitElement {
       this._nomeEmCurso = null;
       this.empresaAberta = false;
       this.salvandoEmpresa = false;
+      this.empresaIncerta = false;
       this._carregar();
     }
   }
@@ -807,7 +810,7 @@ export class ViabTelaEstudo extends LitElement {
 
   private _renderEmpresa(st: string): TemplateResult {
     const lista = this.empresas;
-    const mudou = this.empresaEscolha !== String(this._estudoSalvo?.empresa_id ?? '');
+    const mudou = this.empresaIncerta || this.empresaEscolha !== String(this._estudoSalvo?.empresa_id ?? '');
     return html`
       <urbi-modal title="Empresa do estudo" maxWidth="480px" @urbi-modal:close=${this._fecharEmpresa}>
         <div class="form-campos">
@@ -839,17 +842,27 @@ export class ViabTelaEstudo extends LitElement {
     this.salvandoEmpresa = true;
     this.empresaErro = '';
     // Uma gravação do estudo em curso devolve a linha com a Empresa de antes: espera por ela.
+    if (this._nomeEmCurso) await this._nomeEmCurso;
     if (this._rascunho) await gravacaoEmCurso(this._rascunho);
     const res = await semLancar(alocarEstudoEmpresa(id, empresaId));
     // Outro estudo aberto no meio do caminho: a janela e a linha já são dele.
     if (Number(this._estudoSalvo?.id) !== id) return;
-    this.salvandoEmpresa = false;
     if (res?.erro) {
+      // A gravação sem resposta pode ter valido, e a Empresa pode ter sido excluída depois de a lista ser lida:
+      // relê as duas coisas antes de liberar a janela.
+      const [atual] = await Promise.all([semLancar(buscarEstudo(id)), this._carregarEmpresas()]);
+      if (Number(this._estudoSalvo?.id) !== id) return;
+      this.empresaIncerta = !!atual?.erro;
+      if (!atual?.erro) {
+        this._estudoSalvo = { ...this._estudoSalvo, empresa_id: atual.empresa_id ?? null };
+        this._recompor();
+      }
       this.empresaErro = res.mensagem || 'Não foi possível gravar a Empresa.';
-      // A Empresa pode ter sido excluída depois de a lista ser lida.
-      void this._carregarEmpresas();
+      this.salvandoEmpresa = false;
       return;
     }
+    this.salvandoEmpresa = false;
+    this.empresaIncerta = false;
     this._estudoSalvo = { ...this._estudoSalvo, empresa_id: empresaId };
     this._recompor();
     this.empresaAberta = false;

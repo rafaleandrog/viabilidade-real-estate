@@ -38,7 +38,8 @@ import { conferirResposta, erroDoEnvio, traduzirErro, type TipoPedido } from './
 // Sem `api`: pedido ao servidor sai por `chamar`, abaixo, e o compilador recusa o resto.
 interface UrbiVersoApp {
   usuario(): { id: number; nome: string; email: string; tipo: string; avatar_url: string };
-  contexto(): { nivel: string | null; roles: string[] };
+  /** `carregado: false` = o nível ainda não chegou; a chegada e a mudança vêm em `urbi:contexto-app`, no `window`. */
+  contexto(): { nivel: string | null; roles: string[]; carregado?: boolean };
   navegar(rota: string): void;
   notificar(mensagem: string, tipo?: 'info' | 'sucesso' | 'erro' | 'alerta'): void;
   subRota(): string;

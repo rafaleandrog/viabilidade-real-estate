@@ -105,9 +105,10 @@ const fonte = (arq: string) => readFileSync(new URL(`./${arq}`, import.meta.url)
  */
 const FORA_DO_CANAL: Record<string, string> = {
   'rascunho-gravacao.ts': 'o "Salvar alterações" junta as partes do que gravou, e a tela do estudo avisa uma vez, pela casca (teste abaixo)',
-  'tela-estudo.ts': 'a tela do estudo é o PAI de viab-tela-avancado: renomear, status, membros e derivar não entram no cálculo; o que o "Salvar alterações" grava é avisado pela casca (teste abaixo)',
+  'tela-estudo.ts': 'a tela do estudo é o PAI de viab-tela-avancado: renomear, status, membros, Empresa e derivar não entram no cálculo; o que o "Salvar alterações" grava é avisado pela casca (teste abaixo)',
   'tela-premissas.ts': 'Premissas e produtos do Preliminar; a tela não é montada no Avançado',
   'tela-dashboard.ts': 'Painel de estudos, fora do estudo aberto',
+  'tela-empresas.ts': 'Empresas do Painel: agrupam estudos, fora do estudo aberto, e não entram no cálculo dele',
   'tela-cenarios.ts': 'cenários salvos não entram no contexto nem nos indicadores',
   'tela-analise-mercado.ts': 'região e análise de mercado não entram no cálculo do estudo',
   'apelo-blocos.ts': 'blocos do Apelo na Análise de mercado (fontes e nota por IA), fora do cálculo',

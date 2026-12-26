@@ -61,16 +61,19 @@ do cartão da Empresa.
 
 ### Excluir uma Empresa
 
-A confirmação diz quantos estudos ficarão sem Empresa. Nenhum estudo é excluído. Pela Lixeira da plataforma a
-Empresa pode ser restaurada, mas volta sem estudos: é preciso escolhê-la de novo em cada um.
+A confirmação diz quantos estudos ficarão sem Empresa. Nenhum estudo é excluído. O administrador
+do app pode restaurar a Empresa pela Lixeira da plataforma, mas ela volta sem estudos: é preciso escolhê-la de
+novo em cada um.
 
 ## Para administradores
 
 Criar, editar e excluir Empresa exige nível `escrita` ou `admin` no app; quem tem `leitura` só vê a lista.
-Alocar depende da função no estudo, não do nível no app. Ver [Permissões e ciclo de vida](permissoes).
+Alocar pede a função `editor` ou `aprovador` no estudo, que por sua vez exige o nível correspondente no app; o
+`admin` do app aloca qualquer estudo, mesmo sem ser membro. Ver [Permissões e ciclo de vida](permissoes).
 
 O estudo aprovado e alocado numa Empresa torna **usado** o terreno do módulo imobiliário que ele cita. Tirar o
-estudo da Empresa, ou excluí-la, desfaz isso. Ver [Modelo de dados](modelo-de-dados).
+estudo da Empresa, ou excluí-la, desfaz isso, a menos que outro estudo aprovado e alocado cite o mesmo terreno.
+Ver [Modelo de dados](modelo-de-dados).
 
 ## Instruções para não humanos
 

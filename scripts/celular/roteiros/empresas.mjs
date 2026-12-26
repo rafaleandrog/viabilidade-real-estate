@@ -3,7 +3,7 @@
 //   node scripts/celular/rodar.mjs https://<sua-instancia> --roteiro scripts/celular/roteiros/empresas.mjs --fotos <pasta>
 //
 // Cria uma Empresa pela aba, aloca um estudo pela tela dele, vê o estudo contado na Empresa e filtrado em
-// Estudos, confere o aviso do consolidado, o que quem só lê vê e a exclusão que desaloca.
+// Estudos, confere o aviso do consolidado e a exclusão que desaloca.
 
 const conferir = (ok, mensagem) => { if (!ok) throw new Error(mensagem); };
 const NOVA = 'Incorporadora Roteiro Norte';

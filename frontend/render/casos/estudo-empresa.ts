@@ -44,6 +44,8 @@ export const caso = {
     const caixa = campo.getBoundingClientRect();
     const salvar = sr.querySelector('.salvar-empresa')!.getBoundingClientRect();
     const dentro = [caixa, salvar].every((r) => r.width > 0 && r.left >= 0 && r.right <= innerWidth + 0.5);
+    const botao = sr.querySelector('.abrir-empresa')!.getBoundingClientRect();
+    const botaoDentro = botao.width > 0 && botao.left >= 0 && botao.right <= innerWidth + 0.5;
     const opcoes = campo.opcoes.map((o: any) => o.rotulo);
     const antes = { sub: sub(), aviso: aviso(), desabilitado: sr.querySelector('.salvar-empresa')!.hasAttribute('desabilitado') };
     await escolher('7');
@@ -75,6 +77,6 @@ export const caso = {
     const falha = { texto: sr.querySelector('urbi-modal .falha-leitura')?.textContent!.replace(/\s+/g, ' ').trim(), campo: !!sr.querySelector('urbi-modal urbi-select') };
     g.__falhar = false;
     await clicar('urbi-modal .tentar-de-novo');
-    return { opcoes, dentro, antes, escolhido, alocado, aprovado, tirado, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
+    return { opcoes, dentro, botaoDentro, antes, escolhido, alocado, aprovado, tirado, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
   },
 };

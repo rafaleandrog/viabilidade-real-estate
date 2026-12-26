@@ -43,7 +43,10 @@ export const caso = {
       filtro().click();
       menu.dispatchEvent(new CustomEvent('urbi:menu-escolha', { detail: { id } }));
       await el.updateComplete;
-      return { cartoes: cartoes(), rotulo: limpo(filtro()), title: filtro().title };
+      const r = filtro().getBoundingClientRect();
+      const texto = document.createRange(); texto.selectNodeContents(filtro());
+      const linhas = new Set([...texto.getClientRects()].filter((c) => c.width > 0).map((c) => Math.round(c.top))).size;
+      return { cartoes: cartoes(), rotulo: limpo(filtro()), title: filtro().title, caixa: { esquerda: r.left, direita: r.right, largura: r.width, linhas } };
     };
     const longa = await escolher('empresa:5');
     const sem = await escolher('sem');
