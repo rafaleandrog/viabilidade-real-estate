@@ -174,7 +174,9 @@ De cima para baixo:
   Rascunho, e os coeficientes da Incorporação. Os valores digitados aparecem nos dados
   gerais com a marca **(por salvar)** até a gravação. Com o terreno do módulo imobiliário, o cartão
   **Imóveis vinculados** mostra, de cada imóvel, o nome, a área, o endereço, a cidade, a UF e, do lote, os
-  coeficientes, o gabarito, a UOS e o uso, com o atalho **Ver em Terrenos**; no fim, a soma das áreas. Os
+  coeficientes, o gabarito, a UOS e o uso, com o atalho **Ver em Terrenos**; no fim, a soma das áreas. Cada
+  imóvel, vinculado ou ainda por escolher, traz a **situação** (Livre, Em estudo, Comprometido ou Usado) e os
+  **outros estudos** que o citam. É aviso: não impede a escolha. Os
   avisos e os botões são os das [Premissas do Preliminar](preliminar): **Refazer soma** e **Atualizar do
   terreno**.
 - **Projetos e links**: os arquivos e os links das seções Projeto e Comercial do Data room que não são

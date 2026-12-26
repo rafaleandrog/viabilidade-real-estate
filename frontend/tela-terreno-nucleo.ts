@@ -18,6 +18,9 @@ import {
 } from './terreno-estudo.js';
 import { lerImoveisDoTerreno } from './terreno-leitura.js';
 import { somarAreas, type SomaAreas } from './terreno-soma.js';
+import {
+  lerSituacoesDosTerrenos, ROTULO_SITUACAO, seloSituacao, situacaoDe, textoDosOutros, type SituacaoDoTerreno, type Situacoes,
+} from './terrenos-situacao.js';
 
 // Seleção do terreno vindo do Núcleo (§4.1/§6.6).
 //   Loteamento   → 1 gleba (single-select)
@@ -51,6 +54,9 @@ import { somarAreas, type SomaAreas } from './terreno-soma.js';
 // Só a CRIAÇÃO pelo terreno leva coeficientes e UF sozinha (`tela-dashboard.ts`); vincular ou
 // desvincular aqui grava a área, e o resto vai para o aviso: o máximo 3 com que todo estudo
 // nasce não se distingue de um 3 que a pessoa escolheu.
+//
+// Situação (livre, em estudo, comprometido, usado) e os outros estudos que citam o terreno: aviso, não
+// trava. Sem a leitura, a tela avisa e não diz nada do terreno — nunca "Livre".
 //
 // Soma das áreas: se a leitura de QUALQUER imóvel vinculado falhar, nada é
 // gravado (o total anterior fica) e a tela avisa. A pendência não é um campo:
@@ -96,6 +102,10 @@ export class ViabTerrenoNucleo extends LitElement {
   @state() private opcoes: OpcaoCandidato[] = [];
   @state() private vinculados: ImovelDoTerreno[] = [];
   @state() private salvando = false;
+  /** `null` = situação não lida. */
+  @state() private situacoes: Situacoes | null = null;
+  @state() private falhaSituacoes: FalhaLeitura | null = null;
+  private _situacoesSeq = 0;
 
   // Paginação numérica — só usada pelo ramo Loteamento (gleba).
   @state() private _pagina = 1;
@@ -146,6 +156,7 @@ export class ViabTerrenoNucleo extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._carregar();
+    if (this.hasUpdated) this._carregarSituacoes();
   }
   updated(ch: Map<string, unknown>) {
     // `1`, sempre — o ramo lote ignora este argumento (reseta o próprio
@@ -153,12 +164,41 @@ export class ViabTerrenoNucleo extends LitElement {
     // default de `_carregar()`. Sem o `1` explícito, trocar de estudo
     // enquanto o seletor de gleba está na página 3 pedia a página 3 do
     // estudo NOVO em vez de voltar para a 1.
-    if (ch.has('estudo')) this._carregar(1);
+    if (ch.has('estudo')) { this._carregar(1); this._carregarSituacoes(); }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._buscaDebounce) { clearTimeout(this._buscaDebounce); this._buscaDebounce = null; }
+  }
+
+  private async _carregarSituacoes() {
+    if (!this.estudo) return;
+    const seq = ++this._situacoesSeq;
+    try {
+      const lidas = await lerSituacoesDosTerrenos();
+      if (seq !== this._situacoesSeq) return;
+      this.situacoes = lidas;
+      this.falhaSituacoes = null;
+    } catch (e: any) {
+      if (seq !== this._situacoesSeq) return;
+      this.situacoes = null;
+      this.falhaSituacoes = falhaDe('a situação dos terrenos', e);
+    }
+  }
+
+  /** O tipo é o do vínculo e, no vínculo antigo sem tipo, o que o estudo exige — a mesma regra do servidor. */
+  private _situacaoDoVinculado(v: ImovelDoTerreno): SituacaoDoTerreno | null {
+    const vinculo = this._vinculos.find((x) => Number(x.id) === v.vinculoId);
+    return situacaoDe(this.situacoes, vinculo?.tipo_imovel ?? this._subtipo, v.imovelId);
+  }
+
+  private _outros(s: SituacaoDoTerreno | null): string { return textoDosOutros(s, this.estudo.id); }
+
+  private _renderFalhaSituacoes() {
+    return this.falhaSituacoes && (this.editavel || this.vinculados.length > 0)
+      ? avisoLeitura(this.falhaSituacoes, () => this._carregarSituacoes(), 'Sem ela, não dá para dizer se outro estudo usa o terreno.')
+      : nothing;
   }
 
   private get _ehLoteamento(): boolean {
@@ -502,6 +542,7 @@ export class ViabTerrenoNucleo extends LitElement {
           ${botaoTentarDeNovo(() => this._carregar())}
           ${this._refaz && this._vinculos.length ? this._renderRefazer() : nothing}
         </urbi-banner>
+        ${this._renderFalhaSituacoes()}
         ${this.vinculados.length ? this._renderLista(false) : nothing}
       `;
     }
@@ -514,6 +555,7 @@ export class ViabTerrenoNucleo extends LitElement {
     return html`
       ${this._renderAvisoCadastro(soma)}
       ${this._renderAviso(soma, diferencas)}
+      ${this._renderFalhaSituacoes()}
       ${this.vinculados.length === 0
         ? html`<urbi-estado-vazio icone="fa-solid fa-map-location-dot"
             mensagem=${this._ehLoteamento
@@ -540,6 +582,7 @@ export class ViabTerrenoNucleo extends LitElement {
             <div class="nome">${v.rotulo} ${v.aConferir ? html`<urbi-badge cor="alerta">A conferir</urbi-badge>` : nothing}</div>
             <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area).replaceAll(' ', '\u00a0')}</span>
           </div>
+            ${this._renderSituacao(this._situacaoDoVinculado(v))}
             ${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}
             <urbi-linha quebrar>
             <urbi-botao class="ver-terreno" variante="texto" pequeno icone="fa-solid fa-map-location-dot"
@@ -552,6 +595,15 @@ export class ViabTerrenoNucleo extends LitElement {
             </urbi-linha>
           </div>`)}
       </div>`;
+  }
+
+  /** Situação e outros estudos do terreno vinculado. Sem a leitura, o aviso do topo já diz. */
+  private _renderSituacao(s: SituacaoDoTerreno | null) {
+    if (!s) return nothing;
+    const outros = this._outros(s);
+    return html`<div class="situacao">${seloSituacao(s)}
+      ${s.observacao ? html`<urbi-prosa papel="secundario">${s.observacao}</urbi-prosa>` : nothing}
+      ${outros ? html`<urbi-prosa papel="secundario">Outros estudos: ${outros}</urbi-prosa>` : nothing}</div>`;
   }
 
   /** Endereço, localização e parâmetros do imóvel: só o que existe, uma linha para cada. */
@@ -648,13 +700,25 @@ export class ViabTerrenoNucleo extends LitElement {
           placeholder="Selecionar gleba…"
           pesquisavel
           .valor=${''}
-          .opcoes=${this.opcoes}
+          .opcoes=${this.opcoes.map((o) => ({ valor: o.valor, rotulo: this._rotuloDaGleba(o) }))}
           ?desabilitado=${this.salvando}
           @urbi:select-change=${(e: CustomEvent) => this._adicionar(parseInt(e.detail?.valor))}
         ></urbi-select>
       </div>
       ${paginacaoInfo}${paginacaoBotoes}
     `;
+  }
+
+  /** A opção do seletor é só texto: situação e outros estudos vão no rótulo. */
+  private _rotuloDaGleba(o: OpcaoCandidato): string {
+    const s = situacaoDe(this.situacoes, 'gleba', o.valor);
+    return [o.rotulo, s && `${ROTULO_SITUACAO[s.situacao]}${s.manual ? ' (manual)' : ''}`, this._outros(s)].filter(Boolean).join(' · ');
+  }
+
+  private _renderCandidato(o: OpcaoCandidato): TemplateResult {
+    const s = situacaoDe(this.situacoes, 'lote', o.valor);
+    return html`<urbi-hospedeiro>${o.rotulo} ${s ? seloSituacao(s) : nothing}
+      ${this._outros(s) ? html`<urbi-prosa papel="secundario">Outros estudos: ${this._outros(s)}</urbi-prosa>` : nothing}</urbi-hospedeiro>`;
   }
 
   // Campo único: o <urbi-input> abaixo é a ÚNICA entrada visível — a lista
@@ -690,7 +754,7 @@ export class ViabTerrenoNucleo extends LitElement {
         () => (this._falhaLotes?.mais ? this._carregarMaisLotes() : this._buscarLotes())) : nothing}
       ${this._falhaLotes && this.opcoes.length === 0 ? nothing : html`<urbi-lista
         .itens=${this.opcoes}
-        .render_item=${(item: unknown) => html`<urbi-hospedeiro>${(item as OpcaoCandidato).rotulo}</urbi-hospedeiro>`}
+        .render_item=${(item: unknown) => this._renderCandidato(item as OpcaoCandidato)}
         separador
         ?clicavel=${!this.salvando}
         ?carregando=${this._buscando}

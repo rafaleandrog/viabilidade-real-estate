@@ -119,6 +119,25 @@ export async function recalcularDoEstudo(trx: ExecutorDados, estudo: Linha): Pro
   await recalcularSituacoes(trx, vinculos.flatMap((v) => terrenoDoVinculo(v, estudo) ?? []));
 }
 
+/** A pessoa marca o terreno à mão. A partir daí a regra não mexe na linha. */
+export async function marcarSituacao(
+  trx: ExecutorDados, terreno: Terreno, marca: { situacao: SituacaoTerreno; observacao: string | null; autorId: number },
+): Promise<void> {
+  await trx.criarOuAtualizar('terreno_situacoes', ['tipo_imovel', 'imovel_nucleo_id'], {
+    ...terreno, situacao: marca.situacao, origem: 'manual', observacao: marca.observacao, autor_id: marca.autorId,
+  });
+}
+
+/** Desfaz a marcação à mão: a linha volta ao que a regra calcula agora. Sem marcação, não muda nada. */
+export async function voltarAoAutomatico(trx: ExecutorDados, terreno: Terreno): Promise<void> {
+  for (const linha of await trx.varrerTudo('terreno_situacoes', { filtros: { ...terreno } })) {
+    const viva = await trx.buscar('terreno_situacoes', Number(linha.id), { travar: true });
+    if (viva?.origem !== 'manual') continue;
+    await trx.atualizar('terreno_situacoes', Number(viva.id), { origem: 'automatica', observacao: null, autor_id: null });
+  }
+  await recalcularSituacoes(trx, [terreno]);
+}
+
 /**
  * Tudo o que a tela mostra, por terreno que tem linha ou que algum estudo cita.
  *
@@ -127,17 +146,23 @@ export async function recalcularDoEstudo(trx: ExecutorDados, estudo: Linha): Pro
  * só leitura no app não grava nada por uma rota dele (`docs/permissoes.md` do SDK).
  */
 export async function lerSituacoes(dados: ExecutorDados, podeGravar: boolean): Promise<Array<{ terreno: Terreno; linha?: Linha; estudos: Linha[] }>> {
-  const citam = await lerCitacoes(dados, {});
-  let gravadas = porChave(await dados.varrerTudo('terreno_situacoes'));
-  const mudar = pendencias({ citam, gravadas });
-  if (!podeGravar) {
-    for (const { terreno, atual, situacao } of mudar) {
-      if (situacao) gravadas.set(chaveDe(terreno), { origem: 'automatica', ...atual, situacao });
-      else gravadas.delete(chaveDe(terreno));
-    }
-  } else if (mudar.length > 0) {
+  // A tabela ANTES dos estudos: o que alguém gravar entre as duas leituras aparece nos estudos, e a
+  // regra refaz a situação com eles. Na ordem inversa, a resposta juntaria estudo velho e linha nova.
+  const ler = async (): Promise<Leitura> => {
+    const gravadas = porChave(await dados.varrerTudo('terreno_situacoes'));
+    return { gravadas, citam: await lerCitacoes(dados, {}) };
+  };
+  let leitura = await ler();
+  let mudar = pendencias(leitura);
+  if (podeGravar && mudar.length > 0) {
     await dados.transaction((trx) => recalcularSituacoes(trx, mudar.map((m) => m.terreno)));
-    gravadas = porChave(await dados.varrerTudo('terreno_situacoes'));
+    leitura = await ler();
+    mudar = pendencias(leitura);
+  }
+  const { citam, gravadas } = leitura;
+  for (const { terreno, atual, situacao } of mudar) {
+    if (situacao) gravadas.set(chaveDe(terreno), { origem: 'automatica', ...atual, situacao });
+    else gravadas.delete(chaveDe(terreno));
   }
   return [...new Set([...gravadas.keys(), ...citam.keys()])].sort()
     .map((chave) => ({ terreno: terrenoDa(chave), linha: gravadas.get(chave), estudos: citam.get(chave) ?? [] }));

@@ -9,7 +9,7 @@ export const caso = {
   nome: 'terreno-nucleo-soma-falha',
   exigir: [{ seletor: 'viab-terreno-nucleo', minimo: 1 }],
   aceitaNaoReproduzido: [
-    'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
+    'urbi-badge.cor', 'urbi-banner.variante', 'urbi-botao.ariaLabel', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante',
     'urbi-linha.quebrar', 'urbi-prosa.papel',
   ],
   async montar(raiz: HTMLElement): Promise<void> {
@@ -45,7 +45,7 @@ export const caso = {
         return { dados: [{ id: 4, id_legivel: 'L4' }], total: 1, paginas: 1 };
       }
       if (rota.startsWith('/terrenos/')) return { dados: [], total: 0, paginas: 1 };
-      if (rota.startsWith('/lote-parametros')) return { dados: [] };
+      if (rota.startsWith('/lote-parametros') || rota === '/imoveis/situacao') return { dados: [] };
       const v = rota.match(/^\/estudos\/(\d+)\/imoveis(?:\/(\d+)\/remover)?$/);
       if (v) {
         const lista = mundo.vinculos.get(Number(v[1])) ?? [];

@@ -139,8 +139,8 @@ const COM_REGRA_PROPRIA = new Set([
   'juros_tabela_aa_padrao',
 ]);
 
-test('toda coluna e toda opção das duas tabelas têm o nome da tela, e só elas', () => {
-  for (const tabela of ['estudos', 'mercado_regioes'] as Tabela[]) {
+test('toda coluna e toda opção das tabelas têm o nome da tela, e só elas', () => {
+  for (const tabela of ['estudos', 'mercado_regioes', 'terreno_situacoes'] as Tabela[]) {
     const colunas = TABELAS[tabela].colunas;
     // Fora: a cópia antiga do nome, que só o servidor escreve, e as colunas
     // aposentadas, que nenhuma tela mostra — a mensagem delas usa o nome da coluna.

@@ -118,9 +118,12 @@ desvincular terreno, mudar o status, excluir ou duplicar o estudo, criar um Avan
 Preliminar e arquivar os parados. Se a situação não puder ser gravada, a escrita também não é. Restaurar
 um estudo pela Lixeira da plataforma não passa pelo app: `GET /imoveis/situacao` já responde a situação
 certa, e a linha gravada é corrigida na leitura seguinte de quem tem nível de escrita no app, ou por
-`POST /imoveis/situacao/recalcular`. A leitura de quem tem só leitura não grava nada.
+`POST /imoveis/situacao/recalcular`. Quem tem só leitura, inclusive por
+token somente leitura, recebe a mesma situação certa, mas a leitura dele não corrige a tabela.
 
-Linha com `origem` `manual` nunca é alterada nem apagada por essa regra.
+Quem tem nível de escrita pode marcar o terreno à mão como `comprometido` ou `usado`, com observação: a
+linha passa a `origem` `manual` e guarda o autor. Ela nunca é alterada nem apagada pela regra. **Voltar ao
+automático** apaga a observação e o autor e refaz a situação pelos estudos na mesma transação.
 
 ## O que a duplicação de estudo copia
 

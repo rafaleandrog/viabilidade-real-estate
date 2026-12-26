@@ -1,9 +1,13 @@
 import { Router, type Request, type Response } from 'express';
 import { exigirEditor, acessoLeituraEstudo, acessoNegado, leituraBloqueadaPorStatus } from '../permissoes-estudo.js';
 import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
-import { lerSituacoes, recalcularSituacoes, terrenoDoVinculo } from '../terreno-situacao.js';
+import {
+  lerSituacoes, marcarSituacao, recalcularSituacoes, terrenoDoVinculo, voltarAoAutomatico, type SituacaoTerreno, type Terreno,
+} from '../terreno-situacao.js';
 import { idDeRota } from './coercao-numerica.js';
 import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
+import { lerImovelNoModulo, type HelperImobiliario as HelperDeLeitura } from './terrenos-imobiliario.js';
+import { validarCampos } from './validacao-campos.js';
 
 export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 
@@ -29,6 +33,10 @@ async function quemPodeAbrir(req: Request): Promise<(estudo: Record<string, any>
   };
 }
 
+/** Pessoa só com leitura, ou token somente leitura, recebe a situação certa sem gravar nada. */
+const podeGravarSituacao = (req: Request): boolean =>
+  ['escrita', 'admin'].includes(String(req.contexto?.nivelApp)) && !req.contexto?.tokenSomenteLeitura;
+
 // GET /imoveis/situacao — por terreno, a situação e os estudos que o citam. Quem não pode abrir um
 // estudo não recebe nome, id nem status dele: só a contagem.
 rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) => {
@@ -38,9 +46,7 @@ rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) 
       return;
     }
     const podeAbrir = await quemPodeAbrir(req);
-    // Pessoa só com leitura, ou token somente leitura, recebe a situação certa sem gravar nada.
-    const podeGravar = req.contexto?.nivelApp !== 'leitura' && !req.contexto?.tokenSomenteLeitura;
-    const dados = (await lerSituacoes(req.dados!, podeGravar)).map(({ terreno, linha, estudos }) => {
+    const dados = (await lerSituacoes(req.dados!, podeGravarSituacao(req))).map(({ terreno, linha, estudos }) => {
       const visiveis = estudos.filter(podeAbrir);
       return {
         ...terreno,
@@ -70,6 +76,67 @@ rotasImoveisEstudo.post('/imoveis/situacao/recalcular', async (req: Request, res
     erroInesperado(req, res, e);
   }
 });
+
+// ── Marcação à mão: quem tem nível de escrita marca Comprometido ou Usado, e desfaz ──
+
+/** O terreno da URL. Já responde a recusa e devolve `null` quando a pessoa não pode ou o endereço é inválido. */
+function terrenoParaMarcar(req: Request, res: Response): Terreno | null {
+  if (!podeGravarSituacao(req)) {
+    erro(res, 403, 'SEM_PERMISSAO', 'Sem permissão para marcar a situação do terreno');
+    return null;
+  }
+  const id = idDeRota(req.params.id);
+  if (isNaN(id)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return null; }
+  const v = validarCampos('terreno_situacoes', { tipo_imovel: req.params.tipo });
+  if ('mensagem' in v) { erro(res, 400, 'CAMPO_INVALIDO', v.mensagem); return null; }
+  return { tipo_imovel: v.dados.tipo_imovel, imovel_nucleo_id: id };
+}
+
+const MARCAVEIS: readonly unknown[] = ['comprometido', 'usado'] satisfies SituacaoTerreno[];
+
+// PUT /imoveis/situacao/:tipo/:id — { situacao, observacao? }
+rotasImoveisEstudo.put('/imoveis/situacao/:tipo/:id', exigirCorpo, async (req: Request, res: Response) => {
+  try {
+    const terreno = terrenoParaMarcar(req, res);
+    if (!terreno) return;
+    const { situacao } = req.body;
+    // `em_estudo` é do schema, mas só a regra o põe: à mão valem as duas situações que os estudos não dizem.
+    if (!MARCAVEIS.includes(situacao)) {
+      erro(res, 400, 'CAMPO_INVALIDO', 'O campo "Situação" aceita: Comprometido ou Usado.');
+      return;
+    }
+    const v = validarCampos('terreno_situacoes', { observacao: req.body.observacao ?? null });
+    if ('mensagem' in v) { erro(res, 400, 'CAMPO_INVALIDO', v.mensagem); return; }
+    // Sem a resposta do módulo nada é gravado: marca em terreno que não existe não teria tela para desfazer.
+    const imovel = await lerImovelNoModulo(req.modulos?.imobiliario as HelperDeLeitura | undefined, terreno.imovel_nucleo_id);
+    if (!imovel.ok) { erro(res, imovel.http, imovel.codigo, imovel.mensagem); return; }
+    if (imovel.tipo !== terreno.tipo_imovel) {
+      erro(res, 422, 'TIPO_IMOVEL_INVALIDO', `O imóvel ${terreno.imovel_nucleo_id} não é ${terreno.tipo_imovel}; nada foi gravado`);
+      return;
+    }
+    await req.dados!.transaction((trx) => marcarSituacao(trx, terreno, {
+      situacao, observacao: v.dados.observacao?.trim() || null, autorId: req.contexto!.usuario.id,
+    }));
+    res.json({ ok: true });
+  } catch (e) {
+    erroInesperado(req, res, e);
+  }
+});
+
+async function desfazerMarcacao(req: Request, res: Response): Promise<void> {
+  try {
+    const terreno = terrenoParaMarcar(req, res);
+    if (!terreno) return;
+    await req.dados!.transaction((trx) => voltarAoAutomatico(trx, terreno));
+    res.json({ ok: true });
+  } catch (e) {
+    erroInesperado(req, res, e);
+  }
+}
+
+// Volta ao automático. A tela usa o PATCH: o shell só deixa `DELETE` passar para o administrador do app.
+rotasImoveisEstudo.patch('/imoveis/situacao/:tipo/:id/remover', desfazerMarcacao);
+rotasImoveisEstudo.delete('/imoveis/situacao/:tipo/:id', desfazerMarcacao);
 
 // GET /estudos/:id/imoveis
 rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Response) => {

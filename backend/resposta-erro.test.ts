@@ -75,7 +75,7 @@ function rotasDoRouter(router: any): Rota[] {
 }
 const TODAS = rotasDoRouter(rotas);
 const nome = (r: Rota) => `${r.metodo} ${r.caminho}`;
-const comIds = (r: Rota) => r.caminho.replace(/:\w+/g, '1');
+const comIds = (r: Rota) => r.caminho.replace(':tipo', 'lote').replace(/:\w+/g, '1');
 
 // ── Todas as rotas ──
 
@@ -99,6 +99,7 @@ const TRATAM_A_FALHA: Record<string, [number, string | undefined]> = {
   'GET /config': [200, undefined],
   'PUT /lote-parametros/:imovelId': [502, 'MODULO_FALHOU'],
   'POST /lote-parametros/importar': [200, undefined],
+  'PUT /imoveis/situacao/:tipo/:id': [502, 'MODULO_FALHOU'],
   'GET /terrenos/glebas': [502, 'MODULO_FALHOU'],
   'GET /terrenos/lotes': [502, 'MODULO_FALHOU'],
   'GET /terrenos/parcelamentos': [502, 'MODULO_FALHOU'],
@@ -106,6 +107,7 @@ const TRATAM_A_FALHA: Record<string, [number, string | undefined]> = {
 };
 Object.assign(CORPOS, {
   'PUT /lote-parametros/:imovelId': { cidade: 'A' },
+  'PUT /imoveis/situacao/:tipo/:id': { situacao: 'usado' },
   'POST /lote-parametros/importar': { itens: [{ imovel_nucleo_id: 1, ca_basico: 1 }] },
 });
 

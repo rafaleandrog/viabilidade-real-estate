@@ -59,11 +59,20 @@ no app.
 
 A aba **Terrenos** tem a lista à esquerda e o detalhe do terreno selecionado à direita (no celular, o
 detalhe fica abaixo da lista, e a tela rola até ele). A lista traz as glebas do Núcleo e os lotes que não
-são de regularização fundiária, com filtro por tipo e busca por nome, rua, número, quadra, conjunto,
-cidade, UF, bairro, setor ou endereço.
+são de regularização fundiária, com filtro por tipo e por situação e busca por nome, rua, número, quadra,
+conjunto, cidade, UF, bairro, setor ou endereço.
+
+A coluna **Situação** diz o que os estudos fazem com o terreno: **Livre**, **Em estudo** (há estudo em
+Rascunho ou Em análise), **Comprometido** (há estudo aprovado) ou **Usado**. Embaixo vêm os estudos que o
+citam, cada um com o link, e quantos outros existem **sem acesso para você**. A situação é um aviso: não
+impede criar outro estudo no mesmo terreno. Se ela não puder ser lida, a coluna mostra "—", o filtro sai
+da tela e um aviso oferece **Tentar de novo**: "—" não quer dizer que o terreno está livre.
+
 Clicar num terreno mostra, sem abrir janela:
 
-- os **dados** dele no Núcleo;
+- os **dados** dele no Núcleo e a **situação**. Quem tem nível de escrita ou admin pode **Marcar situação**
+  à mão, como Comprometido ou Usado, com uma observação. A marca aparece com o selo **Manual** e não muda
+  com os estudos, até alguém usar **Voltar ao automático**. Quem só lê vê a marca e a observação;
 - a **localização** que o app guarda por conta própria, em lote e em gleba: cidade, UF e bairro, setor ou
   endereço. Na gleba, **Editar localização** abre a janela de edição;
 - num lote, os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de
@@ -223,7 +232,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Produtos do Preliminar | `GET`/`POST /estudos/:id/preliminar/produtos` · `PATCH /estudos/:id/preliminar/produtos/:pid` · `PATCH …/:pid/remover` |
 | Membros | `GET /estudos/:id/membros` · `POST /estudos/:id/membros` · `PATCH /estudos/:id/membros/:usuarioId` · `PATCH /estudos/:id/membros/:usuarioId/remover` |
 | Terreno (Núcleo) | `GET /estudos/:id/imoveis` · `POST /estudos/:id/imoveis` · `PATCH /estudos/:id/imoveis/:vinculoId/remover` |
-| Situação dos terrenos | `GET /imoveis/situacao` (por terreno: `situacao`, nula quando livre, `origem`, `observacao`, os `estudos` que o citam e `estudos_sem_acesso`, a contagem dos que a pessoa não pode abrir) · `POST /imoveis/situacao/recalcular` (só `admin` do app) |
+| Situação dos terrenos | `GET /imoveis/situacao` (por terreno: `situacao`, nula quando livre, `origem`, `observacao`, os `estudos` que o citam e `estudos_sem_acesso`, a contagem dos que a pessoa não pode abrir) · `PUT /imoveis/situacao/:tipo/:id` (marca à mão; `tipo` é `gleba` ou `lote`) e `PATCH /imoveis/situacao/:tipo/:id/remover` (volta ao automático), com nível de escrita · `POST /imoveis/situacao/recalcular` (só `admin` do app) |
 | Apelo comercial | `GET`/`POST /estudos/:id/apelo-comercial` · `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` |
 | Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `POST /estudos/:id/analise-mercado/coletar` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` |
 | Cadastro do terreno (localização e parâmetros) | `GET /lote-parametros` (`?imoveis=3,7` traz só os desses imóveis, até 200) · `PUT /lote-parametros/:imovelId` (id do lote ou da gleba no módulo, conferido lá antes de gravar; gleba aceita só `cidade`, `uf` e `localizacao`; os primeiros parâmetros de um lote exigem número e área dele; a atualização do modal leva `base`, o registro que a pessoa viu, e é recusada com `400` se outra pessoa o alterou antes (o cadastro, se alguém já cadastrou o terreno); `403` sem nível de escrita) · `POST /lote-parametros/importar` (até 300 lotes, resultado por lote) |

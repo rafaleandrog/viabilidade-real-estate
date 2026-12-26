@@ -92,6 +92,8 @@ const ROTAS: Array<[string, string, string]> = [
   ['funding.ts (oid)', 'PATCH', '/estudos/1/avancado/funding/{id}'],
   ['imoveis-estudo.ts', 'GET', '/estudos/{id}/imoveis'],
   ['imoveis-estudo.ts (vinculoId)', 'PATCH', '/estudos/1/imoveis/{id}/remover'],
+  ['imoveis-estudo.ts (situação)', 'PUT', '/imoveis/situacao/lote/{id}'],
+  ['imoveis-estudo.ts (situação, desfazer)', 'PATCH', '/imoveis/situacao/lote/{id}/remover'],
   ['membros-estudo.ts', 'GET', '/estudos/{id}/membros'],
   ['membros-estudo.ts (usuarioId)', 'PATCH', '/estudos/1/membros/{id}/remover'],
   ['preliminar-produtos.ts', 'GET', '/estudos/{id}/preliminar/produtos'],
