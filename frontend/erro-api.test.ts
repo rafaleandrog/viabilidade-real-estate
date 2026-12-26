@@ -3,6 +3,7 @@
 //
 // Provas de que ele morde: tire a tradução de `chamar`, ou faça uma função chamar `urbiVerso.api` direto.
 import { test, beforeEach } from 'node:test';
+import ts from 'typescript';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -204,16 +205,27 @@ test('nenhum arquivo do app fala com o servidor fora do ponto único', () => {
   const arquivos = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'frontend'], { encoding: 'utf8' }).split('\n')
     .filter((a) => a.endsWith('.ts') && !a.endsWith('.test.ts') && !/^frontend\/(render|fixtures)\//.test(a));
   assert.ok(arquivos.length > 50);
-  // A REFERÊNCIA já reprova, e não só a chamada: `const f = urbiVerso.api` contornaria uma busca por `.api(`.
-  const SAIDA = /\.\s*api\b|\[\s*['"`]api['"`]\s*\]|\}\s*=\s*\(?\s*(?:(?:window|globalThis)\s*\??\.\s*)?urbiVerso\b(?!\s*\??\.)|(?<![\w.])fetch\b(?=\s*[(;,)]|\s*\??\.\s*[(cab])|(?:window|globalThis|self|urbiVerso)\s*\??\.\s*(?:fetch|modulo|nucleo)\b|XMLHttpRequest|sendBeacon|EventSource|WebSocket/g;
-  const semComentario = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  // Pelo NOME, na árvore sintática: chamada, referência, colchete e desestruturação reprovam do mesmo jeito.
+  const NOMES = new Set(['api', 'fetch', 'XMLHttpRequest', 'sendBeacon', 'EventSource', 'WebSocket']);
+  const saidas = (codigo: string): string[] => {
+    const nomes: string[] = [];
+    const ver = (n: ts.Node): void => {
+      if ((ts.isIdentifier(n) || ts.isStringLiteralLike(n)) && NOMES.has(n.text)) nomes.push(n.text);
+      // `modulo` e `nucleo` também são palavras do app: contam só tirados do `urbiVerso`.
+      else if ((ts.isIdentifier(n) || ts.isStringLiteralLike(n)) && ['modulo', 'nucleo'].includes(n.text) && /urbiVerso/.test((n.parent.parent.parent ?? n.parent).getText())) nomes.push(n.text);
+      ts.forEachChild(n, ver);
+    };
+    ver(ts.createSourceFile('a.ts', codigo, ts.ScriptTarget.Latest, true));
+    return nomes;
+  };
   for (const fuga of [
     "urbiVerso.api('/x')", "urbiVerso.api?.('/x')", 'const f = (urbiVerso as any).api;', "urbiVerso.api.call(null, '/x')", "urbiVerso['api']('/x')",
-    'const { api } = urbiVerso;', 'const { api } = (window.urbiVerso as any);', "fetch('/x')", 'const f = fetch;', "fetch.call(null, '/x')",
-    "window.fetch('/x')", "urbiVerso.fetch('/x')", "urbiVerso.modulo('m', '/x')", 'new XMLHttpRequest()',
-  ]) assert.match(fuga, new RegExp(SAIDA.source), fuga);
-  const achados = arquivos.flatMap((a) => [...semComentario(readFileSync(a, 'utf8')).matchAll(SAIDA)].map((m) => `${a}: ${m[0]}`));
-  assert.deepEqual(achados, ['frontend/viabilidade-api.ts: .api', 'frontend/viabilidade-api.ts: fetch'],
+    'const { api } = urbiVerso;', 'const { api: f } = self.urbiVerso;', "const { api } = globalThis['urbiVerso'];", "fetch('/x')", 'const f = fetch;',
+    'const { fetch } = window;', "window['fetch']('/x')", "urbiVerso.fetch('/x')", "urbiVerso.modulo('m', '/x')", "urbiVerso['modulo']('m', '/x')",
+    'const { modulo } = urbiVerso;', 'new XMLHttpRequest()',
+  ]) assert.ok(saidas(fuga).length > 0, fuga);
+  const achados = arquivos.flatMap((a) => saidas(readFileSync(a, 'utf8')).map((n) => `${a}: ${n}`));
+  assert.deepEqual(achados, ['frontend/viabilidade-api.ts: api', 'frontend/viabilidade-api.ts: api', 'frontend/viabilidade-api.ts: fetch'],
     'pedido novo entra por `chamar` ou `enviarArquivo`, em `viabilidade-api.ts`');
 });
 
@@ -235,7 +247,7 @@ test('Salvar alterações sem resposta: o rascunho fica, e o aviso não diz que 
     assert.deepEqual(r.dados('estudo'), { matricula: '123' });
     assert.deepEqual(r.dados('cronograma'), { 'obra.inicio_mes': 6 });
     const aviso = avisoDaGravacao(res);
-    assert.match(aviso.mensagem, /^Não deu para confirmar se foi salvo: Matrícula; Obra\. O servidor não respondeu\. O que você digitou continua aqui/);
+    assert.match(aviso.mensagem, /^Não deu para confirmar se foi salvo: Matrícula; Obra\. A conexão ou o servidor falhou\. O que você digitou continua aqui/);
     assert.match(aviso.mensagem, /antes de salvar de novo/);
     assert.doesNotMatch(aviso.mensagem, /Não foi salvo|undefined/);
     assert.equal(eventos.filter((ev) => ev.tipo === 'falhou' && ev.semConfirmacao).length, 2);
@@ -252,7 +264,7 @@ test('Salvar alterações: recusa certa e falta de resposta saem separadas no av
   r.mudar(crono('Obra'), 'obra.inicio_mes', 6, 5);
   responder = (rota) => { throw rota.endsWith('cronograma') ? new TypeError('Load failed') : resposta(422, 'Matrícula inválida.', 'VALIDACAO'); };
   const res = await gravarRascunho(r, AVANCADO);
-  assert.match(avisoDaGravacao(res).mensagem, /^Não foi salvo: Matrícula \(Matrícula inválida\)\. Não deu para confirmar se foi salvo: Obra\. O servidor/);
+  assert.match(avisoDaGravacao(res).mensagem, /^Não foi salvo: Matrícula \(Matrícula inválida\)\. Não deu para confirmar se foi salvo: Obra\. A conexão ou o servidor falhou\./);
   assert.match(avisoDaGravacaoAbandonada(res)!.mensagem, /: parte das alterações pode ter sido salva\./);
   assert.match(avisoDaGravacaoAbandonada({ ...res, gravados: 1 })!.mensagem, /: parte das alterações já foi salva, e outra parte pode ter sido\./);
 });

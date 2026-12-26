@@ -312,7 +312,7 @@ export class RascunhoEstudo {
 
   /**
    * O pedido falhou: tudo segue pendente, menos o que voltou ao valor salvo durante ele. `semConfirmacao`: o
-   * servidor não respondeu, e o pedido pode ter gravado.
+   * servidor não confirmou, e o pedido pode ter gravado.
    */
   falhar(tipo: TipoRegistro, id: number, motivo: string, campos: Record<string, string> = {}, semConfirmacao = false): void {
     const chave = chaveDe(tipo, id);

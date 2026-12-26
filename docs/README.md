@@ -179,6 +179,7 @@ O aviso diz o que aconteceu, e não repete o texto técnico do navegador:
 |---|---|
 | A internet caiu, ou o servidor não foi alcançado | **Sem conexão com o servidor**, com o pedido de conferir a internet |
 | O servidor está fora do ar | **O servidor não respondeu**, para tentar de novo em instantes |
+| O servidor respondeu com um erro que o app não previu | **Não foi possível concluir o pedido**, para tentar de novo e, se continuar, avisar quem cuida da plataforma |
 | A sessão venceu | **Sua sessão terminou**: entre de novo em outra aba e repita a ação, sem perder o que está na tela |
 | O app recusou o pedido | A mensagem do próprio app, com o motivo |
 

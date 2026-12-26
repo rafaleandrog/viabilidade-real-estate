@@ -39,7 +39,7 @@ const PARTES: Record<TipoRegistro, readonly ParteEstudo[]> = {
   funding: ['funding'],
 };
 
-/** `semConfirmacao`: o servidor não respondeu, e o pedido pode ter gravado. */
+/** `semConfirmacao`: o servidor não confirmou, e o pedido pode ter gravado. */
 export interface FalhaGravacao { rotulo: string; motivo: string; semConfirmacao?: true }
 export interface ResultadoGravacao {
   /** Quantos registros foram gravados (inteiros ou em parte). */
@@ -328,7 +328,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
 }
 
 /** O que a pessoa faz quando a gravação ficou sem resposta. O digitado segue no rascunho. */
-const SEM_RESPOSTA = 'o servidor não respondeu. O que você digitou continua aqui: confira a internet e, antes de salvar de novo, abra o estudo em outra aba para ver o que ficou gravado.';
+const SEM_RESPOSTA = 'a conexão ou o servidor falhou. O que você digitou continua aqui: confira a internet e, antes de salvar de novo, abra o estudo em outra aba para ver o que ficou gravado.';
 
 const semPonto = (s: string): string => s.trim().replace(/[.\s]+$/, '');
 
@@ -341,7 +341,7 @@ export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo:
     const partes = [
       recusadas.length > 0 && `Não foi salvo: ${recusadas.map((f) => `${f.rotulo} (${semPonto(f.motivo)})`).join('; ')}.`,
       // Sem resposta não se afirma que não gravou. O motivo é o mesmo para todas: sai uma vez.
-      incertas.length > 0 && `Não deu para confirmar se foi salvo: ${incertas.map((f) => f.rotulo).join('; ')}. ${incertas[0].motivo.replace(/^o /, 'O ')}`,
+      incertas.length > 0 && `Não deu para confirmar se foi salvo: ${incertas.map((f) => f.rotulo).join('; ')}. ${incertas[0].motivo.replace(/^a /, 'A ')}`,
       r.gravados > 0 && 'As outras alterações foram salvas.',
       avisos,
     ];
@@ -358,7 +358,7 @@ export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo:
 export function avisoDaGravacaoAbandonada(r: ResultadoGravacao): { mensagem: string; tipo: 'alerta' } | null {
   if (r.falhas.some((f) => f.semConfirmacao)) {
     const parte = r.gravados > 0 ? 'parte das alterações já foi salva, e outra parte pode ter sido' : 'parte das alterações pode ter sido salva';
-    return { mensagem: `Você saiu sem salvar, e o servidor não respondeu: ${parte}. Confira ao abrir o estudo de novo.`, tipo: 'alerta' };
+    return { mensagem: `Você saiu sem salvar, e a conexão ou o servidor falhou: ${parte}. Confira ao abrir o estudo de novo.`, tipo: 'alerta' };
   }
   if (r.gravados === 0) return null;
   return { mensagem: 'Você saiu sem salvar, mas parte das alterações já tinha sido enviada e foi salva.', tipo: 'alerta' };

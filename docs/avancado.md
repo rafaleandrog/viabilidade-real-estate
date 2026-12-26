@@ -40,7 +40,7 @@ alocações), Custos (as linhas e o imposto), Financeiro e nos campos do Financi
 mudar um campo o liga, e voltar o campo ao valor original o desliga. Trocar de página do estudo não perde o que foi digitado.
 
 - **Ao salvar**, um aviso na tela diz **Alterações salvas**. Se um item falhar, os outros ficam gravados, o
-  que falhou continua por salvar e o aviso diz qual é e por quê. Se o servidor não responde, o aviso diz que não deu para
+  que falhou continua por salvar e o aviso diz qual é e por quê. Se a conexão ou o servidor falha, o aviso diz que não deu para
   confirmar: abra o estudo em outra aba e veja o que ficou gravado antes de salvar de novo.
 - **O que se digita durante a gravação** não se perde: fica por salvar.
 - **Sair com mudança por salvar** (voltar aos estudos, abrir outro estudo, mudar o status,
