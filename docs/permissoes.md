@@ -109,9 +109,11 @@ que aparece: o app não acrescenta sigla, UF nem número.
 - As rotas com `/estudos/:id/` exigem membro do estudo ou `admin` do app. Todas — inclusive produtos, documentos, apelo, análise de mercado e
   membros — aplicam as mesmas três regras: estudo excluído responde `404 ESTUDO_NAO_ENCONTRADO`;
   `leitor` recebe `403` em Rascunho e Arquivado; e escrita em estudo Aprovado, Reprovado ou
-  Arquivado exige `aprovador` (`403` para o `editor`). A exceção são os imóveis: vincular e
+  Arquivado exige `aprovador` (`403` para o `editor`). Uma exceção são os imóveis: vincular e
   desvincular exigem `editor` ou acima e só acontecem em Rascunho (`422 IMOVEL_TRAVADO` nos demais
   status).
+  A outra exceção é alocar o estudo a uma Empresa (`PUT /estudos/:id/empresa`): exige `editor` ou acima, em
+  qualquer status, inclusive Aprovado.
   Depois dessas conferências, vincular exige que o imóvel exista no módulo imobiliário (gleba no
   Loteamento, lote na Incorporação): se não existir, a resposta é `404 IMOVEL_NAO_ENCONTRADO`; se o
   módulo estiver indisponível ou falhar, `502` (`MODULO_INDISPONIVEL` ou `MODULO_FALHOU`), e em ambos
@@ -124,6 +126,8 @@ que aparece: o app não acrescenta sigla, UF nem número.
   `502` (`MODULO_INDISPONIVEL` ou `MODULO_FALHOU`), nunca lista vazia.
 - O cadastro do terreno (`PUT /lote-parametros/:imovelId` e a importação de coeficientes) exige nível
   `escrita` ou `admin` no app; quem só lê recebe `403 SEM_PERMISSAO` e vê os dados sem poder editar.
+- Criar, renomear e excluir **Empresa** exige nível `escrita` ou `admin` no app; quem só lê vê a lista
+  (`GET /empresas`) e recebe `403 SEM_PERMISSAO` nas escritas.
 - A permissão é conferida antes do status. Quem não é membro (nem `admin` do app) recebe o mesmo
   `403` com qualquer status do estudo, inclusive ao vincular ou desvincular imóvel e ao excluir o
   estudo; o `leitor` também, nessas três ações. A resposta nunca revela o status de um estudo de

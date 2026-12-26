@@ -1,7 +1,7 @@
 {
   "identidade": "rafaleandrog/viabilidade-real-estate::viabilidade",
   "nome": "Estudo de Viabilidade",
-  "versao": "0.1.44",
+  "versao": "0.1.45",
   "shell_min": "0.56.23",
   "sdk_min": 109,
   "descricao": "Análise econômico-financeira de empreendimentos imobiliários (Loteamento e Incorporação) — proforma automática, comparação de cenários, sensibilidade e análise de mercado do imóvel por IA.",
@@ -205,6 +205,16 @@
     "terreno_situacao_marcar": {"rota": "PUT /imoveis/situacao/:tipo/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "terreno_situacao_desmarcar": {"rota": "PATCH /imoveis/situacao/:tipo/:id/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "terreno_situacao_excluir": {"rota": "DELETE /imoveis/situacao/:tipo/:id", "classe": "auxiliar_de_tela", "motivo": "Mesma ação do PATCH …/remover, restrita ao administrador do app; a tela usa o PATCH. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "empresa_listar": {
+      "rota": "GET /empresas",
+      "descricao": "Lista as Empresas, os agrupamentos de estudos do app, com nome, descrição, quantos estudos estão alocados a cada uma e quantos deles estão aprovados. Só os aprovados somam no consolidado. A contagem inclui estudos que o usuário não pode abrir.",
+      "campos": {}
+    },
+    "empresa_criar": {"rota": "POST /empresas", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "empresa_editar": {"rota": "PATCH /empresas/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "empresa_remover": {"rota": "PATCH /empresas/:id/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "empresa_excluir": {"rota": "DELETE /empresas/:id", "classe": "auxiliar_de_tela", "motivo": "Forma restrita ao administrador do app; a tela usa PATCH …/remover. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "estudo_empresa_alocar": {"rota": "PUT /estudos/:id/empresa", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "terreno_gleba_listar": {
       "rota": "GET /terrenos/glebas",
       "descricao": "Lista as glebas do cadastro imobiliário da instância, em páginas. Recusa com 403 quando o administrador não liberou a leitura de imóveis ao app.",

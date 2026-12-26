@@ -13,7 +13,7 @@ import { ROTULOS_DE_CAMPO, ROTULOS_DE_OPCAO, validarCampos } from './validacao-c
 // guarda. A conta dele é própria, lida do schema: não usa o validador sob teste.
 
 const TABELAS = (esquema as any).tabelas as Record<string, { colunas: Record<string, any> }>;
-type Tabela = 'estudos' | 'mercado_regioes';
+type Tabela = 'estudos' | 'mercado_regioes' | 'empresas';
 
 /** NUMERIC(p,s): arredonda o número ESCRITO (metade para cima), em inteiros exatos. */
 function estoura(v: number, precisao: number, escala: number): boolean {
@@ -136,11 +136,11 @@ function sujos(c: any): unknown[] {
 // Ficam fora: os que o PATCH não aceita ou trata por regra própria.
 const COM_REGRA_PROPRIA = new Set([
   'id_legivel', ['nome', 'exibicao'].join('_'), 'sequencia', 'status', 'autor_id', 'nome', 'tipo_empreendimento', 'nivel_analise',
-  'juros_tabela_aa_padrao',
+  'juros_tabela_aa_padrao', 'empresa_id',
 ]);
 
 test('toda coluna e toda opção das tabelas têm o nome da tela, e só elas', () => {
-  for (const tabela of ['estudos', 'mercado_regioes', 'terreno_situacoes'] as Tabela[]) {
+  for (const tabela of ['estudos', 'mercado_regioes', 'terreno_situacoes', 'empresas'] as Tabela[]) {
     const colunas = TABELAS[tabela].colunas;
     // Fora: a cópia antiga do nome, que só o servidor escreve, e as colunas
     // aposentadas, que nenhuma tela mostra — a mensagem delas usa o nome da coluna.

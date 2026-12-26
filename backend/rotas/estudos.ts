@@ -119,6 +119,8 @@ const CAMPOS_APOSENTADOS = new Set([
 const CAMPOS_BLOQUEADOS_PATCH = new Set([
   'id', 'id_legivel', 'nome_exibicao', 'sequencia', 'status', 'autor_id',
   'criado_em', 'atualizado_em', 'removido_em', 'removido_por_id',
+  // Só por `PUT /estudos/:id/empresa`, que recalcula a situação do terreno.
+  'empresa_id',
 ]);
 
 /**
@@ -287,6 +289,8 @@ const CAMPOS_NAO_COPIAVEIS = new Set([
   'id', 'criado_em', 'atualizado_em', 'removido_em', 'removido_por_id',
   'id_legivel', 'nome_exibicao', 'sequencia', 'status',
   'autor_id', 'autor_nome', 'autor_avatar_url',
+  // A cópia é outra simulação: entra numa Empresa só quando alguém a aloca.
+  'empresa_id',
 ]);
 
 // Monta o payload de campos copiáveis de um estudo para a duplicação.

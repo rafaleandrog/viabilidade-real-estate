@@ -63,7 +63,8 @@ são de regularização fundiária, com filtro por tipo e por situação e busca
 conjunto, cidade, UF, bairro, setor ou endereço.
 
 A coluna **Situação** diz o que os estudos fazem com o terreno: **Livre**, **Em estudo** (há estudo em
-Rascunho ou Em análise), **Comprometido** (há estudo aprovado) ou **Usado**. Embaixo vêm os estudos que o
+Rascunho ou Em análise), **Comprometido** (há estudo aprovado) ou **Usado** (o estudo aprovado está numa
+Empresa). Embaixo vêm os estudos que o
 citam, cada um com o link, e quantos outros existem **sem acesso para você**. A situação é um aviso: não
 impede criar outro estudo no mesmo terreno. Se ela não puder ser lida, a coluna mostra "—", o filtro sai
 da tela e um aviso oferece **Tentar de novo**: "—" não quer dizer que o terreno está livre.
@@ -233,6 +234,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Membros | `GET /estudos/:id/membros` · `POST /estudos/:id/membros` · `PATCH /estudos/:id/membros/:usuarioId` · `PATCH /estudos/:id/membros/:usuarioId/remover` |
 | Terreno (Núcleo) | `GET /estudos/:id/imoveis` · `POST /estudos/:id/imoveis` · `PATCH /estudos/:id/imoveis/:vinculoId/remover` |
 | Situação dos terrenos | `GET /imoveis/situacao` (por terreno: `situacao`, nula quando livre, `origem`, `observacao`, os `estudos` que o citam e `estudos_sem_acesso`, a contagem dos que a pessoa não pode abrir) · `PUT /imoveis/situacao/:tipo/:id` (marca à mão; `tipo` é `gleba` ou `lote`) e `PATCH /imoveis/situacao/:tipo/:id/remover` (volta ao automático), com nível de escrita · `POST /imoveis/situacao/recalcular` (só `admin` do app) |
+| Empresas | `GET /empresas` (cada uma com `estudos_alocados` e `estudos_aprovados`, contando também os estudos que a pessoa não pode abrir) · `POST /empresas` · `PATCH /empresas/:id` (`nome`, `descricao`) · `PATCH /empresas/:id/remover` (responde `estudos_desalocados`) · `PUT /estudos/:id/empresa` (`{ empresa_id }`; `null` tira o estudo da Empresa) |
 | Apelo comercial | `GET`/`POST /estudos/:id/apelo-comercial` · `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` |
 | Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `POST /estudos/:id/analise-mercado/coletar` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` |
 | Cadastro do terreno (localização e parâmetros) | `GET /lote-parametros` (`?imoveis=3,7` traz só os desses imóveis, até 200) · `PUT /lote-parametros/:imovelId` (id do lote ou da gleba no módulo, conferido lá antes de gravar; gleba aceita só `cidade`, `uf` e `localizacao`; os primeiros parâmetros de um lote exigem número e área dele; a atualização do modal leva `base`, o registro que a pessoa viu, e é recusada com `400` se outra pessoa o alterou antes (o cadastro, se alguém já cadastrou o terreno); `403` sem nível de escrita) · `POST /lote-parametros/importar` (até 300 lotes, resultado por lote) |
@@ -243,11 +245,11 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Avançado — parâmetros, funding, cenários | `GET`/`PATCH /estudos/:id/avancado/parametros` · `GET`/`POST /estudos/:id/avancado/funding` · `PATCH …/funding/:oid` · `PATCH …/funding/:oid/remover` · `GET`/`POST /estudos/:id/avancado/cenarios` · `PATCH …/cenarios/:cid` · `PATCH …/cenarios/:cid/remover` |
 | Avançado — curvas e anexos | `GET`/`POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` · `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId` · `PATCH …/documentos/:docId/remover` |
 
-Em `POST`/`PATCH /estudos` e `/mercado/regioes`, valor que o campo não guarda (opção fora da lista, texto
+Em `POST`/`PATCH /estudos`, `/mercado/regioes` e `/empresas` e em `PUT /estudos/:id/empresa`, valor que o campo não guarda (opção fora da lista, texto
 acima do limite, número além do teto, sim/não que não é `true`/`false`) responde `400` e nada é gravado; a
 mensagem nomeia o campo como a tela o chama. O código é `CAMPO_INVALIDO`, salvo `NOME_INVALIDO`,
-`NOME_OBRIGATORIO`, `CAMPOS_OBRIGATORIOS` (falta o nome), `TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela) e `REGIAO_INVALIDA` (região que não
-existe).
+`NOME_OBRIGATORIO`, `CAMPOS_OBRIGATORIOS` (falta o nome), `TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela), `REGIAO_INVALIDA` (região que não
+existe) e `EMPRESA_INVALIDA` (Empresa que não existe ou foi excluída).
 
 Toda rota responde o erro como `{ erro: true, codigo, mensagem }`, com a mensagem pronta para mostrar à pessoa.
 Pedido de escrita que precisa de dados e chega sem corpo, ou com corpo que não é um objeto, recebe `400` (em geral

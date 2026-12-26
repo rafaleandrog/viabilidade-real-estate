@@ -26,9 +26,9 @@ export function calcularSituacao(estudos: ReadonlyArray<{ status: string; alocad
   return estudos.some((e) => e.status === 'rascunho' || e.status === 'em_analise') ? 'em_estudo' : null;
 }
 
-/** O estudo está alocado a uma Empresa? Ainda não há Empresa no app: nenhum está. */
-function estudoAlocado(_estudo: Linha): boolean {
-  return false;
+/** O estudo está alocado a uma Empresa? Excluir a Empresa anula a coluna (`rotas/empresas.ts`). */
+function estudoAlocado(estudo: Linha): boolean {
+  return estudo.empresa_id != null;
 }
 
 /** O terreno de um vínculo. Vínculo antigo sem `tipo_imovel`: o tipo é o que o empreendimento exige. */
@@ -113,10 +113,17 @@ export async function recalcularSituacoes(trx: ExecutorDados, alvo: ReadonlyArra
   return mudar.length;
 }
 
-/** Recalcula os terrenos que o estudo cita, depois de o status dele mudar ou de ele ser criado ou excluído. */
+/** Recalcula, de uma vez, os terrenos que os estudos citam: depois de mudar status, alocação ou existência deles. */
+export async function recalcularDosEstudos(trx: ExecutorDados, estudos: ReadonlyArray<Linha>): Promise<void> {
+  if (estudos.length === 0) return; // lista vazia não vira condição no SDK
+  const porId = new Map(estudos.map((e) => [Number(e.id), e]));
+  const vinculos = await trx.varrerTudo('estudo_imoveis', { filtros: { estudo_id: [...porId.keys()] } });
+  await recalcularSituacoes(trx, vinculos.flatMap((v) => terrenoDoVinculo(v, porId.get(Number(v.estudo_id))!) ?? []));
+}
+
+/** O mesmo, para um estudo só. */
 export async function recalcularDoEstudo(trx: ExecutorDados, estudo: Linha): Promise<void> {
-  const vinculos = await trx.varrerTudo('estudo_imoveis', { filtros: { estudo_id: Number(estudo.id) } });
-  await recalcularSituacoes(trx, vinculos.flatMap((v) => terrenoDoVinculo(v, estudo) ?? []));
+  await recalcularDosEstudos(trx, [estudo]);
 }
 
 /** A pessoa marca o terreno à mão. A partir daí a regra não mexe na linha. */

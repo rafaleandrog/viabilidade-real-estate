@@ -1,5 +1,5 @@
-// Validação dos campos que o cliente manda para `estudos`, `mercado_regioes` e
-// `terreno_situacoes`, antes do banco: o que não cabe na coluna volta como `400`
+// Validação dos campos que o cliente manda para `estudos`, `mercado_regioes`,
+// `terreno_situacoes` e `empresas`, antes do banco: o que não cabe na coluna volta como `400`
 // com o nome do campo na tela, em vez de estourar na gravação.
 //
 // Tipo, opções, tamanho e precisão vêm do `schema.json` — não há segunda lista.
@@ -11,7 +11,7 @@
 import esquema from '../../schema.json';
 import { numeroEstrito } from './coercao-numerica.js';
 
-type Tabela = 'estudos' | 'mercado_regioes' | 'terreno_situacoes';
+type Tabela = 'estudos' | 'mercado_regioes' | 'terreno_situacoes' | 'empresas';
 
 interface Coluna {
   tipo: string;
@@ -63,6 +63,7 @@ export const ROTULOS_DE_OPCAO: Record<Tabela, Record<string, Record<string, stri
     situacao: { em_estudo: 'Em estudo', comprometido: 'Comprometido', usado: 'Usado' },
     origem: { automatica: 'Automática', manual: 'Marcada à mão' },
   },
+  empresas: {},
 };
 
 /** Como a tela chama cada campo. Há teste: toda coluna das tabelas, fora a que só o servidor escreve e as aposentadas. */
@@ -73,6 +74,7 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     tipo_empreendimento: 'Tipo de empreendimento',
     uf: 'UF',
     regiao_mercado_id: 'Região monitorada',
+    empresa_id: 'Empresa',
     sequencia: 'Sequência',
     nivel_analise: 'Nível de análise',
     status: 'Status',
@@ -226,6 +228,11 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     origem: 'Origem da situação',
     observacao: 'Observação',
     autor_id: 'Quem marcou',
+    },
+  empresas: {
+    nome: 'Nome da Empresa',
+    descricao: 'Descrição da Empresa',
+    autor_id: 'Autor',
   },
 };
 
