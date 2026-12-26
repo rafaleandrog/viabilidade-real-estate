@@ -211,7 +211,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 Em `POST`/`PATCH /estudos` e `/mercado/regioes`, valor que o campo não guarda (opção fora da lista, texto
 acima do limite, número além do teto, sim/não que não é `true`/`false`) responde `400` e nada é gravado; a
 mensagem nomeia o campo como a tela o chama. O código é `CAMPO_INVALIDO`, salvo `NOME_INVALIDO`,
-`NOME_OBRIGATORIO`, `CAMPOS_OBRIGATORIOS` (falta nome ou tipo), `TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela) e `REGIAO_INVALIDA` (região que não
+`NOME_OBRIGATORIO`, `CAMPOS_OBRIGATORIOS` (falta o nome), `TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela) e `REGIAO_INVALIDA` (região que não
 existe).
 
 As rotas do Avançado estão descritas por página em [Estudo Avançado](avancado); as regras de

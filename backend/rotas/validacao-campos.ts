@@ -60,7 +60,7 @@ export const ROTULOS_DE_OPCAO: Record<Tabela, Record<string, Record<string, stri
   },
 };
 
-/** Como a tela chama cada campo. Há teste: toda coluna das duas tabelas, fora a que só o servidor escreve. */
+/** Como a tela chama cada campo. Há teste: toda coluna das duas tabelas, fora a que só o servidor escreve e as aposentadas. */
 export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
   estudos: {
     id_legivel: 'Identificador',
