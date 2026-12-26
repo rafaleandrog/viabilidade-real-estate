@@ -15,6 +15,18 @@ Sem migração, `versao`, `schema.json`, manifesto, permissão, dependência ou 
 - **Defeito no código** não é dado como queda de internet: só vale como queda o erro de rede que os navegadores usam (pelo texto ou pelo nome), e só depois de o
   pedido sair. O erro do navegador que não se reconhece vai ao console.
 - **Sessão vencida:** o SDK não documenta aviso do shell para ela, então a frase é do app.
+## 2026-12-26 — Valor inválido em estudo e região responde 400, não 500 (issue 1156)
+
+Sem migração, `versao`, `schema.json`, permissão ou dependência. Nenhuma conta mudou.
+
+- `POST`/`PATCH /estudos` e `/mercado/regioes`: opção fora da lista, texto acima do limite, número além da precisão
+  e booleano que não é booleano voltam `400` com o nome do campo na tela. Tipos, opções e tamanhos vêm do
+  `schema.json`; `backend/rotas/validacao-campos.ts` guarda só os nomes, e um teste reprova se faltar coluna ou opção.
+- Vazio e nulo que a tela usa para limpar continuam gravando. A UF segue sem lista de estados: só o tamanho é
+  conferido, como o banco já fazia.
+- `PATCH /estudos` confere também se a região monitorada existe.
+- Suposição não medida: o shell recusa, por tipo, número em coluna de texto e texto em coluna de sim/não, como já
+  recusa texto em coluna numérica. A conferência na instância fica por fazer.
 
 ## 2026-12-24 — O título da página acompanha a aba do Painel (Rodada 19)
 
