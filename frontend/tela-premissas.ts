@@ -621,7 +621,7 @@ export class ViabTelaPremissas extends LitElement {
     this.produtos = catalogoAposEvento(this.produtos, e);
     if (e.tipo === 'mudou' || e.registro.tipo !== 'estudo') return;
     this.erros = e.tipo === 'falhou' ? e.campos : {};
-    this.erroGeral = e.tipo === 'falhou' ? `Não foi salvo: ${e.motivo}` : '';
+    this.erroGeral = e.tipo !== 'falhou' ? '' : `${e.semConfirmacao ? 'Não deu para confirmar se foi salvo' : 'Não foi salvo'}: ${e.motivo}`;
   }
 
   /**

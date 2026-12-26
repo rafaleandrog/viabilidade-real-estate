@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { estiloPrimitivo, estiloConteudo } from './estilos.js';
+import { estiloPrimitivo, estiloConteudo } from './estilos.js'; import { mensagemDaFalha } from './erro-api.js';
 import {
   periodosAnuais, mesRepasse, impostoDoEstudoAvancado, type EventoCrono, type PeriodoAgregado, type ImpostoReceita,
 } from './fluxo-shared.js';
@@ -434,7 +434,7 @@ export class ViabFluxoVer extends LitElement {
       }), `${this.estudo.id}:avancado`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao gerar o dossiê do projeto', 'erro');
+      urbiVerso.notificar(mensagemDaFalha(e, 'Erro ao gerar o dossiê do projeto'), 'erro');
     }
   }
 
