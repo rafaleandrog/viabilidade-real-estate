@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { acessoLeituraEstudo, acessoEscritaEstudo, acessoNegado } from '../permissoes-estudo.js';
 import { idDeRota } from './coercao-numerica.js';
+import { validarCampos } from './validacao-campos.js';
 import {
   SCHEMA_ANALISE, instrucoesSistemaAnalise, montarContextoAnalise,
   normalizarAnalise, CAMPOS_INDICADOR, faixaPrecoColetas, umAnoAntes, type FaixaPrecoRegiao,
@@ -215,6 +216,12 @@ function exigirAdmin(req: Request, res: Response): boolean {
 
 const CAMPOS_REGIAO = ['nome', 'uf', 'palavras_chave', 'ativa', 'ordem'];
 
+/** A mensagem de um valor que já se sabe recusado (o `POST` transforma nome e UF antes de gravar). */
+function recusaDaRegiao(dados: Record<string, unknown>): string {
+  const r = validarCampos('mercado_regioes', dados);
+  return 'mensagem' in r ? r.mensagem : '';
+}
+
 // GET /mercado/regioes — leitura liberada: a tela do estudo precisa listar para escolher
 rotasAnaliseMercado.get('/mercado/regioes', async (req: Request, res: Response) => {
   try {
@@ -231,13 +238,21 @@ rotasAnaliseMercado.get('/mercado/regioes', async (req: Request, res: Response) 
 rotasAnaliseMercado.post('/mercado/regioes', async (req: Request, res: Response) => {
   try {
     if (!exigirAdmin(req, res)) return;
-    const nome = String(req.body?.nome ?? '').trim();
+    const bruto = req.body?.nome ?? '';
+    // Número vira texto, como sempre; objeto, lista ou booleano não são nome.
+    if (typeof bruto !== 'string' && typeof bruto !== 'number') { erro(res, 400, 'CAMPO_INVALIDO', recusaDaRegiao({ nome: bruto })); return; }
+    const nome = String(bruto).trim();
     if (!nome) { erro(res, 400, 'NOME_OBRIGATORIO', 'A região precisa de um nome'); return; }
-    const dados: Record<string, any> = { nome, uf: String(req.body?.uf ?? 'DF').trim().toUpperCase().slice(0, 2) };
+    // A UF em branco ou ausente segue o de sempre (`DF`, maiúscula, 2 letras); o que não é texto é recusado.
+    const uf = req.body?.uf ?? 'DF';
+    if (typeof uf !== 'string') { erro(res, 400, 'CAMPO_INVALIDO', recusaDaRegiao({ uf })); return; }
+    const dados: Record<string, any> = { nome, uf: uf.trim().toUpperCase().slice(0, 2) };
     for (const campo of ['palavras_chave', 'ativa', 'ordem']) {
       if (req.body?.[campo] !== undefined) dados[campo] = req.body[campo];
     }
-    res.status(201).json(await req.dados!.criar('mercado_regioes', dados));
+    const conferido = validarCampos('mercado_regioes', dados);
+    if ('mensagem' in conferido) { erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem); return; }
+    res.status(201).json(await req.dados!.criar('mercado_regioes', conferido.dados));
   } catch (e: any) {
     console.error('Erro em POST mercado/regioes:', e);
     erro(res, 500, 'ERRO_INTERNO', e.message);
@@ -258,7 +273,9 @@ rotasAnaliseMercado.patch('/mercado/regioes/:rid', async (req: Request, res: Res
       if (!dados.nome) { erro(res, 400, 'NOME_OBRIGATORIO', 'A região precisa de um nome'); return; }
     }
     if (Object.keys(dados).length === 0) { erro(res, 400, 'NENHUM_CAMPO', 'Nenhum campo para atualizar'); return; }
-    const atualizada = await req.dados!.atualizar('mercado_regioes', rid, dados);
+    const conferido = validarCampos('mercado_regioes', dados);
+    if ('mensagem' in conferido) { erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem); return; }
+    const atualizada = await req.dados!.atualizar('mercado_regioes', rid, conferido.dados);
     if (!atualizada) { erro(res, 404, 'REGIAO_NAO_ENCONTRADA', 'Região não encontrada'); return; }
     res.json(atualizada);
   } catch (e: any) {
