@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { recalcularDoEstudo } from '../terreno-situacao.js';
 import { exigirEditor, garantirMembro, type ExecutorDados } from '../permissoes-estudo.js';
 import { publicarEvento, inscreverMembroEstudo, payloadEstudoCriado } from '../eventos-viabilidade.js';
 import { gerarIdentificacao } from '../identificacao.js';
@@ -609,6 +610,8 @@ export async function executarDerivacao(
       tipo_imovel: im.tipo_imovel,
     })));
   }
+
+  await recalcularDoEstudo(dados, criado);
 
   // Catálogo de produtos, análise de mercado e apelo comercial, como na duplicação.
   // O catálogo de produtos NÃO é relido: vem do plano, a mesma leitura que gerou tipologias e custos.

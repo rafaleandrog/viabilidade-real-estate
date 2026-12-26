@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { publicarEvento, payloadStatusAlterado } from '../eventos-viabilidade.js';
+import { recalcularDoEstudo } from '../terreno-situacao.js';
 import { erroInesperado } from './resposta-erro.js';
 
 export const rotasManutencao: ReturnType<typeof Router> = Router();
@@ -27,7 +28,10 @@ rotasManutencao.post('/manutencao/arquivar-inativos', async (req: Request, res: 
       if (e.status === 'aprovado' || e.status === 'arquivado') continue;
       const ref = new Date(e.atualizado_em || e.criado_em).getTime();
       if (isNaN(ref) || ref >= corte) continue;
-      await req.dados!.atualizar('estudos', e.id, { status: 'arquivado' });
+      await req.dados!.transaction(async (trx) => {
+        await trx.atualizar('estudos', e.id, { status: 'arquivado' });
+        await recalcularDoEstudo(trx, e);
+      });
       await publicarEvento(req, 'estudo_status_alterado',
         payloadStatusAlterado(e, String(e.status), 'arquivado', 'Sistema (arquivamento automático)'));
       arquivados++;

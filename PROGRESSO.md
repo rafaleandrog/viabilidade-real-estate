@@ -16,6 +16,20 @@ Fase 5 do arco Terrenos e Empresas. Sem migração, `versao`, `schema.json`, man
   do funding, do acumulado do conjunto, nunca da soma das exposições.
 - Além dos três motivos da issue, há dois: aprovado cujos números não chegaram, e Preliminar sem produto com preço, que não publica número.
 
+## 2026-12-26 — Situação do terreno gravada no app (issue 1218, fase 1 de Terrenos e Empresas)
+
+Migração `045`, `versao` 0.1.44. Só servidor: nenhuma tela, dependência, permissão ou conta alterada.
+
+- **Tabela `terreno_situacoes`**, por tipo e id do imóvel: Em estudo, Comprometido e Usado; sem linha é livre. Nada vai ao módulo imobiliário.
+- **Uma regra só**, em `backend/terreno-situacao.ts`. O recálculo roda na transação de cada escrita que muda a resposta: vincular, desvincular,
+  status, excluir, duplicar, criar Avançado e arquivar parados. Linha manual não é tocada.
+- **Restaurar estudo** é da Lixeira da plataforma, que não avisa o app: `GET /imoveis/situacao` confere a tabela, responde a situação certa
+  e grava o que falta quando quem lê tem nível de escrita. Quem tem só leitura não grava nada. Por gravar, a rota não é ferramenta de agente de
+  IA, como a leitura das curvas.
+- `GET /imoveis/situacao` traz os estudos que citam cada terreno, de qualquer status; de quem a pessoa não pode abrir, só a contagem.
+- **Usado** só passa a ocorrer com as Empresas: a fase 3 liga `estudoAlocado`, que hoje responde sempre não.
+- **Fica para o dono:** rodar a migração na instância e conferir a restauração pela Lixeira de lá.
+
 ## 2026-12-26 — Erro inesperado do servidor vira frase em português (issue 1212)
 
 Sem migração, `versao`, `schema.json`, manifesto, dependência ou mudança de conta.
