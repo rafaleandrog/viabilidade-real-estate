@@ -357,7 +357,8 @@ export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo:
  */
 export function avisoDaGravacaoAbandonada(r: ResultadoGravacao): { mensagem: string; tipo: 'alerta' } | null {
   if (r.falhas.some((f) => f.semConfirmacao)) {
-    return { mensagem: 'Você saiu sem salvar, e o servidor não respondeu: parte das alterações pode ter sido salva. Confira ao abrir o estudo de novo.', tipo: 'alerta' };
+    const parte = r.gravados > 0 ? 'parte das alterações já foi salva, e outra parte pode ter sido' : 'parte das alterações pode ter sido salva';
+    return { mensagem: `Você saiu sem salvar, e o servidor não respondeu: ${parte}. Confira ao abrir o estudo de novo.`, tipo: 'alerta' };
   }
   if (r.gravados === 0) return null;
   return { mensagem: 'Você saiu sem salvar, mas parte das alterações já tinha sido enviada e foi salva.', tipo: 'alerta' };

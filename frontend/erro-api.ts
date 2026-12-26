@@ -35,7 +35,7 @@ const FRASES: Record<'SEM_CONEXAO' | 'SERVIDOR_FORA' | 'FALHA_NO_PEDIDO', Record
 };
 
 const SESSAO = 'Sua sessão terminou. Entre de novo em outra aba e repita a ação aqui, para não perder o que está na tela.';
-const GRANDE_DEMAIS = 'O que foi enviado é grande demais para o servidor.';
+const GRANDE_DEMAIS = 'O que foi enviado é grande demais para o servidor. Diminua o tamanho e tente de novo.';
 
 /** O que cada navegador escreve no `TypeError` da rede. Texto fora da lista não é dado como queda de internet. */
 const REDE = /failed to fetch|networkerror|network error|load failed|fetch failed|network connection was lost|internet connection|could not connect|connection to the server|request timed out/i;
@@ -62,10 +62,9 @@ export function traduzirErro(e: any, tipo: TipoPedido, { saiu = true } = {}): an
   if (status === 401 && (!codigo || /^AUTH_/.test(codigo))) return novo(e, SESSAO, { status, codigo });
   if (codigo) return e;
   if (status !== undefined) {
-    // 502, 503 e 504 sem código são do proxy, digam o que disserem.
-    if ([502, 503, 504].includes(status)) return novo(e, FRASES.SERVIDOR_FORA[tipo], { status, semConfirmacao: incerto });
+    // 5xx sem código não é do app: de 502 para cima é o proxy sem o servidor; 500 e 501 são resposta, com defeito.
+    if (status >= 500) return novo(e, FRASES[status >= 502 ? 'SERVIDOR_FORA' : 'FALHA_NO_PEDIDO'][tipo], { status, semConfirmacao: incerto });
     if (!SEM_MENSAGEM.test(String(e?.message ?? ''))) return e;
-    if (status >= 500) return novo(e, FRASES.SERVIDOR_FORA[tipo], { status, semConfirmacao: incerto });
     return novo(e, status === 413 ? GRANDE_DEMAIS : `O servidor recusou o pedido sem dizer o motivo (erro ${status}).`, { status });
   }
   if (saiu && ((e?.name === 'TypeError' && REDE.test(String(e.message))) || ['NetworkError', 'TimeoutError'].includes(e?.name))) {

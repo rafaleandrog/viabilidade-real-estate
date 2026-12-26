@@ -13,7 +13,7 @@ Sem migração, `versao`, `schema.json`, manifesto, permissão, dependência ou 
 - **Ao gravar sem resposta**, o aviso diz que não deu para confirmar e manda conferir antes de repetir. Em Salvar alterações o rascunho
   fica, e o que foi recusado sai separado do que ficou sem confirmação.
 - **Defeito no código** não é dado como queda de internet: só vale como queda o texto de rede que os navegadores usam, e só depois de o
-  pedido sair. O original vai ao console.
+  pedido sair. O erro do navegador que não se reconhece vai ao console.
 - **Sessão vencida:** o SDK não documenta aviso do shell para ela, então a frase é do app.
 
 ## 2026-12-24 — O título da página acompanha a aba do Painel (Rodada 19)

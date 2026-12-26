@@ -54,6 +54,14 @@ test('queda de rede: a leitura pede para conferir a internet e tentar de novo', 
   }
 });
 
+test('queda dita pelo nome do erro, e não pelo texto, também é queda', async () => {
+  for (const name of ['NetworkError', 'TimeoutError']) {
+    comErro(Object.assign(new Error('A timeout occurred.'), { name }));
+    assert.equal((await lendo()).message, 'Sem conexão com o servidor. Confira a internet e tente de novo.');
+    assert.equal(semConfirmacao(await gravando()), true);
+  }
+});
+
 test('queda de rede ao gravar: não afirma que não gravou, e manda conferir antes de repetir', async () => {
   for (const texto of QUEDAS) {
     comErro(new TypeError(texto));
@@ -65,13 +73,21 @@ test('queda de rede ao gravar: não afirma que não gravou, e manda conferir ant
 });
 
 test('servidor fora (502, 503, 504) e resposta que não é JSON', async () => {
-  for (const status of [500, 502, 503, 504]) {
+  for (const status of [502, 503, 504, 522]) {
     comErro(resposta(status, `Erro ${status}`));
     const l = await lendo();
     assert.deepEqual([l.message, l.status, semConfirmacao(l)], ['O servidor não respondeu. Tente de novo em instantes.', status, false]);
     const g2 = await gravando();
     assert.match(g2.message, /^O servidor não respondeu: não deu para confirmar/);
     assert.deepEqual([g2.status, semConfirmacao(g2)], [status, true]);
+  }
+  // 500 é resposta, e não queda: a frase é a neutra, diga o proxy o que disser.
+  for (const texto of ['Erro 500', 'Internal Server Error']) {
+    comErro(resposta(500, texto));
+    assert.match((await lendo()).message, /^Não foi possível concluir o pedido\./);
+    const e = await gravando();
+    assert.match(e.message, /^Não deu para confirmar se a ação foi concluída\. Antes de repetir/);
+    assert.deepEqual([e.status, semConfirmacao(e)], [500, true]);
   }
   comErro(resposta(502, '<html>Bad Gateway</html>'));
   assert.equal((await lendo()).message, 'O servidor não respondeu. Tente de novo em instantes.');
@@ -116,7 +132,7 @@ test('recusa sem mensagem do app: diz que foi recusa, e 413 diz que é grande de
   comErro(resposta(403, 'Erro 403'));
   assert.deepEqual([(await lendo()).message, (await lendo()).status], ['O servidor recusou o pedido sem dizer o motivo (erro 403).', 403]);
   comErro(resposta(413, 'Erro 413'));
-  assert.equal((await gravando()).message, 'O que foi enviado é grande demais para o servidor.');
+  assert.equal((await gravando()).message, 'O que foi enviado é grande demais para o servidor. Diminua o tamanho e tente de novo.');
 });
 
 test('defeito no código não vira queda de internet, e o texto técnico não vai à tela', async () => {
@@ -165,7 +181,7 @@ test('upload: queda, servidor fora, recusa com mensagem e corpo que não é JSON
     e = await enviar();
     assert.deepEqual([e.message, e.codigo], ['Tipo não aceito', 'DADOS_MIME_INVALIDO']);
     com(() => r(413, '<html></html>'));
-    assert.equal((await enviar()).message, 'O que foi enviado é grande demais para o servidor.');
+    assert.equal((await enviar()).message, 'O que foi enviado é grande demais para o servidor. Diminua o tamanho e tente de novo.');
     com(() => r(401, '{"erro":true,"codigo":"AUTH_NAO_AUTENTICADO","mensagem":"x"}'));
     assert.match((await enviar()).message, /^Sua sessão terminou/);
     com(() => r(201, '{"upload_id":9}'));
@@ -188,12 +204,16 @@ test('nenhum arquivo do app fala com o servidor fora do ponto único', () => {
   const arquivos = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'frontend'], { encoding: 'utf8' }).split('\n')
     .filter((a) => a.endsWith('.ts') && !a.endsWith('.test.ts') && !/^frontend\/(render|fixtures)\//.test(a));
   assert.ok(arquivos.length > 50);
-  const SAIDA = /\.\s*api\s*\)?\s*\(|\[\s*['"`]api['"`]\s*\]|(?<![\w.])fetch\s*\(|(?:window|globalThis|urbiVerso)\s*\??\.\s*(?:fetch|modulo|nucleo)\b|XMLHttpRequest|sendBeacon|EventSource/g;
-  const achados = arquivos.flatMap((a) => {
-    const codigo = readFileSync(a, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
-    return [...codigo.matchAll(SAIDA)].map((m) => `${a}: ${m[0]}`);
-  });
-  assert.deepEqual(achados, ['frontend/viabilidade-api.ts: .api(', 'frontend/viabilidade-api.ts: fetch('],
+  // A REFERÊNCIA já reprova, e não só a chamada: `const f = urbiVerso.api` contornaria uma busca por `.api(`.
+  const SAIDA = /\.\s*api\b|\[\s*['"`]api['"`]\s*\]|\}\s*=\s*\(?\s*(?:(?:window|globalThis)\s*\??\.\s*)?urbiVerso\b(?!\s*\??\.)|(?<![\w.])fetch\b(?=\s*[(;,)]|\s*\??\.\s*[(cab])|(?:window|globalThis|self|urbiVerso)\s*\??\.\s*(?:fetch|modulo|nucleo)\b|XMLHttpRequest|sendBeacon|EventSource|WebSocket/g;
+  const semComentario = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  for (const fuga of [
+    "urbiVerso.api('/x')", "urbiVerso.api?.('/x')", 'const f = (urbiVerso as any).api;', "urbiVerso.api.call(null, '/x')", "urbiVerso['api']('/x')",
+    'const { api } = urbiVerso;', 'const { api } = (window.urbiVerso as any);', "fetch('/x')", 'const f = fetch;', "fetch.call(null, '/x')",
+    "window.fetch('/x')", "urbiVerso.fetch('/x')", "urbiVerso.modulo('m', '/x')", 'new XMLHttpRequest()',
+  ]) assert.match(fuga, new RegExp(SAIDA.source), fuga);
+  const achados = arquivos.flatMap((a) => [...semComentario(readFileSync(a, 'utf8')).matchAll(SAIDA)].map((m) => `${a}: ${m[0]}`));
+  assert.deepEqual(achados, ['frontend/viabilidade-api.ts: .api', 'frontend/viabilidade-api.ts: fetch'],
     'pedido novo entra por `chamar` ou `enviarArquivo`, em `viabilidade-api.ts`');
 });
 
@@ -233,7 +253,8 @@ test('Salvar alterações: recusa certa e falta de resposta saem separadas no av
   responder = (rota) => { throw rota.endsWith('cronograma') ? new TypeError('Load failed') : resposta(422, 'Matrícula inválida.', 'VALIDACAO'); };
   const res = await gravarRascunho(r, AVANCADO);
   assert.match(avisoDaGravacao(res).mensagem, /^Não foi salvo: Matrícula \(Matrícula inválida\)\. Não deu para confirmar se foi salvo: Obra\. O servidor/);
-  assert.match(avisoDaGravacaoAbandonada(res)!.mensagem, /pode ter sido salva/);
+  assert.match(avisoDaGravacaoAbandonada(res)!.mensagem, /: parte das alterações pode ter sido salva\./);
+  assert.match(avisoDaGravacaoAbandonada({ ...res, gravados: 1 })!.mensagem, /: parte das alterações já foi salva, e outra parte pode ter sido\./);
 });
 
 test('Preliminar: sem ler os produtos nada é enviado, e aí é certo que não foi salvo', async () => {
