@@ -48,6 +48,7 @@ import {
 } from './funding-liga-desliga.js';
 import { minDaFileira } from './grade-fileira.js';
 import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, falhaNaConta, semLancar, type FalhaLeitura } from './leitura.js';
 import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -145,9 +146,10 @@ export class ViabFunding extends LitElement {
   // embaixo da tabela. Operação que deixou de existir (ou o Financiamento à
   // produção desligado) simplesmente não tem cartão.
   @state() private linhaAbertaId: string | null = null;
-  // A leitura das operações falhou: a tela diz isso e oferece tentar de novo, em
-  // vez de mostrar um estudo sem funding.
-  @state() private falhaLeitura = false;
+  // Uma leitura falhou (as operações, ou o fluxo do projeto de que a simulação
+  // sai): a tela diz isso e oferece tentar de novo, em vez de mostrar um estudo
+  // sem funding ou um número calculado sem os custos.
+  @state() private falha: FalhaLeitura | null = null;
   // A janela de criar ou editar operação (`viab-funding-janela`): null fechada.
   // Nada é gravado enquanto ela está aberta; quem grava é `_confirmarJanela`.
   @state() private janela: { modo: 'criar' } | { modo: 'editar'; gravada: any } | null = null;
@@ -205,7 +207,7 @@ export class ViabFunding extends LitElement {
     this.operacoes = []; this.linhaAbertaId = null;
     this.janela = null; this.janelaErro = ''; this.janelaGravando = false; this.criando = false;
     this.removerId = null; this.movendoId = null; this.ligandoFinanciamento = false;
-    this.focarAlvo = null; this.falhaLeitura = false;
+    this.focarAlvo = null; this.falha = null;
     this.config = null; this.calc = null; this.funding = null; this.sequencia = null; this.calcDaSequencia = null;
   }
 
@@ -220,31 +222,34 @@ export class ViabFunding extends LitElement {
     this.carregando = !this.calc;
     try {
       const [receitas, custos, curvas, crono, params, ops] = await Promise.all([
-        listarReceitasAvancado(this.estudo.id),
-        listarCustosAvancado(this.estudo.id),
-        listarCurvas(),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        listarFundingOperacoes(this.estudo.id),
+        semLancar(listarReceitasAvancado(this.estudo.id)),
+        semLancar(listarCustosAvancado(this.estudo.id)),
+        semLancar(listarCurvas()),
+        semLancar(buscarCronogramaAvancado(this.estudo.id)),
+        semLancar(buscarParametrosAvancado(this.estudo.id)),
+        semLancar(listarFundingOperacoes(this.estudo.id)),
       ]);
       if (!vale()) return;
-      if (ops?.erro) { this.falhaLeitura = true; return; }
-      this.falhaLeitura = false;
+      this.falha = falhaDasLeituras('os dados do Funding deste estudo', [
+        ['as operações de Funding', ops], ['as receitas', receitas], ['os custos', custos],
+        ['as curvas de distribuição', curvas], ['o cronograma', crono], ['os parâmetros do estudo', params],
+      ]);
+      if (this.falha) return;
       this.operacoes = ops.dados || [];
       // O que foi gravado enquanto a leitura viajava pode não estar nela.
       rascunho.gravadosDesde(desde).forEach((e) => this._juntarGravado(e));
-      this.custos = custos?.erro ? [] : (custos.dados || []);
-      this.crono = crono?.erro ? [] : (crono.dados || []);
-      this.dataInicio = params?.erro ? null : (params.data_inicio_projeto ?? null);
-      this.taxaDescontoAa = params?.erro ? 12 : taxaDescontoOuPadrao(params.taxa_desconto_aa);
+      this.custos = custos.dados || [];
+      this.crono = crono.dados || [];
+      this.dataInicio = params.data_inicio_projeto ?? null;
+      this.taxaDescontoAa = taxaDescontoOuPadrao(params.taxa_desconto_aa);
 
       const config: FluxoConfig = {
         dataInicio: this.dataInicio,
         taxaDescontoAa: this.taxaDescontoAa,
         cronograma: this.crono,
-        linhasReceita: receitas?.erro ? [] : (receitas.dados || []),
+        linhasReceita: receitas.dados || [],
         linhasCusto: this.custos,
-        curvas: curvas?.erro ? [] : (curvas.dados || []),
+        curvas: curvas.dados || [],
         areaTerreno: areaDoTerreno(this.estudo),
         ret: impostoDoEstudoAvancado(params),
         // #585: a taxa de tabela e GLOBAL do estudo — a unica entrada e a aba
@@ -269,8 +274,9 @@ export class ViabFunding extends LitElement {
       // e `fluxo-caixa-motor.ts` não a soma no horizonte), então não recalcula
       // `this.calc` — só `this.funding`, para o card achar sua própria série.
       await this._garantirFinanciamento();
-    } catch {
-      if (vale()) this.falhaLeitura = true;
+    } catch (e) {
+      console.error('Erro ao montar o Funding:', e);
+      if (vale()) this.falha = falhaNaConta('o Funding com os dados do estudo');
     } finally {
       if (vale()) this.carregando = false;
     }
@@ -429,7 +435,9 @@ export class ViabFunding extends LitElement {
         return;
       }
       const ops = await listarFundingOperacoes(estudoId).catch(comoErro);
-      if (this.estudo?.id !== estudoId || ops?.erro) return;
+      if (this.estudo?.id !== estudoId) return;
+      // A operação foi criada e não voltou na lista: sem relê-la, a tela diria que ela não existe.
+      if (ops?.erro) { this.falha = falhaDe('as operações de Funding', ops); return; }
       this.operacoes = ops.dados || [];
       this._recalcular();
     } finally {
@@ -1145,16 +1153,12 @@ export class ViabFunding extends LitElement {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     if (this.carregando) return html`<urbi-loading mensagem="Carregando funding..."></urbi-loading>`;
     // Falha de leitura não é estudo sem funding: nada de tabela vazia nem de número.
-    const estrutura = this.falhaLeitura ? null : this._dadosDaEstrutura();
-    const falha = html`<urbi-stack class="falha-leitura">
-      <urbi-banner variante="alerta" icone="fa-solid fa-triangle-exclamation">Não foi possível ler o Funding deste estudo.</urbi-banner>
-      <urbi-linha><urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => this._carregar()}>Tentar de novo</urbi-botao></urbi-linha>
-    </urbi-stack>`;
+    const estrutura = this.falha ? null : this._dadosDaEstrutura();
 
     return html`
       <urbi-abas class="abas-funding" .abas=${ABAS_FUNDING} .ativa=${abaFundingValida(this.aba)}
         @urbi:aba-selecionar=${(e: CustomEvent) => this._irParaAba(abaFundingValida(e.detail?.id))}>
-        ${ABAS_FUNDING.map((a) => html`<urbi-hospedeiro slot=${a.id}>${this.falhaLeitura ? falha : this._renderAba(a.id, estrutura)}</urbi-hospedeiro>`)}
+        ${ABAS_FUNDING.map((a) => html`<urbi-hospedeiro slot=${a.id}>${this.falha ? avisoLeitura(this.falha, () => this._carregar()) : this._renderAba(a.id, estrutura)}</urbi-hospedeiro>`)}
       </urbi-abas>
 
       ${this.janela && this.editavel ? html`<viab-funding-janela

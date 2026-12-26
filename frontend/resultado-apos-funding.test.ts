@@ -50,12 +50,13 @@ test('falha ao ler as operações de funding: Painel indisponível; Resumo, Flux
   for (const [arq, aviso] of Object.entries(avisos)) {
     const f = fonte(arq);
     assert.match(f, /this\.fundingIlegivel = !!operacoes\?\.erro;/, arq);
-    assert.ok(f.includes('${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${' + aviso + '}</urbi-banner>` : nothing}'), arq);
+    assert.ok(f.includes('${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${' + aviso + '}${botaoTentarDeNovo('), arq);
   }
 });
 
 test('falha ao ler as operações de funding: CSV, PDF e Dossiê são recusados (fiação)', () => {
   const f = fonte('./tela-fluxo-ver.ts');
-  for (const m of ['_csv', '_pdf']) assert.match(f, new RegExp(`private ${m} = async \\(\\) => \\{\\n    if \\(this\\._recusarSemFunding\\(\\)\\) return;`), m);
-  assert.match(f, /private _dossie = async \(\) => \{\n    if \(this\._recusarSemFunding\(\)\) return;/);
+  for (const m of ['_csv', '_pdf']) assert.match(f, new RegExp(`private ${m} = async \\(\\) => \\{\\n    if \\(this\\._recusarSemLeitura\\(\\)\\) return;`), m);
+  assert.match(f, /return this\.fundingIlegivel \? 'Não foi possível ler as operações de Funding\.' : '';/);
+  assert.match(f, /private _dossie = async \(\) => \{\n    if \(this\._recusarSemLeitura\(\)\) return;/);
 });

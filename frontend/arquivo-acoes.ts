@@ -25,5 +25,5 @@ export function acoesDoArquivo(i: ItemDataRoom, soUm = false): TemplateResult {
     ${abre ? botao('Abrir', i, abre) : nothing}
     ${i.url && !(soUm && abre) ? botao('Baixar', i, enderecoParaBaixar(i.url)) : nothing}
     ${i.disponivel ? nothing : html`<urbi-badge cor="alerta">Arquivo indisponível</urbi-badge>`}
-    ${i.falhouAgora ? html`<urbi-badge cor="alerta" title="O arquivo continua guardado. Recarregue a página para tentar de novo.">Não abriu agora</urbi-badge>` : nothing}`;
+    ${i.falhouAgora ? html`<urbi-badge cor="alerta" title="O arquivo continua guardado. Saia desta página do estudo e volte para tentar de novo.">Não abriu agora</urbi-badge>` : nothing}`;
 }

@@ -46,7 +46,7 @@ import {
   type DetalheEstudoAlterado, type ParteEstudo,
 } from './estudo-alterado.js';
 import {
-  indicadoresAoVivo, type DadosEstudoAvancado, type IndicadoresAoVivo,
+  indicadoresAoVivo, indicadoresSemCalculo, type DadosEstudoAvancado, type IndicadoresAoVivo,
 } from './indicadores-ao-vivo.js';
 
 /** Uma leitura do estudo, por nome do campo em `DadosEstudoAvancado`. */
@@ -294,7 +294,17 @@ export class EstudoAvancadoContexto implements ReactiveController {
 
   private _aplicar(id: number, dados: DadosEstudoAvancado): void {
     this._versao += 1;
-    this._estado = { estudoId: id, dados, indicadores: indicadoresAoVivo(dados), versao: this._versao };
+    let indicadores: IndicadoresAoVivo;
+    try {
+      indicadores = indicadoresAoVivo(dados);
+    } catch (e) {
+      // A conta que quebra também é um estado: sem ele a faixa ficava em "Calculando…"
+      // para sempre, ou com o número de antes. Vencido: a próxima inscrição relê.
+      this._vencido = true;
+      console.error('Erro ao calcular os indicadores do estudo:', e);
+      indicadores = indicadoresSemCalculo();
+    }
+    this._estado = { estudoId: id, dados, indicadores, versao: this._versao };
     for (const fn of [...this._inscritos]) fn(this._estado);
   }
 }

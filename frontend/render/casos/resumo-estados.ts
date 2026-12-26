@@ -127,7 +127,7 @@ export const caso = {
         kpis: Object.fromEntries([...r.shadowRoot.querySelectorAll('urbi-kpi')].map((k: any) => [k.dataset.kpi, [String(k.valor).replace(/\u00a0/g, ' '), k.getAttribute('variante') ?? '', k.getAttribute('title') ?? '']])),
         proforma: [...aba('proforma').querySelectorAll('table.proforma tbody tr:not(.espaco)')].map((tr) => [...tr.children].map(texto)),
         benchmark: [...r.shadowRoot.querySelectorAll('.item-benchmark')].map(texto),
-        benchmarkIlegivel: texto(r.shadowRoot.querySelector('urbi-card.benchmark > urbi-prosa')),
+        benchmarkIlegivel: texto(r.shadowRoot.querySelector('urbi-card.benchmark > urbi-banner.falha-leitura')),
         barras: r.shadowRoot.querySelectorAll('urbi-barra-progresso').length,
         leitura: [...r.shadowRoot.querySelectorAll('urbi-card.leitura')].map((x: any) => texto(x)),
         naoNumero: /\bNaN\b|\bnull\b|undefined|Infinity/.test(tudo),

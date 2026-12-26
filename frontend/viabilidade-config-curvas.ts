@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
+import { avisoLeitura, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloPrimitivo } from './estilos.js';
 import {
@@ -40,7 +40,9 @@ export class ViabConfigCurvas extends LitElement {
   @state() private formErro = '';
   @state() private salvando = false;
   @state() private removerAlvo: any = null;
-  @state() private ilegivel = false;
+  @state() private falha: FalhaLeitura | null = null;
+  /** A lista já foi lida: uma releitura que falha não a apaga. */
+  private _lida = false;
   @state() private selecionadaId: number | null = null;
 
   static styles = [estiloPrimitivo, estiloConteudo, css`
@@ -66,12 +68,9 @@ export class ViabConfigCurvas extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
-    try {
-      const res = await listarCurvas(true);
-      this.ilegivel = algumaFalhou(res);
-      this.curvas = res?.dados || [];
-    } catch (e) { this.ilegivel = true; console.error(e); }
+    const res = await semLancar(listarCurvas(true));
+    this.falha = !res || res.erro ? falhaDe('as curvas de distribuição', res) : null;
+    if (!this.falha) { this.curvas = res.dados || []; this._lida = true; }
     this.carregando = false;
   }
 
@@ -82,14 +81,15 @@ export class ViabConfigCurvas extends LitElement {
           <h2>Curvas de distribuição</h2>
           <p class="sec">Curvas reutilizáveis para distribuir custos no tempo (estudo Avançado). A soma de cada curva deve ser 100%.</p>
         </div>
-        ${!this.somenteLeitura && !this.ilegivel ? html`
+        ${!this.somenteLeitura && !this.falha ? html`
           <div class="acoes">
             <urbi-botao variante="secundario" pequeno @click=${this._semear}>Criar Curva S padrão</urbi-botao>
             <urbi-botao variante="primario" pequeno icone="fa-solid fa-plus" @click=${() => this._abrirForm(null)}>Nova curva</urbi-botao>
           </div>` : nothing}
       </div>
 
-      ${this.ilegivel && !this.carregando ? avisoLeitura('as curvas de distribuição') : html`
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), this._lida ? LEITURA_ANTERIOR : '') : nothing}
+      ${this.falha && !this._lida ? nothing : html`
       <urbi-2x1 largura="largo" gap="16px">
         <urbi-hospedeiro slot="esquerda">${this._renderLista()}</urbi-hospedeiro>
         <urbi-hospedeiro slot="direita">${this._renderSelecionada()}</urbi-hospedeiro>

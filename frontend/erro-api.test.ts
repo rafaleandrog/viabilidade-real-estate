@@ -334,6 +334,8 @@ test('dossiê, resumo e planilha: o texto do navegador não vai à tela, e a fra
     resumo.estudo = { id: 7 };
     resumo._aplicar = () => { throw defeito; };
     resumo._aoEstado({ estudoId: 7, indicadores: { vgv: 1, motivos: [] }, dados: {} });
+    // A conta que quebra no Resumo vira aviso fixo na tela, com "Tentar de novo", e não notificação.
+    assert.equal(resumo.semCalculo, true);
     const ver = new ViabFluxoVer();
     ver.estudo = { id: 7 };
     await ver._abrirDossie(async () => { throw defeito; });
@@ -341,7 +343,7 @@ test('dossiê, resumo e planilha: o texto do navegador não vai à tela, e a fra
     pro.estudo = { id: 7 };
     pro._apeloDepoisDoInit = async () => { throw defeito; };
     await pro._dossie();
-    assert.deepEqual(avisos, ['Erro ao montar o resumo', 'Erro ao gerar o dossiê do projeto', 'Erro ao gerar o dossiê do projeto']);
+    assert.deepEqual(avisos, ['Erro ao gerar o dossiê do projeto', 'Erro ao gerar o dossiê do projeto']);
   } finally { g.window = antes; }
 
   const importar = new ViabLoteParametrosImportar();

@@ -24,6 +24,7 @@ import {
   type ChecklistDataRoom, type EntradaEtapas, type EtapaId, type SituacaoEtapa,
 } from './etapas-estado.js';
 import { fluxoAoVivo, type DadosEstudoAvancado } from './indicadores-ao-vivo.js';
+import { falhaDasLeituras, semLancar, type FalhaLeitura } from './leitura.js';
 import { divergenciasDoFluxo } from './divergencias-estudo.js';
 import { impostoDoEstudoAvancado } from './fluxo-shared.js';
 import { agruparDataRoom, checklistDataRoom } from './data-room.js';
@@ -177,9 +178,6 @@ export const LEITORES_EXTRAS_API: LeitoresExtras = {
   cenarios: (id) => listarCenarios(id),
 };
 
-const semLancar = (p: Promise<any>): Promise<any> =>
-  p.catch((e: any) => ({ erro: true, mensagem: e?.message || 'Falha de leitura' }));
-
 /**
  * As quatro leituras, em paralelo. O checklist sai como o data room o monta
  * (`agruparDataRoom` + `checklistDataRoom`), com a fonte que falhou marcada
@@ -187,7 +185,7 @@ const semLancar = (p: Promise<any>): Promise<any> =>
  */
 export async function carregarExtrasEtapas(
   estudoId: number, leitores: LeitoresExtras = LEITORES_EXTRAS_API,
-): Promise<ExtrasEtapas> {
+): Promise<ExtrasEtapas & { falha: FalhaLeitura | null }> {
   const [docs, apelo, mercado, cenarios] = await Promise.all([
     semLancar(leitores.documentos(estudoId)),
     semLancar(leitores.apelo(estudoId)),
@@ -196,7 +194,12 @@ export async function carregarExtrasEtapas(
   ]);
   const docsEmp = leu(docs) ? (docs.dados || []) : null;
   const docsApelo = leu(apelo) ? (apelo.documentos || []) : null;
-  const extras: ExtrasEtapas = {
+  const extras: ExtrasEtapas & { falha: FalhaLeitura | null } = {
+    // Quem desenha a barra tira este campo antes de montar as situações e avisa com ele.
+    falha: falhaDasLeituras('o data room, a análise de mercado e os cenários', [
+      ['os arquivos do estudo', docs], ['os arquivos do Apelo', apelo],
+      ['a análise de mercado', mercado], ['os cenários salvos', cenarios],
+    ]),
     checklistDataRoom: checklistDataRoom(agruparDataRoom(docsEmp, docsApelo), {
       empreendimento: docsEmp === null, apelo: docsApelo === null,
     }),

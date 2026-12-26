@@ -25,6 +25,8 @@ import {
 } from './etapas-barra.js';
 import type { EtapaId, SituacaoEtapa } from './etapas-estado.js';
 import { kpisFaixaAvancado, renderFaixa } from './faixa-indicadores.js';
+import { avisoLeitura, botaoTentarDeNovo, type FalhaLeitura } from './leitura.js';
+import { falhaDoEstudo } from './indicadores-ao-vivo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tela do estudo AVANÇADO — reestruturação de navegação (Etapa 3 · #39/#40).
@@ -214,6 +216,7 @@ export class ViabTelaAvancado extends LitElement {
       this.contexto.definirEstudo(this.estudo);
       if (this.estudo?.id !== this._extrasDoEstudo) {
         this._extras = null;
+        this._falhaExtras = null;
         if (this.isConnected) void this._recarregarExtras();
       }
     }
@@ -266,6 +269,7 @@ export class ViabTelaAvancado extends LitElement {
   @state() private _estadoContexto: EstadoEstudoAvancado | null = null;
   /** As leituras de fora do contexto (data room, mercado, cenários). */
   @state() private _extras: ExtrasEtapas | null = null;
+  @state() private _falhaExtras: FalhaLeitura | null = null;
   private _cancelarInscricao: (() => void) | null = null;
   private _extrasDoEstudo: number | null = null;
   private _seqExtras = 0;
@@ -295,10 +299,11 @@ export class ViabTelaAvancado extends LitElement {
     if (id == null) return;
     this._extrasDoEstudo = id;
     const seq = ++this._seqExtras;
-    const extras = await carregarExtrasEtapas(id);
+    const { falha, ...extras } = await carregarExtrasEtapas(id);
     // Resposta velha (outro estudo, ou uma releitura mais nova já saiu) não vale.
     if (seq !== this._seqExtras || this.estudo?.id !== id) return;
     this._extras = extras;
+    this._falhaExtras = falha;
   }
 
   /** Páginas cujas gravações a barra só vê relendo as leituras extras. */
@@ -321,6 +326,31 @@ export class ViabTelaAvancado extends LitElement {
     const valor = situacoesDasEtapas(dados, this._extras);
     this._situacoesMemo = { chave, valor };
     return valor;
+  }
+
+  /** Relê só o que falhou aqui: pelo aviso da casca, ou por um "Tentar de novo" da página aberta. */
+  private _relerFalhas = (): void => {
+    if (this._estadoDoEstudo?.indicadores.motivos.length) void this.contexto.recarregar(['receitas']);
+    if (this._falhaExtras) void this._recarregarExtras();
+  };
+
+  /**
+   * O que faltou ler (ou calcular) para a faixa e para os sinais das etapas. No Resumo as
+   * leituras do estudo têm o aviso da própria página, que lê do mesmo contexto.
+   */
+  private _renderFalhas(): TemplateResult | typeof nothing {
+    const estado = this.aba === 'resumo' ? null : this._estadoDoEstudo;
+    const motivos = estado?.indicadores.motivos ?? [];
+    const falha = estado && falhaDoEstudo(estado.dados);
+    const soFunding = estado != null && estado.indicadores.vgv !== null;
+    if (!motivos.length && !this._falhaExtras) return nothing;
+    return html`<urbi-hospedeiro class="falha-da-casca">
+      ${!motivos.length ? nothing : falha
+        ? avisoLeitura(falha, this._relerFalhas,
+          soFunding ? 'No topo só o VGV está disponível.' : 'Os indicadores do topo não estão disponíveis.')
+        : html`<urbi-banner class="falha-calculo" variante="alerta">${motivos.join(' ')}${botaoTentarDeNovo(this._relerFalhas)}</urbi-banner>`}
+      ${this._falhaExtras ? avisoLeitura(this._falhaExtras, this._relerFalhas, 'Os sinais das etapas podem estar incompletos.') : nothing}
+    </urbi-hospedeiro>`;
   }
 
   /**
@@ -391,7 +421,8 @@ export class ViabTelaAvancado extends LitElement {
     // natural (`expandir`, em `tela-estudo.ts`) e a faixa rola com a página.
     return html`
       ${renderFaixa(kpisFaixaAvancado(this._estadoDoEstudo?.indicadores ?? null))}
-      <urbi-abas class="etapas"
+      ${this._renderFalhas()}
+      <urbi-abas class="etapas" @viab:tentar-de-novo=${this._relerFalhas}
         .abas=${abasDasEtapas(PAGINAS, this._situacoes)}
         .ativa=${this.aba}
         @urbi:aba-selecionar=${(e: CustomEvent) => {

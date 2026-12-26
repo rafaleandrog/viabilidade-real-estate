@@ -11,7 +11,7 @@ import { CSV, medirImportar } from './painel-terrenos-importar.js';
 export const caso = {
   nome: 'painel-terrenos-importar-releitura-falha',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, 'urbi-modal.title', 'urbi-banner.variante'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, 'urbi-modal.title', 'urbi-banner.variante', 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante'],
   montar: montarCaso('ok', []),
   medir: (raiz: HTMLElement) => medirImportar(raiz, CSV, true),
 };

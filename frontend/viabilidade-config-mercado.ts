@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js';
+import { avisoLeitura, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import {
@@ -47,8 +47,12 @@ export class ViabConfigMercado extends LitElement {
   @state() private removerAlvo: any = null;
   @state() private coletasDe: any = null;
   @state() private coletas: any[] = [];
-  @state() private ilegivel = false;
-  @state() private coletasIlegiveis = false;
+  @state() private falha: FalhaLeitura | null = null;
+  @state() private falhaRecentes: FalhaLeitura | null = null;
+  @state() private falhaColetas: FalhaLeitura | null = null;
+  @state() private lendoColetas = false;
+  /** A lista já foi lida: uma releitura que falha não a apaga. */
+  private _lida = false;
 
   static styles = [estiloConteudo, css`
     .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -67,35 +71,26 @@ export class ViabConfigMercado extends LitElement {
 
   private async _carregar() {
     this.carregando = true;
-    this.ilegivel = false;
-    try {
-      const [r, recentes] = await Promise.all([listarRegioesMercado(), this._lerRecentes()]);
-      this.ilegivel = algumaFalhou(r);
-      this.regioes = r?.erro ? [] : (r.dados || []);
-      this.recentes = recentes?.regioes ?? null;
-      this.janela = recentes?.janela ?? null;
-    } catch (e: any) {
-      this.ilegivel = true;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar as regiões', 'erro');
-    }
+    const [r] = await Promise.all([semLancar(listarRegioesMercado()), this._lerRecentes()]);
+    this.falha = !r || r.erro ? falhaDe('as regiões monitoradas', r) : null;
+    if (!this.falha) { this.regioes = r.dados || []; this._lida = true; }
     this.carregando = false;
   }
 
-  // Falha aqui não esconde a lista: o KPI sai `—` e os cartões, sem curva.
-  private async _lerRecentes(): Promise<{ regioes: SerieRegiao[]; janela: JanelaColetas | null } | null> {
-    try {
-      const r = await lerColetasRecentesMercado();
-      if (!Array.isArray(r?.regioes)) return null;
-      return { regioes: r.regioes, janela: r.desde && r.ate ? { desde: r.desde, ate: r.ate } : null };
-    } catch {
-      return null;
-    }
+  // Falha aqui não esconde a lista: o KPI sai `—`, os cartões ficam sem curva, e o aviso diz por quê.
+  private async _lerRecentes(): Promise<void> {
+    const r = await semLancar(lerColetasRecentesMercado());
+    const veio = !r?.erro && Array.isArray(r?.regioes);
+    this.falhaRecentes = veio ? null : falhaDe('as coletas dos últimos 30 dias', r);
+    this.recentes = veio ? r.regioes : null;
+    this.janela = veio && r.desde && r.ate ? { desde: r.desde, ate: r.ate } : null;
   }
 
   render(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando regiões..."></urbi-loading>`;
-    if (this.ilegivel) return avisoLeitura('as regiões monitoradas');
+    if (this.falha && !this._lida) return avisoLeitura(this.falha, () => this._carregar());
     return html`
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
       <div class="topo">
         <!-- Sem título próprio: a página do Painel e a aba do Admin já dizem "Regiões monitoradas". -->
         <p class="nota">
@@ -115,6 +110,7 @@ export class ViabConfigMercado extends LitElement {
             mensagem="Nenhuma região monitorada. Adicione as regiões administrativas ou bairros que interessam aos seus estudos."></urbi-estado-vazio>`
         : html`
           <urbi-stack>
+            ${this.falhaRecentes ? avisoLeitura(this.falhaRecentes, () => this._lerRecentes(), 'As curvas dos cartões não aparecem.') : nothing}
             ${this._renderResumo()}
             <urbi-grid min=${minDaFileira('260px', this.regioes.length)}>
               ${this.regioes.map((r) => this._cartao(r))}
@@ -274,22 +270,24 @@ export class ViabConfigMercado extends LitElement {
   private async _verColetas(r: any) {
     this.coletasDe = r;
     this.coletas = [];
-    this.coletasIlegiveis = false;
-    try {
-      const res = await listarColetasMercado(r.id);
-      this.coletasIlegiveis = algumaFalhou(res);
-      this.coletas = res?.erro ? [] : (res.dados || []);
-    } catch (e: any) {
-      this.coletasIlegiveis = true;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar as coletas', 'erro');
-    }
+    this.falhaColetas = null;
+    this.lendoColetas = true;
+    // Só a última abertura vale: a resposta de outra região (ou de antes de fechar) não entra na janela desta.
+    const leitura = ++this._leituraColetas;
+    const res = await semLancar(listarColetasMercado(r.id));
+    if (leitura !== this._leituraColetas) return;
+    this.lendoColetas = false;
+    this.falhaColetas = !res || res.erro ? falhaDe('as coletas desta região', res) : null;
+    if (!this.falhaColetas) this.coletas = res.dados || [];
   }
+  private _leituraColetas = 0;
 
   private _renderColetas(): TemplateResult {
     return html`
       <urbi-modal title=${`Coletas — ${this.coletasDe.nome}`} maxWidth="720px"
         @urbi-modal:close=${() => this.coletasDe = null}>
-        ${this.coletasIlegiveis ? avisoLeitura('as coletas desta região') : this.coletas.length === 0
+        ${this.lendoColetas ? html`<urbi-loading mensagem="Carregando coletas..."></urbi-loading>`
+          : this.falhaColetas ? avisoLeitura(this.falhaColetas, () => this._verColetas(this.coletasDe)) : this.coletas.length === 0
           ? html`<urbi-estado-vazio icone="fa-solid fa-inbox"
               mensagem="Nenhuma coleta registrada para esta região ainda."></urbi-estado-vazio>`
           : this.coletas.map((c) => html`

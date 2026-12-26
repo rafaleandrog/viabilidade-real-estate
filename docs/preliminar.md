@@ -37,7 +37,8 @@ Entre o nome do estudo e a barra de etapas, em todas as páginas, a **faixa de i
 **Resultado** e a **Margem**, os mesmos da Proforma. Ela mostra o que está **salvo**: o que se digita em
 Premissas só entra nela depois de **Salvar alterações**; produto adicionado ou removido entra na hora,
 porque se grava sozinho. Sem produto que forme VGV, ou se uma leitura do estudo falhar, os dois saem
-como "—", e o motivo aparece ao passar o mouse; nunca como zero. No computador a faixa fica parada
+como "—", e o motivo aparece ao passar o mouse; nunca como zero. Na falha de leitura, um aviso com
+**Tentar de novo** fica logo abaixo. No computador a faixa fica parada
 enquanto o conteúdo rola; em telas de até 900 px ela rola com a página. O Preliminar não calcula TIR nem
 exposição, que dependem do fluxo de caixa mensal.
 

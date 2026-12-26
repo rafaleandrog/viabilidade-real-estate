@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura } from './leitura.js'; import { mensagemDaFalha } from './erro-api.js';
+import { avisoLeitura, falhaDasLeituras, falhaNaConta, semLancar, textoDaFalha, type FalhaLeitura } from './leitura.js';
+import { mensagemDaFalha } from './erro-api.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
@@ -290,7 +291,7 @@ export class ViabTelaProforma extends LitElement {
   /** O catálogo SALVO; o que a tela mostra é ele com o rascunho por cima (`_produtosNaTela`). */
   @state() private produtos: any[] = [];
   private get _produtosNaTela(): any[] { return produtosComRascunho(this.produtos, this.rascunho, this.estudo); }
-  @state() private produtosIlegiveis = false;
+  @state() private falha: FalhaLeitura | null = null;
 
   static styles = [estiloConteudo, estiloControlesAoLado, css`
     /* BUG7-09: com o KPI de Preço médio/unid. removido, sobram 3-5 cards —
@@ -512,11 +513,9 @@ export class ViabTelaProforma extends LitElement {
   private async _init() {
     if (!this.estudo) return;
     const id = this.estudo.id;
-    const rascunho = this.rascunho;
-    const desde = rascunho?.versao ?? 0;
     this._idCarregado = id ?? null;
     this.produtos = [];
-    this.produtosIlegiveis = false;
+    this.falha = null;
     // A variável escolhida é do ESTUDO — trocar de estudo (inclusive entre
     // Loteamento e Incorporação, que têm variáveis diferentes: custo_infra ×
     // custo_obras) sem resetar deixaria uma variável inexistente presa no
@@ -524,19 +523,34 @@ export class ViabTelaProforma extends LitElement {
     this.varSens = 'preco';
     this._varNegAjustada = null;
     this._varPosAjustada = null;
+    await this._ler(id);
+  }
+
+  /** Dois cliques em "Tentar de novo" leem duas vezes: só a leitura mais nova desenha. */
+  private _leitura = 0;
+
+  /** As leituras da página. "Tentar de novo" refaz só elas: o aviso fica até a resposta chegar. */
+  private async _ler(id = this.estudo?.id) {
+    const rascunho = this.rascunho;
+    const desde = rascunho?.versao ?? 0;
+    const leitura = ++this._leitura;
+    const vale = () => leitura === this._leitura && respostaAindaVale(id, this.estudo?.id);
     try {
       const [bm, cfg, prod] = await Promise.all([
-        listarBenchmarks(this.estudo.tipo_empreendimento), buscarConfig(),
-        listarProdutosPreliminar(this.estudo.id),
+        semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
+        semLancar(listarProdutosPreliminar(this.estudo.id)),
       ]);
-      if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
+      if (!vale()) return; // o estudo mudou, ou outra leitura começou, enquanto isto estava em voo
+      this.falha = falhaDasLeituras('os dados do estudo', [
+        ['os benchmarks', bm], ['a alíquota do RET', cfg], ['os produtos do estudo', prod],
+      ]);
+      if (this.falha) { console.error('Erro ao ler a Proforma:', this.falha.motivo); return; }
       this.benchmarks = bm?.dados || [];
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
       this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
-      this.produtosIlegiveis = algumaFalhou(bm, cfg, prod);
     } catch (e) {
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      this.produtosIlegiveis = true;
+      if (!vale()) return;
+      this.falha = falhaNaConta('a Proforma com os dados do estudo');
       console.error(e);
     }
   }
@@ -565,7 +579,7 @@ export class ViabTelaProforma extends LitElement {
     // ela continua fechando com o cap: as duas permutas do resultado são as
     // EFETIVAS, então a soma reconstrói a base sem estourá-la.
     const vgvBruto = vgvBrutoDeProforma(p);
-    if (this.produtosIlegiveis) return avisoLeitura('os dados do estudo');
+    if (this.falha) return avisoLeitura(this.falha, () => this._ler());
     return html`
       ${this.secao === 'proforma'
         ? (p.semProdutos ? this._renderSemProdutos('Proforma') : html`
@@ -1054,7 +1068,7 @@ export class ViabTelaProforma extends LitElement {
   private async _apeloDepoisDoInit() {
     await this._pronto;
     // Catálogo que não foi lido não vira dossiê sem receita.
-    if (this.produtosIlegiveis) throw new Error('Não foi possível ler os dados do estudo. Recarregue a página antes de exportar.');
+    if (this.falha) throw new Error(`${textoDaFalha(this.falha)} O dossiê não foi gerado: exporte de novo em instantes.`);
     return carregarApelo(this.estudo.id);
   }
 

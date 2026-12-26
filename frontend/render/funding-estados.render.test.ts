@@ -31,8 +31,9 @@ test('Funding: o que é de um estudo não passa para outro, e falha de leitura n
   assert.deepEqual(x.atrasada, ['Financiamento à produção', 'Do estudo dois'], 'a resposta atrasada do outro estudo entrou na tela');
 
   for (const f of x.falhas) {
-    assert.deepEqual(f, {
-      aviso: 'Não foi possível ler o Funding deste estudo.', tabela: 0, vazia: false, kpis: 0, escritas: 0,
+    assert.match(f.aviso, /^Não foi possível ler as operações de Funding\..*Tentar de novo$/);
+    assert.deepEqual({ ...f, aviso: '' }, {
+      aviso: '', tabela: 0, vazia: false, kpis: 0, escritas: 0,
       depois: ['Financiamento à produção', 'Do estudo um'], avisoDepois: false,
     }, 'falha de leitura');
   }

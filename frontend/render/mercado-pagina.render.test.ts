@@ -11,7 +11,7 @@ import { naoDeclaradas, declaracoesOciosas, motivoParaPular, relato } from './ap
 const pular = await motivoParaPular();
 
 interface Medida {
-  local?: string;
+  local?: string; falhas: string[];
   apelo: Record<'antes' | 'depois', { falha: string; vazio: boolean; botoes: string[] }[]>;
   frase: string | null; notaGeral: number | null; escala: { min: number; max: number; faixas: string[] } | null; fatores: string[]; vazioApelo: boolean;
   botoesApelo: string[]; botoesFontes: string[]; botoesPagina: string[]; fontes: string[]; abrir: string[];
@@ -104,7 +104,7 @@ test('Mercado: com menos de três itens com preço o medidor sai sem faixa e diz
 
 test('Mercado: falha ao ler a análise não vira "amostra insuficiente" nem convite a vincular', { skip: pular ?? false }, async () => {
   const { m, a } = await medir('mercado-pagina-erro');
-  assert.match(m.textoPreco, /Não foi possível ler a faixa de preço da região/, m.textoPreco + relato(a));
+  assert.deepEqual(m.falhas, ['Não foi possível ler a análise de mercado. Falha.Tentar de novo'], relato(a));
   assert.doesNotMatch(m.textoPreco, /amostra insuficiente|Vincule o estudo/, m.textoPreco);
 });
 

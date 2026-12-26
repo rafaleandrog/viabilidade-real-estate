@@ -66,10 +66,12 @@ test('o aviso de falha concorda com a quantidade', () => {
   assert.equal(avisoDeFalha(0, 0), '');
 });
 
-test('só a falha de leitura manda recarregar: a de cálculo se repete com os mesmos dados', () => {
-  assert.match(avisoDeFalha(1, 0), /Recarregue a página/);
+test('só a falha de leitura leva o motivo: a de cálculo se repete com os mesmos dados', () => {
+  assert.match(avisoDeFalha(1, 0, 'Sem internet'), /aparecem como “—”\. Sem internet\.$/);
+  assert.match(avisoDeFalha(1, 0), /aparecem como “—”\.$/);
+  assert.doesNotMatch(avisoDeFalha(0, 1, 'Sem internet'), /internet/);
   assert.doesNotMatch(avisoDeFalha(0, 1), /ecarregue/);
   assert.match(avisoDeFalha(0, 1), /Confira os dados desse estudo\.$/);
   assert.match(avisoDeFalha(0, 2), /Confira os dados desses estudos\.$/);
-  assert.match(avisoDeFalha(1, 2), /^Os números de 1 estudo .+Recarregue.+Os números de 2 estudos .+Confira/);
+  assert.match(avisoDeFalha(1, 2, 'Caiu.'), /^Os números de 1 estudo .+Caiu\..+Os números de 2 estudos .+Confira/);
 });

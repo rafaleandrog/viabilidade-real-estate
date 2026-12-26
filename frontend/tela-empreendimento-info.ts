@@ -5,6 +5,7 @@ import {
   urbiVerso, buscarApelo, buscarCronogramaAvancado, buscarParametrosAvancado,
   listarDocumentosEmpreendimento, listarTipologiasCatalogo,
 } from './viabilidade-api.js';
+import { avisoLeitura, falhaDasLeituras, semLancar, type FalhaLeitura } from './leitura.js';
 import { RascunhoEstudo, REGISTRO_UNICO } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
 import { deveRecarregarDataRoom, enderecoParaBaixar, ICONE_FAMILIA, respostaDaCargaVale, type ItemDataRoom } from './data-room.js';
@@ -57,6 +58,8 @@ export class ViabEmpreendimentoInfo extends LitElement {
   /** O estudo cujos dados estão na tela: outro estudo relê do zero. */
   private _idCarregado: number | null = null;
   private ativaAntes = true;
+  /** O que esta página não conseguiu ler. */
+  @state() private falhaLeitura: FalhaLeitura | null = null;
   /** Só a leitura mais recente desenha. */
   private seqCarga = 0;
 
@@ -93,6 +96,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
       this.imoveis = undefined;
       this.cidades = undefined;
       this.falhas = new Set();
+      this.falhaLeitura = null;
       this.ampliada = null;
       this._carregar();
     } else if (voltou) this._carregar();
@@ -103,22 +107,20 @@ export class ViabEmpreendimentoInfo extends LitElement {
     const id = this.estudo?.id;
     if (id == null || this.estudo.nivel_analise !== 'avancado') return;
     const seq = ++this.seqCarga;
-    const pedidos = await Promise.allSettled([
-      listarDocumentosEmpreendimento(id),
-      buscarApelo(id),
-      listarTipologiasCatalogo(id),
-      buscarCronogramaAvancado(id),
-      buscarParametrosAvancado(id),
+    const pedidos = await Promise.all([
+      semLancar(listarDocumentosEmpreendimento(id)),
+      semLancar(buscarApelo(id)),
+      semLancar(listarTipologiasCatalogo(id)),
+      semLancar(buscarCronogramaAvancado(id)),
+      semLancar(buscarParametrosAvancado(id)),
     ]);
     if (!respostaDaCargaVale(seq, this.seqCarga, id, this.estudo?.id)) return;
     // Resposta com `erro` é falha, como a exceção: nunca vira lista vazia.
-    const [docs, apelo, tipologias, crono, parametros] = pedidos.map((p) =>
-      (p.status === 'fulfilled' && p.value && !p.value.erro ? p.value : null));
-    const anexosDoServidor = pedidos[0];
-    if (!docs) {
-      const falha: any = anexosDoServidor.status === 'fulfilled' ? anexosDoServidor.value : anexosDoServidor.reason;
-      urbiVerso.notificar(falha?.mensagem || falha?.message || 'Erro ao carregar anexos', 'erro');
-    }
+    const [docs, apelo, tipologias, crono, parametros] = pedidos.map((r) => (r && !r.erro ? r : null));
+    this.falhaLeitura = falhaDasLeituras('parte dos dados desta página', [
+      ['os arquivos do estudo', pedidos[0]], ['as fontes do Apelo Comercial', pedidos[1]], ['as tipologias', pedidos[2]],
+      ['o cronograma', pedidos[3]], ['os parâmetros do estudo', pedidos[4]],
+    ]);
     // Releitura que falha deixa na tela o que já tinha sido lido, e diz isso.
     this.anexosVelhos = (!docs && !!this.anexos?.docs) || (!apelo && !!this.anexos?.apelo);
     this.anexos = {
@@ -139,6 +141,7 @@ export class ViabEmpreendimentoInfo extends LitElement {
     const { imagens, projetosELinks } = anexosDaPagina(this.anexos?.docs, this.anexos?.apelo);
     return html`
       <urbi-grid sem-expandir min="100%" gap="16px">
+        ${this.falhaLeitura ? avisoLeitura(this.falhaLeitura, () => this._carregar()) : nothing}
         ${this._renderImagens(imagens)}
         ${this._renderDados()}
         ${this._renderTerreno()}

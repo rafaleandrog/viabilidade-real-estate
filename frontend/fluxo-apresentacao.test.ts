@@ -511,7 +511,7 @@ test('#447 a proforma rotula o grupo diferente da aba Fluxo, sem editar o mapa c
     `rótulo "${linhaFinanceira.nome}" precisa declarar a exclusão`);
 
   // Teste de NÃO-VAZAMENTO: `GRUPO_CUSTO_LABEL.financeiro` — consumido pela
-  // aba Fluxo (`fluxo-tabela.ts:599`) e pelo Resumo (`tela-resumo.ts:220`) —
+  // aba Fluxo (`fluxo-tabela.ts:599`) e pelo Resumo (`tela-resumo.ts:228`) —
   // continua EXATAMENTE 'Custos Financeiros'. Sem este teste, editar o mapa
   // compartilhado (em vez do override local) passaria nos critérios acima e
   // renomearia as outras duas telas por engano.

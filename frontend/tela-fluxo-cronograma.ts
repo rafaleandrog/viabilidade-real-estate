@@ -12,6 +12,7 @@ import {
   listarFasesAvancado, criarFaseAvancado, removerFaseAvancado,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { RESPIRO_NOME, rotulosGantt } from './gantt-rotulos.js';
 import { RascunhoEstudo, REGISTRO_UNICO, type EventoRascunho } from './premissas-rascunho.js';
 import { LigacaoRascunho } from './rascunho-ligacao.js';
@@ -59,6 +60,13 @@ export class ViabFluxoCronograma extends LitElement {
   @state() private cronoCarregando = false;
   /** O estudo que está na tela: outro estudo relê do zero. */
   private _idCarregado: number | null = null;
+  @state() private falha: FalhaLeitura | null = null;
+  /** O cronograma não foi relido depois de gravar: as linhas da tela são as de antes. */
+  @state() private falhaReleitura: FalhaLeitura | null = null;
+  /** As leituras deste estudo já deram certo uma vez. */
+  private _lido = false;
+  /** Ordena as cargas da tela: a mais velha não apaga o aviso nem o carregando da mais nova. */
+  private _seqCarga = 0;
   /** Ordena as leituras do cronograma: a resposta mais velha não vence a mais nova. */
   private _seqCrono = 0;
 
@@ -136,38 +144,46 @@ export class ViabFluxoCronograma extends LitElement {
     this.params = {};
     this.crono = [];
     this.fases = [];
+    this.falha = null;
+    this.falhaReleitura = null;
+    this._lido = false;
     this._carregarCronograma();
   }
 
   private async _carregarCronograma() {
     const id = this.estudo.id;
     const seq = ++this._seqCrono;
+    const carga = ++this._seqCarga;
     const rascunho = this.rascunho;
     const desde = rascunho.versao;
     this.cronoCarregando = true;
     try {
       const [params, crono, fasesRes] = await Promise.all([
-        buscarParametrosAvancado(id),
-        buscarCronogramaAvancado(id),
-        listarFasesAvancado(id, 'cronograma'),
+        semLancar(buscarParametrosAvancado(id)),
+        semLancar(buscarCronogramaAvancado(id)),
+        semLancar(listarFasesAvancado(id, 'cronograma')),
       ]);
-      if (this._idCarregado !== id) return;
-      if (!params?.erro) this.params = { ...params };
-      if (!crono?.erro && seq === this._seqCrono) this._receberCrono(crono.dados || []);
-      if (!fasesRes?.erro) this.fases = fasesRes.dados || [];
+      if (this._idCarregado !== id || carga !== this._seqCarga) return;
+      // Leitura que falhou não é cronograma vazio: nada entra na tela nem é conciliado com o digitado.
+      this.falha = falhaDasLeituras('o cronograma do estudo', [
+        ['os parâmetros do estudo', params], ['o cronograma do estudo', crono], ['as fases do cronograma', fasesRes],
+      ]);
+      if (this.falha) return;
+      this.params = { ...params };
+      if (seq === this._seqCrono) this._receberCrono(crono.dados || []);
+      this.fases = fasesRes.dados || [];
+      this._lido = true;
+      this.falhaReleitura = null;
       // O que foi gravado enquanto a leitura viajava pode não estar nela.
       rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
       rascunho.conciliar('parametros', this.params);
-      if (!fasesRes?.erro) {
-        const perdidas = rascunho.conciliarLista('fase', this.fases);
-        if (perdidas.length > 0) {
-          urbiVerso.notificar(`${perdidas.join(', ')}: a fase foi removida, e a mudança nela foi descartada.`, 'alerta');
-        }
+      const perdidas = rascunho.conciliarLista('fase', this.fases);
+      if (perdidas.length > 0) {
+        urbiVerso.notificar(`${perdidas.join(', ')}: a fase foi removida, e a mudança nela foi descartada.`, 'alerta');
       }
-    } catch (e: any) {
-      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar o cronograma', 'erro');
+    } finally {
+      if (this._idCarregado === id && carga === this._seqCarga) this.cronoCarregando = false;
     }
-    if (this._idCarregado === id) this.cronoCarregando = false;
   }
 
   /** O cronograma como está gravado. Campo que passou a ser calculado sai do rascunho. */
@@ -194,6 +210,7 @@ export class ViabFluxoCronograma extends LitElement {
     } else if (e.registro.tipo === 'cronograma') {
       this._seqCrono += 1;
       this._receberCrono(e.resposta?.dados || this.crono);
+      if (e.resposta?.dados) this.falhaReleitura = null;
     } else if (e.registro.tipo === 'fase') {
       this.fases = this.fases.map((f) => (Number(f.id) === e.registro.id ? { ...f, ...e.dados } : f));
     }
@@ -202,14 +219,10 @@ export class ViabFluxoCronograma extends LitElement {
   private async _relerCrono() {
     const id = this._idCarregado;
     const seq = ++this._seqCrono;
-    try {
-      const crono = await buscarCronogramaAvancado(id!);
-      if (this._idCarregado !== id || seq !== this._seqCrono) return;
-      if (crono?.erro) urbiVerso.notificar(crono.mensagem || 'Erro ao reler o cronograma', 'erro');
-      else this._receberCrono(crono.dados || []);
-    } catch (e: any) {
-      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao reler o cronograma', 'erro');
-    }
+    const crono = await semLancar(buscarCronogramaAvancado(id!));
+    if (this._idCarregado !== id || seq !== this._seqCrono) return;
+    this.falhaReleitura = crono?.erro ? falhaDe('o cronograma recalculado', crono) : null;
+    if (!crono?.erro) this._receberCrono(crono.dados || []);
   }
 
   private _mudarParametro(campo: string, rotulo: string, valor: any, salvo: any) {
@@ -256,6 +269,7 @@ export class ViabFluxoCronograma extends LitElement {
     if (this.cronoCarregando && this.crono.length === 0) {
       return html`<urbi-loading mensagem="Carregando cronograma..."></urbi-loading>`;
     }
+    if (this.falha && !this._lido) return avisoLeitura(this.falha, () => this._carregarCronograma());
     const params = this.rascunho.aplicar('parametros', this.params);
     const linhas = this._linhasNaTela();
     const dataInicio = params.data_inicio_projeto ?? null;
@@ -264,6 +278,8 @@ export class ViabFluxoCronograma extends LitElement {
     const probObra = this.crono.length > 0 ? problemaJanelaDuranteObra(
       linhas.eventos.map(({ l, inicio, duracao }) => ({ ...l, inicio_mes: inicio, duracao_meses: duracao }))) : null;
     return html`
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregarCronograma(), LEITURA_ANTERIOR)
+        : this.falhaReleitura ? avisoLeitura(this.falhaReleitura, () => this._relerCrono(), LEITURA_ANTERIOR) : nothing}
       <urbi-card titulo="Cronograma do empreendimento">
         <div class="params">
           <span class="campo-data-inicio">

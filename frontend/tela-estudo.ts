@@ -13,6 +13,7 @@ import {
   urbiVerso, buscarEstudo, transicaoStatus, atualizarEstudo,
   listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado, duplicarEstudo,
 } from './viabilidade-api.js';
+import { avisoLeitura, falhaDe, falhaNaConta, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import {
   guardarRelatorio, consumirRelatorio, ordenarAlertasPrimeiro, resumirRelatorio, podeCriarAvancado,
   type ItemRelatorioDerivacao,
@@ -74,9 +75,12 @@ export class ViabTelaEstudo extends LitElement {
   private readonly _ligacao = new LigacaoRascunho(this, () => this._rascunho, (e) => this._aoEventoDoRascunho(e));
   @state() private carregando = true;
   /** A leitura do estudo falhou: não se sabe se ele existe. */
-  @state() private falhaLeitura = false;
+  @state() private falha: FalhaLeitura | null = null;
   @state() private membros: any[] = [];
   @state() private usuarios: any[] = [];
+  @state() private falhaUsuarios: FalhaLeitura | null = null;
+  /** A lista de membros não foi relida depois de uma mudança: a da tela é a de antes. */
+  @state() private falhaMembros: FalhaLeitura | null = null;
   @state() private mostrarMembros = false;
   @state() private novoMembroUsuario = '';
   @state() private novoMembroFuncao = 'leitor';
@@ -308,7 +312,7 @@ export class ViabTelaEstudo extends LitElement {
     if (!this.estudoId) return;
     const id = this.estudoId;
     this.carregando = true;
-    this.falhaLeitura = false;
+    this.falha = null;
     // Só o ÚLTIMO pedido é aplicado (resposta, erro e `carregando`): resposta
     // velha — de outro estudo ou do mesmo, recarregado depois — é descartada.
     const r = rascunhoDoEstudo(id, urbiVerso.usuario?.()?.id);
@@ -317,13 +321,11 @@ export class ViabTelaEstudo extends LitElement {
     if (!carga.ultimo) return;
     if ('erro' in carga) {
       console.error('Erro ao carregar estudo:', carga.erro);
-      this.falhaLeitura = !semAcessoAoEstudo(carga.erro);
-      // O estudo anterior não fica na tela no endereço de outro.
-      if (this.estudo && Number(this.estudo.id) !== Number(id)) { this.estudo = null; this._estudoSalvo = null; }
+      this._semEstudo(id, carga.erro);
     } else {
       let estudo = carga.resposta;
       try {
-        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.falhaLeitura = !semAcessoAoEstudo(estudo); this.estudo = null; this._estudoSalvo = null; }
+        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this._semEstudo(id, estudo); }
         else {
           // O rascunho é do estudo, não da carga: recarregar (terreno do módulo
           // alterado, troca de status, volta ao estudo) o reencontra.
@@ -341,6 +343,7 @@ export class ViabTelaEstudo extends LitElement {
           }
           this._recompor();
           this.membros = estudo.membros || [];
+          this.falhaMembros = null;
           // Estudo recém-criado por "Criar estudo Avançado a partir deste": o relatório vem de
           // `guardarRelatorio` e só a primeira abertura o mostra.
           const relatorio = consumirRelatorio(id);
@@ -348,9 +351,16 @@ export class ViabTelaEstudo extends LitElement {
         }
       } catch (e) {
         console.error('Erro ao carregar estudo:', e);
+        this.falha = falhaNaConta('os dados do estudo');
       }
     }
     this.carregando = false;
+  }
+
+  /** A leitura do estudo falhou. O anterior não fica na tela no endereço de outro, nem o que a pessoa deixou de poder ver. */
+  private _semEstudo(id: number | string, causa: any) {
+    this.falha = semAcessoAoEstudo(causa) ? null : falhaDe('o estudo', causa);
+    if (this.estudo && (!this.falha || Number(this.estudo.id) !== Number(id))) { this.estudo = null; this._estudoSalvo = null; }
   }
 
   render() {
@@ -362,9 +372,10 @@ export class ViabTelaEstudo extends LitElement {
         <urbi-shell-page titulo="Estudo">
           <urbi-botao-voltar slot="voltar" rotulo="Voltar aos estudos"
             @urbi:voltar=${() => urbiVerso.navegarSub('/')}></urbi-botao-voltar>
-          ${this.falhaLeitura ? html`
+          ${this.falha ? html`
             <urbi-estado-vazio icone="fa-solid fa-triangle-exclamation"
-              mensagem="Não foi possível abrir o estudo agora." submensagem="Tente de novo em instantes."></urbi-estado-vazio>
+              mensagem="Não foi possível abrir o estudo agora."
+              submensagem=${this.falha.motivo || 'Tente de novo em instantes.'}></urbi-estado-vazio>
             <urbi-linha justificar="centro">
               <urbi-botao class="tentar-de-novo" variante="secundario" @click=${() => this._carregar()}>Tentar de novo</urbi-botao>
             </urbi-linha>` : html`
@@ -400,6 +411,7 @@ export class ViabTelaEstudo extends LitElement {
             title="Renomear estudo"></urbi-botao>` : nothing}
         ${this._renderAcoesStatus(p, st, funcaoEfetiva)}
 
+        ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
         ${this._renderRelatorioDerivacao()}
 
         ${this.estudo.nivel_analise === 'avancado'
@@ -630,6 +642,7 @@ export class ViabTelaEstudo extends LitElement {
     const formNovo = this._formNovo(p);
     return html`
       <urbi-modal title="Membros do estudo" @urbi-modal:close=${() => this.mostrarMembros = false}>
+        ${this.falhaMembros ? avisoLeitura(this.falhaMembros, () => this._relerMembros(), 'A lista abaixo pode estar desatualizada.') : nothing}
         <div class="membros-lista">
           ${this.membros.length === 0 ? html`<span class="sec">Nenhum membro.</span>` : nothing}
           ${this.membros.map((m) => {
@@ -654,7 +667,9 @@ export class ViabTelaEstudo extends LitElement {
           `;
           })}
         </div>
-        ${podeGerir ? html`
+        ${this.falhaUsuarios ? avisoLeitura(this.falhaUsuarios, () => this._carregarUsuarios(),
+          podeGerir ? 'Sem ela não dá para adicionar membros.' : '') : nothing}
+        ${podeGerir && !this.falhaUsuarios ? html`
           <div class="add-membro">
             <urbi-select
               label="Usuário"
@@ -807,7 +822,24 @@ export class ViabTelaEstudo extends LitElement {
 
   private async _carregarUsuarios() {
     if (this.usuarios.length > 0) return;
-    try { this.usuarios = await listarUsuarios(); } catch (e) { console.error(e); }
+    try {
+      const usuarios = await listarUsuarios();
+      this.usuarios = usuarios;
+      // Quem abriu a tela é usuário do app: lista vazia é resposta que não trouxe a lista.
+      this.falhaUsuarios = usuarios.length === 0 ? falhaDe('a lista de usuários do app') : null;
+    } catch (e) {
+      console.error(e);
+      this.falhaUsuarios = falhaDe('a lista de usuários do app', e);
+    }
+  }
+
+  /** Relê os membros depois de uma mudança. A gravação já deu certo: a falha daqui é só de leitura. */
+  private async _relerMembros() {
+    const id = this.estudoId;
+    const res = await semLancar(listarMembros(id));
+    if (this.estudoId !== id) return;
+    this.falhaMembros = !res || res.erro || !Array.isArray(res.dados) ? falhaDe('os membros do estudo', res) : null;
+    if (!this.falhaMembros) this.membros = res.dados;
   }
 
   private async _status(novo: string) {
@@ -844,7 +876,7 @@ export class ViabTelaEstudo extends LitElement {
     try {
       const res = await adicionarMembro(this.estudoId, usuarioId, form.funcao);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro', 'erro'); return; }
-      this.membros = (await listarMembros(this.estudoId))?.dados || this.membros;
+      await this._relerMembros();
       this.novoMembroUsuario = '';
       urbiVerso.notificar('Membro adicionado.', 'sucesso');
     } catch (e: any) {
@@ -878,7 +910,7 @@ export class ViabTelaEstudo extends LitElement {
     // seletor segue mostrando a função que o servidor recusou, porque `m.funcao`
     // não mudou e o lit não reaplica um `.valor` igual ao último que gravou. A
     // versão entra na chave do `keyed`, que descarta o elemento e monta outro.
-    try { this.membros = (await listarMembros(this.estudoId))?.dados || this.membros; } catch { /* mantém */ }
+    await this._relerMembros();
     this._versaoMembros++;
   }
 
@@ -886,7 +918,7 @@ export class ViabTelaEstudo extends LitElement {
     try {
       const res = await removerMembro(this.estudoId, usuarioId);
       if (res?.erro) { urbiVerso.notificar(res.mensagem || 'Erro', 'erro'); return; }
-      this.membros = (await listarMembros(this.estudoId))?.dados || this.membros;
+      await this._relerMembros();
     } catch (e: any) {
       urbiVerso.notificar(e?.message || 'Erro', 'erro');
     }

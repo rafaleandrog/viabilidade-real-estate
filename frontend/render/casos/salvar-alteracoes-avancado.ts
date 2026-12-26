@@ -154,10 +154,12 @@ export const caso = {
 
     // Reler os anexos ao voltar a Informações: a falha avisa, e a lista lida antes fica.
     s.recusarLeitura = (rota) => (rota.includes('/documentos') ? { erro: 'ERRO_INTERNO', mensagem: 'Anexos fora do ar' } : undefined);
-    const avisosAnexos = s.avisos.length;
     await abrir(el, 'empreendimento', 'informacoes');
     await pausa(30);
-    const anexosFalha = s.avisos.slice(avisosAnexos).filter((a) => a.mensagem === 'Anexos fora do ar').length;
+    const anexosFalha = {
+      aviso: (dentro('viab-empreendimento-info', 'urbi-banner.falha-leitura')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      lista: dentro('viab-empreendimento-info', '.projetos urbi-tabela')?.linhas?.[0]?.nome,
+    };
     s.recusarLeitura = () => undefined;
 
     // Exportar por um botão de dentro da página também pergunta.
