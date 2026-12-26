@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Consolidação do fluxo de caixa por Empresa, sem tela ainda (issue 1222)
+
+Fase 5 do arco Terrenos e Empresas. Sem migração, `versao`, `schema.json`, manifesto, rota ou tela: nada muda para o usuário.
+
+- `frontend/empresa-consolidado.ts` é um módulo puro. A tela (fase 6) monta a lista com a linha de cada estudo e o que o motor já calculou;
+  `consolidarEmpresa` devolve a visão mensal e a anual (total e por estudo), os totais, a exposição do conjunto com o mês e as listas do que
+  ficou de fora, com o motivo.
+- O mês 0 de cada Avançado é a `data_inicio_projeto` dele ("mmm/AAAA", lida por `parseMesAno`, como no motor).
+- VGV, custo e resultado são os da Proforma de cada estudo, antes do funding: os mesmos da tela de Estudos. A exposição sai antes e depois
+  do funding, do acumulado do conjunto, nunca da soma das exposições.
+- Além dos três motivos da issue, há dois: aprovado cujos números não chegaram, e Preliminar sem produto com preço, que não publica número.
+
 ## 2026-12-26 — Situação do terreno gravada no app (issue 1218, fase 1 de Terrenos e Empresas)
 
 Migração `045`, `versao` 0.1.44. Só servidor: nenhuma tela, dependência, permissão ou conta alterada.
