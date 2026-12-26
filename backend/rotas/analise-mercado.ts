@@ -8,6 +8,7 @@ import {
 } from '../mercado-ia.js';
 import { coletarERegistrar, configColeta, type ContextoColeta } from '../rotinas.js';
 import { localidadeDoEstudo } from './localidade-estudo.js';
+import { daIA, erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 // Rotas da ANÁLISE DE MERCADO (#199) — leitura do snapshot de mercado de um
 // estudo. A tabela `analise_mercado` guarda só o lado MERCADO (preço/custo por
@@ -20,10 +21,6 @@ import { localidadeDoEstudo } from './localidade-estudo.js';
 // "sem dado de mercado" — que é estado normal, não erro.
 
 export const rotasAnaliseMercado: ReturnType<typeof Router> = Router();
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 // GET /estudos/:id/analise-mercado — snapshot de mercado (ou null)
 rotasAnaliseMercado.get('/estudos/:id/analise-mercado', async (req: Request, res: Response) => {
@@ -62,23 +59,23 @@ rotasAnaliseMercado.get('/estudos/:id/analise-mercado', async (req: Request, res
       analise: r.dados[0] ?? null, regiao, coletas, faixa_preco: faixaPreco,
       localidade: await localidadeDoEstudo(req.dados!, estudo, regiao),
     });
-  } catch (e: any) {
-    console.error('Erro em GET analise-mercado:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // PATCH /estudos/:id/analise-mercado/regiao — vincula o estudo a uma região monitorada
-rotasAnaliseMercado.patch('/estudos/:id/analise-mercado/regiao', async (req: Request, res: Response) => {
+rotasAnaliseMercado.patch('/estudos/:id/analise-mercado/regiao', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
     const acesso = await acessoEscritaEstudo(req, estudoId);
     if (acessoNegado(acesso)) { erro(res, acesso.http, acesso.codigo, acesso.mensagem); return; }
 
-    const bruto = req.body?.regiao_mercado_id;
+    // Desvincular é mandar `null`. Sem a chave (o que sobra de um pedido sem corpo), é recusado abaixo.
+    const bruto = req.body.regiao_mercado_id;
     let regiaoId: number | null = null;
-    if (bruto !== null && bruto !== undefined && bruto !== '') {
+    if (bruto !== null && bruto !== '') {
       regiaoId = Number(bruto);
       if (!Number.isFinite(regiaoId)) { erro(res, 400, 'REGIAO_INVALIDA', 'regiao_mercado_id deve ser um número ou null'); return; }
       const regiao = await req.dados!.buscar('mercado_regioes', regiaoId);
@@ -87,9 +84,8 @@ rotasAnaliseMercado.patch('/estudos/:id/analise-mercado/regiao', async (req: Req
     const atualizado = await req.dados!.atualizar('estudos', estudoId, { regiao_mercado_id: regiaoId });
     if (!atualizado) { erro(res, 404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado'); return; }
     res.json({ regiao_mercado_id: regiaoId });
-  } catch (e: any) {
-    console.error('Erro em PATCH analise-mercado/regiao:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -142,11 +138,11 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado', async (req: Request, re
       })),
     });
 
-    const resposta = await req.ia.consultar({
+    const resposta = await daIA(req.ia.consultar({
       contexto,
       schema: SCHEMA_ANALISE,
       instrucoes_sistema: instrucoesSistemaAnalise(),
-    });
+    }));
 
     // A normalização é a trava: número sem procedência não chega ao banco.
     const norm = normalizarAnalise(resposta?.dados ?? {});
@@ -170,9 +166,8 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado', async (req: Request, re
       : await req.dados!.criar('analise_mercado', dados);
 
     res.json({ analise: salva, regiao, coletas: coletas.slice(0, 15) });
-  } catch (e: any) {
-    console.error('Erro em POST analise-mercado:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -198,9 +193,8 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado/coletar', async (req: Req
     const resultado = await coletarERegistrar(ctx, regiao, await configColeta(ctx));
     if (!resultado) { erro(res, 409, 'COLETA_EM_CURSO', 'Já há uma coleta em curso para esta região'); return; }
     res.json(resultado);
-  } catch (e: any) {
-    console.error('Erro em POST analise-mercado/coletar:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -229,9 +223,8 @@ rotasAnaliseMercado.get('/mercado/regioes', async (req: Request, res: Response) 
     const regioes = (r.dados ?? []).sort((a: any, b: any) =>
       (Number(a.ordem) || 0) - (Number(b.ordem) || 0) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
     res.json({ dados: regioes });
-  } catch (e: any) {
-    console.error('Erro em GET mercado/regioes:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -253,9 +246,8 @@ rotasAnaliseMercado.post('/mercado/regioes', async (req: Request, res: Response)
     const conferido = validarCampos('mercado_regioes', dados);
     if ('mensagem' in conferido) { erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem); return; }
     res.status(201).json(await req.dados!.criar('mercado_regioes', conferido.dados));
-  } catch (e: any) {
-    console.error('Erro em POST mercado/regioes:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -282,9 +274,8 @@ rotasAnaliseMercado.patch('/mercado/regioes/:rid', async (req: Request, res: Res
     const atualizada = await req.dados!.atualizar('mercado_regioes', rid, conferido.dados);
     if (!atualizada) { erro(res, 404, 'REGIAO_NAO_ENCONTRADA', 'Região não encontrada'); return; }
     res.json(atualizada);
-  } catch (e: any) {
-    console.error('Erro em PATCH mercado/regioes:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -299,9 +290,8 @@ rotasAnaliseMercado.delete('/mercado/regioes/:rid', async (req: Request, res: Re
     if (!(await req.dados!.buscar('mercado_regioes', rid))) { erro(res, 404, 'REGIAO_NAO_ENCONTRADA', 'Região não encontrada'); return; }
     await req.dados!.deletar('mercado_regioes', rid);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro em DELETE mercado/regioes:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -315,8 +305,7 @@ rotasAnaliseMercado.get('/mercado/regioes/:rid/coletas', async (req: Request, re
       String(b.data_coleta).localeCompare(String(a.data_coleta))
       || (Number(b.relevancia) || 0) - (Number(a.relevancia) || 0));
     res.json({ dados: coletas.slice(0, 50) });
-  } catch (e: any) {
-    console.error('Erro em GET mercado/coletas:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

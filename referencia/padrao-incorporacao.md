@@ -372,8 +372,8 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > **Comportamento vigente — NÃO EXISTE promoção de nível (#486).** Um estudo nasce Preliminar ou
 > Avançado e **continua o que nasceu**. Duas metades, cada uma no seu lugar:
 >
-> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:529`;
-> - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:205`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
+> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:526`;
+> - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:206`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
 > quando `criado.nivel_analise === 'avancado'` (`:828`). Nenhuma rota promove.
 >
 > Quem preserva o nível na duplicação é `CAMPOS_NAO_COPIAVEIS` (`:286-290`) **não** listar
@@ -385,7 +385,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > `permuta_fisica_modo: 'area_m2'`, valores nulos, `quantidade: 0` — é **exatamente o padrão de
 > criação declarado no `schema.json`** (`permuta_fisica_modo.padrao = "area_m2"`,
 > `permuta_fisica_quantidade.padrao = 0`, `schema.json:116,121`), e o `POST /estudos` monta os
-> dados por allowlist (`backend/rotas/estudos.ts:525-535`) sem citar campo de permuta algum.
+> dados por allowlist (`backend/rotas/estudos.ts:522-532`) sem citar campo de permuta algum.
 >
 > **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:490` devolve
 > `nothing` quando `nivel_analise === 'avancado'`, e Premissas é a **única** escritora de
@@ -722,7 +722,7 @@ O período começa no primeiro mês posterior ao fim da Obra.
 > `pctPosChavesDerivado`, a linha da tabela de Absorção diz "Pós-chaves · 12 meses fixos", e a linha
 > do Pós-obras no Cronograma diz "duração de custos". O **bloco persistido** do 4º período continua
 > gravado com `evento: 'pos_obra'` — é dado em coluna `json`, reconhecido por esse nome pelo backend
-> (`backend/rotas/avancado.ts:217`), e renomeá-lo seria mudança de dado com migração.
+> (`backend/rotas/avancado.ts:218`), e renomeá-lo seria mudança de dado com migração.
 >
 > ⚠️ **Esta nota (#798) foi superada pela #998: a janela voltou a ser de 12 meses fixos.** Histórico:
 >
@@ -742,7 +742,7 @@ O período começa no primeiro mês posterior ao fim da Obra.
 >
 > ⚠️ **Enquanto isso, `pos_obra.duracao_meses` continua editável e não faz o que o nome promete.**
 > O evento nasce com `duracao_meses: 12` e `travado_duracao: false`
-> (`backend/rotas/avancado.ts:42`); editá-lo **não** move a janela de vendas, só a **âncora de
+> (`backend/rotas/avancado.ts:43`); editá-lo **não** move a janela de vendas, só a **âncora de
 > custos** pós-entrega — que é exatamente por que a D1 os separa. Medido em Pinguim: o estudo 6 tem
 > `duracao_meses: 13` e uma curva de absorção `personalizado` que chega ao 13º mês; o 13º mês cai
 > fora de `periodoAbsorcao` e **não é computado** — **1,41% das vendas, R$ 2.007.856,95**. Ver a
@@ -1000,7 +1000,7 @@ A soma dos três percentuais informados não pode ultrapassar 100%.
 > (`frontend/fluxo-absorcao-editor.ts`) zera apenas o valor **do formulário**, ao abrir o modal — e
 > guarda o valor cru em `form.lido`, justamente para que esse zero conte como **edição** e não seja
 > engolido pelo no-op da #431. Salvar os parâmetros do Cronograma **não toca no JSON de absorção**
-> (`backend/rotas/avancado.ts:569-571`, `tem_pre_lancamento` do PATCH de parâmetros): o bloco `pre_lancamento` persistido continua lá, com o
+> (`backend/rotas/avancado.ts:565-567`, `tem_pre_lancamento` do PATCH de parâmetros): o bloco `pre_lancamento` persistido continua lá, com o
 > percentual antigo.
 >
 > Até alguém abrir o modal e clicar em **Aplicar**, `absorcaoMensal` segue lendo esse bloco e o
@@ -1874,7 +1874,7 @@ A permuta física:
 > calcula o KPI como `quantidade × area_privativa_m2 × preco_m2` da tipologia alocada
 > (`frontend/fluxo-caixa-motor.ts:89`), **sem ler `orcamento_valor`**. Quem procurar uma entrada de
 > valor ou uma regra de valoração própria não vai achar: elas não existem. O CRUD de tipologias deixou de ler e
-> escrever `unidades_permutadas` (`backend/rotas/avancado.ts:857`, #253); a coluna permanece no
+> escrever `unidades_permutadas` (`backend/rotas/avancado.ts:845`, #253); a coluna permanece no
 > schema como dado histórico. O motor resolve a reserva em `reservarPermutasFisicas`
 > (`frontend/fluxo-caixa-motor.ts:59`, chamada em `:1811`) e a projeta de volta nas tipologias uma
 > única vez (`:1821-1828`), para que toda função que já lia `t.unidades_permutadas` fique correta
@@ -2129,7 +2129,7 @@ A interface deve impedir duplicação acidental de categorias obrigatórias sem 
 > (`migracoes/029_funding_operacoes.js:138-159`) — é pedido de conferência humana, não equivalência.
 >
 > O que o enum recusa é o **literal** `capital_giro` como tipo novo
-> (`backend/rotas/funding.ts:43`, `backend/rotas/funding.test.ts:26`) — não o produto.
+> (`backend/rotas/funding.ts:44`, `backend/rotas/funding.test.ts:26`) — não o produto.
 >
 > **O que de fato não existe é a linha ROTATIVA**, e por decisão: ela reintroduziria a competição
 > por caixa que a #355 apagou. Empréstimo-ponte também não existe. **A §17.4 abaixo NÃO descreve
@@ -3265,7 +3265,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
   (`frontend/tela-fluxo-custos.ts:1102` e `:1129`, por `_regime`, `:376-380`). Construção, fase-âncora e evento fixo mostram as
   duas grandezas como calculadas, sem campo editável.
 - **API:** nos dois ramos do PATCH de custos — fase-âncora e evento do cronograma — a âncora atual é
-  sempre lida e entregue a `resolverTravamentoCusto` (`backend/rotas/avancado.ts:157`). Um corpo com
+  sempre lida e entregue a `resolverTravamentoCusto` (`backend/rotas/avancado.ts:158`). Um corpo com
   `inicio_mes` **ou** `duracao_meses` numa linha ancorada, sem trazer a âncora, recebe 422
   `CAMPO_TRAVADO` (`:2006` na fase, `:2017` no evento) e nada é gravado. Com a âncora no corpo
   (`fase_ancora_id`, ou um `cronograma_evento` diferente de `customizado`, mesmo repetindo a atual),
@@ -3316,14 +3316,14 @@ paridade preservada), e desde a #1171 o Fluxo de Caixa também (`celulaFluxo`, q
 
 **A12 — `travado_*` legado não é normalizado em leitura.** `recalcularTravados` corrige
 `travado_inicio` de três eventos e **nunca toca `travado_duracao`**
-(`backend/rotas/avancado.ts:53-75`). Corrigir o default em `cronogramaPadrao()` não alcança os
+(`backend/rotas/avancado.ts:54-76`). Corrigir o default em `cronogramaPadrao()` não alcança os
 registros já gravados: a leitura devolve a flag antiga (`:278,299`) e o PATCH toma 422 (`:422`).
 Toda correção de flag precisa valer **na leitura**, não só na criação. → **#246**.
 
 **A14 — Não existe promoção Preliminar → Avançado, e o conserto dela tem grandeza diferente por
 tipo (#486).** Duas metades, cada uma no seu lugar:
-a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:529`;
-e `NIVEL_IMUTAVEL` recusa a alteração no `PATCH` com 422 — `backend/rotas/estudos.ts:205`. Quem
+a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:526`;
+e `NIVEL_IMUTAVEL` recusa a alteração no `PATCH` com 422 — `backend/rotas/estudos.ts:206`. Quem
 supuser que existe promoção vai procurar um bug de conversão que não existe — o estado
 `permuta_fisica_modo: 'area_m2'` com nulos é **indistinguível do padrão de criação**
 (`schema.json:116,121`), e como não há promoção, a hipótese de resíduo de conversão cai

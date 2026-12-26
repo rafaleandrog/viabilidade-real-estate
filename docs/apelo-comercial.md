@@ -70,7 +70,7 @@ precisa estar habilitado para o app na instância; caso contrário a análise re
 |---|---|
 | `GET /estudos/:id/apelo-comercial` | o resultado, os documentos anexados (cada um com `url`, o endereço temporário do arquivo, e `url_falhou`, verdadeiro quando ele existe mas o endereço não saiu nesta leitura) e a lista de fatores |
 | `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` | anexa e remove fontes |
-| `POST /estudos/:id/apelo-comercial` | dispara a IA; `422 IA_INDISPONIVEL` sem o framework; `422 IA_SEM_NOTAS` quando a resposta não traz nenhuma nota válida (nada é gravado, nenhum evento) |
+| `POST /estudos/:id/apelo-comercial` | dispara a IA; `422 IA_INDISPONIVEL` sem o framework; `503 IA_INDISPONIVEL` sem modelo configurado, `413 IA_MATERIAL_GRANDE` e `502 IA_FALHOU` quando a chamada à IA falha; `422 IA_SEM_NOTAS` quando a resposta não traz nenhuma nota válida (nada é gravado, nenhum evento) |
 
 Escrever exige a função de `editor` no estudo; em estudo Aprovado, Reprovado ou Arquivado, anexar e remover fontes exige a de `aprovador`. O resultado fica em `apelo_comercial` (`resultado`
 JSON, `score_localizacao`, `score_infraestrutura`, `score_vetor_crescimento`, `score_concorrencia`,

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { exigirEditor, acessoLeituraEstudo, acessoNegado } from '../permissoes-estudo.js';
 import { idDeRota } from './coercao-numerica.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 
@@ -8,10 +9,6 @@ export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 // Loteamento → exatamente 1 gleba. Incorporação → 1+ lotes.
 // imovel_nucleo_id é referência lógica, sem FK, a um imóvel (gleba/lote) do
 // módulo imobiliário da plataforma — a tela o lê pelas rotas `/terrenos/*`.
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 // GET /estudos/:id/imoveis
 rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Response) => {
@@ -23,14 +20,13 @@ rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Respons
     // Sem teto de página: a tela soma as áreas desta lista, e lista cortada seria soma a menos.
     const imoveis = await req.dados!.varrerTudo('estudo_imoveis', { filtros: { estudo_id: estudoId } });
     res.json({ dados: imoveis, total: imoveis.length });
-  } catch (e: any) {
-    console.error('Erro em GET /estudos/:id/imoveis:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // POST /estudos/:id/imoveis — vincular imóvel (editor+, apenas Rascunho)
-rotasImoveisEstudo.post('/estudos/:id/imoveis', async (req: Request, res: Response) => {
+rotasImoveisEstudo.post('/estudos/:id/imoveis', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -86,9 +82,8 @@ rotasImoveisEstudo.post('/estudos/:id/imoveis', async (req: Request, res: Respon
       tipo_imovel: tipoImovel,
     });
     res.status(201).json(criado);
-  } catch (e: any) {
-    console.error('Erro em POST /estudos/:id/imoveis:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -116,9 +111,8 @@ async function desvincularImovel(req: Request, res: Response): Promise<void> {
     }
     await req.dados!.deletar('estudo_imoveis', vinculoId);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /estudos/:id/imoveis/:vinculoId:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE

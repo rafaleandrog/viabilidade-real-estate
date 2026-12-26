@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { idDeRota } from './coercao-numerica.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 export const rotasBenchmarks: ReturnType<typeof Router> = Router();
 
@@ -59,10 +60,6 @@ export function benchmarksPadrao(tipo: string): BenchmarkPadrao[] {
   return base;
 }
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 function exigirAdmin(req: Request, res: Response): boolean {
   if (req.contexto?.nivelApp !== 'admin') {
     erro(res, 403, 'SEM_PERMISSAO', 'Apenas administradores (aprovadores) podem editar benchmarks');
@@ -82,14 +79,13 @@ rotasBenchmarks.get('/benchmarks', async (req: Request, res: Response) => {
     }
     const r = await req.dados!.listar('benchmarks', { filtros, ordenar: 'campo', ordem: 'asc', por_pagina: 200 });
     res.json(r);
-  } catch (e: any) {
-    console.error('Erro em GET /benchmarks:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // POST /benchmarks — criar (admin)
-rotasBenchmarks.post('/benchmarks', async (req: Request, res: Response) => {
+rotasBenchmarks.post('/benchmarks', exigirCorpo, async (req: Request, res: Response) => {
   try {
     if (!exigirAdmin(req, res)) return;
     const { tipo_empreendimento, campo, valor, regra_comparacao, variacao_positiva_pct, variacao_negativa_pct } = req.body;
@@ -119,14 +115,13 @@ rotasBenchmarks.post('/benchmarks', async (req: Request, res: Response) => {
       variacao_negativa_pct: variacao_negativa_pct ?? null,
     });
     res.status(201).json(criado);
-  } catch (e: any) {
-    console.error('Erro em POST /benchmarks:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // PATCH /benchmarks/:id — atualizar (admin)
-rotasBenchmarks.patch('/benchmarks/:id', async (req: Request, res: Response) => {
+rotasBenchmarks.patch('/benchmarks/:id', exigirCorpo, async (req: Request, res: Response) => {
   try {
     if (!exigirAdmin(req, res)) return;
     const id = idDeRota(req.params.id);
@@ -146,9 +141,8 @@ rotasBenchmarks.patch('/benchmarks/:id', async (req: Request, res: Response) => 
     const atualizado = await req.dados!.atualizar('benchmarks', id, dados);
     if (!atualizado) { erro(res, 404, 'BENCHMARK_NAO_ENCONTRADO', 'Benchmark não encontrado'); return; }
     res.json(atualizado);
-  } catch (e: any) {
-    console.error('Erro em PATCH /benchmarks/:id:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -161,9 +155,8 @@ rotasBenchmarks.delete('/benchmarks/:id', async (req: Request, res: Response) =>
     const ok = await req.dados!.deletar('benchmarks', id);
     if (!ok) { erro(res, 404, 'BENCHMARK_NAO_ENCONTRADO', 'Benchmark não encontrado'); return; }
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro em DELETE /benchmarks/:id:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -202,8 +195,7 @@ rotasBenchmarks.post('/benchmarks/semear', async (req: Request, res: Response) =
       }
     }
     res.json({ ok: true, criados });
-  } catch (e: any) {
-    console.error('Erro em POST /benchmarks/semear:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

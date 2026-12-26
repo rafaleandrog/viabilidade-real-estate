@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { erroInesperado } from './resposta-erro.js';
 
 export const rotasConfig: ReturnType<typeof Router> = Router();
 
@@ -27,8 +28,7 @@ rotasConfig.get('/config', async (req: Request, res: Response) => {
       }
     }
     res.json({ parametros });
-  } catch (e: any) {
-    console.error('Erro em GET /config:', e);
-    res.status(500).json({ erro: true, codigo: 'ERRO_INTERNO', mensagem: e.message });
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

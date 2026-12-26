@@ -214,6 +214,22 @@ mensagem nomeia o campo como a tela o chama. O código é `CAMPO_INVALIDO`, salv
 `NOME_OBRIGATORIO`, `CAMPOS_OBRIGATORIOS` (falta o nome), `TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela) e `REGIAO_INVALIDA` (região que não
 existe).
 
+Toda rota responde o erro como `{ erro: true, codigo, mensagem }`, com a mensagem pronta para mostrar à pessoa.
+Pedido de escrita sem corpo, ou com corpo que não é um objeto, recebe `400` (em geral `CORPO_INVALIDO`). A falha que a
+rota não previu sai assim, e o texto técnico fica só no log do servidor:
+
+| Causa | Resposta |
+|---|---|
+| Valor que o banco não aceita | `400 VALOR_RECUSADO` |
+| Item escolhido que não existe mais ou não pôde ser conferido | `404 REFERENCIA_INVALIDA` |
+| Cadastro repetido, como o mesmo nome | `409 JA_EXISTE` |
+| Item ligado a outro que não existe mais ou que depende dele | `409 REGISTRO_LIGADO` |
+| Duas gravações ao mesmo tempo | `409 GRAVACAO_SIMULTANEA` |
+| Arquivo recusado pela plataforma | o status e o código `ARQUIVOS_…` dela |
+| Módulo imobiliário fora do ar | `502 MODULO_INDISPONIVEL` ou `502 MODULO_FALHOU` |
+| IA não configurada, material grande demais, ou IA sem resposta | `503 IA_INDISPONIVEL`, `413 IA_MATERIAL_GRANDE`, `502 IA_FALHOU` |
+| Qualquer outra | `500 ERRO_INTERNO` |
+
 As rotas do Avançado estão descritas por página em [Estudo Avançado](avancado); as regras de
 cálculo por trás delas, em [Funding](funding) e em [Fórmulas da Proforma](formulas). As transições de status são validadas no servidor: uma transição inválida
 responde `422 TRANSICAO_INVALIDA`, e uma sem alçada `403 SEM_PERMISSAO`. Submeter um Preliminar confere também o catálogo de Produtos: base de área zerada (`422 BASE_PRODUTOS_ZERADA`), soma diferente de 100% (`422 SOMA_ALV_INVALIDA`) ou produto que não forma VGV (`422 PRODUTO_SEM_VGV`) recusam a submissão, e a aprovação confere o mesmo catálogo — ver [Estudo Preliminar](preliminar).

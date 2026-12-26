@@ -7,6 +7,7 @@ import { eSemeaduraObrigatoria, pctPosChavesDerivado, TETO_ALIQUOTA_IMPOSTO } fr
 import { erroComponentePagamento, erroDestinoSaldoChaves } from '../../frontend/fluxo-pagamento-contrato.js';
 import { espelhoDescreveComponentes, fluxoPagamentoParaSalvar, planoDeNascimento } from '../../frontend/fluxo-pagamento-editor.js';
 import { normalizarLinhasPagamento } from '../../frontend/fluxo-caixa-motor.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 // Rotas do nível AVANÇADO (fluxo de caixa temporal). Todo o conjunto só opera
 // sobre estudos com nivel_analise === 'avancado' — em estudos preliminares as
@@ -404,10 +405,6 @@ export function extrairCampos(obj: any, campos: string[]): Record<string, any> {
 // Guards e helpers de rota
 // ─────────────────────────────────────────────────────────────────
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 /** Carrega o estudo e garante nível avançado (422 NIVEL_INVALIDO se preliminar). */
 async function estudoAvancado(req: Request, res: Response): Promise<any | null> {
   const estudoId = idDeRota(req.params.id);
@@ -532,13 +529,12 @@ rotasAvancado.get('/estudos/:id/avancado/parametros', async (req: Request, res: 
       ret_pct: estudo.ret_pct !== null && estudo.ret_pct !== undefined ? Number(estudo.ret_pct) : 4,
       imposto_percentual: impostoPercentualDaRota(estudo.imposto_percentual),
     });
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/parametros:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/estudos/:id/avancado/parametros', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/parametros', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -597,9 +593,8 @@ rotasAvancado.patch('/estudos/:id/avancado/parametros', async (req: Request, res
       ret_pct: Number(atualizado.ret_pct ?? 4),
       imposto_percentual: impostoPercentualDaRota(atualizado.imposto_percentual),
     });
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/parametros:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -615,9 +610,8 @@ rotasAvancado.get('/estudos/:id/avancado/cronograma', async (req: Request, res: 
     // Sem escrita no GET: eventos ainda não salvos vêm com defaults calculados.
     const { linhas } = await lerCronograma(req, estudo);
     res.json({ dados: linhas });
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/cronograma:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -661,7 +655,7 @@ export function aplicarDeltaEvento(
  * (`req.dados!.transaction`): se uma escrita falhar, o cronograma e os custos
  * voltam juntos ao estado anterior.
  */
-rotasAvancado.patch('/estudos/:id/avancado/cronograma', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/cronograma', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -699,9 +693,8 @@ rotasAvancado.patch('/estudos/:id/avancado/cronograma', async (req: Request, res
     const custosReancorados = await req.dados!.transaction(async (trx) => {
       await salvarCronograma(trx, estudo.id, recalculado, ids); return reancorarCustos(trx, estudo.id, recalculado); });
     res.json({ dados: recalculado, custos_reancorados: custosReancorados });
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/cronograma:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -755,9 +748,8 @@ rotasAvancado.get('/avancado/curvas', async (req: Request, res: Response) => {
     if (req.query.com_uso !== '1') { res.json(r); return; }
     const emUso = await estudosPorCurva(req);
     res.json({ ...r, dados: (r.dados as any[]).map((c) => ({ ...c, estudos_em_uso: emUso.get(Number(c.id)) ?? 0 })) });
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/curvas:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -766,13 +758,12 @@ rotasAvancado.post('/avancado/curvas/semear', async (req: Request, res: Response
     if (!exigirAdminApp(req, res)) return;
     const criada = await semearCurvaS(req);
     res.json({ ok: true, criadas: criada ? 1 : 0 });
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/curvas/semear:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.post('/avancado/curvas', async (req: Request, res: Response) => {
+rotasAvancado.post('/avancado/curvas', exigirCorpo, async (req: Request, res: Response) => {
   try {
     if (!exigirAdminApp(req, res)) return;
     const nome = String(req.body.nome || '').trim();
@@ -790,13 +781,12 @@ rotasAvancado.post('/avancado/curvas', async (req: Request, res: Response) => {
       criado_por: req.contexto?.usuario?.id ?? null,
     });
     res.status(201).json(criada);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/curvas:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/avancado/curvas/:cid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/avancado/curvas/:cid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     if (!exigirAdminApp(req, res)) return;
     const id = idDeRota(req.params.cid);
@@ -819,9 +809,8 @@ rotasAvancado.patch('/avancado/curvas/:cid', async (req: Request, res: Response)
     const atualizada = await req.dados!.atualizar('avancado_curvas', id, dados);
     if (!atualizada) { erro(res, 404, 'CURVA_NAO_ENCONTRADA', 'Curva não encontrada'); return; }
     res.json(atualizada);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/curvas/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -835,9 +824,8 @@ rotasAvancado.delete('/avancado/curvas/:cid', async (req: Request, res: Response
     if (curva.is_padrao) { erro(res, 422, 'CURVA_PADRAO', 'A Curva S padrão não pode ser excluída'); return; }
     await req.dados!.deletar('avancado_curvas', id);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro em DELETE /avancado/curvas/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 // ─────────────────────────────────────────────────────────────────
@@ -892,13 +880,12 @@ rotasAvancado.get('/estudos/:id/avancado/tipologias', async (req: Request, res: 
       filtros: { estudo_id: estudo.id }, ordenar: 'ordem', ordem: 'asc', por_pagina: 500,
     });
     res.json(r);
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/tipologias:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.post('/estudos/:id/avancado/tipologias', async (req: Request, res: Response) => {
+rotasAvancado.post('/estudos/:id/avancado/tipologias', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -924,9 +911,8 @@ rotasAvancado.post('/estudos/:id/avancado/tipologias', async (req: Request, res:
     if (!coagida) return;
     const criada = await req.dados!.criar('avancado_tipologias', coagida);
     res.status(201).json(criada);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/tipologias:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1049,7 +1035,7 @@ export async function montarPatchTipologia(
   return { dados };
 }
 
-rotasAvancado.patch('/estudos/:id/avancado/tipologias/:tid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/tipologias/:tid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1062,9 +1048,8 @@ rotasAvancado.patch('/estudos/:id/avancado/tipologias/:tid', async (req: Request
 
     const atualizada = await req.dados!.atualizar('avancado_tipologias', tip.id, decisao.dados);
     res.json(atualizada);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/tipologias/:tid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1083,9 +1068,8 @@ async function removerTipologia(req: Request, res: Response): Promise<void> {
     }
     await req.dados!.deletar('avancado_tipologias', tip.id);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/tipologias/:tid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -1150,9 +1134,8 @@ rotasAvancado.get('/estudos/:id/avancado/fases', async (req: Request, res: Respo
       dados: fases.map((f: any) => ({ ...f, alocacoes: porFase.get(Number(f.id)) ?? [] })),
       total: fases.length,
     });
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/fases:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1174,7 +1157,7 @@ export function proximoNumeroFase(nomesExistentes: string[], tipo: string): numb
   return maior + 1;
 }
 
-rotasAvancado.post('/estudos/:id/avancado/fases', async (req: Request, res: Response) => {
+rotasAvancado.post('/estudos/:id/avancado/fases', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1213,13 +1196,12 @@ rotasAvancado.post('/estudos/:id/avancado/fases', async (req: Request, res: Resp
     }
     const criada = await req.dados!.criar('avancado_fases', dados);
     res.status(201).json({ ...criada, alocacoes: [] });
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/fases:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/estudos/:id/avancado/fases/:fid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/fases/:fid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1254,9 +1236,8 @@ rotasAvancado.patch('/estudos/:id/avancado/fases/:fid', async (req: Request, res
     if (Object.keys(dados).length === 0) { erro(res, 400, 'NENHUM_CAMPO', 'Nenhum campo para atualizar'); return; }
     const atualizada = await req.dados!.atualizar('avancado_fases', fase.id, dados);
     res.json(respostaFaseComAviso(atualizada, dados.fluxo_pagamento, linhasDoCronograma));
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/fases/:fid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1297,9 +1278,8 @@ async function removerFase(req: Request, res: Response): Promise<void> {
       linhas_soltas: linhasSoltas,
       operacoes_soltas: operacoesSoltas,
     });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/fases/:fid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -1514,7 +1494,7 @@ function precoM2DaAlocacao(corpo: unknown, tip: any): number {
   return corpo !== undefined ? Number(corpo) || 0 : (Number(tip.preco_m2) || 0);
 }
 
-rotasAvancado.post('/estudos/:id/avancado/fases/:fid/alocacoes', async (req: Request, res: Response) => {
+rotasAvancado.post('/estudos/:id/avancado/fases/:fid/alocacoes', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1536,13 +1516,12 @@ rotasAvancado.post('/estudos/:id/avancado/fases/:fid/alocacoes', async (req: Req
       ordem: proximaOrdem(existentes),
     });
     res.status(201).json(criada);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/alocacoes:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/estudos/:id/avancado/fases/:fid/alocacoes/:aid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/fases/:fid/alocacoes/:aid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1588,9 +1567,8 @@ rotasAvancado.patch('/estudos/:id/avancado/fases/:fid/alocacoes/:aid', async (re
     }
     const atualizada = await req.dados!.atualizar('avancado_alocacoes', aloc.id, dados);
     res.json(atualizada);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/alocacoes/:aid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1607,9 +1585,8 @@ async function removerAlocacao(req: Request, res: Response): Promise<void> {
       (a: any) => (Number(a.id) === Number(aloc.id) ? 0 : Number(a.unidades) || 0)))) return;
     await req.dados!.deletar('avancado_alocacoes', aloc.id);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/alocacoes/:aid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -1676,9 +1653,8 @@ rotasAvancado.get('/estudos/:id/avancado/receitas', async (req: Request, res: Re
     ]);
     const linhas = montarLinhasReceita(fases, alocacoes, tipologias.dados);
     res.json({ dados: linhas, total: fases.length });
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/receitas:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1695,9 +1671,8 @@ rotasAvancado.get('/estudos/:id/avancado/custos', async (req: Request, res: Resp
       filtros: { estudo_id: estudo.id }, ordenar: 'ordem', ordem: 'asc', por_pagina: 500,
     });
     res.json(r);
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/custos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -1906,7 +1881,7 @@ async function semeaduraExistente(req: Request, estudoId: number, dados: Record<
   return ocupantes[0] ?? null;
 }
 
-rotasAvancado.post('/estudos/:id/avancado/custos', async (req: Request, res: Response) => {
+rotasAvancado.post('/estudos/:id/avancado/custos', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -1972,13 +1947,12 @@ rotasAvancado.post('/estudos/:id/avancado/custos', async (req: Request, res: Res
 
     const criada = await req.dados!.criar('avancado_linhas_custo', dados);
     res.status(201).json(criada);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/custos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/estudos/:id/avancado/custos/:cid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/custos/:cid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -2055,9 +2029,8 @@ rotasAvancado.patch('/estudos/:id/avancado/custos/:cid', async (req: Request, re
 
     const atualizada = await req.dados!.atualizar('avancado_linhas_custo', cid, dados);
     res.json(atualizada);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/custos/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -2305,9 +2278,8 @@ async function removerCusto(req: Request, res: Response): Promise<void> {
     }
     await req.dados!.deletar('avancado_linhas_custo', cid);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/custos/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -2362,13 +2334,12 @@ rotasAvancado.get('/estudos/:id/avancado/cenarios', async (req: Request, res: Re
       filtros: { estudo_id: estudo.id }, ordenar: 'ordem', ordem: 'asc', por_pagina: 200,
     });
     res.json(r);
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/cenarios:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.post('/estudos/:id/avancado/cenarios', async (req: Request, res: Response) => {
+rotasAvancado.post('/estudos/:id/avancado/cenarios', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -2390,13 +2361,12 @@ rotasAvancado.post('/estudos/:id/avancado/cenarios', async (req: Request, res: R
     if (recusarVelocidadeVendas(res, coagidos)) return;
     const criado = await req.dados!.criar('avancado_cenarios', coagidos);
     res.status(201).json(criado);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/cenarios:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasAvancado.patch('/estudos/:id/avancado/cenarios/:cid', async (req: Request, res: Response) => {
+rotasAvancado.patch('/estudos/:id/avancado/cenarios/:cid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -2421,9 +2391,8 @@ rotasAvancado.patch('/estudos/:id/avancado/cenarios/:cid', async (req: Request, 
 
     const atualizado = await req.dados!.atualizar('avancado_cenarios', cid, coagidos);
     res.json(atualizado);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/cenarios/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -2441,9 +2410,8 @@ async function removerCenario(req: Request, res: Response): Promise<void> {
     }
     await req.dados!.deletar('avancado_cenarios', cid);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/cenarios/:cid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE

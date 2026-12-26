@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { acessoLeituraEstudo, acessoEscritaEstudo, acessoNegado } from '../permissoes-estudo.js';
 import { idDeRota, numeroEstrito, coagirNumericosDeclarados } from './coercao-numerica.js';
 import esquema from '../../schema.json';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 // Catálogo de Produtos do Preliminar (#315 — item 3 da Rodada 7): tabela
 // dinâmica (add/remove) com Nome, Área média, Preço de venda e Unidades;
@@ -12,10 +13,6 @@ import esquema from '../../schema.json';
 // `empreendimento.ts`).
 
 export const rotasPreliminarProdutos: ReturnType<typeof Router> = Router();
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 // #565: `tipo` (residencial/nao_residencial) entra ENTRE `nome` e `area_media_m2`
 // — mesma posição da coluna no `schema.json` e no grid da tela.
@@ -134,13 +131,12 @@ rotasPreliminarProdutos.get('/estudos/:id/preliminar/produtos', async (req: Requ
       filtros: { estudo_id: estudoId }, ordenar: 'ordem', ordem: 'asc',
     });
     res.json({ dados, total: dados.length });
-  } catch (e: any) {
-    console.error('Erro em GET /preliminar/produtos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasPreliminarProdutos.post('/estudos/:id/preliminar/produtos', async (req: Request, res: Response) => {
+rotasPreliminarProdutos.post('/estudos/:id/preliminar/produtos', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -162,13 +158,12 @@ rotasPreliminarProdutos.post('/estudos/:id/preliminar/produtos', async (req: Req
     if (!coagirNumericosOuResponder(res, dados)) return;
     const criado = await req.dados!.criar('preliminar_produtos', comPctAlvNumerico(dados));
     res.status(201).json(criado);
-  } catch (e: any) {
-    console.error('Erro em POST /preliminar/produtos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
-rotasPreliminarProdutos.patch('/estudos/:id/preliminar/produtos/:pid', async (req: Request, res: Response) => {
+rotasPreliminarProdutos.patch('/estudos/:id/preliminar/produtos/:pid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -192,9 +187,8 @@ rotasPreliminarProdutos.patch('/estudos/:id/preliminar/produtos/:pid', async (re
     if (!coagirNumericosOuResponder(res, dados)) return;
     const atualizado = await req.dados!.atualizar('preliminar_produtos', p.id, comPctAlvNumerico(dados));
     res.json(atualizado);
-  } catch (e: any) {
-    console.error('Erro em PATCH /preliminar/produtos/:pid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -209,9 +203,8 @@ async function removerProdutoPreliminar(req: Request, res: Response): Promise<vo
 
     await req.dados!.deletar('preliminar_produtos', p.id);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /preliminar/produtos/:pid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE

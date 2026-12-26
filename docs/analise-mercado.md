@@ -130,8 +130,8 @@ preenchido. Número sem procedência não chega à tela.
 | Rota | O que faz |
 |---|---|
 | `GET /estudos/:id/analise-mercado` | devolve `{ analise, regiao, coletas, faixa_preco, localidade }`; `analise` é `null` (não 404) enquanto o retrato não existir; `faixa_preco` é `{ menor, maior, itens }` da região em 12 meses, com `menor` e `maior` nulos abaixo de três itens, e `null` sem região vinculada |
-| `PATCH /estudos/:id/analise-mercado/regiao` | vincula ou desvincula a região monitorada (função de `editor`) |
-| `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância |
+| `PATCH /estudos/:id/analise-mercado/regiao` | vincula a região monitorada, ou a desvincula com `regiao_mercado_id: null` (função de `editor`) |
+| `POST /estudos/:id/analise-mercado` | gera o retrato pela IA (função de `editor`); `422 IA_INDISPONIVEL` quando o framework de IA não está habilitado para o app na instância; `503 IA_INDISPONIVEL` sem modelo configurado, `413 IA_MATERIAL_GRANDE` e `502 IA_FALHOU` quando a chamada à IA falha |
 | `POST /estudos/:id/analise-mercado/coletar` | coleta agora a região do estudo (função de `editor`) e devolve `{ status, itens, msg }`; `status` é `ok`, `sem_fonte_externa`, `sem_ia` ou `erro`, todos com 200, porque a coleta rodou. `409 COLETA_EM_CURSO` se a região já está sendo coletada; `422 SEM_REGIAO` ou `REGIAO_PAUSADA` se não há o que coletar |
 | `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` | as regiões monitoradas (escrita só `admin`) |
 | `GET /mercado/regioes/:rid/coletas` | o que a coleta guardou para a região |

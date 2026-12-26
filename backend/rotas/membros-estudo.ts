@@ -6,6 +6,7 @@ import {
 import { inscreverMembroEstudo, desinscreverMembroEstudo } from '../eventos-viabilidade.js';
 import { ehFuncaoEstudo, decidirNivelDoAlvo } from '../../frontend/membros-regras.js';
 import { idDeRota, numeroEstrito } from './coercao-numerica.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 export const rotasMembrosEstudo: ReturnType<typeof Router> = Router();
 
@@ -106,10 +107,6 @@ async function nivelDoAlvo(req: Request, usuarioId: number): Promise<string> {
   }
 }
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 // GET /estudos/:id/membros
 rotasMembrosEstudo.get('/estudos/:id/membros', async (req: Request, res: Response) => {
   try {
@@ -119,14 +116,13 @@ rotasMembrosEstudo.get('/estudos/:id/membros', async (req: Request, res: Respons
     if (acessoNegado(acesso)) { erro(res, acesso.http, acesso.codigo, acesso.mensagem); return; }
     const membros = await req.dados!.listar('estudo_membros', { filtros: { estudo_id: estudoId }, por_pagina: 100 });
     res.json(membros);
-  } catch (e: any) {
-    console.error('Erro em GET /estudos/:id/membros:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // POST /estudos/:id/membros — adicionar membro (editor+)
-rotasMembrosEstudo.post('/estudos/:id/membros', async (req: Request, res: Response) => {
+rotasMembrosEstudo.post('/estudos/:id/membros', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -163,14 +159,13 @@ rotasMembrosEstudo.post('/estudos/:id/membros', async (req: Request, res: Respon
     const nova = await garantirMembro(req.dados!, estudoId, usuarioId, funcao);
     if (nova) await inscreverMembroEstudo(req, estudoId, usuarioId, nova);
     res.json({ ok: true, adicionado: nova !== null });
-  } catch (e: any) {
-    console.error('Erro em POST /estudos/:id/membros:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // PATCH /estudos/:id/membros/:usuarioId — mudar função (editor+)
-rotasMembrosEstudo.patch('/estudos/:id/membros/:usuarioId', async (req: Request, res: Response) => {
+rotasMembrosEstudo.patch('/estudos/:id/membros/:usuarioId', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     const usuarioId = idDeRota(req.params.usuarioId);
@@ -210,9 +205,8 @@ rotasMembrosEstudo.patch('/estudos/:id/membros/:usuarioId', async (req: Request,
     // Reconcilia inscrições conforme a nova função.
     await inscreverMembroEstudo(req, estudoId, usuarioId, funcao);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro em PATCH /estudos/:id/membros/:usuarioId:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -252,8 +246,7 @@ rotasMembrosEstudo.patch('/estudos/:id/membros/:usuarioId/remover', async (req: 
       await desinscreverMembroEstudo(req, estudoId, usuarioId);
     }
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro em PATCH /estudos/:id/membros/:usuarioId/remover:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
