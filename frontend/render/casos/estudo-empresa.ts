@@ -77,6 +77,11 @@ export const caso = {
     const falha = { texto: sr.querySelector('urbi-modal .falha-leitura')?.textContent!.replace(/\s+/g, ' ').trim(), campo: !!sr.querySelector('urbi-modal urbi-select') };
     g.__falhar = false;
     await clicar('urbi-modal .tentar-de-novo');
-    return { opcoes, dentro, botaoDentro, antes, escolhido, alocado, aprovado, tirado, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
+    // A gravação ficou sem resposta e a releitura também: a escolha que a tela dá como a atual pode ser gravada de novo.
+    const parado = () => sr.querySelector('.salvar-empresa')!.hasAttribute('desabilitado');
+    const semMudanca = parado();
+    el.empresaIncerta = true; await el.updateComplete;
+    const incerta = [semMudanca, parado()];
+    return { incerta, opcoes, dentro, botaoDentro, antes, escolhido, alocado, aprovado, tirado, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
   },
 };

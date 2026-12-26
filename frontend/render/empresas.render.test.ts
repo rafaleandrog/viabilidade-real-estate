@@ -78,6 +78,7 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   assert.match(m.falha.texto, /^Não foi possível ler as Empresas\./);
   assert.equal(m.falha.campo, false);
   assert.equal(m.voltou, true);
+  assert.deepEqual(m.incerta, [true, false], 'Salvar: sem mudança fica parado; com a gravação incerta, libera');
 });
 
 test('rota /empresas abre a aba, e a aba leva à rota', { skip: pular ?? false }, async () => {
@@ -104,4 +105,5 @@ test('tela de Estudos: a Empresa no cartão e no filtro', { skip: pular ?? false
   assert.match(m.falha.texto, /^Não foi possível ler as Empresas\..*última leitura\./);
   assert.equal(m.falha.cartoes, 3, 'a lista de estudos segue na tela');
   assert.equal(m.voltou, true);
+  assert.deepEqual(m.incerta, [true, false], 'Salvar: sem mudança fica parado; com a gravação incerta, libera');
 });
