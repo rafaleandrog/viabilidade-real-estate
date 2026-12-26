@@ -116,8 +116,9 @@ Vale a situação mais forte, na ordem da tabela. Estudo reprovado, arquivado ou
 O app refaz a situação dos terrenos afetados na mesma transação de cada escrita que a muda: vincular ou
 desvincular terreno, mudar o status, excluir ou duplicar o estudo, criar um Avançado a partir de um
 Preliminar e arquivar os parados. Se a situação não puder ser gravada, a escrita também não é. Restaurar
-um estudo pela Lixeira da plataforma não passa pelo app: a situação é corrigida na leitura seguinte de
-`GET /imoveis/situacao`, ou por `POST /imoveis/situacao/recalcular`.
+um estudo pela Lixeira da plataforma não passa pelo app: `GET /imoveis/situacao` já responde a situação
+certa, e a linha gravada é corrigida na leitura seguinte de quem tem nível de escrita no app, ou por
+`POST /imoveis/situacao/recalcular`. A leitura de quem tem só leitura não grava nada.
 
 Linha com `origem` `manual` nunca é alterada nem apagada por essa regra.
 

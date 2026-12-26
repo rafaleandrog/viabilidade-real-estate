@@ -65,12 +65,12 @@ class Dados {
 const ADMIN = 1; const EDITOR = 26; const LEITOR = 30; const REBAIXADO = 31;
 const NIVEIS: Record<number, string> = { [ADMIN]: 'admin', [EDITOR]: 'escrita', [LEITOR]: 'leitura', [REBAIXADO]: 'leitura' };
 
-async function pedir(d: Dados, metodo: string, caminho: string, corpo?: unknown, uid = ADMIN) {
+async function pedir(d: Dados, metodo: string, caminho: string, corpo?: unknown, uid = ADMIN, contexto: any = {}) {
   const app = express();
   app.use(express.json());
   app.use((req: any, _res, next) => {
     req.dados = d;
-    req.contexto = { nivelApp: NIVEIS[uid] ?? 'nenhuma', usuario: { id: uid, nome: `U${uid}` } };
+    req.contexto = { nivelApp: NIVEIS[uid] ?? 'nenhuma', usuario: { id: uid, nome: `U${uid}` }, ...contexto };
     req.parametros = { obter: async () => 30 };
     req.eventos = { publicar: async () => {}, inscreverUsuario: async () => {} };
     req.modulos = { imobiliario: { buscarPorChave: async () => ({ achados: new Map([['x', {}]]) }) } };
@@ -265,6 +265,36 @@ test('quem não abre o estudo recebe só a contagem: não-membro, e leitor de ra
   assert.deepEqual(await lote(REBAIXADO, 10), [[], 2]);
   const leitor = JSON.stringify((await pedir(d, 'GET', '/imoveis/situacao', undefined, LEITOR)).j);
   for (const id of [1, 3, 4, 5, 6, 7]) assert.ok(!leitor.includes(`Estudo ${id}`), `o nome do estudo ${id} vazou`);
+});
+
+test('tabela desatualizada: quem só lê recebe a situação certa e não grava; quem tem escrita corrige', async () => {
+  const desatualizado = async () => {
+    const d = await comMembros();
+    const linha = (imovel: number) => d.linhas('terreno_situacoes', { tipo_imovel: 'lote', imovel_nucleo_id: imovel })[0];
+    linha(11).situacao = 'em_estudo'; // a regra diz comprometido
+    await d.transaction(async () => { await d.deletar('terreno_situacoes', linha(14).id); }); // a regra diz em estudo
+    d.semear('terreno_situacoes', { tipo_imovel: 'lote', imovel_nucleo_id: 12, situacao: 'comprometido', origem: 'automatica' }); // livre
+    d.semear('terreno_situacoes', { tipo_imovel: 'lote', imovel_nucleo_id: 999, situacao: 'em_estudo', origem: 'automatica' }); // ninguém cita
+    return d;
+  };
+  const casos: Array<[string, number, any, boolean]> = [
+    ['leitura', LEITOR, {}, false],
+    ['token somente leitura de administrador', ADMIN, { tokenSomenteLeitura: true }, false],
+    ['escrita', EDITOR, {}, true],
+    ['admin', ADMIN, {}, true],
+  ];
+  for (const [quem, uid, contexto, grava] of casos) {
+    const d = await desatualizado();
+    const antes = structuredClone(d.tabelas);
+    const { status, j } = await pedir(d, 'GET', '/imoveis/situacao', undefined, uid, contexto);
+    assert.equal(status, 200, quem);
+    const t = terrenos(j);
+    assert.deepEqual([11, 12, 14].map((i) => [t.get(`lote:${i}`).situacao, t.get(`lote:${i}`).origem]),
+      [['comprometido', 'automatica'], [null, null], ['em_estudo', 'automatica']], quem);
+    assert.ok(!t.has('lote:999'), quem);
+    if (grava) assert.deepEqual(tabela(d), doZero(d), quem);
+    else assert.deepEqual(d.tabelas, antes, quem);
+  }
 });
 
 test('sem nível no app, a leitura é recusada', async () => {

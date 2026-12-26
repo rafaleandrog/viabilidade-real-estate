@@ -123,13 +123,19 @@ export async function recalcularDoEstudo(trx: ExecutorDados, estudo: Linha): Pro
  * Tudo o que a tela mostra, por terreno que tem linha ou que algum estudo cita.
  *
  * Restaurar um estudo é da Lixeira da plataforma, que não avisa o app. Por isso a leitura confere a
- * tabela com a regra e, se achar diferença, grava o que falta antes de responder.
+ * tabela com a regra e responde o que a regra diz. A diferença só é gravada com `podeGravar`: quem tem
+ * só leitura no app não grava nada por uma rota dele (`docs/permissoes.md` do SDK).
  */
-export async function lerSituacoes(dados: ExecutorDados): Promise<Array<{ terreno: Terreno; linha?: Linha; estudos: Linha[] }>> {
+export async function lerSituacoes(dados: ExecutorDados, podeGravar: boolean): Promise<Array<{ terreno: Terreno; linha?: Linha; estudos: Linha[] }>> {
   const citam = await lerCitacoes(dados, {});
   let gravadas = porChave(await dados.varrerTudo('terreno_situacoes'));
   const mudar = pendencias({ citam, gravadas });
-  if (mudar.length > 0) {
+  if (!podeGravar) {
+    for (const { terreno, atual, situacao } of mudar) {
+      if (situacao) gravadas.set(chaveDe(terreno), { origem: 'automatica', ...atual, situacao });
+      else gravadas.delete(chaveDe(terreno));
+    }
+  } else if (mudar.length > 0) {
     await dados.transaction((trx) => recalcularSituacoes(trx, mudar.map((m) => m.terreno)));
     gravadas = porChave(await dados.varrerTudo('terreno_situacoes'));
   }

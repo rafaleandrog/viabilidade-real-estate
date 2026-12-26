@@ -29,8 +29,8 @@ async function quemPodeAbrir(req: Request): Promise<(estudo: Record<string, any>
   };
 }
 
-// GET /imoveis/situacao — por terreno, a situação gravada e os estudos que o citam. Quem não pode
-// abrir um estudo não recebe nome, id nem status dele: só a contagem.
+// GET /imoveis/situacao — por terreno, a situação e os estudos que o citam. Quem não pode abrir um
+// estudo não recebe nome, id nem status dele: só a contagem.
 rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) => {
   try {
     if (!['leitura', 'escrita', 'admin'].includes(String(req.contexto?.nivelApp))) {
@@ -38,7 +38,9 @@ rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) 
       return;
     }
     const podeAbrir = await quemPodeAbrir(req);
-    const dados = (await lerSituacoes(req.dados!)).map(({ terreno, linha, estudos }) => {
+    // Pessoa só com leitura, ou token somente leitura, recebe a situação certa sem gravar nada.
+    const podeGravar = req.contexto?.nivelApp !== 'leitura' && !req.contexto?.tokenSomenteLeitura;
+    const dados = (await lerSituacoes(req.dados!, podeGravar)).map(({ terreno, linha, estudos }) => {
       const visiveis = estudos.filter(podeAbrir);
       return {
         ...terreno,

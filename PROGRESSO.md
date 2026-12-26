@@ -11,8 +11,9 @@ Migração `045`, `versao` 0.1.44. Só servidor: nenhuma tela, dependência, per
 - **Tabela `terreno_situacoes`**, por tipo e id do imóvel: Em estudo, Comprometido e Usado; sem linha é livre. Nada vai ao módulo imobiliário.
 - **Uma regra só**, em `backend/terreno-situacao.ts`. O recálculo roda na transação de cada escrita que muda a resposta: vincular, desvincular,
   status, excluir, duplicar, criar Avançado e arquivar parados. Linha manual não é tocada.
-- **Restaurar estudo** é da Lixeira da plataforma, que não avisa o app: `GET /imoveis/situacao` confere a tabela e grava o que falta antes de
-  responder. Por isso a rota não é ferramenta de agente de IA, como a leitura das curvas.
+- **Restaurar estudo** é da Lixeira da plataforma, que não avisa o app: `GET /imoveis/situacao` confere a tabela, responde a situação certa
+  e grava o que falta quando quem lê tem nível de escrita. Quem tem só leitura não grava nada. Por gravar, a rota não é ferramenta de agente de
+  IA, como a leitura das curvas.
 - `GET /imoveis/situacao` traz os estudos que citam cada terreno, de qualquer status; de quem a pessoa não pode abrir, só a contagem.
 - **Usado** só passa a ocorrer com as Empresas: a fase 3 liga `estudoAlocado`, que hoje responde sempre não.
 - **Fica para o dono:** rodar a migração na instância e conferir a restauração pela Lixeira de lá.
