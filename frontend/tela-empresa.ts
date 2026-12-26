@@ -67,7 +67,7 @@ export class ViabTelaEmpresa extends LitElement {
   willUpdate(mudou: Map<string, unknown>) {
     if (mudou.has('empresaId')) {
       this.dados = null; this.consolidado = null; this.situacoes = null; this.imoveis = new Map();
-      this.falhaTerrenos = null; this.abertas = new Set();
+      this.falhaTerrenos = null; this.abertas = new Set(); this.inexistente = false;
       void this._carregar();
     }
   }
@@ -216,7 +216,7 @@ export class ViabTelaEmpresa extends LitElement {
       },
       {
         chave: 'aprovados', rotulo: 'Aprovados', valor: visiveis === todos ? String(todos) : `${visiveis} de ${todos}`,
-        title: visiveis === todos ? 'Só eles entram na soma.' : `Você acessa ${visiveis} dos ${todos} estudos aprovados desta Empresa.`,
+        title: visiveis === todos ? 'Só eles entram na soma.' : todos === 1 ? 'Você não acessa o único estudo aprovado desta Empresa.' : `Você acessa ${visiveis} dos ${todos} estudos aprovados desta Empresa.`,
       },
     ];
   }
@@ -285,7 +285,7 @@ export class ViabTelaEmpresa extends LitElement {
               <tr class=${classe(l)} data-linha=${l.chave}>
                 <td class="c1" title=${l.nome}>${l.pai ? l.nome : html`
                   <button class="toggle" type="button" aria-expanded=${this.abertas.has(l.chave) ? 'true' : 'false'} @click=${() => alternar(l.chave)}>
-                    <span class="seta" aria-hidden="true">${this.abertas.has(l.chave) ? '▾' : '▸'}</span>${l.nome}</button>`}</td>
+                    <urbi-icone class="seta" classe=${this.abertas.has(l.chave) ? 'fa-solid fa-caret-down' : 'fa-solid fa-caret-right'}></urbi-icone>${l.nome}</button>`}</td>
                 <td class="c4 num ${sinal(l, l.total ?? 0)}">${celulaConsolidada(l.total, l.tipo, true)}</td>
                 ${l.valores.map((v) => html`<td class="num ${sinal(l, v)}">${celulaConsolidada(v, l.tipo, true)}</td>`)}
               </tr>`)}

@@ -1,7 +1,8 @@
 // Caso de render: a sub-rota `/empresas` abre a aba Empresas do Painel, e escolher a aba navega para ela.
 // Monta a raiz do app, que é quem lê a sub-rota.
 
-import '../../index.js';
+// `.ts` de propósito: com o build no disco, `index.js` é o pacote gerado, que pode ser de código antigo.
+import '../../index.ts';
 
 const esperar = () => new Promise((r) => setTimeout(r, 0));
 

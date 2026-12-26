@@ -88,13 +88,14 @@ O que cada aviso diz:
 | Aviso | O que significa |
 |---|---|
 | **Só nos totais** | Estudo Preliminar aprovado: entra no VGV, no custo e no resultado. Como não tem fluxo mensal, não entra na exposição, nos gráficos nem na tabela. |
-| **Fora da soma** | Avançado aprovado sem a data de início do projeto, ou estudo aprovado sem produto com preço. |
+| **Fora da soma** | Avançado aprovado sem a data de início do projeto, ou Preliminar aprovado sem produto com preço. |
 | **Não entra na sua visão** | Quantos estudos da Empresa você não acessa. Por isso duas pessoas podem ver totais diferentes. |
 | **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta os dois. |
 | **Saldo devedor em aberto** | Algum estudo da tabela termina o prazo devendo. O valor é informado à parte e não entra nas linhas. |
 
 Se um estudo aprovado não puder ser lido ou calculado, um aviso diz qual. Os outros continuam somados, os cartões,
-o gráfico e a tabela passam a dizer **(parcial)**, e o CSV só sai depois que **Tentar de novo** der certo.
+o gráfico e a tabela passam a dizer **(parcial)**, e o CSV não sai enquanto faltar um. **Tentar de novo** resolve a falha
+de leitura; a de cálculo só se resolve corrigindo os dados do estudo.
 
 ### Excluir uma Empresa
 

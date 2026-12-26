@@ -16,7 +16,7 @@ Só frontend, documentação e smoke: sem migração, `versao`, `schema.json`, r
 - **O gráfico é SVG do app** (`frontend/empresa-graficos.ts`): o `urbi-grafico-colunas` empilhado não aceita valor negativo.
 - **Provas:** `frontend/tela-empresa.test.ts` percorre carga, soma, falha, acesso e CSV contra as rotas do app sobre um banco em memória;
   `frontend/render/empresa-pagina.render.test.ts` mede em 1360, 390 e 360px.
-- **Não medido aqui:** a página com os primitivos reais. O smoke já tem a rota, mas baixa o shell da instância, e esta sessão não a acessa.
+- **Smoke com os primitivos reais** (`scripts/celular/rodar.mjs`, que ganhou a rota): sem conteúdo cortado em 1360, 900, 390 e 360px, nos dois temas.
 - **Fica para o dono:** conferir na instância, depois da release.
 
 ## 2026-12-26 — Aba Empresas e alocação pela tela (issue 1221, fase 4 de Terrenos e Empresas)

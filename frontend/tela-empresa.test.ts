@@ -9,7 +9,9 @@ import type { Server } from 'node:http';
 import { rotas } from '../backend/rotas.js';
 import { anosDoEixo, eixosComMesmoZero, empilhar, faixaPct } from './empresa-graficos.js';
 import { celulaConsolidada, csvEmpresa, linhasDaEmpresa } from './empresa-tabela.js';
-import { indicadoresAoVivo } from './indicadores-ao-vivo.js';
+import { fluxoAoVivo, indicadoresAoVivo } from './indicadores-ao-vivo.js';
+import { areaPrivativaTotalLinhas } from './fluxo-shared.js';
+import { proformaAvancado } from './proforma-avancado.js';
 import { fmtR$, fmtR$Kpi } from './viab-format.js';
 
 let base = '';
@@ -115,7 +117,9 @@ function texto(t: any): string {
 /** Os números da faixa do estudo, pelas leituras que a tela dele faz. */
 async function daTelaDoEstudo(estudo: any) {
   const pares = await Promise.all(Object.entries(LEITORES_API).map(async ([k, ler]) => [k, await ler(estudo)]));
-  return indicadoresAoVivo(Object.fromEntries(pares) as any);
+  const lidos = Object.fromEntries(pares) as any;
+  const { livre } = fluxoAoVivo(lidos, lidos.operacoesFunding.dados);
+  return { ...indicadoresAoVivo(lidos), custo: proformaAvancado(livre, areaPrivativaTotalLinhas(lidos.receitas.dados)).investimentoTotal };
 }
 
 test('um estudo só: os números são os da tela do próprio estudo', async () => {
@@ -126,6 +130,8 @@ test('um estudo só: os números são os da tela do próprio estudo', async () =
   const doEstudo = await daTelaDoEstudo(e);
   assert.ok(doEstudo.vgv! > 0 && doEstudo.resultado! > 0 && doEstudo.exposicaoMaxima! < 0, 'a fixture precisa ter VGV, resultado e exposição');
   assert.equal(kpi(tela, 'resultado').valor, fmtR$Kpi(doEstudo.resultado!));
+  assert.ok(doEstudo.custo > 0 && doEstudo.custo !== doEstudo.vgv);
+  assert.equal(kpi(tela, 'custo').valor, fmtR$Kpi(doEstudo.custo));
   assert.equal(kpi(tela, 'exposicao').valor, fmtR$Kpi(Math.abs(doEstudo.exposicaoMaxima!)));
   assert.equal(kpi(tela, 'vgv').valor, fmtR$Kpi(doEstudo.vgv!), 'sem permuta física, o VGV é o potencial');
   assert.deepEqual(tela.consolidado.mensal.total.acumulado, doEstudo.acumulado.map((v) => v + 0));
@@ -198,6 +204,10 @@ test('falha da Empresa, da lista de estudos e Empresa que não existe', async ()
   quebrar = null;
   tela = await pagina(999);
   assert.match(texto(tela.render()), /Empresa não encontrada/);
+  // Pelo histórico do navegador, o mesmo elemento passa para uma Empresa que existe.
+  tela.empresaId = id;
+  tela.willUpdate(new Map([['empresaId', 999]]));
+  assert.doesNotMatch(texto(tela.render()), /não encontrada/);
 });
 
 test('Preliminar aprovado entra só nos totais; sem data de início e sem aprovação ficam de fora, com aviso', async () => {
