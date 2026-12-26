@@ -216,6 +216,20 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
   do Avançado) e #823 fechados.
 - **Situação:** parcial (quase feito).
 
+### 11. Terrenos com situação e Empresas com caixa consolidado
+
+- **O que é:** o app diz o que os estudos fazem com cada terreno do módulo imobiliário (**Livre**, **Em estudo**,
+  **Comprometido** ou **Usado**), mantém isso sozinho e aceita marca manual com observação. E agrupa estudos em
+  **Empresas**, cada uma com o fluxo de caixa consolidado dos estudos aprovados, no calendário de cada projeto.
+- **Por que importa:** o dono pediu (2026-12-18) saber quais terrenos já estão em uso por estudos e ver somado o
+  fluxo de caixa dos estudos aprovados de uma Empresa.
+- **Limites já decididos:** a situação é aviso, não trava; nada é gravado no módulo imobiliário; só estudo aprovado
+  soma; Preliminar aprovado entra só nos totais; um estudo fica em no máximo uma Empresa; o consolidado soma o que
+  o motor de cada estudo já calcula. Simular outra data dentro da Empresa ficou fora.
+- **Pronto quando:** o dono conferir na instância a situação dos terrenos reais e os totais de uma Empresa com dois
+  estudos aprovados de datas de início diferentes.
+- **Situação:** na `main` em 2026-12-26, com o guia em `docs/empresas.md`; falta a conferência na instância.
+
 ## Fora do Estado da Arte, de propósito
 
 - **Linha de crédito rotativa no funding** — reintroduziria a competição por caixa (Rodada 8).
