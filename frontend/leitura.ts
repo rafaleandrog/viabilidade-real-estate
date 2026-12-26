@@ -15,12 +15,15 @@ export interface FalhaLeitura { oQue: string; motivo: string; naConta?: true }
 /** Alguma das respostas é um erro. Rejeição do `api()` é o `catch` de quem chama, ou `semLancar`. */
 export const algumaFalhou = (...respostas: any[]): boolean => respostas.some((r) => !!r?.erro);
 
+/**
+ * O motivo de uma exceção (`message`) ou de uma resposta `{ erro, mensagem }`. A rede e o servidor já chegam
+ * traduzidos (`erro-api.ts`), como `Error`; outro nome (`TypeError`) é defeito de programa, em inglês: não vai à tela.
+ */
+const motivoDe = (r: any): string => (r instanceof Error && r.name !== 'Error' ? '' : String(r?.mensagem ?? r?.message ?? '').trim());
+
 /** A leitura que lança, ou volta sem corpo, vira a resposta `{ erro, mensagem }`: assim dá para dizer QUAL falhou. */
 export const semLancar = (leitura: Promise<any>): Promise<any> =>
-  leitura.then((r) => r ?? { erro: true, mensagem: '' }, (e: any) => ({ erro: true, mensagem: e?.message || '', status: e?.status, codigo: e?.codigo }));
-
-/** O motivo de uma exceção (`message`) ou de uma resposta `{ erro, mensagem }`. */
-const motivoDe = (r: any): string => String((r instanceof Error ? r.message : r?.mensagem ?? r?.message) ?? '').trim();
+  leitura.then((r) => r ?? { erro: true, mensagem: '' }, (e: any) => ({ erro: true, mensagem: motivoDe(e), status: e?.status, codigo: e?.codigo }));
 
 /** Uma falha só, de uma exceção ou de uma resposta. */
 export const falhaDe = (oQue: string, causa?: any): FalhaLeitura => ({ oQue, motivo: motivoDe(causa) });
