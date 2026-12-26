@@ -25,6 +25,7 @@ export const estiloGraficosEmpresa = css`
   .legenda .nome { min-width: 0; overflow-wrap: anywhere; }
   .legenda i { flex: none; width: 10px; height: 10px; border-radius: 2px; }
   .legenda i.linha { height: 2px; background: var(--cor-texto-forte); }
+  .legenda i.ponto { border-radius: 50%; background: var(--cor-erro); }
   .graf-wrap { overflow-x: auto; }
   .graf { min-width: ${LARGURA_MINIMA_GRAFICO_CHEIO}px; }
   .graf svg { display: block; width: 100%; height: auto; }
@@ -136,6 +137,7 @@ export function graficoCaixaEmpresa(r: EmpresaConsolidada, largura: number): Tem
     <ul class="legenda">
       ${porEstudo.map((e, i) => html`<li><i style=${`background: ${corCategorica(i)}`}></i><span class="nome">${e.nome}</span></li>`)}
       <li><i class="linha"></i><span class="nome">Acumulado do conjunto (eixo da direita)</span></li>
+      ${exp.mes === null ? nothing : html`<li><i class="ponto"></i><span class="nome">Exposição máxima do conjunto</span></li>`}
     </ul>
     <div class="graf-wrap"><div class="graf">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Caixa mensal por estudo e acumulado do conjunto, antes do funding">

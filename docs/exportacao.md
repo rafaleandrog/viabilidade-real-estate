@@ -84,7 +84,7 @@ A Proforma do Avançado, que fica no Resumo, não tem exportação própria.
 Na [página da Empresa](empresas), o botão **CSV** baixa a tabela na visão da tela, mensal ou anual, com todas as
 linhas abertas por estudo (`<empresa>_fluxo-consolidado-<visão>.csv`). Antes da tabela vão a Empresa, os estudos no
 fluxo e o que ficou de fora; depois dela, o VGV, o custo, o resultado, a exposição máxima e, quando houver, o saldo
-devedor em aberto. Os valores saem com **duas casas**, como na página; o negativo e o custo levam o sinal de menos, e
+devedor em aberto. Os valores saem **inteiros**, como na página, e o que arredonda a zero fica em branco na tabela; o negativo e o custo levam o sinal de menos, e
 na tela, parênteses. Enquanto faltar um estudo aprovado na soma por falha, o arquivo não sai.
 
 ### Dossiê do projeto

@@ -33,7 +33,12 @@ test('página da Empresa: linha do tempo, gráfico e tabela cabem no computador,
     assert.equal(m.grafico.eixosInteiros, true, `${l}px: número do eixo cortado na borda do desenho`);
     assert.equal(m.grafico.dentro, true, `${l}px: o gráfico passa da tela`);
     assert.equal(m.grafico.desenho > m.grafico.visivel, celular, `${l}px: o gráfico rola por dentro só no celular (${JSON.stringify(m.grafico)})`);
-    assert.deepEqual([m.grafico.cores, m.grafico.legenda], [3, 4], 'uma cor por estudo, e o acumulado na legenda');
+    assert.deepEqual([m.grafico.cores, m.grafico.legenda], [3, 5], 'uma cor por estudo, e o acumulado e a exposição na legenda');
+    assert.equal(m.legenda.at(-1), 'Exposição máxima do conjunto');
+    assert.ok(m.vaos.length >= 6 && m.vaos.every((v: number) => v === 16), `${l}px: vãos entre os blocos ${m.vaos}`);
+    assert.equal(m.nomeNaBorda, 0, `${l}px: o nome do estudo começa fora da borda da célula`);
+    for (const xs of m.quebra) assert.equal(new Set(xs).size, 1, `${l}px: a linha que quebra volta para baixo da seta (${xs})`);
+    if (celular) assert.ok(m.quebra.some((xs: number[]) => xs.length > 1), `${l}px: nenhum nome quebra, a medida não vale`);
     assert.deepEqual(m.tabela.presas, celular ? ['c1'] : ['c1', 'c4'], `${l}px: colunas presas`);
     assert.equal(m.tabela.c1Fixa && m.tabela.ultimoVisivel && m.tabela.dentro && m.tabela.cabe && m.tabela.totalAlinhado, true, `${l}px: ${JSON.stringify(m.tabela)}`);
     assert.ok(m.tabela.presasOcupam < 0.5, `${l}px: as colunas presas ocupam ${m.tabela.presasOcupam}`);
@@ -53,7 +58,7 @@ test('página da Empresa: linha do tempo, gráfico e tabela cabem no computador,
   assert.equal(m.abertas.length, 9, 'abrir a Receita mostra os três estudos');
   assert.equal(m.daTela.length, 4);
   assert.deepEqual(m.daTela, m.doCsv, 'a Receita da tela e a do CSV são as mesmas células');
-  assert.ok(m.daTela.flat().some((c: string) => /,\d\d$/.test(c)), 'com 2 casas');
+  assert.ok(m.daTela.flat().some(Boolean) && m.daTela.flat().every((c: string) => /^(\d{1,3}(\.\d{3})*)?$/.test(c)), 'em reais inteiros');
 
   const por = Object.fromEntries(m.estudos.map((e: any) => [e.nome.texto, e]));
   assert.equal(m.estudos.length, 5, 'o estudo de outra Empresa não aparece');

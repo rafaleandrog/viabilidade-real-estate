@@ -12,7 +12,7 @@ import { celulaConsolidada, csvEmpresa, linhasDaEmpresa } from './empresa-tabela
 import { fluxoAoVivo, indicadoresAoVivo } from './indicadores-ao-vivo.js';
 import { areaPrivativaTotalLinhas } from './fluxo-shared.js';
 import { proformaAvancado } from './proforma-avancado.js';
-import { fmtR$, fmtR$Kpi } from './viab-format.js';
+import { fmtR$Kpi } from './viab-format.js';
 
 let base = '';
 let pedidos: string[] = [];
@@ -287,8 +287,12 @@ test('tabela e CSV têm os mesmos valores, na visão mensal e na anual', async (
       assert.deepEqual(csv[cab + 1 + i].split(';').slice(1), naTela, `${visao} ${l.chave}`);
     });
     assert.ok(csv.includes('Estudos sem acesso, fora da soma;2'));
-    assert.ok(csv.includes('Saldo devedor em aberto;10,50'));
-    assert.ok(csv.includes(`VGV;${fmtR$(r.totais.vgv, false)}`));
+    // O rodapé segue o do CSV de Resultados: inteiros, e o valor somado não muda.
+    assert.ok(csv.includes('Saldo devedor em aberto;11'));
+    assert.ok(csv.includes(`VGV;${fmtR$Kpi(r.totais.vgv).replace(/^R\$\s/, '')}`));
+    assert.ok(!csv.slice(cab).some((l) => /,\d\d(;|$)/.test(l)), 'nenhum valor com centavos');
+    assert.ok(linhas.some((l) => l.valores.some((v) => v !== Math.round(v))), 'as séries seguem com centavos');
+    assert.ok(!csvEmpresa(r, visao, { empresa: 'Norte', semAcesso: 0, saldoEmAberto: 0.4 }).includes('Saldo devedor'), 'dívida que publica zero não sai');
     assert.ok(!csv.some((l) => /(^|;)\s*=B/.test(l)), 'nome que começa com "=" não vira fórmula na planilha');
   }
 });
@@ -311,11 +315,13 @@ test('sem funding em nenhum estudo, as linhas de depois do funding não aparecem
   assert.deepEqual(linhasDaEmpresa(r, 'anual').filter((l) => !l.pai).map((l) => l.chave), ['receita', 'custo', 'fluxoLivre', 'acumulado']);
 });
 
-test('célula: 2 casas, custo e negativo entre parênteses, zero vazio', () => {
-  assert.equal(celulaConsolidada(1234.5, 'receita', true), '1.234,50');
-  assert.equal(celulaConsolidada(1234.5, 'custo', true), '(1.234,50)');
-  assert.equal(celulaConsolidada(-1234.5, 'fluxo', false), '-1.234,50');
-  assert.equal(celulaConsolidada(-0.004, 'fluxo', true), '');
+test('célula: em inteiros, custo e negativo entre parênteses, e o que arredonda a zero vazio', () => {
+  assert.equal(celulaConsolidada(1234.5, 'receita', true), '1.235');
+  assert.equal(celulaConsolidada(1234.5, 'custo', true), '(1.235)');
+  assert.equal(celulaConsolidada(1234.5, 'custo', false), '-1.235');
+  assert.equal(celulaConsolidada(-1234.5, 'custo', true), '1.235', 'estorno de custo é entrada');
+  assert.equal(celulaConsolidada(-1234.5, 'fluxo', false), '-1.235');
+  for (const tipo of ['receita', 'custo', 'fluxo', 'acumulado'] as const) for (const v of [-0.49, 0, 0.49]) assert.equal(celulaConsolidada(v, tipo, true), '');
   assert.equal(celulaConsolidada(null, 'acumulado', true), '');
 });
 
@@ -341,4 +347,14 @@ test('desenho: posições no calendário, pilha e eixos com o mesmo zero', () =>
     for (const [faixa, eixo] of [[a, e.a], [b, e.b]]) assert.ok(eixo[0] <= faixa[0] + 1e-9 && eixo[1] >= faixa[1] - 1e-9, 'tudo cabe');
   }
   assert.deepEqual(anosDoEixo('nov/2026', 60).map((a) => a.rotulo), ['2026', '2028', '2029', '2030', '2031'], 'rótulo que cairia sobre o anterior não sai');
+});
+
+test('tabela: a cor segue o número publicado, e célula vazia não tem cor', async () => {
+  const id = await novaEmpresa();
+  await avancado(id, 'A', 'jan/2027');
+  const tela = await pagina(id);
+  tela.consolidado.anual.total.fluxoLivre.splice(0, 4, -0.3, 0.3, -0.5, 7.2);
+  const linha = texto(tela._renderTabela(tela.consolidado)).split('data-linha=fluxoLivre')[1];
+  const celulas = [...linha.matchAll(/<td class="num ([^"]*)">([^<]*)</g)].slice(0, 4).map((m) => [m[1], m[2]]);
+  assert.deepEqual(celulas, [['', ''], ['', ''], ['neg', '(1)'], ['pos', '7']]);
 });
