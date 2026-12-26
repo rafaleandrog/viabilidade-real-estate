@@ -20,9 +20,9 @@ class FalhaDaIA extends Error {
   constructor(readonly original: unknown) { super('falha na chamada de IA'); }
 }
 
-/** Embrulha uma chamada ao `req.ia`, para a falha dela ser dita como falha da IA. */
-export async function daIA<T>(chamada: Promise<T>): Promise<T> {
-  try { return await chamada; } catch (e) { throw new FalhaDaIA(e); }
+/** Faz uma chamada ao `req.ia`, para a falha dela ser dita como falha da IA. */
+export async function daIA<T>(chamada: () => Promise<T>): Promise<T> {
+  try { return await chamada(); } catch (e) { throw new FalhaDaIA(e); }
 }
 
 type Resposta = { http: number; codigo: string; mensagem: string };
@@ -48,7 +48,7 @@ const CAUSAS_DA_IA: Record<string, Resposta> = {
   SLOT_INVALIDO: IA_FORA,
   IA_NAO_HABILITADA: IA_FORA,
   ENTRADA_MUITO_GRANDE: { http: 413, codigo: 'IA_MATERIAL_GRANDE', mensagem: 'O material é grande demais para a IA analisar de uma vez. Use documentos ou textos menores.' },
-  RESPOSTA_TRUNCADA: { http: 502, codigo: 'IA_FALHOU', mensagem: 'A resposta da IA veio incompleta. Tente de novo.' },
+  RESPOSTA_TRUNCADA: { http: 502, codigo: 'IA_FALHOU', mensagem: 'A resposta da IA veio cortada. Use documentos ou textos menores.' },
 };
 const IA_FALHOU: Resposta = { http: 502, codigo: 'IA_FALHOU', mensagem: 'A IA não respondeu agora. Tente de novo em alguns minutos.' };
 
@@ -81,9 +81,13 @@ function causaConhecida(e: any, escrita: boolean): Resposta | null {
   if (e instanceof Recusa) return { http: e.http, codigo: e.codigo, mensagem: e.message };
   if (e instanceof FalhaDaIA) return daTabela(CAUSAS_DA_IA, (e.original as any)?.codigo) ?? doArquivo(e.original) ?? IA_FALHOU;
   if (e?.name === 'ErroFlagNucleoApp') {
-    return Number(e.status) === 403
-      ? { http: 403, codigo: String(e.codigo ?? 'SEM_PERMISSAO'), mensagem: 'O app não tem permissão para usar o módulo imobiliário. Peça ao administrador da plataforma.' }
-      : { http: 502, codigo: 'MODULO_FALHOU', mensagem: 'O módulo imobiliário não respondeu. Tente de novo em alguns minutos.' };
+    if (Number(e.status) === 403) {
+      return { http: 403, codigo: String(e.codigo ?? 'SEM_PERMISSAO'), mensagem: 'O app não tem permissão para usar o módulo imobiliário. Peça ao administrador da plataforma.' };
+    }
+    // Os outros 4xx são pedido errado do app ao módulo: repetir não resolve, fica no genérico.
+    return Number(e.status) >= 500
+      ? { http: 502, codigo: 'MODULO_FALHOU', mensagem: 'O módulo imobiliário não respondeu. Tente de novo em alguns minutos.' }
+      : null;
   }
   const arquivo = doArquivo(e);
   if (arquivo) return arquivo;

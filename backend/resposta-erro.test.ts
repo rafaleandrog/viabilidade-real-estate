@@ -36,7 +36,7 @@ app.use((req: any, _res, next) => {
 app.get('/causa/:id', (req, res) => erroInesperado(req, res, falha));
 app.post('/causa/:id', (req, res) => erroInesperado(req, res, falha));
 app.post('/ia/:id', async (req, res) => {
-  try { await daIA(quebrado.consultar()); } catch (e) { erroInesperado(req, res, e); }
+  try { await daIA(() => quebrado.consultar()); } catch (e) { erroInesperado(req, res, e); }
 });
 app.use(rotas);
 
@@ -186,6 +186,7 @@ const CAUSAS: [string, Record<string, unknown>, number, string][] = [
   ['referência', { codigo: 'DADOS_REFERENCIA_INVALIDA', status: 422 }, 404, 'REFERENCIA_INVALIDA'],
   ['módulo sem permissão', { name: 'ErroFlagNucleoApp', status: 403, codigo: 'NUCLEO_FLAG_DESLIGADA' }, 403, 'NUCLEO_FLAG_DESLIGADA'],
   ['módulo fora do ar', { name: 'ErroFlagNucleoApp', status: 500, codigo: 'X' }, 502, 'MODULO_FALHOU'],
+  ['módulo, pedido errado do app', { name: 'ErroFlagNucleoApp', status: 400, codigo: 'ENTIDADE_INVALIDA' }, 500, 'ERRO_INTERNO'],
   ['arquivo sumiu', { codigo: 'ARQUIVOS_NAO_ENCONTRADO', status: 404 }, 404, 'ARQUIVOS_NAO_ENCONTRADO'],
   ['arquivo vencido', { codigo: 'ARQUIVOS_UPLOAD_EXPIRADO', status: 410 }, 410, 'ARQUIVOS_UPLOAD_EXPIRADO'],
   ['arquivo, código novo', { codigo: 'ARQUIVOS_OUTRO', status: 422 }, 422, 'ARQUIVOS_OUTRO'],
@@ -234,6 +235,12 @@ test('a recusa decidida pela rota sai com a própria mensagem', async () => {
   falha = new Recusa(422, 'MEU_CODIGO', 'A frase da rota.');
   const x = await pedir('POST', '/causa/9', '{}');
   assert.deepEqual([x.status, x.json.codigo, x.json.mensagem], [422, 'MEU_CODIGO', 'A frase da rota.']);
+});
+
+test('na gravação a frase manda conferir antes de repetir; na leitura, tentar de novo', async () => {
+  falha = lancar();
+  assert.match((await pedir('POST', '/causa/9', '{}')).json.mensagem, /Antes de repetir, abra esta tela de novo/);
+  assert.match((await pedir('GET', '/causa/9')).json.mensagem, /^Não foi possível concluir o pedido\. Tente de novo/);
 });
 
 test('erro que não é Error (nulo, texto) ainda responde', async () => {
@@ -291,7 +298,7 @@ test('o item que falhou na importação não leva o texto interno', async () => 
 });
 
 test('a falha de um item usa a frase da causa, ou o padrão', async () => {
-  const daVez = async (campos: object) => textoDaFalha('x', await daIA(Promise.reject(lancar(campos as any))).catch((e) => e), 'Padrão.');
+  const daVez = async (campos: object) => textoDaFalha('x', await daIA(() => { throw lancar(campos as any); }).catch((e) => e), 'Padrão.');
   assert.equal(await daVez({}), 'Padrão.');
   assert.match(await daVez({ codigo: 'ENTRADA_MUITO_GRANDE' }), /grande demais/);
   assert.match(await daVez({ codigo: 'ARQUIVOS_NAO_ENCONTRADO', status: 404 }), /não existe mais/);
@@ -299,40 +306,71 @@ test('a falha de um item usa a frase da causa, ou o padrão', async () => {
 
 // ── A trava ──
 
+const RAIZ = new URL('..', import.meta.url).pathname;
+const MODULO = 'backend/rotas/resposta-erro.ts';
+const FONTES = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'backend'], { cwd: RAIZ, encoding: 'utf8' })
+  .split('\n').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== MODULO);
+const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+
+/** Os `catch` do texto: o que está entre parênteses e o corpo. */
+function capturas(fonte: string): { variavel: string; corpo: string }[] {
+  return [...fonte.matchAll(/\bcatch\s*(?:\(([^)]*)\)\s*)?\{/g)].map((m) => {
+    const inicio = m.index! + m[0].length;
+    let fim = inicio;
+    for (let n = 1; n > 0; fim++) n += fonte[fim] === '{' ? 1 : fonte[fim] === '}' ? -1 : 0;
+    return { variavel: (m[1] ?? '').replace(/:.*$/, '').trim(), corpo: fonte.slice(inicio, fim - 1) };
+  });
+}
+
 /**
- * Onde o texto de um erro capturado ainda sai numa resposta, de propósito, com quantas vezes:
- * a recusa do módulo imobiliário chega à tela como ele a escreveu, e o resultado da coleta
- * registra o motivo da falha.
+ * Vezes em que um erro capturado é usado fora do que é sabidamente seguro: entregue ao ponto
+ * único, ao log, relançado, ou só lido pelo código e pelo status. Conta o resto em vez de
+ * procurar as formas de ler a mensagem, que não têm fim.
+ */
+function usosDoErro(fonte: string): number {
+  return capturas(fonte).reduce((n, { variavel: v, corpo }) => {
+    if (v === '') return n;
+    if (!/^\w+$/.test(v)) return n + 1; // desestruturado no próprio `catch`
+    const resto = corpo
+      .replace(new RegExp(`erroInesperado\\(req, res, ${v}\\)|\\bthrow ${v};`, 'g'), '')
+      .replace(new RegExp(`textoDaFalha\\(((?:'[^']*'|\`[^\`]*\`), )${v}, `, 'g'), '')
+      .replace(new RegExp(`console\\.(?:error|warn)\\((?:'[^']*'|\`[^\`]*\`), ${v}\\)`, 'g'), '')
+      .replace(new RegExp(`\\b${v}\\??\\.(?:codigo|status|name)\\b`, 'g'), '')
+      .replace(new RegExp(`\\b${v} && `, 'g'), '');
+    return n + (resto.match(new RegExp(`\\b${v}\\b`, 'g')) ?? []).length;
+  }, 0);
+}
+
+/**
+ * Onde o texto de um erro capturado ainda sai, de propósito, com quantas vezes: a recusa do
+ * módulo imobiliário chega à tela como ele a escreveu, e a coleta registra o motivo da falha.
  */
 const TEXTO_DE_ERRO: Record<string, number> = {
   'backend/rotas/imoveis-estudo.ts': 1,
   'backend/rotas/terrenos-imobiliario.ts': 2,
-  'backend/rotinas.ts': 2,
+  'backend/rotinas.ts': 4,
 };
 
-const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
-
-test('fora de resposta-erro.ts, ninguém responde ERRO_INTERNO nem lê a mensagem de um erro', () => {
-  const raiz = new URL('..', import.meta.url).pathname;
-  const arquivos = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'backend'], { cwd: raiz, encoding: 'utf8' })
-    .split('\n').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'backend/rotas/resposta-erro.ts');
-  assert.ok(arquivos.length > 20, 'a lista de arquivos veio curta demais');
+test('fora de resposta-erro.ts, ninguém responde ERRO_INTERNO nem usa o texto de um erro capturado', () => {
+  assert.ok(FONTES.length > 20, 'a lista de arquivos veio curta demais');
   const achados: Record<string, number> = {};
-  for (const f of arquivos) {
-    const fonte = semComentarios(readFileSync(raiz + f, 'utf8'));
-    assert.doesNotMatch(fonte, /ERRO_INTERNO|status\(\s*500\s*\)|\berro\(\s*res\s*,\s*500\b|function erro\(/, `${f}: use erroInesperado(req, res, e)`);
-    // `.message` só existe em erro: o texto das recusas do app chama-se `mensagem`. `String(e)` também o traz.
-    const n = (fonte.match(/\.message\b|\[['"]message['"]\]|\{[^}]*\bmessage\b[^}]*\}\s*=|\bString\((e|err|error)\)/g) ?? []).length;
+  for (const f of FONTES) {
+    const fonte = semComentarios(readFileSync(RAIZ + f, 'utf8'));
+    assert.doesNotMatch(fonte, /ERRO_INTERNO|status\(\s*500\s*\)|\berro\(\s*res\s*,\s*500\b|function erro\(|\.catch\(/, `${f}: use erroInesperado(req, res, e)`);
+    const n = usosDoErro(fonte);
     if (n > 0) achados[f] = n;
   }
   assert.deepEqual(achados, TEXTO_DE_ERRO);
 });
 
-test('todo catch de rota que responde passa pelo ponto único', () => {
-  const raiz = new URL('..', import.meta.url).pathname;
-  const arquivos = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'backend/rotas'], { cwd: raiz, encoding: 'utf8' })
-    .split('\n').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
-  let chamadas = 0;
-  for (const f of arquivos) chamadas += (semComentarios(readFileSync(raiz + f, 'utf8')).match(/erroInesperado\(req, res, e\)/g) ?? []).length;
-  assert.ok(chamadas >= 75, `só ${chamadas} chamadas a erroInesperado`);
+test('a trava vê as formas de ler o texto de um erro, e deixa passar o uso seguro', () => {
+  for (const s of ['catch (e) { res.json({ m: e.message }); }', 'catch (erro) { res.json({ m: String(erro) }); }',
+    'catch ({ message }) { res.json({ message }); }', 'catch (x) { res.json({ m: `${x}` }); }',
+    'catch (e: any) { const { message: m } = e; res.json({ m }); }', "catch (e) { console.error('a', e); erro(res, 400, 'X', e.toString()); }"]) {
+    assert.ok(usosDoErro(s) > 0, s);
+  }
+  for (const s of ['catch (e) { erroInesperado(req, res, e); }', "catch (e) { console.warn('a', e); }", 'catch { return null; }',
+    "catch (e) { if (e.status === 404) return null; throw e; }"]) {
+    assert.equal(usosDoErro(s), 0, s);
+  }
 });

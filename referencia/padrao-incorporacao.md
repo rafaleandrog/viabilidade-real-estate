@@ -742,7 +742,7 @@ O período começa no primeiro mês posterior ao fim da Obra.
 >
 > ⚠️ **Enquanto isso, `pos_obra.duracao_meses` continua editável e não faz o que o nome promete.**
 > O evento nasce com `duracao_meses: 12` e `travado_duracao: false`
-> (`backend/rotas/avancado.ts:43`); editá-lo **não** move a janela de vendas, só a **âncora de
+> (`backend/rotas/avancado.ts:50`); editá-lo **não** move a janela de vendas, só a **âncora de
 > custos** pós-entrega — que é exatamente por que a D1 os separa. Medido em Pinguim: o estudo 6 tem
 > `duracao_meses: 13` e uma curva de absorção `personalizado` que chega ao 13º mês; o 13º mês cai
 > fora de `periodoAbsorcao` e **não é computado** — **1,41% das vendas, R$ 2.007.856,95**. Ver a
@@ -2129,7 +2129,7 @@ A interface deve impedir duplicação acidental de categorias obrigatórias sem 
 > (`migracoes/029_funding_operacoes.js:138-159`) — é pedido de conferência humana, não equivalência.
 >
 > O que o enum recusa é o **literal** `capital_giro` como tipo novo
-> (`backend/rotas/funding.ts:44`, `backend/rotas/funding.test.ts:26`) — não o produto.
+> (`backend/rotas/funding.ts:71`, `backend/rotas/funding.test.ts:26`) — não o produto.
 >
 > **O que de fato não existe é a linha ROTATIVA**, e por decisão: ela reintroduziria a competição
 > por caixa que a #355 apagou. Empréstimo-ponte também não existe. **A §17.4 abaixo NÃO descreve

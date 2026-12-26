@@ -138,7 +138,7 @@ rotasAnaliseMercado.post('/estudos/:id/analise-mercado', async (req: Request, re
       })),
     });
 
-    const resposta = await daIA(req.ia.consultar({
+    const resposta = await daIA(() => req.ia!.consultar({
       contexto,
       schema: SCHEMA_ANALISE,
       instrucoes_sistema: instrucoesSistemaAnalise(),

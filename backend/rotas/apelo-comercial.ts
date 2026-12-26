@@ -137,7 +137,7 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
       if (doc.texto_adicional) partes.push(`[${doc.tipo_dado || 'texto'}] ${doc.texto_adicional}`);
       if (doc.documento) {
         try {
-          const ext = await daIA(req.ia.extrairConteudo({ arquivo_id: Number(doc.documento) },
+          const ext = await daIA(() => req.ia!.extrairConteudo({ arquivo_id: Number(doc.documento) },
             { instrucao: 'Extraia o texto e as tabelas relevantes deste documento imobiliário.' }));
           const conteudo = typeof ext.conteudo === 'string' ? ext.conteudo : JSON.stringify(ext.conteudo);
           partes.push(`[${doc.tipo_dado || 'documento'}] ${conteudo}`);
@@ -182,7 +182,7 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
       partes,
     });
 
-    const resposta = await daIA(req.ia.consultar({
+    const resposta = await daIA(() => req.ia!.consultar({
       contexto,
       schema: SCHEMA_RESPOSTA,
       instrucoes_sistema: instrucoesSistema(estudo.tipo_empreendimento),
