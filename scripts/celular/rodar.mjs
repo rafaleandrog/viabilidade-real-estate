@@ -192,7 +192,7 @@ async function semear() {
     uf: 'DF', terreno_manual_nome: 'Lote 12 Quadra 305', terreno_manual_area: 5400,
     coef_aproveitamento_basico: 2, coef_aproveitamento_maximo: 3.5, preco_venda_m2: 12500,
     imposto_percentual: 4, corretagem_percentual: 5, marketing_percentual: 2,
-    custo_construcao_m2: 4800, construcao_modo: 'm2', custo_terreno_m2: 2500, considerar_custo_terreno: true,
+    custo_construcao_m2: 4800, construcao_modo: 'valor_m2', custo_terreno_m2: 2500, considerar_custo_terreno: true,
     projetos_pct: 3, contingencias_pct: 5, considerar_contingencias: true,
     area_pvt_r_fechada: 9800, area_comum_total: 3200,
   });
