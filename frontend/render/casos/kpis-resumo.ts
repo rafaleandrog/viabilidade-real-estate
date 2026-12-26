@@ -1,7 +1,7 @@
 // Caso de render: a faixa de KPIs da aba RESUMO do Avançado.
 //
 // ⚠️ Este caso NASCEU PARA FALHAR e hoje passa — a #488 consertou o defeito, e
-// esta é a virada. Antes, `frontend/tela-resumo.ts:67` aplicava `width: 100%` de
+// esta é a virada. Antes, `frontend/tela-resumo.ts:69` aplicava `width: 100%` de
 // fora a um `urbi-kpi` cujo `:host` soma `padding: 14px 16px` + `border: 1px`
 // SEM `box-sizing: border-box`: a caixa media 34px a mais que a track e invadia
 // a coluna vizinha em 22px.

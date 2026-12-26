@@ -9,7 +9,7 @@ import { medirParametros } from './painel-terrenos-parametros.js';
 export const caso = {
   nome: 'painel-terrenos-parametros-rejeita',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, ...aceitaNaoReproduzidoDetalhe, 'urbi-botao.icone', 'urbi-botao.variante', 'urbi-banner.variante', 'urbi-modal.title'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, ...aceitaNaoReproduzidoDetalhe, 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-banner.variante', 'urbi-modal.title'],
   montar: montarCaso('ok', 'rejeita'),
   medir: medirParametros,
 };

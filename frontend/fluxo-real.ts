@@ -12,7 +12,7 @@ import { semZeroNegativo } from './viab-format.js';
  */
 export const AVISO_FUNDING_ILEGIVEL =
   'Não foi possível ler as operações de Funding deste estudo. Os números abaixo estão sem o funding '
-  + '(Fluxo de Caixa Livre) e podem não ser o resultado real. Recarregue a página para tentar de novo.';
+  + '(Fluxo de Caixa Livre) e podem não ser o resultado real.';
 
 /**
  * O mesmo aviso onde os indicadores são ANTES do funding (Resumo e Cenários):
@@ -20,8 +20,7 @@ export const AVISO_FUNDING_ILEGIVEL =
  */
 export const AVISO_FUNDING_ILEGIVEL_ANTES =
   'Não foi possível ler as operações de Funding deste estudo. Os indicadores são antes do funding, mas o prazo '
-  + 'do fluxo pode sair mais curto, e o que mostra o efeito do funding não aparece. '
-  + 'Recarregue a página para tentar de novo.';
+  + 'do fluxo pode sair mais curto, e o que mostra o efeito do funding não aparece.';
 
 /** O que todo rótulo de número DEPOIS do funding traz. */
 export const DEPOIS_DO_FUNDING = '(depois do funding)';

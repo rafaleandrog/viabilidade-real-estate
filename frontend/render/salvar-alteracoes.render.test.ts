@@ -89,10 +89,10 @@ test('data de início e Pré-lançamento só gravam no botão, num pedido só', 
   });
 });
 
-test('a releitura dos anexos que falha avisa', opcoes, async () => {
-  // Um: Informações relê os anexos ao voltar a ser a sub-aba visível (antes eram dois, um
-  // dela e um do cartão de imagem principal, que saiu da página).
-  assert.equal((await medir(AVANCADO)).anexosFalha, 1);
+test('a releitura dos anexos que falha avisa na página, e a lista lida antes fica', opcoes, async () => {
+  const { aviso, lista } = (await medir(AVANCADO)).anexosFalha;
+  assert.match(aviso, /^Não foi possível ler os arquivos do estudo\. Anexos fora do ar\..*Tentar de novo$/);
+  assert.equal(lista, 'Planta do estudo 4242');
 });
 
 test('exportar por um botão de dentro da página pergunta', opcoes, async () => {

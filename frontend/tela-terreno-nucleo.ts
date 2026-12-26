@@ -7,6 +7,7 @@ import {
   buscarEstudo, listarImoveis, vincularImovel, desvincularImovel, atualizarEstudo,
 } from './viabilidade-api.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDe, type FalhaLeitura } from './leitura.js';
 import { paraNumero } from './lote-parametros.js';
 import { mesmoValor, REGISTRO_UNICO, type RascunhoEstudo } from './premissas-rascunho.js';
 import { gravacaoEmCurso } from './rascunho-gravacao.js';
@@ -63,6 +64,12 @@ import { somarAreas, type SomaAreas } from './terreno-soma.js';
 
 interface OpcaoCandidato { valor: string; rotulo: string; }
 
+/** As linhas de uma página do módulo. Resposta sem a lista é leitura que falhou, e não página vazia. */
+function linhasDa(lista: any): any[] {
+  if (!Array.isArray(lista?.dados)) throw new Error(lista?.mensagem || 'O módulo imobiliário respondeu sem a lista');
+  return lista.dados;
+}
+
 const POR_PAGINA_GLEBA = 50;
 const POR_PAGINA_LOTE = 200; // teto de paginação do Núcleo (docs/shell/nucleo.md § Paginação)
 const DEBOUNCE_BUSCA_MS = 400;
@@ -111,6 +118,9 @@ export class ViabTerrenoNucleo extends LitElement {
   // o seletor, só desliga o filtro com um aviso.
   @state() private _idsRegularizacao: Set<number> | null = null;
   @state() private _regularizacaoIndisponivel = false;
+  private _motivoRegularizacao = '';
+  /** A busca ou o "Carregar mais" falhou: `mais` diz qual, para "Tentar de novo" repetir o mesmo. */
+  @state() private _falhaLotes: (FalhaLeitura & { mais: boolean }) | null = null;
   // Promise em voo de `_carregarIdsRegularizacao()`, para as duas corridas do
   // primeiro mount (connectedCallback + updated()) ESPERAREM A MESMA busca em
   // vez de disparar duas e escrever `_idsRegularizacao`/`_regularizacaoIndisponivel`
@@ -171,16 +181,19 @@ export class ViabTerrenoNucleo extends LitElement {
     const seq = ++this._cargaSeq;
     const estudoId = this.estudo.id;
     this.carregando = true;
+    // Uma busca em voo ficou para trás com o `seq` acima, e não desliga mais o próprio carregando.
+    this._buscando = false;
     this.disponivel = true;
     this.motivo = '';
     try {
       if (this._ehLoteamento) {
         const lista = await listarGlebasNucleo('', paginaGleba, POR_PAGINA_GLEBA);
         if (seq !== this._cargaSeq) return;
+        const glebas = linhasDa(lista);
         this._totalItens = lista?.total ?? 0;
         this._pagina = paginaGleba;
         const usados = new Set(this._vinculos.map((v) => Number(v.imovel_nucleo_id)));
-        this.opcoes = (lista?.dados ?? [])
+        this.opcoes = glebas
           .filter((o: any) => !usados.has(Number(o.id)))
           .map((o: any) => ({ valor: String(o.id), rotulo: o.id_legivel || `#${o.id}` }));
       } else {
@@ -220,7 +233,7 @@ export class ViabTerrenoNucleo extends LitElement {
       let pagina = 1;
       for (;;) {
         const lista = await listarParcelamentosNucleo(pagina, POR_PAGINA_LOTE);
-        const dados: any[] = lista?.dados ?? [];
+        const dados = linhasDa(lista);
         for (const p of dados) {
           // #746: os dois critérios. `!= null` de propósito — `0` seria um id.
           if (p?.regularizacao || p?.setor_habitacional_id != null) ids.add(Number(p.id));
@@ -231,7 +244,8 @@ export class ViabTerrenoNucleo extends LitElement {
       }
       this._idsRegularizacao = ids;
       this._regularizacaoIndisponivel = false;
-    } catch {
+    } catch (e: any) {
+      this._motivoRegularizacao = e?.message || '';
       // Não bloqueia o seletor de lote por causa disto — só desliga o filtro
       // NESTA passada. Não grava um Set aqui: `_idsRegularizacao` fica
       // `null`, que é o mesmo gatilho de "ainda não carregado" usado em
@@ -263,6 +277,7 @@ export class ViabTerrenoNucleo extends LitElement {
   // conjunto diferente e normalmente menor). Achado do usuário, 2026-09-16.
   private async _carregarLotes(opts: { reiniciar?: boolean; seq?: number } = {}): Promise<void> {
     const seq = opts.seq ?? this._cargaSeq;
+    this._falhaLotes = null;
     if (opts.reiniciar) {
       this._loteCursor = 1;
       this.opcoes = [];
@@ -278,7 +293,7 @@ export class ViabTerrenoNucleo extends LitElement {
     for (;;) {
       const lista = await listarLotesNucleo(this._busca, this._loteCursor, POR_PAGINA_LOTE);
       if (seq !== this._cargaSeq) return;
-      const dados: any[] = lista?.dados ?? [];
+      const dados = linhasDa(lista);
       this._loteTotalBruto = Number(lista?.total) || 0;
       const totalPaginas = Number(lista?.paginas) || 1;
       // `<`, não `===` contra `POR_PAGINA_LOTE` — o Núcleo clampeia
@@ -307,7 +322,7 @@ export class ViabTerrenoNucleo extends LitElement {
     try {
       await this._carregarLotes({ seq });
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao carregar mais lotes', 'erro');
+      if (seq === this._cargaSeq) this._falhaLotes = { ...falhaDe('mais lotes', e), mais: true };
     } finally {
       this._carregandoMais = false;
     }
@@ -318,28 +333,32 @@ export class ViabTerrenoNucleo extends LitElement {
     if (this._buscaDebounce) clearTimeout(this._buscaDebounce);
     this._buscaDebounce = setTimeout(() => {
       this._buscaDebounce = null;
-      // Bump do contador: invalida qualquer `_carregar()`/`_carregarLotes()`
-      // ainda em voo de ANTES da busca — sem isto, uma resposta lenta do
-      // carregamento inicial poderia chegar depois e sobrescrever o
-      // resultado da busca do usuário.
-      const seq = ++this._cargaSeq;
-      // `_carregarLotes` agora pode encadear várias páginas sozinho (ver
-      // comentário lá) antes de assentar — `_buscando` cobre essa janela
-      // para a lista não piscar "nenhum lote" entre uma página vazia e a
-      // próxima.
-      this._buscando = true;
-      // Sem `.catch`, uma rejeição de `/lotes` aqui virava rejeição não
-      // tratada: `reiniciar:true` já zerou `this.opcoes`, e sem aviso nem
-      // novo estado o seletor ficava vazio, em silêncio. Achado do Codex no
-      // PR #697 — mesmo tratamento que `_carregarMaisLotes` já tinha.
-      this._carregarLotes({ reiniciar: true, seq })
-        .catch((e: any) => {
-          urbiVerso.notificar(e?.message || 'Erro ao buscar lotes', 'erro');
-        })
-        .finally(() => {
-          if (seq === this._cargaSeq) this._buscando = false;
-        });
+      this._buscarLotes();
     }, DEBOUNCE_BUSCA_MS);
+  }
+
+  private _buscarLotes() {
+    // Bump do contador: invalida qualquer `_carregar()`/`_carregarLotes()`
+    // ainda em voo de ANTES da busca — sem isto, uma resposta lenta do
+    // carregamento inicial poderia chegar depois e sobrescrever o
+    // resultado da busca do usuário.
+    const seq = ++this._cargaSeq;
+    // `_carregarLotes` agora pode encadear várias páginas sozinho (ver
+    // comentário lá) antes de assentar — `_buscando` cobre essa janela
+    // para a lista não piscar "nenhum lote" entre uma página vazia e a
+    // próxima.
+    this._buscando = true;
+    // Sem `.catch`, uma rejeição de `/lotes` aqui virava rejeição não
+    // tratada: `reiniciar:true` já zerou `this.opcoes`, e sem aviso nem
+    // novo estado o seletor ficava vazio, em silêncio. Achado do Codex no
+    // PR #697 — mesmo tratamento que `_carregarMaisLotes` já tinha.
+    this._carregarLotes({ reiniciar: true, seq })
+      .catch((e: any) => {
+        if (seq === this._cargaSeq) this._falhaLotes = { ...falhaDe('os lotes', e), mais: false };
+      })
+      .finally(() => {
+        if (seq === this._cargaSeq) this._buscando = false;
+      });
   }
 
   private _totalPaginas(): number {
@@ -480,6 +499,7 @@ export class ViabTerrenoNucleo extends LitElement {
           Um administrador pode liberar em <strong>Admin → Instaláveis → Apps → viabilidade → Núcleo</strong>,
           ou use o modo <strong>“Inserir novo (manual)”</strong>.
           ${this._vinculos.length ? `O estudo segue com ${fmtM2(areaDoTerreno(this.estudo))}.` : nothing}
+          ${botaoTentarDeNovo(() => this._carregar())}
           ${this._refaz && this._vinculos.length ? this._renderRefazer() : nothing}
         </urbi-banner>
         ${this.vinculados.length ? this._renderLista(false) : nothing}
@@ -492,6 +512,7 @@ export class ViabTerrenoNucleo extends LitElement {
       ? diferencasDoTerreno(this._naTela, this.vinculados) : [];
 
     return html`
+      ${this._renderAvisoCadastro(soma)}
       ${this._renderAviso(soma, diferencas)}
       ${this.vinculados.length === 0
         ? html`<urbi-estado-vazio icone="fa-solid fa-map-location-dot"
@@ -556,6 +577,13 @@ export class ViabTerrenoNucleo extends LitElement {
       Coeficiente não vem do terreno: ${textoDasFaltas(faltas)}. O cadastro fica na aba Terrenos.</urbi-prosa>`;
   }
 
+  /** O cadastro do app não veio. Com imóvel também ilegível, o aviso da soma já oferece reler tudo. */
+  private _renderAvisoCadastro(soma: SomaAreas) {
+    if (soma.falhas || !this.vinculados.some((v) => v.cadastro === undefined)) return nothing;
+    return avisoLeitura(falhaDe('o cadastro dos terrenos no app'), () => this._carregar(),
+      'Cidade, localização e coeficientes não aparecem até a leitura dar certo.');
+  }
+
   private _renderAviso(soma: SomaAreas, diferencas: DiferencaDoTerreno[]) {
     if (!soma.falhas && diferencas.length === 0) return nothing;
     if (soma.falhas) {
@@ -564,6 +592,7 @@ export class ViabTerrenoNucleo extends LitElement {
         ${removidos ? `Terrenos removidos do módulo imobiliário: ${removidos} de ${this.vinculados.length}. ` : ''}${
           soma.falhas > removidos ? `Não foi possível ler ${soma.falhas - removidos} de ${this.vinculados.length} terreno(s). ` : ''}A
         área do terreno não é atualizada com soma incompleta: o estudo segue com ${fmtM2(areaDoTerreno(this.estudo))}.
+        ${soma.falhas > removidos ? botaoTentarDeNovo(() => this._carregar()) : nothing}
         ${this._refaz && soma.falhas > removidos ? this._renderRefazer() : nothing}
       </urbi-banner>`;
     }
@@ -639,10 +668,8 @@ export class ViabTerrenoNucleo extends LitElement {
         @urbi:input-change=${(e: CustomEvent) => this._onBuscaInput(e.detail?.valor ?? '')}
       ></urbi-input>
       ${this._regularizacaoIndisponivel
-        ? html`<urbi-banner variante="alerta">
-            Não foi possível conferir no Núcleo quais parcelamentos são de regularização
-            fundiária ou de setor habitacional — a lista abaixo não está filtrada por essa regra.
-          </urbi-banner>`
+        ? avisoLeitura(falhaDe('os parcelamentos do Núcleo', { mensagem: this._motivoRegularizacao }), () => this._carregar(),
+            'Sem eles a lista abaixo não está filtrada: pode trazer lote de regularização fundiária ou de setor habitacional.')
         : nothing}
     `;
     const carregarMaisBtn = this._loteTemMais ? html`
@@ -659,7 +686,9 @@ export class ViabTerrenoNucleo extends LitElement {
 
     return html`
       ${busca}
-      <urbi-lista
+      ${this._falhaLotes ? avisoLeitura(this._falhaLotes,
+        () => (this._falhaLotes?.mais ? this._carregarMaisLotes() : this._buscarLotes())) : nothing}
+      ${this._falhaLotes && this.opcoes.length === 0 ? nothing : html`<urbi-lista
         .itens=${this.opcoes}
         .render_item=${(item: unknown) => html`<urbi-hospedeiro>${(item as OpcaoCandidato).rotulo}</urbi-hospedeiro>`}
         separador
@@ -668,7 +697,7 @@ export class ViabTerrenoNucleo extends LitElement {
         .mensagemVazio=${`Nenhum lote disponível para vincular${this._busca ? ' com esse filtro' : ''}.`}
         @urbi:lista-click=${(e: CustomEvent) => this._adicionar(parseInt((e.detail?.item as OpcaoCandidato)?.valor))}
       ></urbi-lista>
-      ${info}${carregarMaisBtn}
+      ${info}${carregarMaisBtn}`}
     `;
   }
 }

@@ -21,9 +21,9 @@ test('imagem principal grava na lista do Data room, e Informações só a mostra
   assert.deepEqual(m['preliminar-remover'], ['PATCH /1/remover']);
   assert.equal(m.trocouEstudoComFalha, null, 'a imagem do estudo anterior não fica na tela');
   assert.deepEqual(m.semImagem, [
-    'Não foi possível carregar a imagem principal.', 'Nenhuma imagem principal definida.',
+    'Não foi possível ler a imagem principal. Falhou.Tentar de novo', 'Nenhuma imagem principal definida.',
     'O arquivo da imagem principal não está mais disponível. Escolha outra imagem.',
-    'A imagem principal não abriu agora. Recarregue a página para tentar de novo.',
+    'Não foi possível ler o arquivo da imagem principal. O arquivo continua guardado.Tentar de novo',
   ], 'só diz que não há imagem quando a leitura disse isso');
   assert.deepEqual(m.gravouDepoisDeTrocar, { imagem: '/u/1', carregando: false }, 'gravação do estudo anterior não desenha no novo');
   assert.deepEqual(m.infoMostra, { imagens: ['capa.png (principal)'], arquivos: ['Planta tipo'], envio: 0 },

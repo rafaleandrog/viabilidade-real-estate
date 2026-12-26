@@ -168,7 +168,7 @@ export const caso = {
       const f = await tela(montagem, 1);
       const sr: ShadowRoot = f.shadowRoot;
       const naFalha = {
-        aviso: sr.querySelector('.falha-leitura urbi-banner')?.textContent?.trim() ?? null,
+        aviso: sr.querySelector('urbi-banner.falha-leitura')?.textContent?.trim() ?? null,
         tabela: linhasDaTabela(f).length, vazia: !!sr.querySelector('.sem-operacao'), kpis: sr.querySelectorAll('urbi-kpi').length,
         escritas: escritas.length,
       };

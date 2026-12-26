@@ -19,6 +19,7 @@ import {
 } from './viabilidade-api.js';
 import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { avisoLeitura, falhaDasLeituras, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { sumiu } from './rascunho-gravacao.js';
 import { calcularFluxo, vgvVendavelPorLinha, vgvVendavelTotalBase, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import {
@@ -325,6 +326,9 @@ export class ViabFluxoCustos extends LitElement {
   // do RET ele deduziria zero.
   private imposto: ImpostoReceita | undefined = undefined;
   @state() private carregando = true;
+  @state() private falha: FalhaLeitura | null = null;
+  /** As leituras deste estudo já deram certo uma vez: falhar depois não tira da tela o que se leu. */
+  private _lido = false;
   @state() private removerAlvo: any = null;
   // #192: empilha "Gestão da obra" junto da Construção nos gráficos de avanço.
   @state() private incluirGestaoObra = false;
@@ -539,7 +543,8 @@ export class ViabFluxoCustos extends LitElement {
     this._idCarregado = id;
     this._removidas.clear();
     this.custosSalvos = [];
-    this.carregando = true;
+    this.falha = null;
+    this._lido = false;
     this._carregar();
   }
 
@@ -550,37 +555,42 @@ export class ViabFluxoCustos extends LitElement {
     const desde = rascunho.versao;
     const pendentes = new Set(rascunho.pendentes().filter((r) => r.tipo === 'custo').map((r) => r.id));
     const conhecidas = new Set(this.custosSalvos.map((c) => c.id));
+    if (!this._lido) this.carregando = true;
     try {
       const [custos, curvas, fases, crono, params, receitas, tipologiasCatalogo] = await Promise.all([
-        listarCustosAvancado(id),
-        listarCurvas(),
-        listarFasesAvancado(id, 'cronograma'),
-        buscarCronogramaAvancado(id),
-        buscarParametrosAvancado(id),
-        listarReceitasAvancado(id),
-        listarTipologiasCatalogo(id),
+        semLancar(listarCustosAvancado(id)),
+        semLancar(listarCurvas()),
+        semLancar(listarFasesAvancado(id, 'cronograma')),
+        semLancar(buscarCronogramaAvancado(id)),
+        semLancar(buscarParametrosAvancado(id)),
+        semLancar(listarReceitasAvancado(id)),
+        semLancar(listarTipologiasCatalogo(id)),
       ]);
       if (this._idCarregado !== id || seq !== this._seq) return;
-      if (!custos?.erro) {
-        // Linha criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
-        const lidas = (custos.dados || []).filter((c: any) => !this._removidas.has(Number(c.id)));
-        const criadas = this.custosSalvos.filter((c) => !conhecidas.has(c.id) && !lidas.some((l: any) => l.id === c.id));
-        this.custosSalvos = [...lidas, ...criadas];
-        // Estudo novo, sem nenhuma linha de custo, recebe as linhas padrão.
-        if (this.editavel) await this._garantirLinhasObrigatorias();
-        if (this._idCarregado !== id || seq !== this._seq) return;
-      }
-      if (!curvas?.erro) this.curvas = curvas.dados || [];
-      if (!fases?.erro) this.fasesCronograma = fases.dados || [];
-      if (!tipologiasCatalogo?.erro) this.tipologiasCatalogo = tipologiasCatalogo.dados || [];
-      if (!crono?.erro) this.crono = crono.dados || [];
-      if (!params?.erro) {
-        this.dataInicio = params.data_inicio_projeto ?? null;
-        this.taxaDesconto = Number(params.taxa_desconto_aa ?? 12);
-        this.impostoSalvo = formImpostoDeParametros(params);
-      }
+      // Uma só que falhe barra a tela inteira: total, base de percentual e conversão R$ ↔ % usam as
+      // sete, e a conversão é gravada. Nada é semeado nem conciliado sobre leitura que falhou.
+      this.falha = falhaDasLeituras('os dados de Custos', [
+        ['os custos do estudo', custos], ['as curvas de distribuição', curvas], ['as fases do cronograma', fases],
+        ['o cronograma', crono], ['os parâmetros do estudo', params], ['as receitas', receitas],
+        ['as tipologias', tipologiasCatalogo],
+      ]);
+      if (this.falha) return;
+      // Linha criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
+      const lidas = (custos.dados || []).filter((c: any) => !this._removidas.has(Number(c.id)));
+      const criadas = this.custosSalvos.filter((c) => !conhecidas.has(c.id) && !lidas.some((l: any) => l.id === c.id));
+      this.custosSalvos = [...lidas, ...criadas];
+      // Estudo novo, sem nenhuma linha de custo, recebe as linhas padrão.
+      if (this.editavel) await this._garantirLinhasObrigatorias();
+      if (this._idCarregado !== id || seq !== this._seq) return;
+      this.curvas = curvas.dados || [];
+      this.fasesCronograma = fases.dados || [];
+      this.tipologiasCatalogo = tipologiasCatalogo.dados || [];
+      this.crono = crono.dados || [];
+      this.dataInicio = params.data_inicio_projeto ?? null;
+      this.taxaDesconto = Number(params.taxa_desconto_aa ?? 12);
+      this.impostoSalvo = formImpostoDeParametros(params);
       this.imposto = impostoDoEstudoAvancado(params);
-      const linhas = receitas?.erro ? [] : (receitas.dados || []);
+      const linhas = receitas.dados || [];
       this.linhasReceita = linhas;
       // Contexto de resolução idêntico ao do motor (fluxo-caixa-motor.ts). A
       // RECEITA total (base de `% Receita`) não mora aqui: ela depende das
@@ -595,11 +605,11 @@ export class ViabFluxoCustos extends LitElement {
       };
       // O que foi gravado enquanto a leitura viajava pode não estar nela.
       rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
-      if (!custos?.erro) this._conciliar(rascunho, pendentes);
-    } catch (e: any) {
-      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar custos', 'erro');
+      this._conciliar(rascunho, pendentes);
+      this._lido = true;
+    } finally {
+      if (this._idCarregado === id && seq === this._seq) this.carregando = false;
     }
-    if (this._idCarregado === id && seq === this._seq) this.carregando = false;
   }
 
   /**
@@ -625,9 +635,11 @@ export class ViabFluxoCustos extends LitElement {
 
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando custos..."></urbi-loading>`;
+    if (this.falha && !this._lido) return avisoLeitura(this.falha, () => this._carregar());
     const grupos = this.grupo ? GRUPOS.filter((g) => g.id === this.grupo) : GRUPOS;
     return html`
       <div class="secoes">
+        ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
         ${grupos.map((g) => this._renderGrupo(g))}
       </div>
       ${this.removerAlvo ? this._renderConfirmRemover() : nothing}
@@ -1244,7 +1256,16 @@ export class ViabFluxoCustos extends LitElement {
       voo = semearObrigatorias(estudoId, this.custosSalvos).finally(() => semeaduraEmVoo.delete(estudoId));
       semeaduraEmVoo.set(estudoId, voo);
     }
-    const custos = await voo;
+    let custos: any[];
+    try {
+      custos = await voo;
+    } catch (e: any) {
+      // Gravação que falhou, e não leitura: os custos foram lidos, e a tela segue com eles.
+      if (this.estudo?.id === estudoId) {
+        urbiVerso.notificar(`As linhas padrão de custo não foram criadas. ${e?.message || ''}`.trim(), 'erro');
+      }
+      return;
+    }
     if (this.estudo?.id !== estudoId) return;
     // Mescla por `id` em vez de substituir: o voo pode ser de OUTRA instância,
     // e uma linha que esta já tinha (ou criou no intervalo) não pode sumir.

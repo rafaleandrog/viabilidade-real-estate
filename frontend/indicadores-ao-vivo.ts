@@ -24,6 +24,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, type EventoCrono } from './fluxo-shared.js';
+import { falhaDasLeituras, type FalhaLeitura } from './leitura.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
 import { fundingDoEstudo, receitaLiquidaComCorretagemMensal, type FundingCalc } from './funding-motor.js';
 import { proformaAvancado } from './proforma-avancado.js';
@@ -81,6 +82,22 @@ const ESSENCIAIS: { chave: keyof DadosEstudoAvancado; nome: string }[] = [
 
 export const MOTIVO_FUNDING_ILEGIVEL =
   'Não foi possível ler as operações de Funding, que definem o prazo do fluxo: os indicadores não estão disponíveis.';
+
+/** O que faltou ler para os indicadores, com o motivo que veio na resposta; `null` = tudo lido. */
+export function falhaDoEstudo(dados: DadosEstudoAvancado): FalhaLeitura | null {
+  const par = (nome: string, r: any) => [nome, falhou(r) ? (r ?? { erro: true }) : null] as const;
+  return falhaDasLeituras('os dados do estudo', [
+    ['os dados do estudo', dados.estudoIlegivel ? { erro: true } : null] as const,
+    ...ESSENCIAIS.map((e) => par(e.nome, dados[e.chave])),
+    par('as operações de Funding', dados.operacoesFunding),
+  ]);
+}
+
+export const MOTIVO_SEM_CALCULO =
+  'Não foi possível calcular os indicadores com os dados deste estudo.';
+
+/** A conta falhou com as leituras boas: nenhum número, e o motivo diz isso. */
+export const indicadoresSemCalculo = (): IndicadoresAoVivo => ({ ...VAZIO, motivos: [MOTIVO_SEM_CALCULO] });
 
 export function motivoLeituraFalhou(nome: string): string {
   return `Não foi possível ler ${nome} do estudo: os indicadores não estão disponíveis.`;

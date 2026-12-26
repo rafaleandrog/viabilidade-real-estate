@@ -9,6 +9,7 @@ import {
 } from './viabilidade-api.js';
 import { avisoDoEstudo } from './aviso-estudo.js';
 import { avisarSeGravou } from './estudo-alterado.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { totaisTipologias } from './tipologias-totais.js';
 import { unidadesNaoAlocadasPorTipologia } from './fluxo-invariantes.js';
 import { sumiu } from './rascunho-gravacao.js';
@@ -52,6 +53,11 @@ export class ViabEmpreendimentoTipologias extends LitElement {
 
   @state() private tipologiasSalvas: any[] = [];
   @state() private carregando = true;
+  @state() private falha: FalhaLeitura | null = null;
+  /** As receitas só servem à conta das não alocadas: sem elas a tabela fica, e a conta não aparece. */
+  @state() private falhaReceitas: FalhaLeitura | null = null;
+  /** O catálogo deste estudo já foi lido uma vez. */
+  private _lido = false;
   @state() private confirmRemover: any | null = null;
   // #340: só para calcular o aviso de unidades não alocadas — a tela não
   // edita nem exibe estes dados de outra forma.
@@ -104,7 +110,9 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     this._removidas.clear();
     this.tipologiasSalvas = [];
     this.receitas = [];
-    this.carregando = true;
+    this.falha = null;
+    this.falhaReceitas = null;
+    this._lido = false;
     this._carregar();
   }
 
@@ -115,29 +123,31 @@ export class ViabEmpreendimentoTipologias extends LitElement {
     const rascunho = this.rascunho;
     const desde = rascunho.versao;
     const conhecidas = new Set(this.tipologiasSalvas.map((t) => t.id));
+    if (!this._lido) this.carregando = true;
     try {
       const [r, receitas] = await Promise.all([
-        listarTipologiasCatalogo(id),
-        listarReceitasAvancado(id),
+        semLancar(listarTipologiasCatalogo(id)),
+        semLancar(listarReceitasAvancado(id)),
       ]);
       if (this._idCarregado !== id || seq !== this._seq) return;
+      this.falhaReceitas = receitas?.erro ? falhaDe('as receitas', receitas) : null;
       if (!receitas?.erro) this.receitas = receitas.dados || [];
-      if (!r?.erro) {
-        // Criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
-        const lidas = (r.dados || []).filter((t: any) => !this._removidas.has(Number(t.id)));
-        const criadas = this.tipologiasSalvas.filter((t) => !conhecidas.has(t.id) && !lidas.some((l: any) => l.id === t.id));
-        this.tipologiasSalvas = [...lidas, ...criadas];
-        // O que foi gravado enquanto a leitura viajava pode não estar nela.
-        rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
-        const perdidas = rascunho.conciliarLista('tipologia', this.tipologiasSalvas);
-        if (perdidas.length > 0) {
-          urbiVerso.notificar(`${perdidas.join(', ')}: a tipologia foi removida, e a mudança nela foi descartada.`, 'alerta');
-        }
+      this.falha = r?.erro ? falhaDasLeituras('as tipologias', [['as tipologias', r], ['as receitas', receitas]]) : null;
+      if (this.falha) return;
+      // Criada ou removida aqui enquanto a leitura viajava: vale o que se fez aqui.
+      const lidas = (r.dados || []).filter((t: any) => !this._removidas.has(Number(t.id)));
+      const criadas = this.tipologiasSalvas.filter((t) => !conhecidas.has(t.id) && !lidas.some((l: any) => l.id === t.id));
+      this.tipologiasSalvas = [...lidas, ...criadas];
+      this._lido = true;
+      // O que foi gravado enquanto a leitura viajava pode não estar nela.
+      rascunho.gravadosDesde(desde).forEach((e) => this._aoEventoDoRascunho(e));
+      const perdidas = rascunho.conciliarLista('tipologia', this.tipologiasSalvas);
+      if (perdidas.length > 0) {
+        urbiVerso.notificar(`${perdidas.join(', ')}: a tipologia foi removida, e a mudança nela foi descartada.`, 'alerta');
       }
-    } catch (e: any) {
-      if (this._idCarregado === id) urbiVerso.notificar(e?.message || 'Erro ao carregar tipologias', 'erro');
+    } finally {
+      if (this._idCarregado === id && seq === this._seq) this.carregando = false;
     }
-    if (this._idCarregado === id && seq === this._seq) this.carregando = false;
   }
 
   private _aoEventoDoRascunho(e: EventoRascunho) {
@@ -169,8 +179,10 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   render(): TemplateResult {
     if (this.estudo?.nivel_analise !== 'avancado') return html`${nothing}`;
     if (this.carregando) return html`<urbi-loading mensagem="Carregando tipologias..."></urbi-loading>`;
+    if (this.falha && !this._lido) return avisoLeitura(this.falha, () => this._carregar());
     const lote = this.estudo?.tipo_empreendimento === 'loteamento';
     return html`
+      ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
       <urbi-card titulo="Tipologias do empreendimento">
         ${this.tipologias.length === 0 ? html`
           <div class="vazio">
@@ -193,6 +205,10 @@ export class ViabEmpreendimentoTipologias extends LitElement {
   // #340: aviso, por tipologia, de quantas unidades ainda faltam ser
   // alocadas em grupos de Receitas (a permuta física é parte das alocadas).
   private _renderAvisoNaoAlocadas(): TemplateResult {
+    if (this.falha) return html`${nothing}`;
+    if (this.falhaReceitas) {
+      return avisoLeitura(this.falhaReceitas, () => this._carregar(), 'Por isso não dá para dizer quantas unidades faltam alocar.');
+    }
     const naoAlocadas = this._naoAlocadas;
     if (naoAlocadas.length === 0) return html`${nothing}`;
     return html`

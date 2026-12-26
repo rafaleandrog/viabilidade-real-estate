@@ -4,6 +4,21 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Falha de leitura fica na tela, com "Tentar de novo" (issue 1153)
+
+Só tela. Sem migração, `versao`, `schema.json`, permissão, dependência ou conta alterada.
+
+- **Uma regra só no app:** quando uma leitura falha, o aviso fica na tela, diz o que não foi lido e o motivo, e oferece **Tentar de novo**,
+  que relê sem recarregar a página. Vale para quem edita e para quem só lê. A peça é `avisoLeitura`, em `frontend/leitura.ts`.
+- **Onde passou a valer:** Custos, Cronograma, Tipologias, Receitas, Informações, Data room, Funding, Resultados, Cenários, Resumo, Análise
+  de mercado e Apelo; no Preliminar, Premissas, Proforma e Gráficos; no Painel, estudos, benchmarks, curvas e regiões; e as listas de
+  usuários e de membros do estudo.
+- **O que não foi lido não vira zero nem lista vazia:** o indicador do topo sai "—", o Dossiê diz qual seção faltou, e o que gravaria por
+  cima fica desligado (salvar cenário, importar regularização do terreno).
+- Reler não apaga o que a pessoa digitou e não salvou. Resposta atrasada de outro estudo ou de outra região é descartada.
+- Cada tela tem caso de render com a leitura caindo. As capturas foram olhadas em 1360, 390 e 360px, nos dois temas, com desenho aproximado
+  dos componentes da plataforma: a instância não foi usada, então falta conferir lá.
+
 ## 2026-12-26 — Queda de internet e servidor fora do ar têm aviso próprio (issue 1213)
 
 Sem migração, `versao`, `schema.json`, manifesto, permissão, dependência ou número novo.

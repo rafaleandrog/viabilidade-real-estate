@@ -12,6 +12,7 @@ import {
   tabelaPermutaFisica,
 } from './fluxo-tabela.js';
 import { AVISO_FUNDING_ILEGIVEL, saldoDevedorEmAberto } from './fluxo-real.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDasLeituras, LEITURA_ANTERIOR, semLancar, textoDaFalha, type FalhaLeitura } from './leitura.js';
 import { exportarFluxoCSV, exportarFluxoPDF } from './exportar.js';
 import { exportarDossiePDF } from './dossie.js';
 import { podeExportar } from './exportacao-pergunta.js';
@@ -50,6 +51,10 @@ export class ViabFluxoVer extends LitElement {
   @state() private faseFiltro = '';
   /** A leitura das operações de funding falhou: os números são do Livre, e a tela avisa. */
   @state() private fundingIlegivel = false;
+  /** O que não foi lido. Com um fluxo já montado, ele fica na tela, com o aviso em cima. */
+  @state() private falha: FalhaLeitura | null = null;
+  /** As leituras vieram, mas a conta quebrou com elas. */
+  @state() private semCalculo = false;
   /** View das colunas da tabela (#127) — sempre uma das duas. */
   @state() private visao: 'mensal' | 'anual' = 'mensal';
   // item 2 (referencia/funding-capital-stack.md §10): resultado do
@@ -83,13 +88,15 @@ export class ViabFluxoVer extends LitElement {
     tipologias: any[]; crono: EventoCrono[]; dataInicio: string | null; taxa: number;
     ret: ImpostoReceita | undefined;
   } | null = null;
-  private carregado = false;
+  private _idCarregado: number | null = null;
 
   static styles = [estiloPrimitivo, estiloConteudo, estiloFluxoTabela];
 
   updated() {
-    if (this.estudo?.id && !this.carregado) {
-      this.carregado = true;
+    if (this.estudo?.id && this.estudo.id !== this._idCarregado) {
+      this._idCarregado = this.estudo.id;
+      // O fluxo do estudo anterior não fica na tela deste.
+      this.dados = null; this.calc = null; this.falha = null; this.semCalculo = false; this.faseFiltro = '';
       this._carregar();
     }
     // Cartão recolhível (Reconciliação): o primitivo não
@@ -107,33 +114,41 @@ export class ViabFluxoVer extends LitElement {
     this.carregando = true;
     try {
       const [receitas, custos, curvas, crono, params, operacoes, tipologias] = await Promise.all([
-        listarReceitasAvancado(this.estudo.id),
-        listarCustosAvancado(this.estudo.id),
-        listarCurvas(),
-        buscarCronogramaAvancado(this.estudo.id),
-        buscarParametrosAvancado(this.estudo.id),
-        listarFundingOperacoes(this.estudo.id),
-        listarTipologiasCatalogo(this.estudo.id),
+        semLancar(listarReceitasAvancado(this.estudo.id)),
+        semLancar(listarCustosAvancado(this.estudo.id)),
+        semLancar(listarCurvas()),
+        semLancar(buscarCronogramaAvancado(this.estudo.id)),
+        semLancar(buscarParametrosAvancado(this.estudo.id)),
+        semLancar(listarFundingOperacoes(this.estudo.id)),
+        semLancar(listarTipologiasCatalogo(this.estudo.id)),
       ]);
       if (seq !== this._seq) return;
+      this.falha = falhaDasLeituras('os dados do fluxo de caixa', [
+        ['as receitas', receitas], ['os custos', custos], ['as curvas de distribuição', curvas],
+        ['o cronograma', crono], ['os parâmetros do estudo', params], ['as tipologias', tipologias],
+      ]);
+      // Sem uma delas o fluxo sairia errado: nada é recalculado, e o que já estava lido fica.
+      if (this.falha) { this.semCalculo = false; this.carregando = false; return; }
       // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);
       this.dados = {
-        receitas: receitas?.erro ? [] : (receitas.dados || []),
-        custos: custos?.erro ? [] : (custos.dados || []),
-        curvas: curvas?.erro ? [] : (curvas.dados || []),
-        tipologias: tipologias?.erro ? [] : (tipologias.dados || []),
-        crono: crono?.erro ? [] : (crono.dados || []),
-        dataInicio: params?.erro ? null : (params.data_inicio_projeto ?? null),
-        taxa: params?.erro ? 12 : Number(params.taxa_desconto_aa ?? 12),
+        receitas: receitas.dados || [],
+        custos: custos.dados || [],
+        curvas: curvas.dados || [],
+        tipologias: tipologias.dados || [],
+        crono: crono.dados || [],
+        dataInicio: params.data_inicio_projeto ?? null,
+        taxa: Number(params.taxa_desconto_aa ?? 12),
         // #834: imposto sobre a receita (RET ou imposto padrão do estudo).
         ret: impostoDoEstudoAvancado(params),
       };
+      this.semCalculo = false;
       this._recalcular();
-    } catch (e: any) {
+    } catch (e) {
       if (seq !== this._seq) return;
-      urbiVerso.notificar(e?.message || 'Erro ao carregar o fluxo', 'erro');
+      console.error('Erro ao montar o fluxo de caixa:', e);
+      this.semCalculo = true;
     }
     this.carregando = false;
   }
@@ -267,6 +282,11 @@ export class ViabFluxoVer extends LitElement {
   render() {
     if (this.carregando) return html`<urbi-loading mensagem="Calculando fluxo de caixa..."></urbi-loading>`;
     const c = this.calc;
+    if (this.semCalculo) {
+      return html`<urbi-banner class="falha-calculo" variante="alerta">Não foi possível calcular o fluxo de caixa com os
+        dados deste estudo.${botaoTentarDeNovo(() => this._carregar())}</urbi-banner>`;
+    }
+    if (this.falha && !c) return avisoLeitura(this.falha, () => this._carregar());
     if (!c || (c.linhasReceita.length === 0 && c.linhasCusto.length === 0)) {
       return html`
         <urbi-estado-vazio icone="fa-solid fa-money-bill-transfer"
@@ -283,6 +303,7 @@ export class ViabFluxoVer extends LitElement {
     const fundingExib = this.funding && periodos ? agregarFundingPorPeriodos(this.funding, periodos) : this.funding;
     return html`
       <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
+        ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
         ${this._kpis(c)}
         <div>
           ${this._renderControles()}
@@ -305,7 +326,7 @@ export class ViabFluxoVer extends LitElement {
   private _kpis(c: FluxoCalc): TemplateResult {
     const final = fluxoCalcAposFunding(c, this.funding, this.dados?.dataInicio ?? null);
     return html`
-      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}</urbi-banner>` : nothing}
+      ${this.fundingIlegivel ? html`<urbi-banner class="aviso-funding" variante="alerta">${AVISO_FUNDING_ILEGIVEL}${botaoTentarDeNovo(() => this._carregar())}</urbi-banner>` : nothing}
       ${kpisFluxo(final, this.funding !== null, this.faseFiltro !== '')}
       ${avisoSaldoEmAberto(saldoDevedorEmAberto(this.fundingCalc), 'o estudo', 'Resultado, VPL e Payback')}`;
   }
@@ -379,19 +400,25 @@ export class ViabFluxoVer extends LitElement {
     return paybackPorPeriodo(k, this._periodos());
   }
 
+  /** Por que nada pode ser exportado agora, ou '' quando tudo foi lido. */
+  private get _semLeitura(): string {
+    if (this.falha) return textoDaFalha(this.falha);
+    return this.fundingIlegivel ? 'Não foi possível ler as operações de Funding.' : '';
+  }
+
   /**
-   * Com as operações de funding ilegíveis, nenhuma exportação sai: o arquivo
-   * publicaria o Fluxo de Caixa Livre como resultado, sem o aviso da tela.
-   * Achado P1 do App do Codex no PR 1053.
+   * Com uma leitura que falhou, nenhuma exportação sai: o arquivo não leva o
+   * aviso da tela, e sem as operações de funding publicaria o Fluxo de Caixa
+   * Livre como resultado. Achado P1 do App do Codex no PR 1053.
    */
-  private _recusarSemFunding(): boolean {
-    if (!this.fundingIlegivel) return false;
-    urbiVerso.notificar('Não foi possível ler as operações de Funding. Recarregue a página antes de exportar.', 'alerta');
+  private _recusarSemLeitura(): boolean {
+    if (!this._semLeitura) return false;
+    urbiVerso.notificar(`${this._semLeitura} Use “Tentar de novo” antes de exportar.`, 'alerta');
     return true;
   }
 
   private _csv = async () => {
-    if (this._recusarSemFunding()) return;
+    if (this._recusarSemLeitura()) return;
     if (!(await podeExportar(this))) return;
     const c = this._exportavel();
     if (!c) return;
@@ -401,7 +428,7 @@ export class ViabFluxoVer extends LitElement {
   };
 
   private _pdf = async () => {
-    if (this._recusarSemFunding()) return;
+    if (this._recusarSemLeitura()) return;
     if (!(await podeExportar(this))) return;
     const c = this._exportavel();
     if (!c) return;
@@ -415,7 +442,7 @@ export class ViabFluxoVer extends LitElement {
   // `fundingCalcProjeto` —, e não da fase filtrada nem da view mensal/anual da tabela. A janela abre antes de as rotas dos
   // complementos (cenários salvos, mercado) responderem, para o pop-up não ser bloqueado.
   private _dossie = async () => {
-    if (this._recusarSemFunding()) return;
+    if (this._recusarSemLeitura()) return;
     if (!(await podeExportar(this))) return;
     if (!this.dados || !(this.calcProjeto ?? this.calc)) return;
     await this._abrirDossie(async () => {});
@@ -464,9 +491,7 @@ export class ViabFluxoVer extends LitElement {
     v.estudo = estudo;
     await v._abrirDossie(async () => {
       await v._carregar();
-      if (v.fundingIlegivel) {
-        throw new Error('Não foi possível ler as operações de Funding. Recarregue a página antes de exportar.');
-      }
+      if (v._semLeitura) throw new Error(`${v._semLeitura} O dossiê não foi gerado: exporte de novo em instantes.`);
     });
   }
 }

@@ -324,6 +324,15 @@ test('Avançado: análise sem localidade usa a do terreno, lida com ela, antes d
   const { mercado } = await carregarComplementosAvancado(1);
   const html = htmlDossie(dossieAvancado(montarAvancado(FUNDING, { mercado }).entrada));
   assert.ok(html.includes('Localidade: Setor Leste, Cidade A/DF.'));
+
+  // A seção que não pôde ser lida sai do dossiê, e quem exporta é avisado de qual e por quê.
+  const avisos: string[] = [];
+  Object.assign((globalThis as any).urbiVerso, {
+    notificar: (m: string) => { avisos.push(m); },
+    api: async (rota: string) => { if (rota.includes('cenarios')) throw new Error('Sem rede'); return { analise, regiao: null }; },
+  });
+  assert.deepEqual((await carregarComplementosAvancado(1)).cenarios, []);
+  assert.deepEqual(avisos, ['Não foi possível ler os cenários salvos. Sem rede. O dossiê saiu sem essa parte: exporte de novo para incluí-la.']);
 });
 
 test('Avançado: sem análise de mercado, ou sem nenhum indicador com origem, a seção não existe', () => {

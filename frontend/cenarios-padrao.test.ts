@@ -123,7 +123,7 @@ test('#889 fiação: a aba Cenários usa a régua, os padrões e os indicadores 
   assert.match(tela, /const inicio = ordemDaTentativa\(this\.cenarios, this\.ordemReservada\);\s*this\.ordemReservada = inicio \+ n;/);
   assert.doesNotMatch(tela, /ordem: this\.cenarios\.length/);
   // As duas gravações se excluem.
-  assert.match(tela, /if \(!this\.editavel \|\| this\.salvando \|\| this\.gerando \|\| !this\.estudo\?\.id\) return;/);
+  assert.match(tela, /if \(!this\.editavel \|\| this\.salvando \|\| this\.gerando \|\| this\._listaDesconhecida \|\| !this\.estudo\?\.id\) return;/);
   assert.match(tela, /if \(!this\.editavel \|\| this\.gerando \|\| this\.salvando \|\| !rascunho/);
   assert.match(tela, /finally \{[^}]*this\.salvando = false;\s*\}/);
   assert.match(tela, /this\.rascunhoPadrao = r\.pendentes;/);

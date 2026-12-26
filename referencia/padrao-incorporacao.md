@@ -387,7 +387,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > `permuta_fisica_quantidade.padrao = 0`, `schema.json:116,121`), e o `POST /estudos` monta os
 > dados por allowlist (`backend/rotas/estudos.ts:525-535`) sem citar campo de permuta algum.
 >
-> **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:490` devolve
+> **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:889` devolve
 > `nothing` quando `nivel_analise === 'avancado'`, e Premissas é a **única** escritora de
 > `permuta_fisica_*` no frontend — `proforma.ts` e `premissas-conversao.ts` só leem.
 >
@@ -679,7 +679,7 @@ A interface deve evitar mostrar a mesma janela integral da Obra em três linhas 
 > a faixa `obra` fica vazia, mas `lancamento` continua até o **próprio** fim (`:283`) enquanto o
 > Pós-chaves começa em fim-da-Obra + 1 (`:289`) — os dois **se sobrepõem**, e `absorcaoMensal`
 > espalha percentual nas duas faixas. `problemaJanelaDuranteObra` (`:300-310`) só devolve texto
-> para um `urbi-banner variante="alerta"` (`tela-fluxo-cronograma.ts:186-187`): **não bloqueia o
+> para um `urbi-banner variante="alerta"` (`tela-fluxo-cronograma.ts:320-321`): **não bloqueia o
 > salvamento** nem impede o cálculo. É aviso, não invariante.
 
 ### 8.4 Entrega é marco, não período de venda
@@ -1870,7 +1870,7 @@ A permuta física:
 >
 > ⚠️ **O valor NÃO é declarado — é derivado, e o texto anterior desta linha dizia o contrário.** A
 > coluna Orçamento dessa linha renderiza **só** a tipologia e a quantidade
-> (`frontend/tela-fluxo-custos.ts:705-717`): não há campo de valor. E `reservarPermutasFisicas`
+> (`frontend/tela-fluxo-custos.ts:947-959`): não há campo de valor. E `reservarPermutasFisicas`
 > calcula o KPI como `quantidade × area_privativa_m2 × preco_m2` da tipologia alocada
 > (`frontend/fluxo-caixa-motor.ts:89`), **sem ler `orcamento_valor`**. Quem procurar uma entrada de
 > valor ou uma regra de valoração própria não vai achar: elas não existem. O CRUD de tipologias deixou de ler e
@@ -1927,7 +1927,7 @@ base líquida
 >
 > `calcularFluxo` calcula a série ESCOLHIDA pelos dois flags da linha e a série OPOSTA (os dois
 > flags invertidos) para auditoria; a tela oferece dois checkboxes ("Deduzir das permutas
-> financeiras: ☑ corretagem ☑ impostos", `frontend/tela-fluxo-custos.ts:1003-1014`) e exibe o total
+> financeiras: ☑ corretagem ☑ impostos", `frontend/tela-fluxo-custos.ts:1015-1026`) e exibe o total
 > da base oposta ao lado deles. As séries de dedução são `impostoMensal` (`frontend/fluxo-caixa-motor.ts:2476`, RET já resolvido
 > como parâmetro **global** do estudo) e `corretagemMensal` (`:2559`, linha de custo obrigatória
 > "Corretagem de vendas", base **bruto/VGV** — fonte única desde que a #228 removeu a dedução
@@ -3172,7 +3172,7 @@ com os do estudo.
 | **C4** | **No Avançado, o tempo é em meses relativos 0-based**: mês 0 = `data_inicio_projeto`; o índice do array mensal coincide com o número do mês. **Não há meses negativos.** | `fluxo-caixa-motor.ts` |
 | **C5** | **Permuta física não entra no fluxo** — reduz a área/VGV vendável do incorporador, e no Preliminar ela é medida e valorada pelo total da **sua categoria** no catálogo, capando no VGV bruto dessa categoria (#570). **Permuta financeira é dedução da receita**, % do VGV residencial/não residencial — cada uma sobre o VGV da sua categoria — ou valor fixo. | `proforma.ts`, `formulas.md` |
 | **C6** | **O imposto NÃO segue `regime_tributario`** — a redação anterior desta convenção dizia que sim, e é falso. **Preliminar:** `frontend/proforma.ts:245` escolhe pelo booleano `sujeito_ret` (`aliquota_ret_pct`, default 4) ou, se falso, `imposto_percentual`; o campo `regime_tributario` **não é consultado**. **Avançado:** usa o par global `considerar_ret`/`ret_pct` e ignora os três (§17). Corretagem, marketing e permutas financeiras são deduções da receita antes dos custos. | `formulas.md`, `proforma.ts:245`, schema |
-| **C7** | **Todo valor monetário resultado de fórmula tem 2 casas decimais** — na apresentação, na entrada e no motor. O **valor canônico** de uma premissa multiunidade é o monetário; `% do VGV` e `R$/m²` são representações **derivadas**, que carregam precisão plena internamente e arredondam só para exibir. Contrato do autor, 2026-08-01. **Estado:** `fmtR$` (`viab-format.ts:11-23`) usa 2 casas, a exportação passou a importá-lo em vez de definir formatador próprio (`exportar.ts:16`) e a sensibilidade da Proforma migrou (`tela-proforma.ts:81`, `celulaSensibilidade`, #492). **A #281 fechou com a #449** (2026-08-24): a célula de `fluxo-tabela.ts` e `tela-fluxo-receitas.ts:610-611` (`precoUnit`/`precoTotal`) delegam para `celulaFluxo`/`fmtR$` de `viab-format.ts`; `celulaProformaM2` (`tela-proforma.ts:67`, extraída de método privado pela #567) é a R$/m² — derivada não monetária, `fmtNum` sem casas com a mesma regra de sinal (`negativoContabil`). O **valor canônico** — persistido, digitado e calculado — segue em 2 casas em todo lugar; a **exibição** tem **cinco exceções declaradas**, e nenhuma outra: as três primeiras abaixo, os R$ milhões do Funding e da tela de Estudos (`fmtR$Mi`) e o Fluxo de Caixa em reais inteiros (`celulaFluxo`). Tabela completa (com evidência arquivo:linha) em `formulas.md`. **⚠️ Primeira exceção, do autor em 2026-08-26 (#581):** valor em R$ exibido em **card de KPI** sai **sem casas decimais** (percentual em card, com **uma**), por `fmtR$Kpi` (`frontend/viab-format.ts:52`) — é exibição, não dado: persistência, entrada e motor seguem em 2 casas (a Proforma e o Fluxo de Caixa têm as suas próprias exceções). **Segunda exceção (2026-09-15):** o rótulo de barra da cascata do resultado sai em R$ milhões com uma casa (`fmtR$Milhoes`). **Terceira exceção (#754, 2026-09-18):** a **coluna R$ da Proforma** — Preliminar e Avançado, tela, sensibilidade, CSV e PDF — sai em **inteiros**, por `celulaInteira` (`frontend/viab-format.ts`), chamada por `celulaProforma` (`exportar.ts:76`, reexportada pela tela — na #449 ela delegava para `celula`, e desde a #754 chama `celulaInteira`) e pela Proforma do Avançado (`proforma-avancada-tabela.ts`); as colunas derivadas R$/m² e % VGV da mesma linha herdam o sinal do R$ publicado (`semZeroNegativo`), sem mudar de precisão; como a do Fluxo de Caixa, alcança uma tabela e a sua exportação, porque tela e arquivo compartilham a função e a paridade entre eles é contrato. Trava: `frontend/proforma-inteiros.test.ts`. | `formulas.md`, `viab-format.ts`, `premissas-conversao.ts` |
+| **C7** | **Todo valor monetário resultado de fórmula tem 2 casas decimais** — na apresentação, na entrada e no motor. O **valor canônico** de uma premissa multiunidade é o monetário; `% do VGV` e `R$/m²` são representações **derivadas**, que carregam precisão plena internamente e arredondam só para exibir. Contrato do autor, 2026-08-01. **Estado:** `fmtR$` (`viab-format.ts:11-23`) usa 2 casas, a exportação passou a importá-lo em vez de definir formatador próprio (`exportar.ts:16`) e a sensibilidade da Proforma migrou (`tela-proforma.ts:81`, `celulaSensibilidade`, #492). **A #281 fechou com a #449** (2026-08-24): a célula de `fluxo-tabela.ts` e `tela-fluxo-receitas.ts:615-616` (`precoUnit`/`precoTotal`) delegam para `celulaFluxo`/`fmtR$` de `viab-format.ts`; `celulaProformaM2` (`tela-proforma.ts:67`, extraída de método privado pela #567) é a R$/m² — derivada não monetária, `fmtNum` sem casas com a mesma regra de sinal (`negativoContabil`). O **valor canônico** — persistido, digitado e calculado — segue em 2 casas em todo lugar; a **exibição** tem **cinco exceções declaradas**, e nenhuma outra: as três primeiras abaixo, os R$ milhões do Funding e da tela de Estudos (`fmtR$Mi`) e o Fluxo de Caixa em reais inteiros (`celulaFluxo`). Tabela completa (com evidência arquivo:linha) em `formulas.md`. **⚠️ Primeira exceção, do autor em 2026-08-26 (#581):** valor em R$ exibido em **card de KPI** sai **sem casas decimais** (percentual em card, com **uma**), por `fmtR$Kpi` (`frontend/viab-format.ts:52`) — é exibição, não dado: persistência, entrada e motor seguem em 2 casas (a Proforma e o Fluxo de Caixa têm as suas próprias exceções). **Segunda exceção (2026-09-15):** o rótulo de barra da cascata do resultado sai em R$ milhões com uma casa (`fmtR$Milhoes`). **Terceira exceção (#754, 2026-09-18):** a **coluna R$ da Proforma** — Preliminar e Avançado, tela, sensibilidade, CSV e PDF — sai em **inteiros**, por `celulaInteira` (`frontend/viab-format.ts`), chamada por `celulaProforma` (`exportar.ts:76`, reexportada pela tela — na #449 ela delegava para `celula`, e desde a #754 chama `celulaInteira`) e pela Proforma do Avançado (`proforma-avancada-tabela.ts`); as colunas derivadas R$/m² e % VGV da mesma linha herdam o sinal do R$ publicado (`semZeroNegativo`), sem mudar de precisão; como a do Fluxo de Caixa, alcança uma tabela e a sua exportação, porque tela e arquivo compartilham a função e a paridade entre eles é contrato. Trava: `frontend/proforma-inteiros.test.ts`. | `formulas.md`, `viab-format.ts`, `premissas-conversao.ts` |
 | **C8** | **Teto de aproveitamento é DERIVADO, sem coluna própria** (#569). `areaTerreno × coef_aproveitamento_maximo` é a área privativa vendável máxima; comparada contra a área privativa **TOTAL** (`areaPrivativa` — as 4 parcelas PVT, a MESMA soma que a cascata da Incorporação chama `privativa_total`, `areas-cascata.ts`), **não** contra a área fechada que forma o VGV (C1/A2). Sem coeficiente preenchido (0/vazio) o indicador não se aplica — sai `null`, nunca "0% de aproveitamento". | `proforma.ts` (`calcularProforma`), `tela-premissas.ts` |
 
 ## Anexo B — Dicionário de premissas (campos reais)
@@ -3262,7 +3262,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
 #255; o ramo da fase-âncora da API, por #938). A nota fica pela história.
 
 - **Tela:** as colunas Início e Duração decidem pelo mesmo `regimeCronogramaLinha`
-  (`frontend/tela-fluxo-custos.ts:1102` e `:1129`, por `_regime`, `:376-380`). Construção, fase-âncora e evento fixo mostram as
+  (`frontend/tela-fluxo-custos.ts:1114` e `:1141`, por `_regime`, `:380-384`). Construção, fase-âncora e evento fixo mostram as
   duas grandezas como calculadas, sem campo editável.
 - **API:** nos dois ramos do PATCH de custos — fase-âncora e evento do cronograma — a âncora atual é
   sempre lida e entregue a `resolverTravamentoCusto` (`backend/rotas/avancado.ts:157`). Um corpo com
@@ -3273,7 +3273,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
 
 **A10 — `distribuicao_modo` não classifica permuta.** `unit_delivery` e `sales_revenue` são
 **curvas de rateio** do Preço do Terreno — receita em caixa e VGV vendido
-(`frontend/tela-fluxo-custos.ts:943-944`). Quem classifica é a **subcategoria**: toda linha
+(`frontend/tela-fluxo-custos.ts:1044-1045`). Quem classifica é a **subcategoria**: toda linha
 `Preço → Permuta financeira` é tratada como permuta **financeira** pelo motor
 (`ePermutaFinanceira`, `frontend/fluxo-shared.ts:858-860`). A permuta **física** vem da linha de custo
 `Preço → Permuta física` (`permuta_tipologia_id` + `permuta_quantidade`), e **não** de
@@ -3306,7 +3306,7 @@ documento, contra o contrato **C7** do Anexo A.
 **Essa armadilha fechou com a #449** (2026-08-24): `fluxo-tabela.ts:40` e a exportação
 (`exportar.ts:424`, `celulaFx`) chamam a MESMA função de `viab-format.ts` (hoje `celulaFluxo`); a coluna R$ da Proforma
 (`celulaProforma`, `exportar.ts:76` — a tela a reexporta; e `celulaProformaM2`,
-`tela-proforma.ts:67` — ambas extraídas de método privado pela #567) e `tela-fluxo-receitas.ts:610-611`
+`tela-proforma.ts:67` — ambas extraídas de método privado pela #567) e `tela-fluxo-receitas.ts:615-616`
 (`precoUnit`/`precoTotal`) passaram a compartilhar formatador com a tela. A mesma célula sai
 idêntica na tela, no CSV e no PDF — e, desde a #754, a coluna R$ da Proforma sai em **inteiros**
 (`celulaInteira`, terceira exceção de exibição ao C7; `1.234,56` vira `1.235` nos três destinos,
