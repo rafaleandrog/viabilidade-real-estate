@@ -4,6 +4,7 @@ import {
   lerCsv, casarPlanilha, itensDaImportacao, ROTULO_LINHA,
   type LoteNucleo, type ResultadoLinha, type StatusLinha,
 } from './lote-parametros.js';
+import { mensagemDaFalha } from './erro-api.js';
 
 // Diálogo "Importar parâmetros dos lotes" (CSV): lê a planilha no navegador, casa cada linha com UM lote
 // do módulo (rua + número, e confere a área) e mostra o que vai entrar ANTES de gravar. Só as linhas
@@ -49,7 +50,7 @@ export class ViabLoteParametrosImportar extends LitElement {
       this.errosLeitura = erros;
       this.resultado = casarPlanilha(linhas, this.lotes, this.registros);
     } catch (err: any) {
-      this.errosLeitura = [err?.message || 'Não foi possível ler o arquivo.'];
+      this.errosLeitura = [mensagemDaFalha(err, 'Não foi possível ler o arquivo. Escolha o arquivo de novo.')];
     }
   };
 

@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { avisoLeitura, falhaDasLeituras, falhaNaConta, semLancar, textoDaFalha, type FalhaLeitura } from './leitura.js';
+import { mensagemDaFalha } from './erro-api.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
@@ -1082,7 +1083,7 @@ export class ViabTelaProforma extends LitElement {
       }), `${this.estudo.id}:preliminar`);
       if (!ok) urbiVerso.notificar('Permita pop-ups para gerar o dossiê em PDF.', 'alerta');
     } catch (e: any) {
-      urbiVerso.notificar(e?.message || 'Erro ao gerar o dossiê do projeto', 'erro');
+      urbiVerso.notificar(mensagemDaFalha(e, 'Erro ao gerar o dossiê do projeto'), 'erro');
     }
   };
 
