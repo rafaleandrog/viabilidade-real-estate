@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import { algumaFalhou, avisoLeitura, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
+import { algumaFalhou, avisoLeitura, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, state, property } from 'lit/decorators.js';
 import { TIPO_LABEL } from './viab-shared.js';
 import { estiloConteudo } from './estilos.js';
@@ -121,8 +121,9 @@ export class ViabConfigBenchmarks extends LitElement {
         res = await semLancar(listarBenchmarks(tipo));
         releu = !algumaFalhou(res);
         if (releu) itens = res?.dados || [];
+        if (!releu && carga === this._carga) this.falha = falhaDe('os benchmarks', res);
         if (!releu && !itens.length) {
-          if (carga === this._carga) { this.falha = falhaDe('os benchmarks', res); this.carregando = false; }
+          if (carga === this._carga) this.carregando = false;
           return;
         }
       }
@@ -173,10 +174,11 @@ export class ViabConfigBenchmarks extends LitElement {
 
   private _renderConteudo(): TemplateResult {
     if (this.carregando) return html`<urbi-loading mensagem="Carregando benchmarks..."></urbi-loading>`;
-    if (this.falha) return avisoLeitura(this.falha, () => this._carregar());
+    if (this.falha && this.itens.length === 0) return avisoLeitura(this.falha, () => this._carregar());
     const metas = this._itensMeta();
     return html`
       <urbi-stack>
+        ${this.falha ? avisoLeitura(this.falha, () => this._carregar(), LEITURA_ANTERIOR) : nothing}
         <urbi-linha justificar="entre" quebrar>
           <h3>Indicador de Benchmark${this.tipoFixo ? html` · ${TIPO_LABEL[this.tipo]}` : nothing}</h3>
           ${this.somenteLeitura ? nothing : html`

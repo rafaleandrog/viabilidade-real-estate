@@ -128,7 +128,7 @@ export class ViabFluxoVer extends LitElement {
         ['o cronograma', crono], ['os parâmetros do estudo', params], ['as tipologias', tipologias],
       ]);
       // Sem uma delas o fluxo sairia errado: nada é recalculado, e o que já estava lido fica.
-      if (this.falha) { this.carregando = false; return; }
+      if (this.falha) { this.semCalculo = false; this.carregando = false; return; }
       // Falha de leitura não é "sem funding": a sub-aba avisa (`fundingIlegivel`).
       this.fundingIlegivel = !!operacoes?.erro;
       this.operacoes = operacoes?.erro ? [] : (operacoes.dados || []);

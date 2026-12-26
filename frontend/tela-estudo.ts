@@ -13,7 +13,7 @@ import {
   urbiVerso, buscarEstudo, transicaoStatus, atualizarEstudo,
   listarMembros, adicionarMembro, alterarFuncaoMembro, removerMembro, listarUsuarios, derivarAvancado, duplicarEstudo,
 } from './viabilidade-api.js';
-import { avisoLeitura, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
+import { avisoLeitura, falhaDe, falhaNaConta, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import {
   guardarRelatorio, consumirRelatorio, ordenarAlertasPrimeiro, resumirRelatorio, podeCriarAvancado,
   type ItemRelatorioDerivacao,
@@ -321,13 +321,11 @@ export class ViabTelaEstudo extends LitElement {
     if (!carga.ultimo) return;
     if ('erro' in carga) {
       console.error('Erro ao carregar estudo:', carga.erro);
-      this.falha = semAcessoAoEstudo(carga.erro) ? null : falhaDe('o estudo', carga.erro);
-      // O estudo anterior não fica na tela no endereço de outro, nem o que a pessoa deixou de poder ver.
-      if (this.estudo && (!this.falha || Number(this.estudo.id) !== Number(id))) { this.estudo = null; this._estudoSalvo = null; }
+      this._semEstudo(id, carga.erro);
     } else {
       let estudo = carga.resposta;
       try {
-        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this.falha = semAcessoAoEstudo(estudo) ? null : falhaDe('o estudo', estudo); this.estudo = null; this._estudoSalvo = null; }
+        if (estudo?.erro) { urbiVerso.notificar(estudo.mensagem || 'Sem acesso', 'erro'); this._semEstudo(id, estudo); }
         else {
           // O rascunho é do estudo, não da carga: recarregar (terreno do módulo
           // alterado, troca de status, volta ao estudo) o reencontra.
@@ -353,10 +351,16 @@ export class ViabTelaEstudo extends LitElement {
         }
       } catch (e) {
         console.error('Erro ao carregar estudo:', e);
-        this.falha = falhaDe('o estudo');
+        this.falha = falhaNaConta('os dados do estudo');
       }
     }
     this.carregando = false;
+  }
+
+  /** A leitura do estudo falhou. O anterior não fica na tela no endereço de outro, nem o que a pessoa deixou de poder ver. */
+  private _semEstudo(id: number | string, causa: any) {
+    this.falha = semAcessoAoEstudo(causa) ? null : falhaDe('o estudo', causa);
+    if (this.estudo && (!this.falha || Number(this.estudo.id) !== Number(id))) { this.estudo = null; this._estudoSalvo = null; }
   }
 
   render() {

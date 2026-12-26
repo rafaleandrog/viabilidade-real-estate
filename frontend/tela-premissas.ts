@@ -4,7 +4,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo } from './estilos.js';
 import { iniciarCartoes, aoClicarCartao } from './cartao-recolhivel.js';
 import { textoPrecoSugerido } from './sem-produtos.js';
-import { avisoLeitura, falhaDasLeituras, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
+import { avisoLeitura, falhaDasLeituras, falhaNaConta, semLancar, type FalhaLeitura } from './leitura.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef, fmtPctEntrada, fmtM2 } from './viab-format.js';
 import {
   urbiVerso, listarBenchmarks, buscarConfig,
@@ -664,19 +664,24 @@ export class ViabTelaPremissas extends LitElement {
     await this._ler(id);
   }
 
+  /** Dois cliques em "Tentar de novo" leem duas vezes: só a leitura mais nova desenha. */
+  private _leitura = 0;
+
   /** As leituras da aba. "Tentar de novo" refaz só elas: nada do que foi digitado sai da tela. */
   private async _ler(id = this.estudo?.id) {
     const rascunho = this.rascunho;
     const desde = rascunho.versao;
+    const leitura = ++this._leitura;
+    const vale = () => leitura === this._leitura && respostaAindaVale(id, this.estudo?.id);
     try {
       // A ordem das chamadas (benchmarks, config, produtos) é a que os testes de
       // corrida (#597) enumeram — não a reordene.
       const [bm, cfg, prod] = await Promise.all([
         semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
         semLancar(listarProdutosPreliminar(this.estudo.id)).then((r) => {
-          if (!respostaAindaVale(id, this.estudo?.id)) return r;
+          if (!vale()) return r;
           // Leitura que falhou não mexe no que já estava lido nem no digitado.
-          if (!r || r.erro) return r ?? { erro: true };
+          if (r.erro) return r;
           // O que foi gravado enquanto a leitura viajava pode não estar nela.
           this.produtos = rascunho.gravadosDesde(desde).reduce(catalogoAposEvento, r.dados || []);
           this._produtosLidos = true;
@@ -687,7 +692,7 @@ export class ViabTelaPremissas extends LitElement {
           return r;
         }),
       ]);
-      if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
+      if (!vale()) return; // o estudo mudou, ou outra leitura começou, enquanto isto estava em voo
       this._semProdutos = !!prod?.erro && !this._produtosLidos;
       this._semAliquota = !!cfg?.erro;
       this._semBenchmarks = !!bm?.erro;
@@ -699,8 +704,8 @@ export class ViabTelaPremissas extends LitElement {
       if (this.falha) { console.error('Erro ao ler as Premissas:', this.falha.motivo); return; }
       this._catalogoCarregado = true;
     } catch (e) {
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      this.falha = falhaDe('os dados das Premissas');
+      if (!vale()) return;
+      this.falha = falhaNaConta('as Premissas com os dados do estudo');
       console.error(e);
       // ⚠️ Nunca marca `_catalogoCarregado` aqui: o VGV segue INDEFINIDO (não
       // 0) até um fetch bem-sucedido, mesmo que a sessão nunca volte a tentar.

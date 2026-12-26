@@ -570,7 +570,7 @@ export class ViabFluxoCustos extends LitElement {
       // Uma só que falhe barra a tela inteira: total, base de percentual e conversão R$ ↔ % usam as
       // sete, e a conversão é gravada. Nada é semeado nem conciliado sobre leitura que falhou.
       this.falha = falhaDasLeituras('os dados de Custos', [
-        ['os custos do estudo', custos], ['as curvas de distribuição', curvas], ['o cronograma', fases],
+        ['os custos do estudo', custos], ['as curvas de distribuição', curvas], ['as fases do cronograma', fases],
         ['o cronograma', crono], ['os parâmetros do estudo', params], ['as receitas', receitas],
         ['as tipologias', tipologiasCatalogo],
       ]);

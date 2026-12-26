@@ -120,6 +120,9 @@ export class ViabTelaGraficos extends LitElement {
     await this._ler(id);
   }
 
+  /** Dois cliques em "Tentar de novo" leem duas vezes: só a leitura mais nova desenha. */
+  private _leitura = 0;
+
   /** As leituras da aba. "Tentar de novo" refaz só elas: o aviso fica até a resposta chegar. */
   private async _ler(id = this.estudo?.id) {
     // Achado real da revisão (Codex, P2, rodada 3 do PR #707): produtos
@@ -130,8 +133,10 @@ export class ViabTelaGraficos extends LitElement {
     // catálogo já conhecido. As duas cargas resolvem independentes.
     const rascunho = this.rascunho;
     const desde = rascunho?.versao ?? 0;
+    const leitura = ++this._leitura;
+    const vale = () => leitura === this._leitura && respostaAindaVale(id, this.estudo?.id);
     void semLancar(listarProdutosPreliminar(id)).then((prod) => {
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
+      if (!vale()) return;
       this._falhas = { ...this._falhas, produtos: prod?.erro ? prod : undefined };
       if (prod?.erro) { console.error('Erro ao ler os produtos:', prod.mensagem); return; }
       this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
@@ -140,7 +145,7 @@ export class ViabTelaGraficos extends LitElement {
     const [bm, cfg] = await Promise.all([
       semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
     ]);
-    if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
+    if (!vale()) return; // o estudo mudou enquanto isto estava em voo
     this._falhas = { ...this._falhas, benchmarks: bm?.erro ? bm : undefined, aliquota: cfg?.erro ? cfg : undefined };
     if (!bm?.erro) this.benchmarks = bm?.dados || [];
     if (!cfg?.erro) this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;

@@ -387,7 +387,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > `permuta_fisica_quantidade.padrao = 0`, `schema.json:116,121`), e o `POST /estudos` monta os
 > dados por allowlist (`backend/rotas/estudos.ts:176-190`) sem citar campo de permuta algum.
 >
-> **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:497` devolve
+> **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:889` devolve
 > `nothing` quando `nivel_analise === 'avancado'`, e Premissas é a **única** escritora de
 > `permuta_fisica_*` no frontend — `proforma.ts` e `premissas-conversao.ts` só leem.
 >
@@ -679,7 +679,7 @@ A interface deve evitar mostrar a mesma janela integral da Obra em três linhas 
 > a faixa `obra` fica vazia, mas `lancamento` continua até o **próprio** fim (`:283`) enquanto o
 > Pós-chaves começa em fim-da-Obra + 1 (`:289`) — os dois **se sobrepõem**, e `absorcaoMensal`
 > espalha percentual nas duas faixas. `problemaJanelaDuranteObra` (`:300-310`) só devolve texto
-> para um `urbi-banner variante="alerta"` (`tela-fluxo-cronograma.ts:202-203`): **não bloqueia o
+> para um `urbi-banner variante="alerta"` (`tela-fluxo-cronograma.ts:320-321`): **não bloqueia o
 > salvamento** nem impede o cálculo. É aviso, não invariante.
 
 ### 8.4 Entrega é marco, não período de venda
@@ -1870,7 +1870,7 @@ A permuta física:
 >
 > ⚠️ **O valor NÃO é declarado — é derivado, e o texto anterior desta linha dizia o contrário.** A
 > coluna Orçamento dessa linha renderiza **só** a tipologia e a quantidade
-> (`frontend/tela-fluxo-custos.ts:717-729`): não há campo de valor. E `reservarPermutasFisicas`
+> (`frontend/tela-fluxo-custos.ts:947-959`): não há campo de valor. E `reservarPermutasFisicas`
 > calcula o KPI como `quantidade × area_privativa_m2 × preco_m2` da tipologia alocada
 > (`frontend/fluxo-caixa-motor.ts:89`), **sem ler `orcamento_valor`**. Quem procurar uma entrada de
 > valor ou uma regra de valoração própria não vai achar: elas não existem. O CRUD de tipologias deixou de ler e
@@ -3273,7 +3273,7 @@ Erros que o app já resolve por construção — documentados no cabeçalho de `
 
 **A10 — `distribuicao_modo` não classifica permuta.** `unit_delivery` e `sales_revenue` são
 **curvas de rateio** do Preço do Terreno — receita em caixa e VGV vendido
-(`frontend/tela-fluxo-custos.ts:955-956`). Quem classifica é a **subcategoria**: toda linha
+(`frontend/tela-fluxo-custos.ts:1044-1045`). Quem classifica é a **subcategoria**: toda linha
 `Preço → Permuta financeira` é tratada como permuta **financeira** pelo motor
 (`ePermutaFinanceira`, `frontend/fluxo-shared.ts:858-860`). A permuta **física** vem da linha de custo
 `Preço → Permuta física` (`permuta_tipologia_id` + `permuta_quantidade`), e **não** de

@@ -6,21 +6,27 @@
 // que falhou tem a mensagem dela, na notificação de quem grava.
 import { html, type TemplateResult } from 'lit';
 
-/** O que não foi lido ("os custos do estudo") e o motivo, quando o servidor ou a rede deram um. */
-export interface FalhaLeitura { oQue: string; motivo: string }
+/**
+ * O que não foi lido ("os custos do estudo") e o motivo, quando o servidor ou a rede deram um.
+ * `naConta`: as leituras vieram, e a conta com elas é que quebrou; o aviso não a chama de leitura.
+ */
+export interface FalhaLeitura { oQue: string; motivo: string; naConta?: true }
 
 /** Alguma das respostas é um erro. Rejeição do `api()` é o `catch` de quem chama, ou `semLancar`. */
 export const algumaFalhou = (...respostas: any[]): boolean => respostas.some((r) => !!r?.erro);
 
-/** A leitura que lança vira a resposta `{ erro, mensagem }`: assim dá para dizer QUAL falhou. */
+/** A leitura que lança, ou volta sem corpo, vira a resposta `{ erro, mensagem }`: assim dá para dizer QUAL falhou. */
 export const semLancar = (leitura: Promise<any>): Promise<any> =>
-  leitura.catch((e: any) => ({ erro: true, mensagem: e?.message || '', status: e?.status, codigo: e?.codigo }));
+  leitura.then((r) => r ?? { erro: true, mensagem: '' }, (e: any) => ({ erro: true, mensagem: e?.message || '', status: e?.status, codigo: e?.codigo }));
 
 /** O motivo de uma exceção (`message`) ou de uma resposta `{ erro, mensagem }`. */
 const motivoDe = (r: any): string => String((r instanceof Error ? r.message : r?.mensagem ?? r?.message) ?? '').trim();
 
 /** Uma falha só, de uma exceção ou de uma resposta. */
 export const falhaDe = (oQue: string, causa?: any): FalhaLeitura => ({ oQue, motivo: motivoDe(causa) });
+
+/** A conta que quebrou. O motivo é erro de programa, em inglês: vai para o console de quem chama, não para a tela. */
+export const falhaNaConta = (oQue: string): FalhaLeitura => ({ oQue, motivo: '', naConta: true });
 
 /**
  * As leituras que falharam, numa falha só: "os custos e as tipologias". Mais de duas, `geral` ("os
@@ -41,7 +47,7 @@ export function falhaDasLeituras(geral: string, leituras: readonly (readonly [st
 export function textoDaFalha(falha: FalhaLeitura): string {
   const frase = falha.motivo && falha.motivo[0].toUpperCase() + falha.motivo.slice(1);
   const motivo = frase && !/[.!?…]$/.test(frase) ? `${frase}.` : frase;
-  return `Não foi possível ler ${falha.oQue}.${motivo ? ` ${motivo}` : ''}`;
+  return `Não foi possível ${falha.naConta ? 'calcular' : 'ler'} ${falha.oQue}.${motivo ? ` ${motivo}` : ''}`;
 }
 
 /**

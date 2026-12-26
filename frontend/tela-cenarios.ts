@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { avisoLeitura, botaoTentarDeNovo, falhaDasLeituras, falhaDe, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
+import { avisoLeitura, botaoTentarDeNovo, falhaDasLeituras, falhaDe, falhaNaConta, LEITURA_ANTERIOR, semLancar, type FalhaLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloPrimitivo, estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import './viab-num.js';
@@ -281,7 +281,9 @@ export class ViabTelaCenarios extends LitElement {
       this.cacheCalc.clear();  // baseConfig novo invalida tudo que estava memorizado
     } catch (e: any) {
       if (seq !== this._seq) return;
-      this.falha = falhaDe('os dados do estudo para os cenários', e);
+      // As leituras não lançam: aqui só chega a conta que quebrou.
+      console.error('Erro ao montar os cenários:', e);
+      this.falha = falhaNaConta('os cenários com os dados do estudo');
     }
     this.carregando = false;
   }

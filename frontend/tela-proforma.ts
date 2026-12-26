@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
-import { avisoLeitura, falhaDasLeituras, falhaDe, semLancar, textoDaFalha, type FalhaLeitura } from './leitura.js';
+import { avisoLeitura, falhaDasLeituras, falhaNaConta, semLancar, textoDaFalha, type FalhaLeitura } from './leitura.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { estiloConteudo, estiloControlesAoLado } from './estilos.js';
 import { SEM_PRODUTOS_ICONE, SEM_PRODUTOS_MENSAGEM, SEM_PRODUTOS_SUBMENSAGEM } from './sem-produtos.js';
@@ -525,16 +525,21 @@ export class ViabTelaProforma extends LitElement {
     await this._ler(id);
   }
 
+  /** Dois cliques em "Tentar de novo" leem duas vezes: só a leitura mais nova desenha. */
+  private _leitura = 0;
+
   /** As leituras da página. "Tentar de novo" refaz só elas: o aviso fica até a resposta chegar. */
   private async _ler(id = this.estudo?.id) {
     const rascunho = this.rascunho;
     const desde = rascunho?.versao ?? 0;
+    const leitura = ++this._leitura;
+    const vale = () => leitura === this._leitura && respostaAindaVale(id, this.estudo?.id);
     try {
       const [bm, cfg, prod] = await Promise.all([
         semLancar(listarBenchmarks(this.estudo.tipo_empreendimento)), semLancar(buscarConfig()),
         semLancar(listarProdutosPreliminar(this.estudo.id)),
       ]);
-      if (!respostaAindaVale(id, this.estudo?.id)) return; // o estudo mudou enquanto isto estava em voo
+      if (!vale()) return; // o estudo mudou, ou outra leitura começou, enquanto isto estava em voo
       this.falha = falhaDasLeituras('os dados do estudo', [
         ['os benchmarks', bm], ['a alíquota do RET', cfg], ['os produtos do estudo', prod],
       ]);
@@ -543,8 +548,8 @@ export class ViabTelaProforma extends LitElement {
       this.aliquotaRet = Number(cfg?.parametros?.aliquota_ret_pct) || 4;
       this.produtos = (rascunho?.gravadosDesde(desde) ?? []).reduce(catalogoAposEvento, prod?.dados || []);
     } catch (e) {
-      if (!respostaAindaVale(id, this.estudo?.id)) return;
-      this.falha = falhaDe('os dados do estudo');
+      if (!vale()) return;
+      this.falha = falhaNaConta('a Proforma com os dados do estudo');
       console.error(e);
     }
   }

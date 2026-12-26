@@ -48,7 +48,7 @@ import {
 } from './funding-liga-desliga.js';
 import { minDaFileira } from './grade-fileira.js';
 import { DEPOIS_DO_FUNDING, saldoDevedorEmAberto } from './fluxo-real.js';
-import { avisoLeitura, falhaDasLeituras, falhaDe, semLancar, type FalhaLeitura } from './leitura.js';
+import { avisoLeitura, falhaDasLeituras, falhaDe, falhaNaConta, semLancar, type FalhaLeitura } from './leitura.js';
 import { areaDoTerreno } from './terreno-estudo.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -276,7 +276,7 @@ export class ViabFunding extends LitElement {
       await this._garantirFinanciamento();
     } catch (e) {
       console.error('Erro ao montar o Funding:', e);
-      if (vale()) this.falha = falhaDe('os dados do Funding deste estudo');
+      if (vale()) this.falha = falhaNaConta('o Funding com os dados do estudo');
     } finally {
       if (vale()) this.carregando = false;
     }
