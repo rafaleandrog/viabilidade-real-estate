@@ -68,7 +68,7 @@ export interface RegistroPendente {
 export type EventoRascunho =
   | { tipo: 'mudou' }
   /** O pedido (ou a conferência antes dele) recusou o registro; `campos` traz o motivo por campo, se houver. */
-  | { tipo: 'falhou'; registro: { tipo: TipoRegistro; id: number }; motivo: string; campos: Record<string, string> }
+  | { tipo: 'falhou'; registro: { tipo: TipoRegistro; id: number }; motivo: string; campos: Record<string, string>; semConfirmacao?: true }
   /** O servidor confirmou `dados` de um registro; `resposta` é o que ele devolveu. */
   | { tipo: 'gravado'; registro: { tipo: TipoRegistro; id: number }; dados: Record<string, any>; resposta: any };
 
@@ -310,8 +310,11 @@ export class RascunhoEstudo {
     this._avisar({ tipo: 'gravado', registro: { tipo, id }, dados: { ...dados, ...extras }, resposta });
   }
 
-  /** O pedido falhou: tudo segue pendente, menos o que voltou ao valor salvo durante ele. */
-  falhar(tipo: TipoRegistro, id: number, motivo: string, campos: Record<string, string> = {}): void {
+  /**
+   * O pedido falhou: tudo segue pendente, menos o que voltou ao valor salvo durante ele. `semConfirmacao`: o
+   * servidor não respondeu, e o pedido pode ter gravado.
+   */
+  falhar(tipo: TipoRegistro, id: number, motivo: string, campos: Record<string, string> = {}, semConfirmacao = false): void {
     const chave = chaveDe(tipo, id);
     const r = this._registros.get(chave);
     if (r) {
@@ -319,7 +322,7 @@ export class RascunhoEstudo {
       podar(r);
       this._limpar(chave);
     }
-    this._avisar({ tipo: 'falhou', registro: { tipo, id }, motivo, campos });
+    this._avisar({ tipo: 'falhou', registro: { tipo, id }, motivo, campos, ...(semConfirmacao ? { semConfirmacao } : {}) });
   }
 
   /**

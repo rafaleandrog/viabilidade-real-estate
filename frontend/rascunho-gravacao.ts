@@ -12,6 +12,7 @@ import {
   atualizarAlocacao, atualizarCronogramaLote, atualizarCustoAvancado, atualizarEstudo, atualizarFaseAvancado, atualizarFundingOperacao,
   atualizarParametrosAvancado, atualizarProdutoPreliminar, atualizarTipologia, listarProdutosPreliminar,
 } from './viabilidade-api.js';
+import { semConfirmacao } from './erro-api.js';
 import type { ParteEstudo } from './estudo-alterado.js';
 import { parseMesAno } from './fluxo-shared.js';
 import { erroAliquotaImposto } from './imposto-regime.js';
@@ -38,7 +39,8 @@ const PARTES: Record<TipoRegistro, readonly ParteEstudo[]> = {
   funding: ['funding'],
 };
 
-export interface FalhaGravacao { rotulo: string; motivo: string }
+/** `semConfirmacao`: o servidor não respondeu, e o pedido pode ter gravado. */
+export interface FalhaGravacao { rotulo: string; motivo: string; semConfirmacao?: true }
 export interface ResultadoGravacao {
   /** Quantos registros foram gravados (inteiros ou em parte). */
   gravados: number;
@@ -253,6 +255,10 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
     rascunho.falhar(r.tipo, r.id, motivo, campos);
     res.falhas.push({ rotulo: rotuloDe(r.rotulos, chaves), motivo });
   };
+  const semResposta = (r: RegistroPendente, chaves: string[]) => {
+    rascunho.falhar(r.tipo, r.id, SEM_RESPOSTA, {}, true);
+    res.falhas.push({ rotulo: rotuloDe(r.rotulos, chaves), motivo: SEM_RESPOSTA, semConfirmacao: true });
+  };
   const removido = (r: RegistroPendente) => {
     rascunho.esquecer(r.tipo, r.id);
     // A página aberta relê e deixa de mostrar a linha.
@@ -311,6 +317,7 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
         // `urbiVerso.api` lança em resposta de erro, com o código do servidor em `codigo`.
         if (sumiu(r.tipo, e?.codigo)) { removido(r); continue; }
         if (faltouSaldo(e?.codigo)) { adiar(r, e?.message || 'erro ao salvar', Object.keys(pedido.dados)); continue; }
+        if (semConfirmacao(e)) { semResposta(r, Object.keys(pedido.dados)); continue; }
         falhar(r, e?.message || 'erro ao salvar', {}, Object.keys(pedido.dados));
         continue;
       }
@@ -320,15 +327,25 @@ async function gravar(rascunho: RascunhoEstudo, estudoSalvo: Record<string, any>
   return res;
 }
 
+/** O que a pessoa faz quando a gravação ficou sem resposta. O digitado segue no rascunho. */
+const SEM_RESPOSTA = 'o servidor não respondeu. O que você digitou continua aqui: confira a internet e, antes de salvar de novo, abra o estudo em outra aba para ver o que ficou gravado.';
+
 const semPonto = (s: string): string => s.trim().replace(/[.\s]+$/, '');
 
 /** O aviso na tela depois de gravar: sucesso, ou o que não foi salvo e por quê. */
 export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo: 'sucesso' | 'erro' | 'alerta' } {
   const avisos = r.avisos.join(' ');
   if (r.falhas.length > 0) {
-    const itens = r.falhas.map((f) => `${f.rotulo} (${semPonto(f.motivo)})`).join('; ');
-    const resto = r.gravados > 0 ? ' As outras alterações foram salvas.' : '';
-    return { mensagem: `Não foi salvo: ${itens}.${resto}${avisos ? ` ${avisos}` : ''}`, tipo: 'erro' };
+    const recusadas = r.falhas.filter((f) => !f.semConfirmacao);
+    const incertas = r.falhas.filter((f) => f.semConfirmacao);
+    const partes = [
+      recusadas.length > 0 && `Não foi salvo: ${recusadas.map((f) => `${f.rotulo} (${semPonto(f.motivo)})`).join('; ')}.`,
+      // Sem resposta não se afirma que não gravou. O motivo é o mesmo para todas: sai uma vez.
+      incertas.length > 0 && `Não deu para confirmar se foi salvo: ${incertas.map((f) => f.rotulo).join('; ')}. ${incertas[0].motivo.replace(/^o /, 'O ')}`,
+      r.gravados > 0 && 'As outras alterações foram salvas.',
+      avisos,
+    ];
+    return { mensagem: partes.filter(Boolean).join(' '), tipo: 'erro' };
   }
   if (avisos) return { mensagem: `${r.gravados > 0 ? 'Alterações salvas. ' : ''}${avisos}`, tipo: 'alerta' };
   return { mensagem: 'Alterações salvas.', tipo: 'sucesso' };
@@ -336,9 +353,12 @@ export function avisoDaGravacao(r: ResultadoGravacao): { mensagem: string; tipo:
 
 /**
  * O aviso quando a pessoa escolheu "Sair sem salvar" com a gravação em curso: o pedido que já
- * tinha ido ao servidor não volta, e o resto foi descartado. Nada gravado, nada a dizer.
+ * tinha ido ao servidor não volta, e o resto foi descartado. Nada gravado, nada a dizer; sem resposta, não se sabe.
  */
 export function avisoDaGravacaoAbandonada(r: ResultadoGravacao): { mensagem: string; tipo: 'alerta' } | null {
+  if (r.falhas.some((f) => f.semConfirmacao)) {
+    return { mensagem: 'Você saiu sem salvar, e o servidor não respondeu: parte das alterações pode ter sido salva. Confira ao abrir o estudo de novo.', tipo: 'alerta' };
+  }
   if (r.gravados === 0) return null;
   return { mensagem: 'Você saiu sem salvar, mas parte das alterações já tinha sido enviada e foi salva.', tipo: 'alerta' };
 }

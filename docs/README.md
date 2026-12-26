@@ -171,6 +171,26 @@ Avançado, quando a leitura que enche a tela falha (erro do servidor ou falta de
 ler…** no lugar do conteúdo que dependia dela. Não é o mesmo que estar vazio: nada foi apagado.
 Recarregue a página para tentar de novo, e não cadastre outra vez o que parecer ter sumido.
 
+### Quando falta conexão
+
+O aviso diz o que aconteceu, e não repete o texto técnico do navegador:
+
+| O que houve | O que a tela diz |
+|---|---|
+| A internet caiu, ou o servidor não foi alcançado | **Sem conexão com o servidor**, com o pedido de conferir a internet |
+| O servidor está fora do ar | **O servidor não respondeu**, para tentar de novo em instantes |
+| A sessão venceu | **Sua sessão terminou**: entre de novo em outra aba e repita a ação, sem perder o que está na tela |
+| O app recusou o pedido | A mensagem do próprio app, com o motivo |
+
+Se a resposta se perde ao criar, duplicar, remover ou salvar, o aviso diz que **não deu para confirmar**: o pedido pode ter
+chegado. Antes de repetir, abra a tela de novo e veja se a ação já foi feita. Em **Salvar alterações**, o que você digitou
+continua na tela e por salvar. Um arquivo cujo envio caiu não foi anexado: envie de novo.
+
+Durante um reinício, a plataforma mostra a própria faixa e refaz as leituras sozinha; se ela não volta em cerca de um minuto,
+aparece o aviso do app.
+
+### Números que não saem
+
 Em Estudos, o estudo cujos números não saem mostra “—”, e um aviso acima da lista diz o motivo: se faltou ler os
 dados, recarregue a página; se a conta não fecha com os dados informados, confira os dados do estudo.
 

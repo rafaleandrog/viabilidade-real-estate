@@ -572,7 +572,7 @@ export class ViabFunding extends LitElement {
       for (const o of mudaram) {
         const r = avisarSeGravou(this, ['funding'], await atualizarFundingOperacao(estudoId, o.id, { ordem: o.ordem }).catch(comoErro));
         if (this.estudo?.id !== estudoId) return;
-        if (r?.erro) { urbiVerso.notificar('Não foi possível reordenar.', 'erro'); await this._carregar(); return; }
+        if (r?.erro) { urbiVerso.notificar(r.mensagem || 'Não foi possível reordenar.', 'erro'); await this._carregar(); return; }
       }
     } finally {
       if (this.estudo?.id === estudoId) {

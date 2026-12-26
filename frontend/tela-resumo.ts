@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { estiloPrimitivo, estiloConteudo } from './estilos.js';
+import { estiloPrimitivo, estiloConteudo } from './estilos.js'; import { mensagemDaFalha } from './erro-api.js';
 import { fmtR$, fmtR$Kpi, fmtNum, fmtPct, fmtPctOuIndef } from './viab-format.js';
 import { areaPrivativaTotalLinhas, impostoDoEstudoAvancado, mesRepasse, textoPayback, type EventoCrono } from './fluxo-shared.js';
 import { calcularFluxo, type FluxoCalc, type FluxoConfig } from './fluxo-caixa-motor.js';
@@ -176,7 +176,7 @@ export class ViabTelaResumo extends LitElement {
     try {
       this._aplicar(e.dados);
     } catch (err: any) {
-      urbiVerso.notificar(err?.message || 'Erro ao montar o resumo', 'erro');
+      urbiVerso.notificar(mensagemDaFalha(err, 'Erro ao montar o resumo'), 'erro');
     }
     this.carregando = false;
   }
