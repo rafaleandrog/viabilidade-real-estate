@@ -314,12 +314,14 @@ const FONTES = execFileSync('git', ['ls-files', '--cached', '--others', '--exclu
   .split('\n').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== MODULO);
 const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
-/** Recebem o erro inteiro sem o devolver à pessoa: o ponto único, o texto da falha e o log. */
-const DESTINO_SEGURO = /^(erroInesperado|textoDaFalha|console\.(error|warn))$/;
+/** Recebem o erro inteiro, neste argumento, sem o devolver à pessoa: o ponto único, o texto da falha e o log. */
+const ehDestinoSeguro = (chamada: string, argumento: number): boolean =>
+  (chamada === 'erroInesperado' && argumento === 2) || (chamada === 'textoDaFalha' && argumento === 1)
+  || /^console\.(error|warn)$/.test(chamada);
 
 /**
  * Vezes em que um erro capturado é usado fora do que é sabidamente seguro: entregue a um
- * `DESTINO_SEGURO`, relançado, testado, ou só lido pelo código, status e nome. Conta o resto em
+ * destino seguro, relançado, testado, ou só lido pelo código, status e nome. Conta o resto em
  * vez de procurar as formas de ler a mensagem, que não têm fim. Lê a árvore do compilador, e não
  * o texto: chave ou aspas dentro de uma frase não confundem.
  */
@@ -328,7 +330,7 @@ function usosDoErro(fonte: string): number {
   const seguro = (n: ts.Identifier): boolean => {
     const p = n.parent;
     if (ts.isPropertyAccessExpression(p)) return p.expression !== n || /^(codigo|status|name)$/.test(p.name.text);
-    if (ts.isCallExpression(p)) return p.expression !== n && DESTINO_SEGURO.test(p.expression.getText());
+    if (ts.isCallExpression(p)) return ehDestinoSeguro(p.expression.getText(), p.arguments.indexOf(n));
     if (ts.isBinaryExpression(p)) return p.left === n && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken;
     return ts.isThrowStatement(p) || (ts.isPropertyAssignment(p) && p.name === n);
   };
@@ -372,7 +374,7 @@ test('fora de resposta-erro.ts, ninguém responde ERRO_INTERNO nem usa o texto d
 });
 
 test('a trava vê as formas de ler o texto de um erro, e deixa passar o uso seguro', () => {
-  for (const s of ['catch (e) { if (a === "}") return; res.json({ m: e.message }); }', 'catch (e) { res.json(e); }', 'catch (erro) { res.json({ m: String(erro) }); }',
+  for (const s of ['catch (e) { if (a === "}") return; res.json({ m: e.message }); }', 'catch (e) { res.json(e); }', "catch (e) { lista.push(textoDaFalha('a', e, e)); }", 'catch (erro) { res.json({ m: String(erro) }); }',
     'catch ({ message }) { res.json({ message }); }', 'catch (x) { res.json({ m: `${x}` }); }',
     'catch (e: any) { const { message: m } = e; res.json({ m }); }', "catch (e) { console.error('a', e); erro(res, 400, 'X', e.toString()); }"]) {
     assert.ok(usosDoErro('try {} ' + s) > 0, s);
