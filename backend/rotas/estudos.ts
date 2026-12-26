@@ -28,7 +28,8 @@ import { baseProdutosM2, type ProformaInput } from '../../frontend/proforma.js';
 import { rotuloBaseProdutos } from '../../frontend/produtos-alv.js';
 import { validarProdutosParaSubmissao } from '../../frontend/produtos-submissao.js';
 import { omitirValoresNulos } from './duplicar-utils.js';
-import { coagirNumericosDeclarados, coagirNumericosOuLancar, idDeRota, numeroEstrito } from './coercao-numerica.js';
+import { coagirNumericosOuLancar, idDeRota, numeroEstrito } from './coercao-numerica.js';
+import { validarCampos } from './validacao-campos.js';
 import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
 import { capaVemAntes } from '../../frontend/documento-regras.js';
 
@@ -247,7 +248,7 @@ export function montarPatchEstudo(
         return {
           http: 400,
           codigo: 'TAXA_INVALIDA',
-          mensagem: `juros_tabela_aa_padrao deve ser um percentual ao ano entre 0 e ${TETO_JUROS_TABELA_AA}`,
+          mensagem: `O campo "Juros de tabela" aceita um percentual ao ano entre 0 e ${TETO_JUROS_TABELA_AA}.`,
         };
       }
     }
@@ -262,25 +263,21 @@ export function montarPatchEstudo(
   // `id_legivel` nunca muda — é a identidade estável do estudo.
   if (dados.nome !== undefined) dados.nome_exibicao = dados.nome;
 
-  // ── A fronteira numérica. É AQUI que o bug histórico do "Salvar premissas"
-  // fecha, e por isso ela roda por ÚLTIMO: sobre o payload já filtrado e já
-  // recomposto, de modo que nenhum ramo acima possa escapar dela.
-  //
-  // `tela-premissas.ts` monta o formulário como cópia integral do registro
-  // (`{ ...this.estudo }`) e só aplica `Number()` nos campos que TÊM controle
-  // na tela. Como toda coluna `decimal` volta do Postgres como string, os
-  // demais campos numéricos voltavam ao PATCH como `"4.00"` — e o shell recusa
-  // por `typeof`. No mesmo PR a tela passou a mandar só o DIFF contra o retrato
-  // que carregou (`_salvar`, `frontend/tela-premissas.ts`), o que retira esses
-  // campos do payload na origem — mas tela é feedback, não fronteira:
-  // `PATCH /estudos/:id` é chamável direto, e um cliente antigo (aba aberta
-  // através do deploy) continua mandando o registro inteiro. Quem garante é
-  // esta linha.
-  const coagido = coagirNumericosDeclarados('estudos', dados);
-  if ('falha' in coagido) {
-    return { http: 400, codigo: 'CAMPO_INVALIDO', mensagem: coagido.falha.mensagem };
+  // ── A fronteira de tipo. Roda por ÚLTIMO, sobre o payload já filtrado e já
+  // recomposto, para que nenhum ramo acima escape dela. Converte para número o
+  // decimal que volta do Postgres como string (um cliente que ecoa o registro
+  // inteiro manda `"4.00"`) e recusa o que a coluna não guarda: opção fora da
+  // lista, texto longo demais, número além da precisão, booleano que não é.
+  const conferido = validarCampos('estudos', dados);
+  if ('mensagem' in conferido) {
+    const origemInvalida = 'origem_terreno' in dados && validarCampos('estudos', { origem_terreno: dados.origem_terreno });
+    return {
+      http: 400,
+      codigo: origemInvalida && 'mensagem' in origemInvalida ? 'ORIGEM_INVALIDA' : 'CAMPO_INVALIDO',
+      mensagem: conferido.mensagem,
+    };
   }
-  return { dados: coagido.dados };
+  return { dados: conferido.dados };
 }
 
 // Campos que não são copiados na duplicação (gerados ou de junção do shell).
@@ -507,7 +504,20 @@ rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
       return;
     }
     if (origem_terreno !== undefined && origem_terreno !== 'nucleo' && origem_terreno !== 'manual') {
-      erro(res, 400, 'ORIGEM_INVALIDA', 'origem_terreno deve ser "nucleo" ou "manual"');
+      erro(res, 400, 'ORIGEM_INVALIDA', 'O campo "Origem do terreno" aceita: Inserir novo (manual) ou Buscar terreno (Núcleo).');
+      return;
+    }
+
+    // Os campos que vêm CRUS do cliente, conferidos antes de qualquer uso (a
+    // identificação usa a `uf`). `...ident`, `autor_id` e `sequencia` ficam de
+    // fora: são gerados pelo servidor, e um erro neles não é do cliente.
+    const doCliente: Record<string, any> = {};
+    for (const campo of ['uf', 'terreno_manual_nome', 'terreno_manual_area', 'notas']) {
+      if (req.body[campo] !== undefined) doCliente[campo] = req.body[campo];
+    }
+    const conferido = validarCampos('estudos', doCliente);
+    if ('mensagem' in conferido) {
+      erro(res, 400, 'CAMPO_INVALIDO', conferido.mensagem);
       return;
     }
 
@@ -522,28 +532,7 @@ rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
       autor_id: req.contexto!.usuario.id,
       ...ident,
     };
-    // Campos opcionais de terreno manual, se vierem já na criação.
-    //
-    // `terreno_manual_area` é `decimal` e vem CRU do corpo — a mesma fronteira
-    // que o PATCH: sem coerção, a string que o PATCH converte para número aqui
-    // chegaria ao shell e viraria 500.
-    //
-    // ⚠️ **A coerção roda SÓ sobre o que veio do cliente**, e isso é
-    // deliberado: `...ident`, `autor_id` e `sequencia` são gerados pelo
-    // SERVIDOR. Coagi-los junto faria uma mudança futura naqueles geradores
-    // (um `usuario.id` que deixasse de ser inteiro, por exemplo) devolver
-    // **400 culpando o cliente** por um campo que ele nem mandou. Achado da
-    // revisão do PR desta correção.
-    const doCliente: Record<string, any> = {};
-    for (const campo of ['terreno_manual_nome', 'terreno_manual_area', 'notas']) {
-      if (req.body[campo] !== undefined) doCliente[campo] = req.body[campo];
-    }
-    const coagidoCriacao = coagirNumericosDeclarados('estudos', doCliente);
-    if ('falha' in coagidoCriacao) {
-      erro(res, 400, 'CAMPO_INVALIDO', coagidoCriacao.falha.mensagem);
-      return;
-    }
-    Object.assign(dados, coagidoCriacao.dados);
+    Object.assign(dados, conferido.dados);
 
     // Criador vira editor do estudo. Sem membro o estudo é inalcançável para
     // quem não é admin do app (não há atalho de "estudo sem membros"), então a
@@ -710,6 +699,12 @@ rotasEstudos.patch('/estudos/:id', async (req: Request, res: Response) => {
     });
     if ('codigo' in decisao) { erro(res, decisao.http, decisao.codigo, decisao.mensagem); return; }
     const dados = decisao.dados;
+
+    // A região é uma referência: um id que não existe só estouraria na chave estrangeira.
+    if (dados.regiao_mercado_id != null && !(await req.dados!.buscar('mercado_regioes', dados.regiao_mercado_id))) {
+      erro(res, 400, 'REGIAO_INVALIDA', 'O campo "Região monitorada" aceita só uma região cadastrada.');
+      return;
+    }
 
     const atualizado = await req.dados!.atualizar('estudos', estudoId, dados);
     res.json({ ...atualizado, nome_exibicao: undefined }); // ver GET /estudos: o nome é `nome`

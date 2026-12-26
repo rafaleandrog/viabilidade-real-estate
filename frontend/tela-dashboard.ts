@@ -73,7 +73,7 @@ export function semAcento(t: string): string {
  * a tabela escondia estudo de outros membros da equipe atrás do chip "Meus
  * estudos" (o padrão ao abrir a aba); o pedido do autor foi literal — "Tirar
  * isso e deixar como estava antes, sempre mostra a tabela com os estudos
- * direto". `GET /estudos` (`backend/rotas/estudos.ts:263-282`) já resolve
+ * direto". `GET /estudos` (`backend/rotas/estudos.ts:264-279`) já resolve
  * QUEM enxerga cada linha por membership; o recorte por autor era uma
  * segunda peneira só do cliente, por cima disso — removê-la não expõe nada
  * que o backend não tivesse mandado, só para de esconder o que ele mandou.

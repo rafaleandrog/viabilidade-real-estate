@@ -372,8 +372,8 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > **Comportamento vigente — NÃO EXISTE promoção de nível (#486).** Um estudo nasce Preliminar ou
 > Avançado e **continua o que nasceu**. Duas metades, cada uma no seu lugar:
 >
-> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:519`;
-> - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:204`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
+> - a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:529`;
+> - `NIVEL_IMUTAVEL` recusa a alteração no `PATCH`, com **422** — `backend/rotas/estudos.ts:205`. A duplicação **preserva** o nível — ela copia os dados do Avançado justamente
 > quando `criado.nivel_analise === 'avancado'` (`:828`). Nenhuma rota promove.
 >
 > Quem preserva o nível na duplicação é `CAMPOS_NAO_COPIAVEIS` (`:286-290`) **não** listar
@@ -385,7 +385,7 @@ Quando o Avançado detalhar um valor agregado do Preliminar, a aplicação deve 
 > `permuta_fisica_modo: 'area_m2'`, valores nulos, `quantidade: 0` — é **exatamente o padrão de
 > criação declarado no `schema.json`** (`permuta_fisica_modo.padrao = "area_m2"`,
 > `permuta_fisica_quantidade.padrao = 0`, `schema.json:116,121`), e o `POST /estudos` monta os
-> dados por allowlist (`backend/rotas/estudos.ts:176-190`) sem citar campo de permuta algum.
+> dados por allowlist (`backend/rotas/estudos.ts:177-191`) sem citar campo de permuta algum.
 >
 > **Nenhuma tela grava esses campos num Avançado:** `frontend/tela-premissas.ts:490` devolve
 > `nothing` quando `nivel_analise === 'avancado'`, e Premissas é a **única** escritora de
@@ -3322,8 +3322,8 @@ Toda correção de flag precisa valer **na leitura**, não só na criação. →
 
 **A14 — Não existe promoção Preliminar → Avançado, e o conserto dela tem grandeza diferente por
 tipo (#486).** Duas metades, cada uma no seu lugar:
-a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:519`;
-e `NIVEL_IMUTAVEL` recusa a alteração no `PATCH` com 422 — `backend/rotas/estudos.ts:204`. Quem
+a escrita de `nivel_analise` acontece só na criação — `backend/rotas/estudos.ts:529`;
+e `NIVEL_IMUTAVEL` recusa a alteração no `PATCH` com 422 — `backend/rotas/estudos.ts:205`. Quem
 supuser que existe promoção vai procurar um bug de conversão que não existe — o estado
 `permuta_fisica_modo: 'area_m2'` com nulos é **indistinguível do padrão de criação**
 (`schema.json:116,121`), e como não há promoção, a hipótese de resíduo de conversão cai

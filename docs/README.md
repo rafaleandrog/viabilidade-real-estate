@@ -208,6 +208,12 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Avançado — parâmetros, funding, cenários | `GET`/`PATCH /estudos/:id/avancado/parametros` · `GET`/`POST /estudos/:id/avancado/funding` · `PATCH …/funding/:oid` · `PATCH …/funding/:oid/remover` · `GET`/`POST /estudos/:id/avancado/cenarios` · `PATCH …/cenarios/:cid` · `PATCH …/cenarios/:cid/remover` |
 | Avançado — curvas e anexos | `GET`/`POST /avancado/curvas` · `PATCH`/`DELETE /avancado/curvas/:cid` · `POST /avancado/curvas/semear` · `GET`/`POST /estudos/:id/empreendimento/documentos` · `PATCH …/documentos/:docId` · `PATCH …/documentos/:docId/remover` |
 
+Em `POST`/`PATCH /estudos` e `/mercado/regioes`, valor que o campo não guarda (opção fora da lista, texto
+acima do limite, número além do teto, sim/não que não é `true`/`false`) responde `400` e nada é gravado; a
+mensagem nomeia o campo como a tela o chama. O código é `CAMPO_INVALIDO`, salvo `NOME_INVALIDO`,
+`TIPO_INVALIDO`, `ORIGEM_INVALIDA`, `TAXA_INVALIDA` (juros de tabela) e `REGIAO_INVALIDA` (região que não
+existe).
+
 As rotas do Avançado estão descritas por página em [Estudo Avançado](avancado); as regras de
 cálculo por trás delas, em [Funding](funding) e em [Fórmulas da Proforma](formulas). As transições de status são validadas no servidor: uma transição inválida
 responde `422 TRANSICAO_INVALIDA`, e uma sem alçada `403 SEM_PERMISSAO`. Submeter um Preliminar confere também o catálogo de Produtos: base de área zerada (`422 BASE_PRODUTOS_ZERADA`), soma diferente de 100% (`422 SOMA_ALV_INVALIDA`) ou produto que não forma VGV (`422 PRODUTO_SEM_VGV`) recusam a submissão, e a aprovação confere o mesmo catálogo — ver [Estudo Preliminar](preliminar).
