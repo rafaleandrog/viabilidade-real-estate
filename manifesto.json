@@ -200,8 +200,11 @@
     },
     "lote_parametro_salvar": {"rota": "PUT /lote-parametros/:imovelId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "lote_parametro_importar": {"rota": "POST /lote-parametros/importar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
-    "terreno_situacao_listar": {"rota": "GET /imoveis/situacao", "classe": "auxiliar_de_tela", "motivo": "Situação dos terrenos e estudos que os citam, para as telas de terreno; a leitura de quem tem nível de escrita também corrige a situação gravada que ficou desatualizada."},
+    "terreno_situacao_listar": {"rota": "GET /imoveis/situacao", "classe": "auxiliar_de_tela", "motivo": "Situação dos terrenos e estudos que os citam, para as telas de terreno; quem só tem leitura, inclusive por token somente leitura, recebe a situação certa sem corrigir a tabela; a leitura de quem tem nível de escrita também a corrige."},
     "terreno_situacao_recalcular": {"rota": "POST /imoveis/situacao/recalcular", "classe": "auxiliar_de_tela", "motivo": "Manutenção do administrador: refaz a situação de todos os terrenos. A escrita por agente de IA não foi liberada pelo dono do app."},
+    "terreno_situacao_marcar": {"rota": "PUT /imoveis/situacao/:tipo/:id", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "terreno_situacao_desmarcar": {"rota": "PATCH /imoveis/situacao/:tipo/:id/remover", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "terreno_situacao_excluir": {"rota": "DELETE /imoveis/situacao/:tipo/:id", "classe": "auxiliar_de_tela", "motivo": "Mesma ação do PATCH …/remover, restrita ao administrador do app; a tela usa o PATCH. A escrita por agente de IA não foi liberada pelo dono do app."},
     "empresa_listar": {
       "rota": "GET /empresas",
       "descricao": "Lista as Empresas, os agrupamentos de estudos do app, com nome, descrição, quantos estudos estão alocados a cada uma e quantos deles estão aprovados. Só os aprovados somam no consolidado. A contagem inclui estudos que o usuário não pode abrir.",

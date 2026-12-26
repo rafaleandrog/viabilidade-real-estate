@@ -73,7 +73,16 @@ async function pedir(d: Dados, metodo: string, caminho: string, corpo?: unknown,
     req.contexto = { nivelApp: NIVEIS[uid] ?? 'nenhuma', usuario: { id: uid, nome: `U${uid}` }, ...contexto };
     req.parametros = { obter: async () => 30 };
     req.eventos = { publicar: async () => {}, inscreverUsuario: async () => {} };
-    req.modulos = { imobiliario: { buscarPorChave: async () => ({ achados: new Map([['x', {}]]) }) } };
+    req.modulos = { imobiliario: {
+      buscarPorChave: async () => ({ achados: new Map([['x', {}]]) }),
+      // No módulo, o imóvel 10 é gleba e os outros são lotes; o 404 não existe.
+      chamar: async (_m: string, c: string) => {
+        const id = Number(c.split('/').pop());
+        if (id === 404) throw Object.assign(new Error('Imóvel não encontrado'), { status: 404 });
+        return { id, tipo: id === 10 ? 'gleba' : 'lote', removido_em: null };
+      },
+    } };
+    if (contexto.semModulo) req.modulos = undefined;
     next();
   });
   app.use(rotas);
@@ -300,4 +309,106 @@ test('tabela desatualizada: quem só lê recebe a situação certa e não grava;
 test('sem nível no app, a leitura é recusada', async () => {
   const r = await pedir(await comMembros(), 'GET', '/imoveis/situacao', undefined, 99);
   assert.deepEqual([r.status, r.j.codigo], [403, 'SEM_PERMISSAO']);
+});
+
+test('gravação entre as duas leituras: quem só lê não recebe estudo de antes com situação de depois', async () => {
+  // Os dois sentidos da ordem: a aprovação cai depois da 1ª leitura, qualquer que seja ela.
+  const d = await comMembros();
+  d.semear('estudo_membros', { estudo_id: 7, usuario_id: LEITOR, funcao: 'leitor' });
+  const original = d.varrerTudo.bind(d);
+  let aprovar = true;
+  d.varrerTudo = async (t, o) => {
+    const linhas = await original(t, o);
+    if (aprovar && (t === 'terreno_situacoes' || t === 'estudos')) {
+      aprovar = false;
+      d.crua('estudos', 7).status = 'aprovado';
+      d.linhas('terreno_situacoes', { imovel_nucleo_id: 14 })[0].situacao = 'comprometido';
+    }
+    return linhas;
+  };
+  const t = terrenos((await pedir(d, 'GET', '/imoveis/situacao', undefined, LEITOR)).j).get('lote:14');
+  assert.ok(!aprovar, 'a gravação simultânea aconteceu');
+  assert.deepEqual([t.situacao, t.estudos[0].status], ['comprometido', 'aprovado']);
+});
+
+// ── Marcação à mão ──
+
+test('marcar e voltar ao automático: grava a marca da pessoa e devolve o que a regra calcula', async () => {
+  const d = await cenario();
+  const ler = async (chave: string) => {
+    const t = terrenos((await pedir(d, 'GET', '/imoveis/situacao')).j).get(chave);
+    return t && [t.situacao, t.origem, t.observacao];
+  };
+  // Terreno citado (lote 14, em estudo) e terreno que ninguém cita (lote 88, livre).
+  for (const [id, antes, depois] of [[14, ['em_estudo', 'automatica', null], ['em_estudo', 'automatica', null]], [88, undefined, undefined]] as const) {
+    assert.deepEqual(await ler(`lote:${id}`), antes);
+    const r = await pedir(d, 'PUT', `/imoveis/situacao/lote/${id}`, { situacao: 'usado', observacao: '  vendido em 2025 ' }, EDITOR);
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+    assert.deepEqual(await ler(`lote:${id}`), ['usado', 'manual', 'vendido em 2025']);
+    assert.equal(d.linhas('terreno_situacoes', { imovel_nucleo_id: id })[0].autor_id, EDITOR);
+    // Marcar de novo troca a marca, sem criar segunda linha.
+    assert.equal((await pedir(d, 'PUT', `/imoveis/situacao/lote/${id}`, { situacao: 'comprometido' }, EDITOR)).status, 200);
+    assert.deepEqual(await ler(`lote:${id}`), ['comprometido', 'manual', null]);
+    assert.equal(d.linhas('terreno_situacoes', { imovel_nucleo_id: id }).length, 1);
+    const via = id === 14 ? ['PATCH', '/remover', EDITOR] as const : ['DELETE', '', ADMIN] as const;
+    assert.equal((await pedir(d, via[0], `/imoveis/situacao/lote/${id}${via[1]}`, {}, via[2])).status, 200);
+    assert.deepEqual(await ler(`lote:${id}`), depois);
+    assert.deepEqual(d.linhas('terreno_situacoes', { imovel_nucleo_id: id }).map((l) => [l.origem, l.observacao, l.autor_id]),
+      id === 14 ? [['automatica', null, null]] : []);
+  }
+  assert.deepEqual(tabela(d), doZero(d));
+  // Sem marca para desfazer, a rota responde igual e não muda nada.
+  const linhas = structuredClone(d.linhas('terreno_situacoes'));
+  assert.equal((await pedir(d, 'PATCH', '/imoveis/situacao/lote/14/remover', {}, EDITOR)).status, 200);
+  assert.deepEqual(d.linhas('terreno_situacoes'), linhas);
+});
+
+test('marcar a gleba não mexe no lote de mesmo id', async () => {
+  const d = await cenario();
+  assert.equal((await pedir(d, 'PUT', '/imoveis/situacao/gleba/10', { situacao: 'usado' })).status, 200);
+  const t = terrenos((await pedir(d, 'GET', '/imoveis/situacao')).j);
+  assert.deepEqual([t.get('gleba:10').situacao, t.get('lote:10').situacao], ['usado', 'em_estudo']);
+  assert.equal((await pedir(d, 'PATCH', '/imoveis/situacao/gleba/10/remover')).status, 200);
+  assert.deepEqual(tabela(d), doZero(d));
+});
+
+test('voltar ao automático com o estudo numa Empresa devolve "usado", e não o status do estudo', async () => {
+  const d = await cenario();
+  d.crua('estudos', 7).status = 'aprovado';
+  d.tabelas.empresas = [{ id: 9, nome: 'SPE Sul', removido_em: null }];
+  const lote14 = async () => terrenos((await pedir(d, 'GET', '/imoveis/situacao')).j).get('lote:14');
+  assert.equal((await pedir(d, 'PUT', '/estudos/7/empresa', { empresa_id: 9 })).status, 200);
+  assert.deepEqual([(await lote14()).situacao, (await lote14()).origem], ['usado', 'automatica']);
+  assert.equal((await pedir(d, 'PUT', '/imoveis/situacao/lote/14', { situacao: 'comprometido' }, EDITOR)).status, 200);
+  assert.deepEqual([(await lote14()).situacao, (await lote14()).origem], ['comprometido', 'manual']);
+  assert.equal((await pedir(d, 'PATCH', '/imoveis/situacao/lote/14/remover', {}, EDITOR)).status, 200);
+  assert.equal(tabela(d)['lote:14'], 'usado');
+});
+
+test('marcação recusada não grava nada, e a mensagem diz o campo', async () => {
+  const d = await cenario();
+  const antes = structuredClone(d.tabelas);
+  const usado = { situacao: 'usado' };
+  const casos: Array<[string, string, unknown, number, any, number, string, RegExp?]> = [
+    ['PUT', '/lote/14', usado, LEITOR, {}, 403, 'SEM_PERMISSAO'],
+    ['PATCH', '/lote/14/remover', {}, LEITOR, {}, 403, 'SEM_PERMISSAO'],
+    ['DELETE', '/lote/14', {}, LEITOR, {}, 403, 'SEM_PERMISSAO'],
+    ['PUT', '/lote/14', usado, 99, {}, 403, 'SEM_PERMISSAO'],
+    ['PUT', '/lote/14', usado, ADMIN, { tokenSomenteLeitura: true }, 403, 'SEM_PERMISSAO'],
+    ['PUT', '/casa/14', usado, EDITOR, {}, 400, 'CAMPO_INVALIDO', /Tipo do terreno/],
+    ['PATCH', '/casa/14/remover', {}, EDITOR, {}, 400, 'CAMPO_INVALIDO', /Tipo do terreno/],
+    ['PUT', '/lote/14', {}, EDITOR, {}, 400, 'CAMPO_INVALIDO', /"Situação"/],
+    ['PUT', '/lote/14', { situacao: 'em_estudo' }, EDITOR, {}, 400, 'CAMPO_INVALIDO', /"Situação"/],
+    ['PUT', '/lote/14', { ...usado, observacao: 7 }, EDITOR, {}, 400, 'CAMPO_INVALIDO', /"Observação"/],
+    ['PUT', '/lote/404', usado, EDITOR, {}, 404, 'IMOVEL_NAO_ENCONTRADO'],
+    ['PUT', '/gleba/14', usado, EDITOR, {}, 422, 'TIPO_IMOVEL_INVALIDO'],
+    ['PUT', '/lote/14', usado, EDITOR, { semModulo: true }, 502, 'MODULO_INDISPONIVEL'],
+  ];
+  for (const [metodo, caminho, corpo, uid, contexto, status, codigo, frase] of casos) {
+    const r = await pedir(d, metodo, `/imoveis/situacao${caminho}`, corpo, uid, contexto);
+    const quem = `${metodo} ${caminho} ${JSON.stringify(corpo)} ${uid}`;
+    assert.deepEqual([r.status, r.j.codigo], [status, codigo], quem);
+    if (frase) assert.match(r.j.mensagem, frase, quem);
+  }
+  assert.deepEqual(d.tabelas, antes);
 });

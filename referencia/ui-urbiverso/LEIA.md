@@ -69,6 +69,11 @@
 > `urbi-barra-progresso` de `docs/ui-componentes-conteudo.md` do SDK fixado (`131.0.0`). Com eles,
 > **41 primitivos e 251 props**. Mesma regra: quem rodar o sincronizador remove esta nota.
 >
+> **Oitava leva fora do carimbo:** a prop `href` do `urbi-botao`, para o link do estudo na aba Terrenos do
+> Painel, escrita à mão a partir do `declare class UrbiBotao` do `dist/index.d.ts` do SDK fixado
+> (`131.0.0`). Com ela, **41 primitivos e 252 props**. Mesma regra: quem rodar o sincronizador remove
+> esta nota.
+>
 > As doze entradas são conferidas pela bateria `scripts/testar-guards-ui.sh`, na seção que lê este
 > espelho de verdade: uma tag de cada com prop declarada passa, com prop inventada reprova. As props
 > de tamanho delas (`largura*` do `urbi-3-colunas`, `min`/`gap` do `urbi-grid`, `gap` do

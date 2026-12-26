@@ -59,6 +59,7 @@ export const caso = {
           if (im === 'recusado') throw Object.assign(new Error('Sem permissão'), { status: 403 });
           return { id: Number(m[1]), tipo, id_legivel: `Q5-L${m[1]}`, ...CARIMBO, ...im };
         }
+        if (rota === '/imoveis/situacao') return { dados: [] };
         if (rota.startsWith('/lote-parametros')) {
           w.consultas.push(rota);
           if (o.cadastros === 'erro') throw new Error('sem resposta');

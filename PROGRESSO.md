@@ -4,6 +4,21 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Situação do terreno nas telas e marcação à mão (issue 1219, fase 2 de Terrenos e Empresas)
+
+Sem migração, `versao`, `schema.json`, dependência ou mudança de conta. O manifesto só ganhou as rotas novas.
+
+- **Painel, aba Terrenos:** coluna Situação com selo, os estudos que citam o terreno com link, a contagem dos que a pessoa não pode abrir e
+  filtro por situação. O tipo (gleba ou lote) saiu de coluna própria para baixo do nome: com a coluna nova, a tabela não cabia em meia tela.
+- **Terreno do estudo:** cada imóvel, vinculado ou candidato, traz a situação e os outros estudos que o citam. É aviso, não trava.
+- **Marcação à mão:** nível de escrita marca Comprometido ou Usado com observação e volta ao automático, no detalhe do terreno. O imóvel é
+  conferido no módulo antes de gravar. A plataforma só deixa `admin` usar `DELETE`, então a tela usa `PATCH …/remover`.
+- **Leitura que falha** mostra "—" e o aviso com "Tentar de novo", nunca "Livre". A situação é relida a cada entrada na aba.
+- `GET /imoveis/situacao` lê a tabela antes dos estudos: quem só lê não recebe mais metade de antes e metade de depois de uma gravação.
+- **Celular, medido com os componentes reais** (`scripts/celular/rodar.mjs`, 390 e 360px): `colapsarMobile` numa coluna só da `urbi-tabela` põe
+  as outras lado a lado, e o nome do imóvel saía cortado. A prop saiu e o teste recusa que volte.
+- **Fica para o dono:** a conferência visual na instância.
+
 ## 2026-12-26 — Empresas e alocação de estudos no servidor (issue 1220, fase 3 de Terrenos e Empresas)
 
 Migração `046`, sem dado a transformar, e `versao` 0.1.45. Só servidor: nenhuma tela, dependência ou conta alterada.
@@ -36,7 +51,8 @@ Migração `045`, `versao` 0.1.44. Só servidor: nenhuma tela, dependência, per
 - **Uma regra só**, em `backend/terreno-situacao.ts`. O recálculo roda na transação de cada escrita que muda a resposta: vincular, desvincular,
   status, excluir, duplicar, criar Avançado e arquivar parados. Linha manual não é tocada.
 - **Restaurar estudo** é da Lixeira da plataforma, que não avisa o app: `GET /imoveis/situacao` confere a tabela, responde a situação certa
-  e grava o que falta quando quem lê tem nível de escrita. Quem tem só leitura não grava nada. Por gravar, a rota não é ferramenta de agente de
+  e grava o que falta quando quem lê tem nível de escrita. Quem tem só leitura, inclusive por token somente leitura, recebe a
+  situação certa e não corrige a tabela. Por gravar, a rota não é ferramenta de agente de
   IA, como a leitura das curvas.
 - `GET /imoveis/situacao` traz os estudos que citam cada terreno, de qualquer status; de quem a pessoa não pode abrir, só a contagem.
 - **Usado** só passa a ocorrer com as Empresas: a fase 3 liga `estudoAlocado`, que hoje responde sempre não.

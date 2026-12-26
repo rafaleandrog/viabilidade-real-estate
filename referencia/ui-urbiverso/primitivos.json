@@ -652,6 +652,14 @@
           "tipo": "String",
           "reflete": false,
           "de": "UrbiBotao"
+        },
+        {
+          "propriedade": "href",
+          "atributo": "href",
+          "so_propriedade": false,
+          "tipo": "String",
+          "reflete": false,
+          "de": "UrbiBotao"
         }
       ],
       "atributos_convencao": [
@@ -678,7 +686,8 @@
         }
       ],
       "risco_box_model": false,
-      "risco_box_model_altura": false
+      "risco_box_model_altura": false,
+      "origem_manual": "Prop `href` escrita à mão a partir de node_modules/@urbiverso/sdk/dist/index.d.ts (declare class UrbiBotao; SDK 131.0.0); a próxima execução do sincronizador a substitui."
     },
     "urbi-card": {
       "classe": "UrbiCard",

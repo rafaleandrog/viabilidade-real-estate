@@ -1,5 +1,5 @@
-// Validação dos campos que o cliente manda para `estudos`, `mercado_regioes` e
-// `empresas` (`POST`/`PATCH`/`PUT`), antes do banco: o que não cabe na coluna volta como `400`
+// Validação dos campos que o cliente manda para `estudos`, `mercado_regioes`,
+// `terreno_situacoes` e `empresas`, antes do banco: o que não cabe na coluna volta como `400`
 // com o nome do campo na tela, em vez de estourar na gravação.
 //
 // Tipo, opções, tamanho e precisão vêm do `schema.json` — não há segunda lista.
@@ -11,7 +11,7 @@
 import esquema from '../../schema.json';
 import { numeroEstrito } from './coercao-numerica.js';
 
-type Tabela = 'estudos' | 'mercado_regioes' | 'empresas';
+type Tabela = 'estudos' | 'mercado_regioes' | 'terreno_situacoes' | 'empresas';
 
 interface Coluna {
   tipo: string;
@@ -58,10 +58,15 @@ export const ROTULOS_DE_OPCAO: Record<Tabela, Record<string, Record<string, stri
   mercado_regioes: {
     ultima_coleta_status: { ok: 'Coletado', sem_fonte_externa: 'Sem fonte externa', sem_ia: 'Sem IA', erro: 'Erro' },
   },
+  terreno_situacoes: {
+    tipo_imovel: { gleba: 'Gleba', lote: 'Lote' },
+    situacao: { em_estudo: 'Em estudo', comprometido: 'Comprometido', usado: 'Usado' },
+    origem: { automatica: 'Automática', manual: 'Marcada à mão' },
+  },
   empresas: {},
 };
 
-/** Como a tela chama cada campo. Há teste: toda coluna das duas tabelas, fora a que só o servidor escreve e as aposentadas. */
+/** Como a tela chama cada campo. Há teste: toda coluna das tabelas, fora a que só o servidor escreve e as aposentadas. */
 export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
   estudos: {
     id_legivel: 'Identificador',
@@ -216,6 +221,14 @@ export const ROTULOS_DE_CAMPO: Record<Tabela, Record<string, string>> = {
     ultima_coleta_itens: 'Itens da última coleta',
     ultima_coleta_msg: 'Mensagem da última coleta',
   },
+  terreno_situacoes: {
+    tipo_imovel: 'Tipo do terreno',
+    imovel_nucleo_id: 'Terreno',
+    situacao: 'Situação',
+    origem: 'Origem da situação',
+    observacao: 'Observação',
+    autor_id: 'Quem marcou',
+    },
   empresas: {
     nome: 'Nome da Empresa',
     descricao: 'Descrição da Empresa',
