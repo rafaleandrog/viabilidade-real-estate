@@ -18,6 +18,7 @@ Só tela. Sem migração, `versao`, `schema.json`, permissão, dependência ou c
 - Reler não apaga o que a pessoa digitou e não salvou. Resposta atrasada de outro estudo ou de outra região é descartada.
 - Cada tela tem caso de render com a leitura caindo. As capturas foram olhadas em 1360, 390 e 360px, nos dois temas, com desenho aproximado
   dos componentes da plataforma: a instância não foi usada, então falta conferir lá.
+
 ## 2026-12-26 — Valor inválido em estudo e região responde 400, não 500 (issue 1156)
 
 Sem migração, `versao`, `schema.json`, permissão ou dependência. Nenhuma conta mudou.
