@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { coagirNumericosDeclarados, numeroEstrito } from './coercao-numerica.js';
 import { lerImovelNoModulo, type HelperImobiliario } from './terrenos-imobiliario.js';
+import { erro, erroInesperado, textoDaFalha } from './resposta-erro.js';
 
 export const rotasLoteParametros: ReturnType<typeof Router> = Router();
 
@@ -300,10 +301,6 @@ export async function gravarParametros(
   }
 }
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 function podeEscrever(req: Request): boolean {
   const nivel = req.contexto?.nivelApp;
   return nivel === 'escrita' || nivel === 'admin';
@@ -355,9 +352,8 @@ rotasLoteParametros.get('/lote-parametros', async (req: Request, res: Response) 
     }
     const dados = await listarTodosParametros(banco);
     res.json({ dados, total: dados.length });
-  } catch (e: any) {
-    console.error('Erro em GET /lote-parametros:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -388,9 +384,8 @@ rotasLoteParametros.put('/lote-parametros/:imovelId', async (req: Request, res: 
     });
     if (r.http === 400) { erro(res, 400, r.codigo, r.mensagem); return; }
     res.status(r.http).json(r.registro);
-  } catch (e: any) {
-    console.error('Erro em PUT /lote-parametros/:imovelId:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -448,8 +443,8 @@ export async function importarParametros(
       });
       if (r.http === 400) resultados.push({ imovel_nucleo_id: id, ok: false, erro: r.mensagem });
       else resultados.push({ imovel_nucleo_id: id, ok: true, criado: r.http === 201 });
-    } catch (e: any) {
-      resultados.push({ imovel_nucleo_id: id, ok: false, erro: e?.message || 'erro ao gravar' });
+    } catch (e) {
+      resultados.push({ imovel_nucleo_id: id, ok: false, erro: textoDaFalha('importação de parâmetros de lote', e, 'erro ao gravar') });
     }
   }
   return { resultados };
@@ -466,8 +461,7 @@ rotasLoteParametros.post('/lote-parametros/importar', async (req: Request, res: 
     }
     res.json(await importarParametros(req.dados! as unknown as DadosParametros, itens,
       await glebasEntre(req.modulos?.imobiliario as HelperGlebas | undefined, itens)));
-  } catch (e: any) {
-    console.error('Erro em POST /lote-parametros/importar:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

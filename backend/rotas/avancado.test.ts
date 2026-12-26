@@ -209,7 +209,7 @@ test('recalcularTravados normaliza travado_duracao=false em TODOS os eventos (#2
   // código atual escreve esse valor — cronogramaPadrao() já nasce com os 5
   // eventos em false — mas o dado antigo sobrevivia no banco porque só
   // travado_inicio era recalculado aqui. Editar a duração do Lançamento desse
-  // estudo tomava 422 (avancado.ts:432) mesmo a regra de 1 mês já não existindo.
+  // estudo tomava 422 mesmo a regra de 1 mês já não existindo.
   const legado = cronogramaPadrao().map((e) =>
     e.evento === 'lancamento' ? { ...e, travado_duracao: true } : e,
   );

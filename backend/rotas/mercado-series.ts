@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { erroInesperado } from './resposta-erro.js';
 
 // Leitura agregada das coletas de mercado para a aba Regiões monitoradas: uma
 // varredura só de `mercado_coletas`, na janela, para todas as regiões. "Coleta"
@@ -46,8 +47,7 @@ rotasMercadoSeries.get('/mercado/coletas-recentes', async (req: Request, res: Re
     const desde = inicioJanela(ate);
     const linhas = await req.dados!.varrerTudo('mercado_coletas', { filtros: { 'data_coleta[gte]': desde } });
     res.json({ desde, ate, regioes: agregarColetas(linhas, desde, ate) });
-  } catch (e: any) {
-    console.error('Erro em GET mercado/coletas-recentes:', e);
-    res.status(500).json({ erro: true, codigo: 'ERRO_INTERNO', mensagem: e.message });
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

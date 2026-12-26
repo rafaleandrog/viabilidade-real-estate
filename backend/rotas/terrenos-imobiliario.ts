@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { idDeRota } from './coercao-numerica.js';
+import { erro } from './resposta-erro.js';
 
 export const rotasTerrenosImobiliario: ReturnType<typeof Router> = Router();
 
@@ -14,10 +15,6 @@ export type HelperImobiliario = {
 
 // Só estes parâmetros atravessam para o módulo.
 const PARAMETROS = ['por_pagina', 'pagina', 'busca'] as const;
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 async function repassar(req: Request, res: Response, caminho: string, comQuery: boolean): Promise<void> {
   const helper = req.modulos?.imobiliario as HelperImobiliario | undefined;

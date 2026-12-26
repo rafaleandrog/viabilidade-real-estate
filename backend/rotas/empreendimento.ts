@@ -3,6 +3,7 @@ import { acessoLeituraEstudo, acessoEscritaEstudo, acessoNegado } from '../permi
 import { idDeRota } from './coercao-numerica.js';
 import { comUrl } from './url-arquivo.js';
 import { capaDoEstudo, capaVemAntes, ehSecao, validarLink, validarNome } from '../../frontend/documento-regras.js';
+import { erro, erroInesperado, MENSAGEM_DO_ARQUIVO, Recusa } from './resposta-erro.js';
 
 // Rotas dos documentos do estudo (`estudo_documentos`): os itens do Data room, que são
 // arquivo ou link, e a imagem principal. O upload cru vai pelo endpoint genérico do
@@ -14,37 +15,6 @@ import { capaDoEstudo, capaVemAntes, ehSecao, validarLink, validarNome } from '.
 // PATCH /estudos/:id (blocklist — passam direto).
 
 export const rotasEmpreendimento: ReturnType<typeof Router> = Router();
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
-/** Recusa decidida dentro da transação: desfaz tudo e sai com o status próprio. */
-class Recusa extends Error {
-  constructor(readonly http: number, readonly codigo: string, mensagem: string) { super(mensagem); }
-}
-
-/** O que a pessoa pode fazer. O texto da plataforma é escrito para quem programa. */
-const MENSAGEM_DO_ARQUIVO: Record<string, string> = {
-  ARQUIVOS_NAO_ENCONTRADO: 'O arquivo não existe mais. Escolha o arquivo de novo.',
-  ARQUIVOS_UPLOAD_EXPIRADO: 'O arquivo enviado não está mais disponível. Escolha o arquivo de novo.',
-  ARQUIVOS_UPLOAD_DE_OUTRO_USUARIO: 'Este arquivo foi enviado por outra pessoa. Escolha o arquivo de novo.',
-  ARQUIVOS_DESTINO_INVALIDO: 'Este arquivo foi enviado para outro lugar do app. Escolha o arquivo de novo.',
-};
-
-/**
- * A plataforma recusa um upload (vencido, de outro usuário, de outro destino) lançando um
- * erro com `codigo` `ARQUIVOS_…` e `status`. É recusa do pedido, não falha do servidor.
- */
-function responderFalha(res: Response, onde: string, e: any): void {
-  const http = Number(e?.http ?? e?.status);
-  if (typeof e?.codigo === 'string' && http >= 400 && (e.http || http < 500) && (e.http || e.codigo.startsWith('ARQUIVOS_'))) {
-    erro(res, http, e.codigo, MENSAGEM_DO_ARQUIVO[e.codigo] ?? e.message);
-    return;
-  }
-  console.error(`Erro em ${onde}:`, e);
-  erro(res, 500, 'ERRO_INTERNO', e?.message);
-}
 
 const CATEGORIAS = ['imagem_principal', 'render', 'planta'];
 
@@ -93,8 +63,8 @@ rotasEmpreendimento.get('/estudos/:id/empreendimento/documentos', async (req: Re
     const capa = capaDoEstudo(linhas);
     const docs = await Promise.all(linhas.map(async (d) => ({ ...await comUrl(req, d), principal: d === capa })));
     res.json({ dados: docs });
-  } catch (e: any) {
-    responderFalha(res, 'GET empreendimento/documentos', e);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -147,8 +117,8 @@ rotasEmpreendimento.post('/estudos/:id/empreendimento/documentos', async (req: R
       });
     });
     res.status(201).json({ ...await comUrl(req, doc), principal: marcarCapa });
-  } catch (e: any) {
-    responderFalha(res, 'POST empreendimento/documentos', e);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -203,8 +173,8 @@ rotasEmpreendimento.patch('/estudos/:id/empreendimento/documentos/:docId', async
       return salvo;
     });
     res.json(await comUrl(req, doc));
-  } catch (e: any) {
-    responderFalha(res, 'PATCH empreendimento/documento', e);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -224,8 +194,8 @@ async function removerDocumentoEmpreendimento(req: Request, res: Response): Prom
     }
     await req.dados!.deletar('estudo_documentos', docId);
     res.json({ ok: true });
-  } catch (e: any) {
-    responderFalha(res, 'remover (PATCH …/remover ou DELETE) empreendimento/documento', e);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE

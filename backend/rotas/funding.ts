@@ -8,6 +8,7 @@ import { idDeRota } from './coercao-numerica.js';
 import {
   ancorarLinhaCusto, ancorarLinhaCustoEmFase, lerCronograma, CAMPOS_OPERACAO, coagirOuRecusar,
 } from './avancado.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 // Rotas de Funding (#355, item 48 da Rodada 7) — CRUD de
 // `avancado_funding_operacoes`, as OPERAÇÕES de captação do estudo Avançado.
@@ -86,10 +87,6 @@ const CAMPOS_PERCENTUAL_0_100 = ['exposicao_minima', 'percentual_financiavel', '
 
 /** Default de `modo_retorno` — o mesmo do banco (`schema.json`) e do motor. */
 const MODO_RETORNO_PADRAO = 'permuta_financeira';
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 /** Carrega o estudo e garante nível avançado (422 NIVEL_INVALIDO se preliminar). */
 async function estudoAvancado(req: Request, res: Response): Promise<any | null> {
@@ -327,14 +324,13 @@ rotasFunding.get('/estudos/:id/avancado/funding', async (req: Request, res: Resp
     if (!estudo) return;
     if (!(await exigirLeitura(req, res, estudo))) return;
     res.json(await listarOperacoes(req, estudo.id));
-  } catch (e: any) {
-    console.error('Erro em GET /avancado/funding:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // POST /estudos/:id/avancado/funding
-rotasFunding.post('/estudos/:id/avancado/funding', async (req: Request, res: Response) => {
+rotasFunding.post('/estudos/:id/avancado/funding', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -368,14 +364,13 @@ rotasFunding.post('/estudos/:id/avancado/funding', async (req: Request, res: Res
 
     const criada = await req.dados!.criar('avancado_funding_operacoes', dados);
     res.status(201).json(criada);
-  } catch (e: any) {
-    console.error('Erro em POST /avancado/funding:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // PATCH /estudos/:id/avancado/funding/:oid
-rotasFunding.patch('/estudos/:id/avancado/funding/:oid', async (req: Request, res: Response) => {
+rotasFunding.patch('/estudos/:id/avancado/funding/:oid', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudo = await estudoAvancado(req, res);
     if (!estudo) return;
@@ -427,9 +422,8 @@ rotasFunding.patch('/estudos/:id/avancado/funding/:oid', async (req: Request, re
 
     const atualizado = await req.dados!.atualizar('avancado_funding_operacoes', oid, dados);
     res.json(atualizado);
-  } catch (e: any) {
-    console.error('Erro em PATCH /avancado/funding/:oid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -458,9 +452,8 @@ async function removerOperacaoFunding(req: Request, res: Response): Promise<void
     }
     await req.dados!.deletar('avancado_funding_operacoes', oid);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /avancado/funding/:oid:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE

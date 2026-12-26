@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Erro inesperado do servidor vira frase em português (issue 1212)
+
+Sem migração, `versao`, `schema.json`, manifesto, dependência ou mudança de conta.
+
+- `backend/rotas/resposta-erro.ts` é o único lugar que responde o erro que a rota não previu. A pessoa lê uma frase; o erro original vai para
+  o log, com o método e o padrão da rota, sem credencial, e-mail, CPF nem a linha recusada pelo banco.
+- Causas reconhecidas por código do SDK ou do PostgreSQL, nunca por texto: a tabela está em `docs/README.md`. O que o SDK lança sem código
+  ("Erros de validação: …") continua 500, com a frase genérica.
+- Rota de escrita com corpo ausente, nulo, lista ou texto responde 400. `PATCH …/analise-mercado/regiao` sem a chave deixou de apagar a região.
+- A falha de um documento do Apelo e a de um lote da importação também não levam mais o texto interno.
+- `backend/resposta-erro.test.ts` chama todas as rotas com tudo fora do ar e varre o código versionado: rota nova que devolva o texto reprova.
+- **Fora:** o motivo da falha que a coleta de mercado registra (`backend/rotinas.ts`) e a recusa do módulo imobiliário seguem como estavam.
 ## 2026-12-26 — Falha de leitura fica na tela, com "Tentar de novo" (issue 1153)
 
 Só tela. Sem migração, `versao`, `schema.json`, permissão, dependência ou conta alterada.

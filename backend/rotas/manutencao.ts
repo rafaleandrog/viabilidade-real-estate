@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { publicarEvento, payloadStatusAlterado } from '../eventos-viabilidade.js';
+import { erroInesperado } from './resposta-erro.js';
 
 export const rotasManutencao: ReturnType<typeof Router> = Router();
 
@@ -32,8 +33,7 @@ rotasManutencao.post('/manutencao/arquivar-inativos', async (req: Request, res: 
       arquivados++;
     }
     res.json({ ok: true, arquivados, prazo_dias: prazoDias });
-  } catch (e: any) {
-    console.error('Erro em POST /manutencao/arquivar-inativos:', e);
-    res.status(500).json({ erro: true, codigo: 'ERRO_INTERNO', mensagem: e.message });
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

@@ -32,6 +32,7 @@ import { coagirNumericosOuLancar, idDeRota, numeroEstrito } from './coercao-nume
 import { validarCampos } from './validacao-campos.js';
 import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
 import { capaVemAntes } from '../../frontend/documento-regras.js';
+import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
 export const rotasEstudos: ReturnType<typeof Router> = Router();
 
@@ -306,10 +307,6 @@ export function montarCopiaEstudo(orig: Record<string, any>): Record<string, any
   return coagirNumericosOuLancar('estudos', omitirValoresNulos(copia));
 }
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 
 // Anexa `imagem_principal_url` (URL assinada da capa) a cada estudo da lista, para
 // o thumbnail da tabela de estudos (S7 · #90). `estudo_documentos` é `restrito` →
@@ -481,7 +478,7 @@ async function anexarImoveis(req: Request, estudos: any[]): Promise<void> {
 // ---------------------------------------------------------------
 // POST /estudos — criar (auto-adiciona o criador como editor)
 // ---------------------------------------------------------------
-rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
+rotasEstudos.post('/estudos', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const podeCriar = req.contexto?.nivelApp === 'escrita' || req.contexto?.nivelApp === 'admin';
     if (!podeCriar) {
@@ -548,9 +545,8 @@ rotasEstudos.post('/estudos', async (req: Request, res: Response) => {
 
     await publicarEvento(req, 'estudo_criado', payloadEstudoCriado(estudo, req.contexto!.usuario.nome));
     res.status(201).json(estudo);
-  } catch (e: any) {
-    console.error('Erro em POST /estudos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -608,9 +604,8 @@ rotasEstudos.get('/estudos', async (req: Request, res: Response) => {
     // sai na leitura (a listagem também é ferramenta de IA). O nome é `nome`.
     for (const e of estudos) delete e.nome_exibicao;
     res.json({ dados: estudos, total: estudos.length });
-  } catch (e: any) {
-    console.error('Erro em GET /estudos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -659,16 +654,15 @@ rotasEstudos.get('/estudos/:id', async (req: Request, res: Response) => {
         podeEditarImoveis: podeEditar && estudo.status === 'rascunho',
       },
     });
-  } catch (e: any) {
-    console.error('Erro em GET /estudos/:id:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // ---------------------------------------------------------------
 // PATCH /estudos/:id — editar premissas
 // ---------------------------------------------------------------
-rotasEstudos.patch('/estudos/:id', async (req: Request, res: Response) => {
+rotasEstudos.patch('/estudos/:id', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -708,9 +702,8 @@ rotasEstudos.patch('/estudos/:id', async (req: Request, res: Response) => {
 
     const atualizado = await req.dados!.atualizar('estudos', estudoId, dados);
     res.json({ ...atualizado, nome_exibicao: undefined }); // ver GET /estudos: o nome é `nome`
-  } catch (e: any) {
-    console.error('Erro em PATCH /estudos/:id:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -755,9 +748,8 @@ async function removerEstudo(req: Request, res: Response): Promise<void> {
     const removido = await req.dados!.remover('estudos', estudoId, req.contexto!.usuario.id);
     if (!removido) { erro(res, 404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado'); return; }
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) /estudos/:id:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -839,9 +831,8 @@ rotasEstudos.post('/estudos/:id/duplicar', async (req: Request, res: Response) =
 
     await publicarEvento(req, 'estudo_criado', payloadEstudoCriado(novo, req.contexto!.usuario.nome));
     res.status(201).json(novo);
-  } catch (e: any) {
-    console.error('Erro em POST /estudos/:id/duplicar:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -862,7 +853,7 @@ rotasEstudos.post('/estudos/:id/duplicar', async (req: Request, res: Response) =
 // porque o gate é conceito de rota tanto quanto de tela.
 export { gateTransicao };
 
-rotasEstudos.post('/estudos/:id/status', async (req: Request, res: Response) => {
+rotasEstudos.post('/estudos/:id/status', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -933,9 +924,8 @@ rotasEstudos.post('/estudos/:id/status', async (req: Request, res: Response) => 
       payloadStatusAlterado(atualizado ?? estudo, statusAnterior, novoStatus, req.contexto!.usuario.nome),
     );
     res.json({ ...(atualizado ?? { ...estudo, status: novoStatus }), nome_exibicao: undefined }); // ver GET /estudos
-  } catch (e: any) {
-    console.error('Erro em POST /estudos/:id/status:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 

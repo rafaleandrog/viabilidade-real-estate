@@ -9,12 +9,9 @@ import {
 } from '../apelo-comercial.js';
 import { localidadeDoEstudo } from './localidade-estudo.js';
 import { comUrl } from './url-arquivo.js';
+import { daIA, erro, erroInesperado, exigirCorpo, textoDaFalha } from './resposta-erro.js';
 
 export const rotasApelo: ReturnType<typeof Router> = Router();
-
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
 
 /** Garante uma linha de apelo_comercial para o estudo (cria vazia se não existir). */
 async function garantirApelo(req: Request, estudoId: number): Promise<any> {
@@ -39,14 +36,13 @@ rotasApelo.get('/estudos/:id/apelo-comercial', async (req: Request, res: Respons
       documentos = await Promise.all(d.dados.map((doc: any) => comUrl(req, doc)));
     }
     res.json({ apelo, documentos, fatores: FATORES });
-  } catch (e: any) {
-    console.error('Erro em GET apelo-comercial:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
 // POST /estudos/:id/apelo-comercial/documentos — associar upload + metadados
-rotasApelo.post('/estudos/:id/apelo-comercial/documentos', async (req: Request, res: Response) => {
+rotasApelo.post('/estudos/:id/apelo-comercial/documentos', exigirCorpo, async (req: Request, res: Response) => {
   try {
     const estudoId = idDeRota(req.params.id);
     if (isNaN(estudoId)) { erro(res, 400, 'ID_INVALIDO', 'ID deve ser um número'); return; }
@@ -67,9 +63,8 @@ rotasApelo.post('/estudos/:id/apelo-comercial/documentos', async (req: Request, 
       texto_adicional: texto_adicional || null,
     });
     res.status(201).json(doc);
-  } catch (e: any) {
-    console.error('Erro em POST apelo documentos:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
 
@@ -96,9 +91,8 @@ async function removerDocumentoApelo(req: Request, res: Response): Promise<void>
     }
     await req.dados!.deletar('apelo_comercial_documentos', docId);
     res.json({ ok: true });
-  } catch (e: any) {
-    console.error('Erro ao remover (PATCH …/remover ou DELETE) apelo documento:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 }
 // #860: remover é PATCH …/remover, porque o shell só deixa `admin` usar DELETE
@@ -143,13 +137,15 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
       if (doc.texto_adicional) partes.push(`[${doc.tipo_dado || 'texto'}] ${doc.texto_adicional}`);
       if (doc.documento) {
         try {
-          const ext = await req.ia.extrairConteudo({ arquivo_id: Number(doc.documento) },
-            { instrucao: 'Extraia o texto e as tabelas relevantes deste documento imobiliário.' });
+          const ext = await daIA(() => req.ia!.extrairConteudo({ arquivo_id: Number(doc.documento) },
+            { instrucao: 'Extraia o texto e as tabelas relevantes deste documento imobiliário.' }));
           const conteudo = typeof ext.conteudo === 'string' ? ext.conteudo : JSON.stringify(ext.conteudo);
           partes.push(`[${doc.tipo_dado || 'documento'}] ${conteudo}`);
-        } catch (err: any) {
-          console.warn('Falha ao extrair documento', doc.id, err);
-          falhas.push({ doc_id: doc.id, nome_arquivo: doc.nome_arquivo ?? null, erro: err?.message || 'Falha na extração' });
+        } catch (err) {
+          falhas.push({
+            doc_id: doc.id, nome_arquivo: doc.nome_arquivo ?? null,
+            erro: textoDaFalha(`extração do documento ${doc.id} do Apelo`, err, 'Não foi possível ler este documento.'),
+          });
         }
       }
     }
@@ -186,11 +182,11 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
       partes,
     });
 
-    const resposta = await req.ia.consultar({
+    const resposta = await daIA(() => req.ia!.consultar({
       contexto,
       schema: SCHEMA_RESPOSTA,
       instrucoes_sistema: instrucoesSistema(estudo.tipo_empreendimento),
-    });
+    }));
     // A normalização é a trava real (mesmo padrão de mercado-ia.ts): reconstrói
     // os 6 fatores × 4 perguntas na ordem canônica e descarta nota fora de 1–5.
     const dados = normalizarRespostaApelo(resposta?.dados);
@@ -219,8 +215,7 @@ rotasApelo.post('/estudos/:id/apelo-comercial', async (req: Request, res: Respon
     // Score ausente é ausente, não zero: o 422 acima garante `geral` numérico aqui.
     await publicarEvento(req, 'apelo_comercial_concluido', payloadApeloConcluido(estudo, geral));
     res.json({ ...atualizado, falhas });
-  } catch (e: any) {
-    console.error('Erro em POST apelo-comercial (IA):', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });

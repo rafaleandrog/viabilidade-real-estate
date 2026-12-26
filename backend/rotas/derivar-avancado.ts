@@ -23,6 +23,7 @@ import {
 } from '../../frontend/fluxo-shared.js';
 import { chaveTipologiaLinha, reservarPermutasFisicas } from '../../frontend/fluxo-caixa-motor.js';
 import { areaDoTerreno } from '../../frontend/terreno-estudo.js';
+import { erro, erroInesperado } from './resposta-erro.js';
 
 // ─────────────────────────────────────────────────────────────────
 // Criação de um estudo AVANÇADO a partir de um PRELIMINAR
@@ -658,10 +659,6 @@ export async function executarDerivacao(
 // POST /estudos/:id/derivar-avancado
 // ─────────────────────────────────────────────────────────────────
 
-function erro(res: Response, http: number, codigo: string, mensagem: string) {
-  res.status(http).json({ erro: true, codigo, mensagem });
-}
-
 function dataDeHoje(): string {
   const d = new Date();
   const dd = String(d.getDate()).padStart(2, '0');
@@ -717,8 +714,7 @@ rotasDerivarAvancado.post('/estudos/:id/derivar-avancado', async (req: Request, 
     await publicarEvento(req, 'estudo_criado', payloadEstudoCriado(novo, req.contexto!.usuario.nome));
 
     res.status(201).json({ estudo: novo, relatorio: plano.relatorio });
-  } catch (e: any) {
-    console.error('Erro em POST /estudos/:id/derivar-avancado:', e);
-    erro(res, 500, 'ERRO_INTERNO', e.message);
+  } catch (e) {
+    erroInesperado(req, res, e);
   }
 });
