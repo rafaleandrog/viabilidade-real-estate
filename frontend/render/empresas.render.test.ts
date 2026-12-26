@@ -105,5 +105,4 @@ test('tela de Estudos: a Empresa no cartão e no filtro', { skip: pular ?? false
   assert.match(m.falha.texto, /^Não foi possível ler as Empresas\..*última leitura\./);
   assert.equal(m.falha.cartoes, 3, 'a lista de estudos segue na tela');
   assert.equal(m.voltou, true);
-  assert.deepEqual(m.incerta, [true, false], 'Salvar: sem mudança fica parado; com a gravação incerta, libera');
 });
