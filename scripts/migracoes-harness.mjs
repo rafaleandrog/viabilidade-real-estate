@@ -74,6 +74,25 @@ const SEED = {
     { id: 17, nome: 'Estudo Q', nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
     { id: 18, nome: 'Estudo R', nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
     { id: 19, nome: 'Estudo S', nivel_analise: 'avancado', tipo_empreendimento: 'incorporacao' },
+    { id: 21, nome: 'Estudo T', nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', status: 'rascunho' },
+    { id: 22, nome: 'Estudo U', nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', status: 'aprovado' },
+    { id: 23, nome: 'Estudo V', nivel_analise: 'preliminar', tipo_empreendimento: 'incorporacao', status: 'reprovado' },
+    { id: 24, nome: 'Estudo W', nivel_analise: 'preliminar', tipo_empreendimento: 'loteamento', status: 'em_analise' },
+  ],
+  // A `045` cria a situação de cada terreno citado. Os estudos 21 a 24 cobrem os status que contam
+  // e os que não contam; o vínculo 7 não tem tipo (o do loteamento é gleba) e repete o id de um lote.
+  estudo_imoveis: [
+    { id: 1, estudo_id: 21, imovel_nucleo_id: 500, tipo_imovel: 'lote' },
+    { id: 2, estudo_id: 22, imovel_nucleo_id: 500, tipo_imovel: 'lote' },
+    { id: 3, estudo_id: 21, imovel_nucleo_id: 501, tipo_imovel: 'lote' },
+    { id: 4, estudo_id: 23, imovel_nucleo_id: 502, tipo_imovel: 'lote' },
+    { id: 5, estudo_id: 22, imovel_nucleo_id: 503, tipo_imovel: 'lote' },
+    { id: 6, estudo_id: 999, imovel_nucleo_id: 504, tipo_imovel: 'lote' }, // estudo excluído
+    { id: 7, estudo_id: 24, imovel_nucleo_id: 500, tipo_imovel: null },
+  ],
+  // Marcada à mão: a migração não a toca, embora o terreno tenha estudo aprovado.
+  terreno_situacoes: [
+    { id: 1, tipo_imovel: 'lote', imovel_nucleo_id: 503, situacao: 'usado', origem: 'manual' },
   ],
   avancado_cronograma: [
     { id: 1, estudo_id: 1, evento: 'planejamento', inicio_mes: 1, duracao_meses: 6 },
@@ -575,6 +594,20 @@ console.log('\n4) cadeia completa em ordem, sobre dados existentes');
         if (n2 !== 0) erro('043 — idempotência', new Error(`2ª passada escreveu ${n2} linha(s)`));
         else ok('043 — 2ª passada não escreve nada');
       }
+    }
+
+    // A `045`: uma linha por terreno citado por estudo que conta, pela situação mais forte.
+    {
+      const retrato = (b) => (b.db.get('terreno_situacoes') ?? [])
+        .map((l) => `${l.tipo_imovel}:${l.imovel_nucleo_id}=${l.situacao}/${l.origem}`).sort().join(' ');
+      const esperado = 'gleba:500=em_estudo/automatica lote:500=comprometido/automatica '
+        + 'lote:501=em_estudo/automatica lote:503=usado/manual';
+      if (retrato(banco) !== esperado) erro('045 — situação dos terrenos', new Error(`esperado ${esperado}; veio ${retrato(banco)}`));
+      else ok('045 — uma linha por terreno citado, pela mais forte; manual, reprovado e excluído de fora');
+      const { criar } = banco.escritas;
+      await lista.find((x) => x.arq.startsWith('045_')).fn({ dados: banco });
+      if (banco.escritas.criar !== criar) erro('045 — idempotência', new Error('a 2ª passada escreveu'));
+      else ok('045 — 2ª passada não escreve nada');
     }
 
     // #585: a `037` faz o backfill de `estudos.juros_tabela_aa_padrao` a partir

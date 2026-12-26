@@ -1,6 +1,6 @@
 // `req.dados` em memória, com os verbos que o backend do app usa (buscar,
 // listar, varrerTudo, criar, atualizar, atualizarSe, atualizarVarios, existe,
-// remover, deletar, transaction). Só para o smoke de celular (`rodar.mjs`):
+// remover, deletar, criarOuAtualizar, transaction). Só para o smoke de celular (`rodar.mjs`):
 // não reproduz SQL, RLS, tipos de coluna nem paginação real — o suficiente para
 // o app montar as telas com dados coerentes. Não use como referência do
 // contrato de `req.dados`; a fonte é o bundle do SDK (`docs/banco-de-dados.md`).
@@ -72,6 +72,10 @@ export function criarDados() {
     async deletar(t, id) {
       const ls = tabela(t); const i = ls.findIndex((l) => String(l.id) === String(id));
       return i < 0 ? null : ls.splice(i, 1)[0];
+    },
+    async criarOuAtualizar(t, chave, valores) {
+      const l = tabela(t).find((x) => chave.every((c) => String(x[c]) === String(valores[c])));
+      return l ? api.atualizar(t, l.id, { ...valores, removido_em: null }) : api.criar(t, valores);
     },
     async transaction(fn) { return fn(api); },
   };

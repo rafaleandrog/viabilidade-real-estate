@@ -16,6 +16,7 @@ import {
   payloadStatusAlterado,
 } from '../eventos-viabilidade.js';
 import { gerarIdentificacao } from '../identificacao.js';
+import { recalcularDoEstudo } from '../terreno-situacao.js';
 import {
   gateTransicao,
   nomeEstudoLimpo,
@@ -745,7 +746,11 @@ async function removerEstudo(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const removido = await req.dados!.remover('estudos', estudoId, req.contexto!.usuario.id);
+    const removido = await req.dados!.transaction(async (trx) => {
+      const linha = await trx.remover('estudos', estudoId, req.contexto!.usuario.id);
+      if (linha) await recalcularDoEstudo(trx, estudo);
+      return linha;
+    });
     if (!removido) { erro(res, 404, 'ESTUDO_NAO_ENCONTRADO', 'Estudo não encontrado'); return; }
     res.json({ ok: true });
   } catch (e) {
@@ -798,6 +803,7 @@ rotasEstudos.post('/estudos/:id/duplicar', async (req: Request, res: Response) =
           tipo_imovel: im.tipo_imovel,
         })));
       }
+      await recalcularDoEstudo(trx, criado);
 
       // #609 — as estruturas filhas de remapeamento simples (catálogo de
       // Produtos, análise de mercado, apelo comercial). Ver `FILHAS_SIMPLES`
@@ -917,7 +923,11 @@ rotasEstudos.post('/estudos/:id/status', exigirCorpo, async (req: Request, res: 
       if (!cat.ok) { erro(res, 422, cat.codigo ?? 'SOMA_ALV_INVALIDA', cat.mensagem ?? 'Os produtos devem somar 100% da base'); return; }
     }
 
-    const atualizado = await req.dados!.atualizar('estudos', estudoId, { status: novoStatus });
+    const atualizado = await req.dados!.transaction(async (trx) => {
+      const linha = await trx.atualizar('estudos', estudoId, { status: novoStatus });
+      await recalcularDoEstudo(trx, estudo);
+      return linha;
+    });
     await publicarEvento(
       req,
       'estudo_status_alterado',

@@ -96,7 +96,31 @@ só unidades e preço.
 | `avancado_curvas` | As curvas de distribuição, globais da instância (a Curva S padrão e as criadas pelo administrador). |
 | `mercado_regioes` | As regiões monitoradas (`nome`, `uf`, `palavras_chave`, `ativa`) e o estado da última coleta (`ultima_coleta_em`, `_status`, `_itens`, `_msg`). |
 | `lote_parametros` | O cadastro do **terreno** (lote ou gleba do módulo imobiliário) no schema do app, sem escrever nada no módulo. Um registro por imóvel, ligado pelo `imovel_nucleo_id` — o id do imóvel no módulo, numeração que lote e gleba dividem —, **único**. Localização, em lote e gleba: `cidade` (até 100 caracteres), `uf` (sigla) e `localizacao` (bairro, setor ou endereço, até 200). Parâmetros urbanísticos, só em lote: `coef_minimo`, `coef_maximo` (decimal 6,2), `gabarito_maximo` (decimal 8,2), `uos` e `uso` (texto, informativos; na tela a UOS é escolhida numa lista e o uso sai dela) e `origem` (de onde veio o dado, por exemplo o nome do arquivo importado). **Carimbo** do lote no momento do cadastro dos parâmetros (registro só com localização não tem): `parcelamento_id`, `rua`, `numero_lote`, `quadra`, `conjunto` e `area_m2`, tirados dos campos do lote — nunca do nome legível. A aba Terrenos compara o carimbo com o lote de hoje: parcelamento, rua, número, quadra ou conjunto diferentes marcam o vínculo como "Lote mudou" e bloqueiam a edição dos parâmetros até reconfirmar; só a área diferente alerta (pode ser retificação) e o registro segue valendo. `carimbo_chave` é mantida pelo servidor (um resumo de tamanho fixo da identidade do lote) e serve só para a gravação conferir, num único comando, que ninguém reconfirmou o vínculo no meio; não é editável; `conteudo_chave` faz o mesmo para o conteúdo editável (localização, coeficientes, gabarito, UOS, uso e origem). Registro geral da instância, não de um estudo; editável por quem tem nível de escrita no app. |
+| `terreno_situacoes` | A situação de cada **terreno** do módulo imobiliário, no schema do app, sem escrever nada no módulo. Único por `[tipo_imovel, imovel_nucleo_id]`: gleba e lote podem ter o mesmo id. `situacao` (`em_estudo`, `comprometido`, `usado`), `origem` (`automatica` ou `manual`), `observacao` e `autor_id`. Terreno sem linha é **livre**. Ver [Situação do terreno](#situação-do-terreno). |
 | `mercado_coletas` | O que a coleta (rotina diária ou **Coletar agora**) guardou por região (`tipo`, `titulo`, `resumo`, `url`, `fonte`, `publicado_em`, `relevancia`, `preco_m2`, `bruto`). `preco_m2` (decimal 12,2) é opcional: o preço de venda por m², só quando o item o traz. |
+
+## Situação do terreno
+
+A situação diz o que os estudos fazem com um terreno. É aviso, não trava: o mesmo terreno pode estar em
+vários estudos, inclusive em mais de um aprovado.
+
+| Situação | Quando |
+|---|---|
+| `usado` | há estudo aprovado que cita o terreno e está alocado a uma Empresa; o app ainda não tem Empresas, então a regra não a produz |
+| `comprometido` | há estudo aprovado que cita o terreno |
+| `em_estudo` | há estudo em Rascunho ou Em análise que cita o terreno |
+| sem linha (livre) | nenhum dos casos acima |
+
+Vale a situação mais forte, na ordem da tabela. Estudo reprovado, arquivado ou excluído não conta.
+
+O app refaz a situação dos terrenos afetados na mesma transação de cada escrita que a muda: vincular ou
+desvincular terreno, mudar o status, excluir ou duplicar o estudo, criar um Avançado a partir de um
+Preliminar e arquivar os parados. Se a situação não puder ser gravada, a escrita também não é. Restaurar
+um estudo pela Lixeira da plataforma não passa pelo app: `GET /imoveis/situacao` já responde a situação
+certa, e a linha gravada é corrigida na leitura seguinte de quem tem nível de escrita no app, ou por
+`POST /imoveis/situacao/recalcular`. A leitura de quem tem só leitura não grava nada.
+
+Linha com `origem` `manual` nunca é alterada nem apagada por essa regra.
 
 ## O que a duplicação de estudo copia
 
@@ -150,13 +174,14 @@ resposta e nas notas do estudo novo.
 
 ## Referências lógicas — colunas de id sem chave estrangeira
 
-Quatro colunas guardam id de outra linha sem FK no banco, cada uma por um motivo, e nenhuma deve ser
+Cinco colunas guardam id de outra linha sem FK no banco, cada uma por um motivo, e nenhuma deve ser
 "corrigida" para `referencia`:
 
 | Coluna | Por quê |
 |---|---|
 | `estudo_imoveis.imovel_nucleo_id` | o alvo vive no Núcleo, fora do schema do app; ao vincular, a rota confere no módulo imobiliário que o imóvel existe (`404 IMOVEL_NAO_ENCONTRADO` se não existir, `502` se o módulo não responder) |
 | `lote_parametros.imovel_nucleo_id` | idem — e é o que garante que o dado de um terreno não seja confundido com o de outro |
+| `terreno_situacoes.imovel_nucleo_id` | idem, sempre junto de `tipo_imovel` |
 | `estudos.permuta_fisica_produto_id` | quebra do ciclo com `preliminar_produtos` (abaixo) |
 | `estudos.permuta_fisica_nr_produto_id` | idem |
 
