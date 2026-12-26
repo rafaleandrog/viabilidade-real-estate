@@ -185,12 +185,17 @@ test('estudo já alocado: abrir a tela lê o nome da Empresa', async () => {
     tela._abrirEmpresa();
     tela.empresaEscolha = '';
     await tela._salvarEmpresa();
-    assert.deepEqual([tela.empresaAberta, tela.salvandoEmpresa, tela.empresaIncerta], [true, false, false]);
+    assert.deepEqual([tela.empresaAberta, tela.salvandoEmpresa, tela.empresaIncerta, tela.empresaErro], [false, false, false, '']);
     assert.equal(tela._textoEmpresa(), 'sem Empresa');
-    // Nem a releitura chega: a janela deixa gravar de novo a escolha que a tela dá como a atual.
+    // Nem a releitura chega: a janela fica aberta, travada até a releitura acabar, e depois deixa gravar de novo.
+    tela._abrirEmpresa();
     semRede = true;
+    const carregarEmpresas = tela._carregarEmpresas;
+    let travada = false;
+    tela._carregarEmpresas = async () => { travada = tela.salvandoEmpresa; await carregarEmpresas.call(tela); };
     await tela._salvarEmpresa();
-    assert.equal(tela.empresaIncerta, true);
+    tela._carregarEmpresas = carregarEmpresas;
+    assert.deepEqual([travada, tela.empresaAberta, tela.salvandoEmpresa, tela.empresaIncerta], [true, true, false, true]);
   } finally { (globalThis as any).urbiVerso.api = api; }
   tela.empresaEscolha = String(empresa.id);
   await tela._salvarEmpresa();
@@ -223,6 +228,7 @@ test('menu do app: toda aba do Painel tem a sua entrada, na mesma ordem', () => 
   const { nav } = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
   const abas = (new ViabTelaDashboard() as any)._abas;
   assert.deepEqual(nav.map((n: any) => [n.titulo, n.icone]), abas.map((a: any) => [a.label, a.icone]));
+  assert.equal(nav.find((n: any) => n.titulo === 'Empresas').rota, '/empresas');
 });
 
 test('leitura das Empresas que falha não vira lista vazia, nem apaga a que já estava na tela', async () => {

@@ -1,12 +1,12 @@
 ---
 titulo: Empresas
-descricao: Como agrupar estudos numa Empresa — criar, editar e excluir, escolher a Empresa de cada estudo, filtrar por ela e quais estudos entram no consolidado.
+descricao: Como agrupar estudos numa Empresa — criar, editar e excluir, escolher a Empresa de cada estudo e filtrar por ela.
 ---
 <!-- Siga o framework de documentação (docs/shell/documentacao.md) ao editar este arquivo -->
 
 # Empresas
 
-> Uma Empresa reúne os estudos de um mesmo negócio. Só os aprovados entram no consolidado dela.
+> Uma Empresa reúne os estudos de um mesmo negócio.
 
 ## O que é
 
@@ -19,7 +19,7 @@ está. Ela não é o grupo comercial das receitas do estudo Avançado, que divid
 |---|---|
 | **Alocar** | Escolher a Empresa de um estudo. Um estudo fica em **no máximo uma** Empresa; escolher outra o tira da anterior. |
 | **Estudos** | Quantos estudos estão na Empresa, em qualquer status, nível ou tipo. |
-| **Aprovados** | Quantos deles estão aprovados. São os que entram no consolidado. |
+| **Aprovados** | Quantos deles estão aprovados. |
 
 As duas contagens incluem os estudos que você não acessa. A Empresa não dá acesso a estudo nenhum: quem vê
 cada estudo continua sendo quem é membro dele.

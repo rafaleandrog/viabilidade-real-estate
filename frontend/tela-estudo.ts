@@ -853,13 +853,16 @@ export class ViabTelaEstudo extends LitElement {
       const [atual] = await Promise.all([semLancar(buscarEstudo(id)), this._carregarEmpresas()]);
       if (Number(this._estudoSalvo?.id) !== id) return;
       this.empresaIncerta = !!atual?.erro;
-      if (!atual?.erro) {
+      const gravou = !atual?.erro && String(atual.empresa_id ?? '') === String(empresaId ?? '');
+      if (!atual?.erro && !gravou) {
         this._estudoSalvo = { ...this._estudoSalvo, empresa_id: atual.empresa_id ?? null };
         this._recompor();
       }
-      this.empresaErro = res.mensagem || 'Não foi possível gravar a Empresa.';
-      this.salvandoEmpresa = false;
-      return;
+      if (!gravou) {
+        this.empresaErro = res.mensagem || 'Não foi possível gravar a Empresa.';
+        this.salvandoEmpresa = false;
+        return;
+      }
     }
     this.salvandoEmpresa = false;
     this.empresaIncerta = false;
