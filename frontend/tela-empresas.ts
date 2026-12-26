@@ -158,7 +158,7 @@ export class ViabTelaEmpresas extends LitElement {
             </urbi-grid>` : html`
             <urbi-linha expandir gap="12px">
               <div expandir></div>
-              <urbi-grid expandir min=${minDaFileira('80px', 2)} gap="8px">${numeros}</urbi-grid>
+              <urbi-grid expandir min=${minDaFileira('72px', 2)} gap="8px">${numeros}</urbi-grid>
               ${botoes}
             </urbi-linha>`}
         </urbi-grid>

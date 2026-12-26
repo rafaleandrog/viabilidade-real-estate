@@ -9,8 +9,8 @@ import { declaracoesOciosas, larguraComOverflowDeDocumento, motivoParaPular, nao
 const pular = await motivoParaPular();
 const LARGURAS = [1360, 390, 360];
 
-async function medir(caso: string) {
-  const a = await verificarRender({ caso, larguras: LARGURAS });
+async function medir(caso: string, larguras = LARGURAS) {
+  const a = await verificarRender({ caso, larguras });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop não reproduzida e não declarada' + relato(a));
@@ -20,24 +20,26 @@ async function medir(caso: string) {
 }
 
 test('aba Empresas: cartões, criar, editar e excluir', { skip: pular ?? false }, async () => {
-  const a = await medir('empresas-lista');
-  for (const l of LARGURAS) {
+  // 880px: a lista mais estreita ainda lado a lado, onde os números quase não cabem junto dos botões.
+  const larguras = [...LARGURAS, 880];
+  const a = await medir('empresas-lista', larguras);
+  for (const l of larguras) {
     const m = a.extra?.[String(l)] as any;
     const [g0] = m.geometria;
     for (const g of m.geometria) {
       assert.deepEqual([g.foto, g.estudos, g.aprovados], [g0.foto, g0.estudos, g0.aprovados], `${l}px: números na mesma coluna`);
       assert.equal(g.menuDentro, true, `${l}px: o menu fica dentro do cartão`);
       assert.equal(g.nomeAltura, g0.nomeAltura, `${l}px: o nome longo fica em uma linha`);
-      assert.equal(g.empilhado, l < 900, `${l}px: números abaixo do nome só no celular`);
+      assert.equal(g.empilhado, l < 880, `${l}px: números abaixo do nome só no celular`);
       assert.ok(g.nomeLargura >= 200, `${l}px: sobra largura para o nome (${g.nomeLargura}px)`);
       // O desenho do cartão de estudo: à direita e juntos no computador; em três colunas, a partir da foto, no celular.
-      if (l >= 900) {
+      if (l >= 880) {
         assert.ok(g.sobras.every((s: number) => Math.abs(s) <= 1), `${l}px: número e rótulo encostam à direita (${g.sobras})`);
         assert.ok(g.inicioDosNumeros > 0.7, `${l}px: os números ficam no fim do cartão (${g.inicioDosNumeros})`);
       } else assert.ok(Math.abs(g.passo - (g.larguraDoBloco + 8) / 3) <= 1, `${l}px: cada número ocupa um terço (${g.passo} de ${g.larguraDoBloco})`);
     }
     assert.ok(g0.estudos < g0.aprovados);
-    if (l < 900) assert.equal(g0.estudos, g0.foto, `${l}px: os números começam na linha da foto`);
+    if (l < 880) assert.equal(g0.estudos, g0.foto, `${l}px: os números começam na linha da foto`);
   }
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.textos, [['120', '48'], ['1', '0'], ['0', '0']]);

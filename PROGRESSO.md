@@ -15,8 +15,9 @@ Só aparência: sem migração, `versao`, `schema.json`, manifesto ou backend. N
 - **Cartão da Empresa:** Estudos e Aprovados no desenho do cartão de estudo, à direita no computador e em três colunas no celular.
 - **Terreno do estudo:** respiro de 8px entre nome, selo, textos e botões, e de 16px entre um terreno e outro.
 - Cada geometria tem teste de render (`painel-terrenos-alinhamento`, `empresas-lista` e `terreno-nucleo-situacao`), conferido por mutação.
-- **Fica para o dono:** conferir na instância, depois da release. As outras tabelas do app que empilham no celular têm o mesmo desalinho e não
-  foram tocadas.
+- **Fica para o dono:** conferir na instância, depois da release. As tabelas de Cenários, Funding, Análise de mercado e Benchmark têm o mesmo
+  desalinho no celular e não foram tocadas.
+
 ## 2026-12-26 — Página da Empresa com o fluxo consolidado (issue 1223, fase 6 de Terrenos e Empresas)
 
 Só frontend, documentação e smoke: sem migração, `versao`, `schema.json`, rota de backend ou dependência. Nenhum número existente muda.
