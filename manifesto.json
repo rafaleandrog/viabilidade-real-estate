@@ -1,7 +1,7 @@
 {
   "identidade": "rafaleandrog/viabilidade-real-estate::viabilidade",
   "nome": "Estudo de Viabilidade",
-  "versao": "0.1.43",
+  "versao": "0.1.44",
   "shell_min": "0.56.23",
   "sdk_min": 109,
   "descricao": "Análise econômico-financeira de empreendimentos imobiliários (Loteamento e Incorporação) — proforma automática, comparação de cenários, sensibilidade e análise de mercado do imóvel por IA.",
@@ -200,6 +200,8 @@
     },
     "lote_parametro_salvar": {"rota": "PUT /lote-parametros/:imovelId", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
     "lote_parametro_importar": {"rota": "POST /lote-parametros/importar", "classe": "auxiliar_de_tela", "motivo": "A escrita por agente de IA não foi liberada pelo dono do app; a rota atende só a tela."},
+    "terreno_situacao_listar": {"rota": "GET /imoveis/situacao", "classe": "auxiliar_de_tela", "motivo": "Situação dos terrenos e estudos que os citam, para as telas de terreno; a leitura também corrige a situação gravada que ficou desatualizada."},
+    "terreno_situacao_recalcular": {"rota": "POST /imoveis/situacao/recalcular", "classe": "auxiliar_de_tela", "motivo": "Manutenção do administrador: refaz a situação de todos os terrenos. A escrita por agente de IA não foi liberada pelo dono do app."},
     "terreno_gleba_listar": {
       "rota": "GET /terrenos/glebas",
       "descricao": "Lista as glebas do cadastro imobiliário da instância, em páginas. Recusa com 403 quando o administrador não liberou a leitura de imóveis ao app.",

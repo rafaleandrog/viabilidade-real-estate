@@ -22,6 +22,7 @@ class Dados {
   async varrerTudo(t: string, o: any = {}) { return this.filtrar(t, o.filtros); }
   async criar(t: string, d: any) { return this.semear(t, d); }
   async atualizar(t: string, id: number, d: any) { return Object.assign(await this.buscar(t, id), d); }
+  async criarOuAtualizar(t: string, _chave: string[], d: any) { return this.semear(t, d); }
   async transaction(f: (x: any) => any) { return f(this); }
 }
 

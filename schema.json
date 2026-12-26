@@ -539,6 +539,20 @@
       },
       "indices": [["parcelamento_id"]],
       "unicos": [["imovel_nucleo_id"]]
+    },
+
+    "terreno_situacoes": {
+      "acesso_externo": "restrito",
+      "colunas": {
+        "tipo_imovel":       { "tipo": "texto", "limite": 10, "opcoes": ["gleba", "lote"], "obrigatorio": true },
+        "imovel_nucleo_id":  { "tipo": "inteiro", "obrigatorio": true },
+        "situacao":          { "tipo": "texto", "limite": 20, "opcoes": ["em_estudo", "comprometido", "usado"], "obrigatorio": true },
+        "origem":            { "tipo": "texto", "limite": 20, "opcoes": ["automatica", "manual"], "padrao": "automatica", "obrigatorio": true },
+        "observacao":        { "tipo": "texto_longo" },
+        "autor_id":          { "tipo": "referencia", "tabela_ref": "shell.usuarios", "campos_incluir": ["nome as autor_nome", "avatar_url as autor_avatar_url"] }
+      },
+      "indices": [["imovel_nucleo_id"]],
+      "unicos": [["tipo_imovel", "imovel_nucleo_id"]]
     }
   }
 }

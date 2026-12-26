@@ -1,5 +1,7 @@
 import { Router, type Request, type Response } from 'express';
-import { exigirEditor, acessoLeituraEstudo, acessoNegado } from '../permissoes-estudo.js';
+import { exigirEditor, acessoLeituraEstudo, acessoNegado, leituraBloqueadaPorStatus } from '../permissoes-estudo.js';
+import { funcaoEfetivaDoMembro } from '../../frontend/membros-regras.js';
+import { lerSituacoes, recalcularSituacoes, terrenoDoVinculo } from '../terreno-situacao.js';
 import { idDeRota } from './coercao-numerica.js';
 import { erro, erroInesperado, exigirCorpo } from './resposta-erro.js';
 
@@ -9,6 +11,63 @@ export const rotasImoveisEstudo: ReturnType<typeof Router> = Router();
 // Loteamento → exatamente 1 gleba. Incorporação → 1+ lotes.
 // imovel_nucleo_id é referência lógica, sem FK, a um imóvel (gleba/lote) do
 // módulo imobiliário da plataforma — a tela o lê pelas rotas `/terrenos/*`.
+
+// ── Situação dos terrenos (regra e gravação em `../terreno-situacao.ts`) ──
+
+/**
+ * Quais estudos a pessoa pode abrir, pela mesma regra de `GET /estudos` e do detalhe: ser membro não
+ * basta, o leitor não abre rascunho nem arquivado.
+ */
+async function quemPodeAbrir(req: Request): Promise<(estudo: Record<string, any>) => boolean> {
+  const nivel = req.contexto?.nivelApp;
+  if (nivel === 'admin') return () => true;
+  const membros = await req.dados!.varrerTudo('estudo_membros', { filtros: { usuario_id: req.contexto!.usuario.id } });
+  const funcoes = new Map(membros.map((m) => [Number(m.estudo_id), funcaoEfetivaDoMembro(String(m.funcao), nivel)]));
+  return (estudo) => {
+    const funcao = funcoes.get(Number(estudo.id));
+    return !!funcao && !leituraBloqueadaPorStatus(estudo.status, { ehLeitor: funcao === 'leitor', ehAdminApp: false });
+  };
+}
+
+// GET /imoveis/situacao — por terreno, a situação gravada e os estudos que o citam. Quem não pode
+// abrir um estudo não recebe nome, id nem status dele: só a contagem.
+rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) => {
+  try {
+    if (!['leitura', 'escrita', 'admin'].includes(String(req.contexto?.nivelApp))) {
+      erro(res, 403, 'SEM_PERMISSAO', 'Sem permissão para ler a situação dos terrenos');
+      return;
+    }
+    const podeAbrir = await quemPodeAbrir(req);
+    const dados = (await lerSituacoes(req.dados!)).map(({ terreno, linha, estudos }) => {
+      const visiveis = estudos.filter(podeAbrir);
+      return {
+        ...terreno,
+        situacao: linha?.situacao ?? null, // nulo = livre
+        origem: linha?.origem ?? null,
+        observacao: linha?.observacao ?? null,
+        estudos: visiveis.map((e) => ({ id: Number(e.id), nome: e.nome, status: e.status })),
+        estudos_sem_acesso: estudos.length - visiveis.length,
+      };
+    });
+    res.json({ dados, total: dados.length });
+  } catch (e) {
+    erroInesperado(req, res, e);
+  }
+});
+
+// POST /imoveis/situacao/recalcular — refaz a situação de todos os terrenos (admin do app)
+rotasImoveisEstudo.post('/imoveis/situacao/recalcular', async (req: Request, res: Response) => {
+  try {
+    if (req.contexto?.nivelApp !== 'admin') {
+      erro(res, 403, 'SEM_PERMISSAO', 'Só o administrador do app recalcula a situação dos terrenos');
+      return;
+    }
+    const alterados = await req.dados!.transaction((trx) => recalcularSituacoes(trx, 'todos'));
+    res.json({ ok: true, alterados });
+  } catch (e) {
+    erroInesperado(req, res, e);
+  }
+});
 
 // GET /estudos/:id/imoveis
 rotasImoveisEstudo.get('/estudos/:id/imoveis', async (req: Request, res: Response) => {
@@ -76,10 +135,14 @@ rotasImoveisEstudo.post('/estudos/:id/imoveis', exigirCorpo, async (req: Request
     const conferido = await conferirImovelNoModulo(req.modulos?.imobiliario, tipoImovel, imovelNucleoId);
     if (!conferido.ok) { erro(res, conferido.http, conferido.codigo, conferido.mensagem); return; }
 
-    const criado = await req.dados!.criar('estudo_imoveis', {
-      estudo_id: estudoId,
-      imovel_nucleo_id: imovelNucleoId,
-      tipo_imovel: tipoImovel,
+    const criado = await req.dados!.transaction(async (trx) => {
+      const vinculo = await trx.criar('estudo_imoveis', {
+        estudo_id: estudoId,
+        imovel_nucleo_id: imovelNucleoId,
+        tipo_imovel: tipoImovel,
+      });
+      await recalcularSituacoes(trx, [{ tipo_imovel: tipoImovel, imovel_nucleo_id: imovelNucleoId }]);
+      return vinculo;
     });
     res.status(201).json(criado);
   } catch (e) {
@@ -109,7 +172,11 @@ async function desvincularImovel(req: Request, res: Response): Promise<void> {
       erro(res, 404, 'VINCULO_NAO_ENCONTRADO', 'Vínculo não encontrado neste estudo');
       return;
     }
-    await req.dados!.deletar('estudo_imoveis', vinculoId);
+    await req.dados!.transaction(async (trx) => {
+      await trx.deletar('estudo_imoveis', vinculoId);
+      const terreno = terrenoDoVinculo(vinculo, estudo);
+      if (terreno) await recalcularSituacoes(trx, [terreno]);
+    });
     res.json({ ok: true });
   } catch (e) {
     erroInesperado(req, res, e);

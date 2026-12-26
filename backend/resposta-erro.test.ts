@@ -132,6 +132,7 @@ const SEM_CORPO = [
   'POST /estudos/:id/duplicar', 'POST /estudos/:id/derivar-avancado', 'POST /estudos/:id/apelo-comercial',
   'POST /estudos/:id/analise-mercado', 'POST /estudos/:id/analise-mercado/coletar', 'POST /benchmarks/semear',
   'POST /avancado/curvas/semear', 'POST /manutencao/arquivar-inativos',
+  'POST /imoveis/situacao/recalcular',
 ];
 
 test('corpo ausente, nulo, lista ou texto em rota de escrita responde 400, não 500', async () => {

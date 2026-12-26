@@ -32,6 +32,7 @@ class DadosFake {
   async varrerTudo(tabela: string, opts: { filtros?: Record<string, any> } = {}) {
     return (await this.listar(tabela, { ...opts, por_pagina: 100000 })).dados;
   }
+  async transaction<T>(cb: (trx: this) => Promise<T>): Promise<T> { return cb(this); }
   async atualizar(tabela: string, id: number, patch: Record<string, any>) {
     const t = this.tabelas.get(tabela)!; const a = { ...t.get(Number(id)), ...patch }; t.set(Number(id), a); return a;
   }
