@@ -55,23 +55,56 @@ export const caso = {
     await salvar();
     const marcou = { fechou: !janela(), chamadas: [...servidor.chamadas], selo: coluna(el)['LOTE-NORMAL'], gleba: coluna(el)['GLEBA-A'], avisos: avisos.splice(0) };
 
-    // Volta ao automático: falha avisa e mantém a marca; depois desfaz.
+    // Volta ao automático: só depois da confirmação. Abrir, cancelar e fechar não chamam o servidor.
+    const confirmacao = (): any => el.shadowRoot.querySelector('urbi-modal.confirmar-volta');
+    const texto = (campo: string) => limpo(confirmacao()?.querySelector(`[data-campo="${campo}"]`));
+    const pedirVolta = async (nome: string) => {
+      const detalhe = await selecionarTerreno(el, nome);
+      botaoDe(detalhe, /Voltar ao automático/).click();
+      await assentar(el);
+      return { aviso: texto('aviso'), autor: texto('autor') };
+    };
+    servidor.chamadas.length = 0;
+    const deOutro = await pedirVolta('GLEBA-A');
+    botaoDe(confirmacao(), /Cancelar/).click();
+    await assentar(el);
+    const cancelada = !confirmacao();
+    await pedirVolta('GLEBA-A');
+    confirmacao().dispatchEvent(new CustomEvent('urbi-modal:close'));
+    await assentar(el);
+    const semConfirmar = { deOutro, cancelada, fechada: !confirmacao(), chamadas: [...servidor.chamadas], selo: coluna(el)['GLEBA-A'], avisos: avisos.splice(0) };
+    const minha = await pedirVolta('LOTE-NORMAL');
+
+    // Falha: a janela fica com o erro e a marca continua; depois desfaz.
     d = el.shadowRoot.querySelector('#detalhe-terreno');
     servidor.falharGravacao = 'Outra gravação aconteceu ao mesmo tempo. Tente de novo.';
-    botaoDe(d, /Voltar ao automático/).click();
-    await assentar(el);
-    const naoVoltou = { selo: coluna(el)['LOTE-NORMAL'], avisos: avisos.splice(0) };
+    const confirmar = async () => { botaoDe(confirmacao(), /Apagar marcação/).click(); await assentar(el); };
+    await confirmar();
+    const naoVoltou = { erro: limpo(confirmacao().querySelector('urbi-banner')), selo: coluna(el)['LOTE-NORMAL'], avisos: avisos.splice(0) };
     servidor.falharGravacao = '';
     servidor.chamadas.length = 0;
-    botaoDe(d, /Voltar ao automático/).click();
-    await assentar(el);
-    const voltou = { chamadas: [...servidor.chamadas], selo: coluna(el)['LOTE-NORMAL'], botoes: botoes(d), avisos: avisos.splice(0) };
+    await confirmar();
+    const voltou = { fechou: !confirmacao(), chamadas: [...servidor.chamadas], selo: coluna(el)['LOTE-NORMAL'], botoes: botoes(d), avisos: avisos.splice(0) };
+
+    // A resposta se perdeu depois de gravar: a releitura sem a marca encerra a janela.
+    const api = u.api;
+    u.api = async (rota: string, opts?: any) => {
+      const r = await api(rota, opts);
+      return opts?.method === 'PATCH' ? { erro: true, mensagem: 'sem resposta' } : r;
+    };
+    const antes = structuredClone(servidor.situacoes);
+    await pedirVolta('GLEBA-A');
+    await confirmar();
+    const respostaPerdida = { fechou: !confirmacao(), selo: coluna(el)['GLEBA-A'], avisos: avisos.splice(0) };
+    u.api = api;
+    servidor.situacoes = antes;
+    await el._carregarSituacoes();
 
     // Leitor: a situação e a observação aparecem; os controles, não.
     u.contexto = () => ({ nivel: 'leitura', roles: [] });
     el.requestUpdate();
     d = await selecionarTerreno(el, 'GLEBA-A');
     const leitor = { observacao: limpo(d.querySelector('.observacao')), botoes: botoes(d) };
-    return { manual, abreCom, cancelou, automatico, falhou, marcou, naoVoltou, voltou, leitor };
+    return { manual, abreCom, cancelou, automatico, falhou, marcou, semConfirmar, minha, naoVoltou, voltou, respostaPerdida, leitor };
   },
 };

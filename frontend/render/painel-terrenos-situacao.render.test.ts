@@ -57,8 +57,19 @@ test('Terrenos: marcar à mão, voltar ao automático, e o leitor sem os control
     chamadas: [['PUT', '/imoveis/situacao/lote/3', { situacao: 'usado', observacao: 'Reservado' }], ['GET', '/imoveis/situacao', null]],
     selo: 'Usado Manual', gleba: 'Usado Manual', avisos: [['Situação marcada.', 'sucesso']],
   });
-  assert.deepEqual(m.naoVoltou, { selo: 'Usado Manual', avisos: [['Outra gravação aconteceu ao mesmo tempo. Tente de novo.', 'erro']] });
+  assert.deepEqual(m.semConfirmar, {
+    deOutro: {
+      aviso: 'A marcação de GLEBA-A e a observação serão apagadas, e a situação volta a seguir os estudos.',
+      autor: 'Quem marcou foi Marina Duarte de Albuquerque.',
+    },
+    cancelada: true, fechada: true, chamadas: [], selo: 'Usado Manual', avisos: [],
+  }, 'sem a confirmação, nada chega ao servidor');
+  assert.deepEqual(m.minha, { aviso: 'A marcação de LOTE-NORMAL e a observação serão apagadas, e a situação volta a seguir os estudos.', autor: '' },
+    'a marca é de quem clica: não há autor a citar');
+  assert.deepEqual(m.naoVoltou, { erro: 'Outra gravação aconteceu ao mesmo tempo. Tente de novo.', selo: 'Usado Manual', avisos: [] });
+  assert.deepEqual(m.respostaPerdida, { fechou: true, selo: 'Livre', avisos: [['A situação voltou a seguir os estudos.', 'sucesso']] });
   assert.deepEqual(m.voltou, {
+    fechou: true,
     chamadas: [['PATCH', '/imoveis/situacao/lote/3/remover', null], ['GET', '/imoveis/situacao', null]],
     selo: 'Livre', botoes: ['Marcar situação'], avisos: [['A situação voltou a seguir os estudos.', 'sucesso']],
   });
@@ -99,5 +110,20 @@ test('Terrenos: botões do detalhe na largura toda, links no selo, células na m
     assert.deepEqual([m.antes, m.depois], estreita ? [celular, computador] : [computador, celular], `${l}px: o alinhamento acompanha a largura`);
     assert.equal(m.fundos.length, 4);
     if (!estreita) assert.ok(Math.max(...m.fundos) - Math.min(...m.fundos) <= 1, `${l}px: campos e botão terminam na mesma linha (${m.fundos})`);
+  });
+});
+
+test('Terrenos: o aviso de visibilidade e a confirmação cabem na tela, no computador e no celular', { skip: pular ?? false }, async () => {
+  const larguras = [1360, 390, 360];
+  const medidas = await medida('painel-terrenos-situacao-janelas', larguras);
+  medidas.forEach((m, i) => {
+    const l = larguras[i];
+    assert.equal(m.marcar.texto, 'A observação é visível a todos que usam o app, inclusive quem não tem acesso aos estudos deste terreno.');
+    assert.equal(m.marcar.distancia, 4, `${l}px: o aviso fica logo embaixo do campo de observação`);
+    assert.equal(m.volta.texto, 'Quem marcou foi Marina Duarte de Albuquerque.');
+    for (const [nome, j] of Object.entries({ marcar: m.marcar, volta: m.volta }) as [string, any][]) {
+      assert.ok(j.altura > 0 && j.esquerda >= 0 && j.direita <= l, `${l}px, ${nome}: passa da borda (${j.esquerda} a ${j.direita})`);
+      assert.deepEqual(j.cortados, [], `${l}px, ${nome}: conteúdo cortado`);
+    }
   });
 });
