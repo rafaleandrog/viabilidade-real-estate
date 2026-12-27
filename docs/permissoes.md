@@ -22,19 +22,32 @@ disparar.
 | Função | Pode |
 |---|---|
 | `leitor` | ver e exportar. Não vê estudos em Rascunho nem Arquivado. |
-| `editor` | criar, editar, duplicar e remover itens do estudo (custos, tipologias, grupos, alocações, cenários, operações de funding, produtos e documentos); vincular e desvincular imóveis (só em Rascunho); excluir o próprio estudo só em Rascunho; enviar Rascunho para Em análise. Em Aprovado, Reprovado e Arquivado, toda escrita — remover inclusive — fica com o aprovador. Inclui o leitor. |
+| `editor` | criar, editar, duplicar e remover itens do estudo (custos, tipologias, grupos, alocações, cenários, operações de funding, produtos e documentos); vincular e desvincular imóveis (só em Rascunho); excluir o próprio estudo só em Rascunho; enviar Rascunho para Em análise; escolher a [Empresa](empresas) do estudo, em qualquer status. Em Aprovado, Reprovado e Arquivado, toda outra escrita — remover inclusive — fica com o aprovador. Inclui o leitor. |
 | `aprovador` | aprovar, reprovar, devolver ao Rascunho e reabrir um Arquivado; editar em qualquer status (exceto trocar imóvel fora de Rascunho). Inclui o editor. |
 
 Quem cria o estudo entra como `editor`. O `admin` do app age como aprovador em qualquer estudo, e é
 o único que entra num estudo sem membros — para re-adicionar quem precisar.
+
+### Terrenos e Empresas
+
+A situação dos terrenos e as Empresas não são de um estudo: o que vale é o nível no app.
+
+| Ação | Quem pode |
+|---|---|
+| Ver a situação de um terreno, a lista de Empresas e a página de cada uma | qualquer nível |
+| Marcar a situação de um terreno à mão e voltar ao automático | `escrita` ou `admin` |
+| Criar, editar e excluir Empresa | `escrita` ou `admin` |
+
+Nenhuma das duas abre um estudo a quem não o acessa. No terreno, os estudos fora do seu alcance aparecem só como
+quantidade; na página da Empresa, eles não entram na soma, e um aviso diz quantos são.
 
 ### Gerenciar membros
 
 O `editor` adiciona, troca e remove `leitor`es e `editor`es. Conceder a função `aprovador`, ou
 mexer em quem já é aprovador, é só do `aprovador` (ou do `admin` do app). Só o `admin` do app muda
 a própria função, e o estudo nunca fica sem responsável: o último `editor` ou `aprovador` não pode
-ser removido nem passar a `leitor`. Como toda escrita, gerenciar membros de um estudo Aprovado,
-Reprovado ou Arquivado é só do `aprovador`.
+ser removido nem passar a `leitor`. Como quase toda escrita, gerenciar membros de um estudo
+Aprovado, Reprovado ou Arquivado é só do `aprovador`.
 
 A função no estudo nunca passa do nível que a pessoa tem no app:
 
@@ -128,6 +141,8 @@ que aparece: o app não acrescenta sigla, UF nem número.
   `escrita` ou `admin` no app; quem só lê recebe `403 SEM_PERMISSAO` e vê os dados sem poder editar.
 - Criar, renomear e excluir **Empresa** exige nível `escrita` ou `admin` no app; quem só lê vê a lista
   (`GET /empresas`) e recebe `403 SEM_PERMISSAO` nas escritas.
+- A situação dos terrenos (`GET /imoveis/situacao`) vale para qualquer nível; marcar e voltar ao automático exigem
+  `escrita` ou `admin`, e `POST /imoveis/situacao/recalcular`, `admin`. Token somente leitura não marca.
 - A permissão é conferida antes do status. Quem não é membro (nem `admin` do app) recebe o mesmo
   `403` com qualquer status do estudo, inclusive ao vincular ou desvincular imóvel e ao excluir o
   estudo; o `leitor` também, nessas três ações. A resposta nunca revela o status de um estudo de
@@ -149,7 +164,7 @@ que aparece: o app não acrescenta sigla, UF nem número.
   nível do app comporta. Quem fica com função efetiva nula não vê o estudo na listagem e recebe
   `403` no detalhe.
 - **Ferramentas para agentes de IA.** O bloco `rotas` do manifesto declara todas as rotas do app. As
-  leituras com sentido próprio são ferramentas: estudos, benchmarks, apelo comercial, análise e regiões
+  leituras com sentido próprio são ferramentas: estudos, Empresas, benchmarks, apelo comercial, análise e regiões
   de mercado, as premissas do Preliminar e do Avançado, o cadastro dos terrenos (localização e parâmetros) e os terrenos do módulo
   imobiliário. O agente age como a pessoa que o conectou e passa pelas mesmas conferências da tela:
   nível no app, função no estudo e status. Nenhuma rota que grava é ferramenta.

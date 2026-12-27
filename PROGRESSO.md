@@ -4,6 +4,36 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Fechamento do arco Terrenos e Empresas (issue 1224, fase 7; guarda-chuva 1099)
+
+O app passa a dizer o que os estudos fazem com cada terreno do módulo imobiliário e a somar o caixa dos estudos aprovados por Empresa. Nada é
+gravado no módulo, nenhum número que já existia mudou, e a `versao` foi de 0.1.43 para 0.1.45 pelas migrações `045` e `046`.
+
+| Fase | PR | O que entrou |
+|---|---|---|
+| 1 | 1225 | Tabela `terreno_situacoes`, regra automática, migração `045` e rotas |
+| 5 | 1226 | `frontend/empresa-consolidado.ts`, o módulo puro que soma os estudos no calendário |
+| 3 | 1227 | Tabela `empresas`, `estudos.empresa_id`, migração `046`, rotas; o terreno passa a poder ficar Usado |
+| 2 | 1228 | Situação na aba Terrenos e no terreno do estudo; marcação à mão |
+| 4 | 1229 | Aba Empresas, escolha da Empresa no cabeçalho do estudo, nome no cartão e filtro |
+| 6 | 1231 | Página da Empresa: cartões, avisos, linha do tempo, gráfico, tabela e CSV |
+
+- **Guias, conferidos nesta fase contra a função que desenha cada tela:** `empresas`, `exportacao`, `permissoes`, `readme`, `administracao` e
+  `modelo-de-dados` ganharam o que faltava. O principal: `permissoes` dizia que toda escrita em estudo aprovado é do aprovador, e o editor escolhe a
+  Empresa em qualquer status. `avancado` e `preliminar` batiam com as telas.
+- **Revisão:** 15 rodadas nos seis PRs e 15 bloqueantes, todos consertados antes do merge (1, 1, 0, 1, 9 e 3, na ordem da tabela). Cinco deles eram frase
+  falsa ou faltando em guia, e dois PRs foram abertos com a suíte vermelha. O bloqueante de celular da fase 2 só apareceu com os componentes reais: o
+  teste de geometria não via o corte.
+- **Motores:** o App do Codex respondeu nos seis PRs e achou um P2, que ficou como observação. O Kimi rodou nas fases 1, 5 e 3 e ficou sem saldo durante a
+  revisão da fase 2; dali em diante as lentes foram nativas, declaradas em cada relatório como menos adversariais.
+- **Não conferido:** nada disto rodou na instância. Faltam a sincronização do `schema.json`, as duas migrações num Postgres, a restauração pela Lixeira, a
+  lista real de lotes e "Sem Empresa" no seletor de verdade.
+- **Fora desta contagem, só aparência, de outra sessão:** PR 1232 (telas das fases 2 e 4) e o PR da issue 1233 (página da Empresa).
+- **Sobras de revisão, sem conserto:** com a gravação da Empresa incerta, reabrir a janela não relê o estudo; trocar de estudo no meio dessa gravação engole
+  o aviso; na página da Empresa, o CSV manda "Tentar de novo" também quando a falha é de cálculo; e do nono estudo em diante as cores do gráfico incluem a de
+  erro.
+- **Fica para o dono:** a release, o roteiro de teste (no PR desta fase) e duas perguntas. "Voltar ao automático" apaga a observação de outra pessoa sem
+  confirmar: pede confirmação? A janela de marcar deve avisar que todos do app leem a observação? O item do Estado da Arte vai em PR próprio.
 ## 2026-12-26 — Alinhamentos das telas de Terrenos e Empresas (issue 1230)
 
 Só aparência: sem migração, `versao`, `schema.json`, manifesto ou backend. Nenhum número nem texto muda.
