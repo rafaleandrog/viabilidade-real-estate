@@ -230,15 +230,15 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
 - **Por que importa:** pedido do dono (#1099): saber quais terrenos já estão em uso por estudos e ver
   somado o fluxo de caixa dos estudos aprovados.
 - **Limites já decididos:** a situação é aviso, não trava, e nada é gravado no módulo imobiliário. Só estudo
-  aprovado soma, e o Preliminar aprovado entra só nos totais; aprovado sem a data de início (Avançado) ou
-  sem produto com preço (Preliminar) fica fora da soma, com aviso. O consolidado soma o que o motor de cada
+  aprovado soma, e o Preliminar aprovado entra só nos totais. O consolidado soma o que o motor de cada
   estudo já calcula, sem cálculo novo. Quem tem nível de escrita no app cria Empresas; quem põe o estudo
-  numa delas é o editor ou o aprovador dele, ou o administrador do app, também depois de aprovado. Estudo com terreno digitado pode
-  entrar em Empresa, só não tem situação de terreno. Simular outra data dentro da Empresa e registrar data
-  e autor da aprovação ficaram fora.
+  numa delas é o editor ou o aprovador dele, ou o administrador do app, também depois de aprovado. Estudo
+  com terreno digitado pode entrar em Empresa, só não tem situação de terreno. Simular outra data dentro
+  da Empresa e registrar data e autor da aprovação ficaram fora.
 - **Limites decididos pela sessão, a pedido do dono, que pode trocá-los (?):** a regra automática de cada
   situação e a marca à mão, descritas acima; um estudo fica em no máximo uma Empresa; a página soma só os
-  estudos que a pessoa pode abrir e diz quantos ficaram de fora.
+  estudos que a pessoa pode abrir e diz quantos ficaram de fora; aprovado sem a data de início (Avançado)
+  ou sem produto com preço (Preliminar) fica fora da soma, com aviso.
 - **Pronto quando:** o roteiro de teste publicado na #1099 for percorrido na instância, com a situação dos
   terrenos reais e os totais de uma Empresa com dois estudos aprovados de datas de início diferentes, e o
   resultado registrado lá não tiver divergência em aberto. Rodar o roteiro é do dono; a rotina só confere
@@ -257,10 +257,10 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
 
 ## Perguntas ao dono
 
-- **Situação dos terrenos e Empresas (item 11):** ficam como estão os quatro limites que a sessão decidiu a
+- **Situação dos terrenos e Empresas (item 11):** ficam como estão os cinco limites que a sessão decidiu a
   seu pedido? São a regra automática de cada situação; a marca à mão, por quem tem nível de escrita, que os
-  estudos não mudam; um estudo em no máximo uma Empresa; e a página da Empresa somar só os estudos que a
-  pessoa pode abrir.
+  estudos não mudam; um estudo em no máximo uma Empresa; a página da Empresa somar só os estudos que a
+  pessoa pode abrir; e deixar fora da soma o aprovado sem data de início ou sem produto com preço.
 
 ## Respostas do dono (2026-11-20)
 
