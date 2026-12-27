@@ -626,6 +626,7 @@ try {
       const nome = `${largura}px ${tema}`;
       await conduzir({
         pag, ids, nome, dados: servidor.dados,
+        cortados: () => pag.evaluate(sonda, largura),
         abrir: async (rota, { recarregar = true } = {}) => {
           if (recarregar) {
             await pag.goto('about:blank');

@@ -30,6 +30,7 @@ const ocorrencias = (relativo: string, alvo: string) => semComentarios(fonte(rel
 const CONSUMIDORES: { arquivo: string; chamadas: number; quais: string }[] = [
   { arquivo: 'frontend/fluxo-tabela.ts', chamadas: 2, quais: 'a célula da tabela (Resultados e Cenários) e o aviso do saldo devedor em aberto' },
   { arquivo: 'frontend/exportar.ts', chamadas: 2, quais: 'a célula do CSV e do PDF e os números do cabeçalho dos dois' },
+  { arquivo: 'frontend/empresa-tabela.ts', chamadas: 2, quais: 'a célula da tabela e do CSV da Empresa e os totais do rodapé do CSV' },
   { arquivo: 'frontend/viab-format.ts', chamadas: 1, quais: 'a declaração' },
 ];
 /** Citam o símbolo sem publicar número. */

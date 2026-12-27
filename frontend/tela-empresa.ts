@@ -13,7 +13,7 @@ import { avisoLeitura, falhaDasLeituras, falhaDe, falhaNaConta, LEITURA_ANTERIOR
 import { terrenoReal, type ImovelDoTerreno } from './terreno-estudo.js';
 import { lerImoveisDoTerreno } from './terreno-leitura.js';
 import { lerSituacoesDosTerrenos, seloSituacao, situacaoDe, type Situacoes } from './terrenos-situacao.js';
-import { fmtR$, fmtR$Kpi } from './viab-format.js';
+import { fmtR$, fmtR$Kpi, inteiroExibido } from './viab-format.js';
 import { urbiVerso } from './viabilidade-api.js';
 import { COR_STATUS, NIVEL_LABEL, STATUS_LABEL, TIPO_LABEL } from './viab-shared.js';
 
@@ -58,7 +58,9 @@ export class ViabTelaEmpresa extends LitElement {
   static styles = [estiloPrimitivo, estiloConteudo, estiloFluxoTabela, estiloGraficosEmpresa, css`
     /* O nome da linha quebra em vez de ser cortado: na coluna estreita do celular ele não cabe inteiro. */
     table.fx td.c1 { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
-    .toggle { text-align: left; }
+    /* Seta e nome lado a lado: a linha que quebra começa embaixo do texto, não da seta. */
+    .toggle { display: flex; align-items: baseline; text-align: left; }
+    .toggle .seta { flex: none; }
     /* Aqui só a linha e o total ficam presos: o total fecha o bloco. */
     .c4 { width: 132px; min-width: 132px; max-width: 132px; border-right: 2px solid var(--cor-borda); }
     @media (max-width: 900px) { .c4 { border-right: 0; } }
@@ -169,7 +171,7 @@ export class ViabTelaEmpresa extends LitElement {
     return html`
       <urbi-shell-page dashboard .titulo=${this.dados.nome} .subtitulo=${this.dados.empresa.descricao ?? ''}>
         ${voltar}
-        <urbi-stack>
+        <urbi-grid class="blocos" sem-expandir min="100%" gap="16px">
           ${this.falha ? avisoLeitura(this.falha, tentar, LEITURA_ANTERIOR) : nothing}
           ${this._renderSemNumeros(tentar)}
           ${fileiraKpis(this._kpis(r))}
@@ -179,7 +181,7 @@ export class ViabTelaEmpresa extends LitElement {
             <urbi-card titulo=${`Caixa mensal por estudo, antes do funding${this._sufixo}`}>${graficoCaixaEmpresa(r, this.larguraGrafico)}</urbi-card>
             <urbi-card titulo=${`Fluxo de caixa consolidado${this._sufixo}`}>${this._renderTabela(r)}</urbi-card>` : nothing}
           <urbi-card titulo="Estudos da Empresa">${this._renderEstudos(r)}</urbi-card>
-        </urbi-stack>
+        </urbi-grid>
       </urbi-shell-page>`;
   }
 
@@ -249,7 +251,7 @@ export class ViabTelaEmpresa extends LitElement {
       ${semProdutos.length ? aviso('sem-produtos', 'alerta', `Fora da soma: ${lista(semProdutos)}. ${plural(semProdutos, 'Está aprovado, mas não tem', 'Estão aprovados, mas não têm')} produto com preço.`) : nothing}
       ${n > 0 ? aviso('sem-acesso', 'info', `${n === 1 ? '1 estudo desta Empresa não entra' : `${n} estudos desta Empresa não entram`} na sua visão, porque você não ${n === 1 ? 'o' : 'os'} acessa.`) : nothing}
       ${r.terrenosRepetidos.map((t) => aviso('terreno-repetido', 'alerta',
-        `O terreno ${this._nomeDoTerreno(t.tipo, t.imovelId)} é citado por mais de um estudo aprovado: ${lista(t.estudos.map((e) => `“${this._nomeDoEstudo(e.id)}”`))}. Se são alternativas para o mesmo terreno, a soma conta os dois.`))}
+        `O terreno ${this._nomeDoTerreno(t.tipo, t.imovelId)} é citado por mais de um estudo aprovado: ${lista(t.estudos.map((e) => `“${this._nomeDoEstudo(e.id)}”`))}. Se são alternativas para o mesmo terreno, a soma conta ${t.estudos.length === 2 ? 'os dois' : 'todos'}.`))}
       ${avisoSaldoEmAberto(this._saldoEmAberto, 'o conjunto dos estudos', 'As linhas de depois do funding da tabela')}
       ${this.falhaTerrenos ? avisoLeitura(this.falhaTerrenos, () => this._carregarTerrenos()) : nothing}`;
   }
@@ -267,8 +269,8 @@ export class ViabTelaEmpresa extends LitElement {
       if (!novas.delete(chave)) novas.add(chave);
       this.abertas = novas;
     };
-    // Verde e vermelho só no caixa: receita e custo já têm a cor da linha.
-    const sinal = (l: LinhaConsolidada, v: number) => (l.tipo === 'receita' || l.tipo === 'custo' || Math.abs(v) < 0.005 ? '' : v > 0 ? 'pos' : 'neg');
+    // Verde e vermelho só no caixa: receita e custo já têm a cor da linha. A cor segue o número publicado.
+    const sinal = (l: LinhaConsolidada, v: number) => (l.tipo === 'receita' || l.tipo === 'custo' || inteiroExibido(v) === 0 ? '' : v > 0 ? 'pos' : 'neg');
     const classe = (l: LinhaConsolidada) => [l.pai ? 'item' : l.tipo === 'fluxo' || l.tipo === 'acumulado' ? 'resultado' : 'grupo',
       l.tipo === 'receita' || l.tipo === 'custo' ? l.tipo : ''].join(' ').trim();
     return html`
@@ -320,7 +322,8 @@ export class ViabTelaEmpresa extends LitElement {
     const colunas = [
       {
         id: 'nome', label: 'Estudo',
-        render: (e: any) => html`<urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/detalhe/${e.id}`)} title=${e.nome}>${e.nome}</urbi-botao>`,
+        // O botão de texto tem 4px de respiro por dentro: a margem o alinha ao cabeçalho e às outras linhas.
+        render: (e: any) => html`<div style="margin-inline-start:-4px"><urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/detalhe/${e.id}`)} title=${e.nome}>${e.nome}</urbi-botao></div>`,
       },
       { id: 'tipo', label: 'Tipo', valor: (e: any) => `${TIPO_LABEL[e.tipo_empreendimento] ?? SEM_VALOR} · ${NIVEL_LABEL[e.nivel_analise] ?? 'Preliminar'}` },
       { id: 'status', label: 'Status', render: (e: any) => html`<urbi-badge cor=${COR_STATUS[e.status] ?? 'padrao'}>${STATUS_LABEL[e.status] ?? e.status}</urbi-badge>` },
