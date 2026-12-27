@@ -71,7 +71,7 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   for (const l of LARGURAS) assert.equal((a.extra?.[String(l)] as any).botaoDentro, true, `${l}px: o botão Empresa do cabeçalho cabe na tela`);
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.opcoes, ['Sem Empresa', 'Norte', 'Sul']);
-  assert.match(m.antes.sub, / · sem Empresa$/);
+  assert.doesNotMatch(m.antes.sub, /Empresa/, 'sem Empresa, o subtítulo não fala dela');
   assert.deepEqual([m.antes.aviso, m.antes.desabilitado], [null, true]);
   assert.match(m.escolhido.aviso, /só entra no consolidado depois de aprovado/);
   assert.equal(m.escolhido.desabilitado, false);
@@ -80,7 +80,9 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   assert.equal(m.alocado.janela, false);
   assert.equal(m.aprovado.aviso, null, 'aprovado já entra no consolidado');
   assert.deepEqual(m.tirado.puts, [['PUT', '/estudos/833/empresa', { empresa_id: null }]]);
-  assert.match(m.tirado.sub, / · sem Empresa$/);
+  assert.doesNotMatch(m.tirado.sub, /Empresa/);
+  assert.match(m.longo.sub, / · Empresa: Incorporadora Parque das Nações Unidas…$/, 'o nome longo sai com reticências');
+  assert.equal(m.longo.dica, 'Empresa: Incorporadora Parque das Nações Unidas do Setor Noroeste · Escolher, trocar ou tirar a Empresa do estudo');
   assert.match(m.leitor.sub, / · Empresa: Sul$/);
   assert.equal(m.leitor.botao, false, 'quem só lê não vê o controle de edição');
   assert.match(m.falha.texto, /^Não foi possível ler as Empresas\./);

@@ -4,6 +4,20 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-27 — A tabela do Fluxo de Caixa cabe abaixo do topo do estudo (issue 1237)
+
+- **Defeito:** com o botão e o texto da Empresa, o topo do estudo passou a duas linhas em 1360px, e a tabela, que descontava uma altura fixa da janela,
+  ficou com 562px numa área de 535px: o cabeçalho dos meses e a barra horizontal não apareciam juntos.
+- **Altura:** a tabela mede a barra de etapas, dona da área que rola, com um `ResizeObserver` (`caberNaArea`, em `fluxo-tabela.ts`). A unidade de
+  contêiner do CSS mede o mesmo, mas em navegador que ainda aplica contenção de layout ela prenderia as janelas (`urbi-modal`) dentro da página. Na
+  página da Empresa, e até 900px, os limites são os de antes.
+- **Subtítulo:** estudo sem Empresa não fala dela; o nome longo é cortado em 40 caracteres, como no cartão, e sai inteiro na dica do botão **Empresa**.
+- **Limite conhecido:** quem só lê o estudo não tem o botão, e vê o nome inteiro na dica do cartão em Estudos.
+- **Documentação que sobrou da issue 1233:** `docs/exportacao.md` diz o sinal do custo no resumo do CSV da Empresa, e o `CLAUDE.md` inclui a página da
+  Empresa na exceção do Fluxo de Caixa em inteiros.
+
+---
+
 ## 2026-12-26 — Acabamento visual da página da Empresa (issue 1233)
 
 Só aparência: nenhuma conta, `schema.json`, migração, `versao`, manifesto ou backend.

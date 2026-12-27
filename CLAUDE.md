@@ -1286,7 +1286,8 @@ Git Bash — ver PROGRESSO).
   > **5ª — Fluxo de Caixa em reais inteiros, declarada pelo dono em 2026-12-23 (Rodada 19, issue #1171)**:
   > **os valores em R$ do Fluxo de Caixa do Avançado saem em INTEIROS** — a tabela de Resultados e a do
   > cartão do fluxo em Cenários, o CSV, o PDF, os números do cabeçalho dos dois arquivos e o saldo devedor
-  > em aberto que acompanha a tabela. (a) É decisão de desenho do dono, não bug, e é arredondamento de
+  > em aberto que acompanha a tabela. Alcança também a tabela do fluxo consolidado da página da Empresa e o
+  > CSV dela. (a) É decisão de desenho do dono, não bug, e é arredondamento de
   > EXIBIÇÃO: persistência, entrada e motor não mudam, e as porcentagens seguem com uma casa. (b) Alcança a
   > exportação pelo mesmo motivo da 3ª: tela, CSV e PDF passam pela mesma célula, e a paridade é contrato.
   > (c) O sinal é decidido depois de arredondar: −0,30 sai vazio, nunca `(0)`, e a cor segue o número
@@ -1294,8 +1295,8 @@ Git Bash — ver PROGRESSO).
   > em R$ 1 dela. (e) **Não vale** para o relatório de Reconciliação, que mede diferenças de centavos, nem
   > para o Dossiê, que não imprime essa tabela. Quem a implementa é `celulaFluxo`
   > (`frontend/viab-format.ts`) — símbolo próprio, e não um parâmetro de outra célula. A trava é
-  > `frontend/fluxo-inteiros.test.ts`: contagem exata (duas em `fluxo-tabela.ts`, duas em `exportar.ts`, a
-  > declaração), zero no resto do frontend versionado, e a comparação célula a célula entre tela, CSV e PDF.
+  > `frontend/fluxo-inteiros.test.ts`: contagem exata (duas em `fluxo-tabela.ts`, duas em `exportar.ts`, duas
+  > em `empresa-tabela.ts`, a declaração), zero no resto do frontend versionado, e a comparação célula a célula entre tela, CSV e PDF.
 - Rotas relativas; shell prefixa `/api/viabilidade/`
 - **Rota nova se declara no bloco `rotas` do `manifesto.json`, no mesmo PR.** Cada rota do router tem
   uma entrada com nome em snake_case (`estudo_ler`) e o campo `"rota": "GET /estudos/:id"`, e

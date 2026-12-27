@@ -1,4 +1,6 @@
-import { html, css, nothing, type TemplateResult } from 'lit';
+import { html, css, noChange, nothing, type TemplateResult } from 'lit';
+import { AsyncDirective } from 'lit/async-directive.js';
+import { directive, type ElementPart } from 'lit/directive.js';
 import { fmtR$Kpi, fmtPct, fmtNum, celulaFluxo, inteiroExibido, semZeroNegativo } from './viab-format.js';
 import { rotuloMesRelativo, textoPayback, DEDUCOES_RECEITA_EH_CUSTO } from './fluxo-shared.js';
 import { fileiraKpis, type KpiFileira } from './fileira-kpis.js';
@@ -41,6 +43,46 @@ export function celula(v: number, negativoEntreParenteses: boolean): string {
   return celulaFluxo(v, { comParenteses: true, custo: negativoEntreParenteses });
 }
 
+/** A barra de etapas (27px), as bordas da tabela (2px) e uma folga. */
+const FORA_DA_TABELA = 43;
+
+/**
+ * Dá à tabela a altura que existe na área que rola do Avançado, com o topo do estudo em uma,
+ * duas ou três linhas. Mede a barra de etapas, dona da área: no computador a altura dela vem da
+ * janela e do que está acima, nunca da página, então a medida não se realimenta. Até 900px
+ * (a página inteira rola) e fora do estudo, vale o limite do CSS.
+ */
+class CaberNaArea extends AsyncDirective {
+  private _tabela?: HTMLElement;
+  private _observador?: ResizeObserver;
+
+  render() { return noChange; }
+
+  update(parte: ElementPart) {
+    if (!this._tabela) { this._tabela = parte.element as HTMLElement; this._ligar(); }
+    return noChange;
+  }
+
+  protected disconnected() { this._observador?.disconnect(); this._observador = undefined; }
+  protected reconnected() { this._ligar(); }
+
+  private _ligar() {
+    if (typeof ResizeObserver === 'undefined') return;
+    // No primeiro desenho a tabela ainda não entrou na página.
+    queueMicrotask(() => {
+      const tabela = this._tabela!;
+      const area = (tabela.getRootNode() as ShadowRoot).host?.closest('urbi-abas.etapas');
+      if (!area || !this.isConnected || this._observador) return;
+      this._observador = new ResizeObserver(([e]) => {
+        tabela.style.maxHeight = matchMedia('(min-width: 901px)').matches
+          ? `clamp(240px, ${Math.floor(e.contentRect.height) - FORA_DA_TABELA}px, 72vh)` : '';
+      });
+      this._observador.observe(area);
+    });
+  }
+}
+const caberNaArea = directive(CaberNaArea);
+
 /** Estilos da tabela + KPIs — o componente hospedeiro os adiciona a `static styles`. */
 export const estiloFluxoTabela = css`
   /* #186: controles (Recolher tudo, Mensal/Anual, filtro de fase) — compartilhados
@@ -60,9 +102,10 @@ export const estiloFluxoTabela = css`
   .reconciliacao-lista strong { color: inherit; }
 
   .fx-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--cor-borda); border-radius: 8px; }
-  /* No computador a faixa de indicadores e a barra ficam paradas acima da página: sem
-     descontar as duas, a tabela passaria da área que rola, e o cabeçalho preso não
-     ficaria na tela junto com a barra horizontal dos meses. */
+  /* No computador o topo do estudo, a faixa de indicadores e a barra ficam parados acima
+     da página: a tabela tem de caber no que sobra, senão o cabeçalho preso não fica na tela
+     junto com a barra horizontal dos meses. Este é o limite com o topo em uma linha; dentro
+     do estudo, caberNaArea o troca pelo da altura que existe. */
   @media (min-width: 901px) { .fx-wrap { max-height: clamp(240px, 100vh - 340px, 72vh); } }
   table.fx { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; width: max-content; min-width: 100%; }
   table.fx th, table.fx td {
@@ -503,7 +546,7 @@ export function tabelaFluxo(
   const divisoria = html`<tr class="divisoria"><td class="c1"></td><td class="c2"></td><td class="c3"></td><td class="c4"></td><td class="c5"></td>${c.meses.map(() => html`<td></td>`)}</tr>`;
 
   return html`
-    <div class="fx-wrap">
+    <div class="fx-wrap" ${caberNaArea()}>
       <table class="fx">
         <thead>
           <tr>
