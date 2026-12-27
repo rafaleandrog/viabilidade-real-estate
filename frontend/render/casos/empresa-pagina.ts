@@ -24,7 +24,7 @@ export const EMPRESA = { id: 7, nome: 'Incorporadora Norte', descricao: 'Zona no
 /** O que o stub do harness não desenha, nos dois casos da página. */
 export const NAO_REPRODUZIDO = [
   'urbi-badge.ativo', 'urbi-badge.cor', 'urbi-badge.interativo', 'urbi-banner.variante', 'urbi-botao.icone', 'urbi-botao.pequeno',
-  'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-kpi.formato', 'urbi-kpi.variante',
+  'urbi-botao.variante', 'urbi-card.titulo', 'urbi-grid.gap', 'urbi-grid.min', 'urbi-grid.sem-expandir', 'urbi-kpi.formato', 'urbi-kpi.variante',
   'urbi-shell-page.subtitulo', 'urbi-shell-page.titulo', 'urbi-tabela.colunas', 'urbi-tabela.linhas', 'urbi-tabela.responsivo',
 ];
 
@@ -71,6 +71,9 @@ export async function montarPagina(raiz: HTMLElement, quebrar?: RegExp): Promise
   for (let i = 0; i < 100 && (el.carregando || (el.dados && !el.situacoes && !el.falhaTerrenos)); i++) await esperar();
   await el.updateComplete; await esperar(); await el.updateComplete;
   aplicarGeometria(el.shadowRoot);
+  // O `sem-expandir` do primitivo, que o stub não reproduz: a pilha tem a altura do conteúdo, e quem rola é a página.
+  const pilha = el.shadowRoot.querySelector('.blocos[sem-expandir]');
+  if (pilha) pilha.shadowRoot.appendChild(document.createElement('style')).textContent = ':host{flex:none!important;overflow:visible!important}';
   return el;
 }
 
@@ -90,6 +93,9 @@ export const caso = {
     const q = (s: string) => [...sr.querySelectorAll(s)] as HTMLElement[];
     const kpis = q('urbi-kpi').map((k) => [k.getAttribute('rotulo'), k.getAttribute('valor') ?? (k as any).valor]);
     const kpisCabem = q('urbi-kpi').map((k) => [k.getAttribute('rotulo'), k.scrollWidth - k.clientWidth]).filter(([, s]) => (s as number) > 1);
+    const blocos = [...sr.querySelector('.blocos')!.children].map((b) => b.getBoundingClientRect()).filter((b) => b.height > 0);
+    const vaos = blocos.slice(1).map((b, i) => Math.round(b.top - blocos[i].bottom));
+    const legenda = q('.legenda li').map(limpo);
     const avisos = q('[data-aviso]').map((a) => [a.dataset.aviso, limpo(a)]);
 
     // Linha do tempo: a barra no trilho, na proporção do calendário.
@@ -114,6 +120,7 @@ export const caso = {
       visivel: Math.round(graf.clientWidth), desenho: Math.round(graf.scrollWidth), dentro: graf.getBoundingClientRect().right <= innerWidth + 0.5,
       eixosInteiros: q('.graf svg text').every((t) => { const b = t.getBoundingClientRect(); const s = sr.querySelector('.graf svg')!.getBoundingClientRect(); return b.left >= s.left - 0.5 && b.right <= s.right + 0.5; }),
       cores: new Set(q('svg .segmento').map((s) => s.getAttribute('fill'))).size, legenda: q('.legenda li').length,
+      pontos: [getComputedStyle(sr.querySelector('.legenda .ponto')!).backgroundColor, getComputedStyle(sr.querySelector('.graf circle')!).fill],
     };
 
     // Tabela mensal: só a coluna da linha fica presa no celular, e o último mês aparece rolando.
@@ -152,6 +159,13 @@ export const caso = {
     (sr.querySelector('.exportar-csv') as HTMLElement).click();
     csv = await ((globalThis as any).__blob as Blob).text();
     URL.createObjectURL = criar; URL.revokeObjectURL = revogar;
+    // Nome de linha que quebra: onde começa cada linha de texto do botão.
+    const quebra = q('table.fx .toggle').map((b) => {
+      const faixa = document.createRange();
+      const lefts: number[] = [];
+      for (const n of b.childNodes) if (n.nodeType === 3 && n.textContent!.trim()) { faixa.selectNode(n); lefts.push(...[...faixa.getClientRects()].filter((c) => c.width > 1).map((c) => Math.round(c.left))); }
+      return lefts;
+    });
     const linhasCsv = csv.split('\n');
     const cab = linhasCsv.findIndex((l) => l.startsWith('Linha;'));
     const doCsv = linhasCsv.slice(cab + 1, cab + 1 + daTela.length).map((l) => l.split(';').slice(1));
@@ -159,6 +173,18 @@ export const caso = {
     // A lista de estudos: o stub da tabela não chama `render`, então as células saem da função da tela.
     const t = sr.querySelector('urbi-tabela') as any;
     const { render } = await import('lit');
+    // O stub do botão não tem os 4px de respiro do primitivo: entram aqui, e o nome tem de começar na borda da célula.
+    const borda = sr.appendChild(document.createElement('div'));
+    render(t.colunas[0].render(t.linhas[0]), borda);
+    const botao = borda.querySelector('urbi-botao') as any;
+    await botao.updateComplete;
+    const respiro = document.createElement('style');
+    respiro.textContent = ':host{padding:0 4px!important;border:0!important;margin:0!important} button,.rc-corpo{padding:0!important;border:0!important;margin:0!important}';
+    botao.shadowRoot.appendChild(respiro);
+    const texto = document.createRange();
+    texto.selectNodeContents(botao);
+    const nomeNaBorda = Math.round((texto.getBoundingClientRect().left - borda.getBoundingClientRect().left) * 10) / 10;
+    borda.remove();
     const celula = (linha: any, id: string) => {
       const col = t.colunas.find((c: any) => c.id === id);
       const d = document.createElement('div');
@@ -171,7 +197,7 @@ export const caso = {
     (sr.querySelector('urbi-botao-voltar') as HTMLElement).dispatchEvent(new CustomEvent('urbi:voltar'));
     el.visao = 'anual'; await el.updateComplete;
     return {
-      kpis, kpisCabem, avisos, tempo, grafico, tabela, fechadas, abertas, daTela, doCsv, estudos,
+      vaos, legenda, quebra, nomeNaBorda, kpis, kpisCabem, avisos, tempo, grafico, tabela, fechadas, abertas, daTela, doCsv, estudos,
       navegou: (globalThis as any).__navegou, avisosToast: (globalThis as any).__avisos,
     };
   },

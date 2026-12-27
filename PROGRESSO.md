@@ -4,6 +4,18 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-26 — Acabamento visual da página da Empresa (issue 1233)
+
+Só aparência: nenhuma conta, `schema.json`, migração, `versao`, manifesto ou backend.
+
+- **Tabela do fluxo consolidado e o CSV dela em reais inteiros**, pela `celulaFluxo` do Fluxo de Caixa de Resultados, com a mesma regra de cor e
+  de célula vazia. Os totais do rodapé do CSV também. As séries somadas seguem em 2 casas.
+- **16px entre os blocos** (eram 8), com a pilha que Cenários e Resultados usam; o nome do estudo na lista começa na borda da coluna; a legenda do
+  gráfico diz o ponto da exposição máxima; e o nome de linha que quebra na tabela continua embaixo do texto, não da seta.
+- **O aviso de terreno repetido** diz "a soma conta todos" quando são três ou mais estudos.
+- **Roteiro novo**, `scripts/celular/roteiros/empresa-pagina.mjs`: um estudo, quatro de datas diferentes com quatro avisos, tudo aberto em Mensal, e "(parcial)".
+- **Fica para o dono:** conferir na instância, depois da release.
+
 ## 2026-12-26 — Fechamento do arco Terrenos e Empresas (issue 1224, fase 7; guarda-chuva 1099)
 
 O app passa a dizer o que os estudos fazem com cada terreno do módulo imobiliário e a somar o caixa dos estudos aprovados por Empresa. Nada é

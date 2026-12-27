@@ -83,8 +83,8 @@ De cima para baixo:
 - **Avisos** do que ficou de fora, descritos abaixo.
 - **Linha do tempo dos estudos:** uma barra por Avançado da soma, do primeiro ao último mês do fluxo dele.
 - **Caixa mensal por estudo, antes do funding:** as colunas empilham os estudos, com entrada acima do zero e saída
-  abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto no mês da exposição máxima.
-- **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, com duas casas. **Anual** e **Mensal** trocam a
+  abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto vermelho no mês da exposição máxima.
+- **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, em reais inteiros. **Anual** e **Mensal** trocam a
   visão, e cada linha abre por estudo. As linhas de depois do funding aparecem quando algum estudo tem funding.
   **CSV** baixa a visão da tela com todos os estudos abertos, os mesmos valores e os totais.
 - **Estudos da Empresa:** todos os que você acessa, com nome (abre o estudo), tipo, status, terreno e a situação
@@ -97,7 +97,7 @@ O que cada aviso diz:
 | **Só nos totais** | Estudo Preliminar aprovado: entra no VGV, no custo e no resultado. Como não tem fluxo mensal, não entra na exposição, nos gráficos nem na tabela. |
 | **Fora da soma** | Avançado aprovado sem a data de início do projeto, ou Preliminar aprovado sem produto com preço. |
 | **Não entra na sua visão** | Quantos estudos da Empresa você não acessa. Por isso duas pessoas podem ver totais diferentes. |
-| **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta os dois. |
+| **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta todos. |
 | **Saldo devedor em aberto** | Algum estudo da tabela termina o prazo devendo. O valor é informado à parte e não entra nas linhas. |
 
 Se um estudo aprovado não puder ser lido ou calculado, um aviso diz qual. Os outros continuam somados, os cartões,
