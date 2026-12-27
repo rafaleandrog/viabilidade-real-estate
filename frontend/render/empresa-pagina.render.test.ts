@@ -35,6 +35,7 @@ test('página da Empresa: linha do tempo, gráfico e tabela cabem no computador,
     assert.equal(m.grafico.desenho > m.grafico.visivel, celular, `${l}px: o gráfico rola por dentro só no celular (${JSON.stringify(m.grafico)})`);
     assert.deepEqual([m.grafico.cores, m.grafico.legenda], [3, 5], 'uma cor por estudo, e o acumulado e a exposição na legenda');
     assert.equal(m.legenda.at(-1), 'Exposição máxima do conjunto');
+    assert.ok(m.grafico.pontos[0] === m.grafico.pontos[1] && !/, 0\)$/.test(m.grafico.pontos[0]), `${l}px: o ponto da legenda não tem a cor do ponto do gráfico (${m.grafico.pontos})`);
     assert.ok(m.vaos.length >= 6 && m.vaos.every((v: number) => v === 16), `${l}px: vãos entre os blocos ${m.vaos}`);
     assert.equal(m.nomeNaBorda, 0, `${l}px: o nome do estudo começa fora da borda da célula`);
     for (const xs of m.quebra) assert.equal(new Set(xs).size, 1, `${l}px: a linha que quebra volta para baixo da seta (${xs})`);

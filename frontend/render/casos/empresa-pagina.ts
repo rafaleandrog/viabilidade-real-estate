@@ -120,6 +120,7 @@ export const caso = {
       visivel: Math.round(graf.clientWidth), desenho: Math.round(graf.scrollWidth), dentro: graf.getBoundingClientRect().right <= innerWidth + 0.5,
       eixosInteiros: q('.graf svg text').every((t) => { const b = t.getBoundingClientRect(); const s = sr.querySelector('.graf svg')!.getBoundingClientRect(); return b.left >= s.left - 0.5 && b.right <= s.right + 0.5; }),
       cores: new Set(q('svg .segmento').map((s) => s.getAttribute('fill'))).size, legenda: q('.legenda li').length,
+      pontos: [getComputedStyle(sr.querySelector('.legenda .ponto')!).backgroundColor, getComputedStyle(sr.querySelector('.graf circle')!).fill],
     };
 
     // Tabela mensal: só a coluna da linha fica presa no celular, e o último mês aparece rolando.

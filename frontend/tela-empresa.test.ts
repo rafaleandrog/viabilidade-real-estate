@@ -244,15 +244,19 @@ test('estudo que a pessoa não acessa: a página diz quantos ficaram de fora', a
   assert.match(texto(tela._renderAvisos(tela.consolidado)), /1 estudo desta Empresa não entra na sua visão/);
 });
 
-test('terreno citado por dois aprovados é avisado, com o nome dos estudos', async () => {
+test('terreno citado por mais de um aprovado é avisado, com o nome dos estudos', async () => {
   const id = await novaEmpresa();
-  for (const nome of ['A', 'B']) {
+  const noLote77 = async (nome: string) => {
     const e = await avancado(id, nome, 'jan/2027', { origem_terreno: 'nucleo' });
     await dados.criar('estudo_imoveis', { estudo_id: e.id, imovel_nucleo_id: 77, tipo_imovel: 'lote' });
-  }
+  };
+  await noLote77('A'); await noLote77('B');
   const tela = await pagina(id);
   assert.equal(tela.consolidado.terrenosRepetidos.length, 1);
-  assert.match(texto(tela._renderAvisos(tela.consolidado)), /O terreno lote nº 77 é citado por mais de um estudo aprovado: “A” e “B”/);
+  assert.match(texto(tela._renderAvisos(tela.consolidado)), /O terreno lote nº 77 é citado por mais de um estudo aprovado: “A” e “B”.*a soma conta os dois\./);
+  await noLote77('C');
+  const comTres = await pagina(id);
+  assert.match(texto(comTres._renderAvisos(comTres.consolidado)), /“A”, “B” e “C”.*a soma conta todos\./);
 });
 
 test('nomes iguais levam o número, e a resposta velha não entra', async () => {
