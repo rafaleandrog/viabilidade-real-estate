@@ -32,9 +32,6 @@ import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from 
 /** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
 type RespostaPergunta = 'salvar' | 'seguir' | 'cancelar';
 
-/** A altura do Avançado, lida pela tabela do Fluxo de Caixa (`.fx-wrap`). */
-const ALTURA_DO_ESTUDO = '--viab-altura-estudo';
-
 interface Pergunta {
   /** O que acontece com o que não foi salvo se a pessoa seguir sem salvar. */
   texto: string;
@@ -132,29 +129,7 @@ export class ViabTelaEstudo extends LitElement {
     .relatorio-itens { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
     .relatorio-alerta { font-weight: 600; }
     .relatorio-nota { color: var(--cor-texto-sec); }
-    /* Até a primeira medida (_medirAltura): a janela com um topo de uma linha. */
-    viab-tela-avancado { --viab-altura-estudo: calc(100vh - 193px); }
   `];
-
-  /**
-   * A altura do Avançado abaixo do topo do estudo, para a tabela do Fluxo de Caixa caber na
-   * área que rola (`.fx-wrap`, em `fluxo-tabela.ts`). No computador ela vem da janela e do
-   * topo, nunca do conteúdo, então medir não realimenta a medida; até 900px ninguém a lê.
-   */
-  private _observador: ResizeObserver | null = null;
-  private _observado: HTMLElement | null = null;
-
-  private _medirAltura() {
-    if (typeof ResizeObserver === 'undefined') return;
-    const alvo = this.renderRoot.querySelector<HTMLElement>('viab-tela-avancado');
-    if (alvo === this._observado) return;
-    this._observador ??= new ResizeObserver(([e]) => {
-      (e.target as HTMLElement).style.setProperty(ALTURA_DO_ESTUDO, `${Math.floor(e.contentRect.height)}px`);
-    });
-    this._observador.disconnect();
-    if (alvo) this._observador.observe(alvo);
-    this._observado = alvo;
-  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -167,8 +142,6 @@ export class ViabTelaEstudo extends LitElement {
 
   disconnectedCallback() {
     window.removeEventListener('beforeunload', this._antesDeSair);
-    this._observador?.disconnect();
-    this._observado = null;
     this.cancelarPergunta();
     super.disconnectedCallback();
   }
@@ -335,7 +308,6 @@ export class ViabTelaEstudo extends LitElement {
   }
 
   updated(changed: Map<string, unknown>) {
-    this._medirAltura();
     if (changed.has('estudoId')) {
       this.relatorioDerivacao = null;
       this._saidaLiberada = false;
