@@ -46,8 +46,8 @@ quantidade; na página da Empresa, eles não entram na soma, e um aviso diz quan
 O `editor` adiciona, troca e remove `leitor`es e `editor`es. Conceder a função `aprovador`, ou
 mexer em quem já é aprovador, é só do `aprovador` (ou do `admin` do app). Só o `admin` do app muda
 a própria função, e o estudo nunca fica sem responsável: o último `editor` ou `aprovador` não pode
-ser removido nem passar a `leitor`. Como toda escrita, gerenciar membros de um estudo Aprovado,
-Reprovado ou Arquivado é só do `aprovador`.
+ser removido nem passar a `leitor`. Como quase toda escrita, gerenciar membros de um estudo
+Aprovado, Reprovado ou Arquivado é só do `aprovador`.
 
 A função no estudo nunca passa do nível que a pessoa tem no app:
 

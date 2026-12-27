@@ -69,7 +69,8 @@ Só estudo **aprovado** soma. A página calcula cada um com os dados atuais dele
 estudo, e soma no calendário: o primeiro mês de cada Avançado é a data de início do projeto dele.
 
 A linha do tempo, o gráfico e o fluxo de caixa, com o botão **CSV**, só aparecem quando há ao menos um Avançado
-aprovado na soma. Sem nenhum aprovado na soma, os cartões em R$ mostram “—”.
+aprovado na soma. Sem nenhum aprovado na soma, os cartões em R$ mostram “—”. Se os
+aprovados são todos Preliminares, só a exposição máxima e o mês dela mostram “—”.
 
 O custo é o total do estudo. Num Avançado, isso é o custo direto, o indireto, a corretagem e o marketing: na Proforma,
 esses dois últimos aparecem antes, como deduções da receita.
