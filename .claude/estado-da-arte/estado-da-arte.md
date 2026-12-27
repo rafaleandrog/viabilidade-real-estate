@@ -35,7 +35,7 @@ Confirmado pelo dono em 2026-11-20.
 - **Entrada separada de resultado.** Campo calculado não se comporta como input livre, e campo
   editável não parece resultado definitivo.
 - **Dinheiro em 2 casas** na apresentação, na entrada e no motor; `%` e `R$/m²` em precisão plena,
-  arredondados só para exibir. As únicas exceções de exibição são as três que o `CLAUDE.md` lista.
+  arredondados só para exibir. As únicas exceções de exibição são as que o `CLAUDE.md` lista.
 - **O código e o `schema.json` mandam sobre os documentos consultivos.** `referencia/` explica o
   negócio, mas divergência entre eles e o código vira issue, nunca ajuste automático.
 - **A tela só oferece o que o servidor aceita**, e o servidor é a fronteira real: permissão,
@@ -210,11 +210,41 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
 
 ### 10. Documentação servida coerente com a tela
 
-- **O que é:** os 12 guias de `docs/` descrevem só o comportamento vigente, pela régua do framework.
+- **O que é:** os guias de `docs/` descrevem só o comportamento vigente, pela régua do framework.
 - **Por que importa:** é o que o usuário e o assistente de docs da instância leem.
 - **Pronto quando:** cada PR de comportamento atualiza o guia no mesmo diff; #814 (Loteamento no guia
   do Avançado) e #823 fechados.
 - **Situação:** parcial (quase feito).
+
+### 11. Situação dos terrenos e Empresas com caixa consolidado
+
+- **O que é:** duas coisas ligadas.
+  - **Situação do terreno:** o app diz o que os estudos fazem com cada terreno do módulo imobiliário:
+    **Livre**, **Em estudo** (há estudo em rascunho ou em análise), **Comprometido** (há estudo aprovado)
+    ou **Usado** (o estudo aprovado está numa Empresa). Ele a mantém sozinho; quem tem nível de escrita
+    pode marcar Comprometido ou Usado à mão, com uma observação que todos no app veem, e a marca vale até
+    alguém voltar ao automático.
+  - **Empresa:** um agrupamento de estudos, com uma página que soma os aprovados num calendário só, cada
+    Avançado a partir da data de início do próprio projeto: indicadores, linha do tempo, gráfico, tabela
+    anual e mensal e CSV.
+- **Por que importa:** pedido do dono (#1099): saber quais terrenos já estão em uso por estudos e ver
+  somado o fluxo de caixa dos estudos aprovados.
+- **Limites já decididos:** a situação é aviso, não trava, e nada é gravado no módulo imobiliário. Só estudo
+  aprovado soma, e o Preliminar aprovado entra só nos totais. O consolidado soma o que o motor de cada
+  estudo já calcula, sem cálculo novo. Quem tem nível de escrita no app cria Empresas; quem põe o estudo
+  numa delas é o editor ou o aprovador dele, ou o administrador do app, também depois de aprovado. Estudo
+  com terreno digitado pode entrar em Empresa, só não tem situação de terreno. Simular outra data dentro
+  da Empresa e registrar data e autor da aprovação ficaram fora.
+- **Limites decididos pela sessão, a pedido do dono, que pode trocá-los (?):** a regra automática de cada
+  situação e a marca à mão, descritas acima; um estudo fica em no máximo uma Empresa; a página soma só os
+  estudos que a pessoa pode abrir e diz quantos ficaram de fora; aprovado sem a data de início (Avançado)
+  ou sem produto com preço (Preliminar) fica fora da soma, com aviso.
+- **Pronto quando:** o roteiro de teste publicado na #1099 for percorrido na instância, com a situação dos
+  terrenos reais e os totais de uma Empresa com dois estudos aprovados de datas de início diferentes, e o
+  resultado registrado lá não tiver divergência em aberto. Rodar o roteiro é do dono; a rotina só confere
+  o registro.
+- **Situação:** parcial (quase feito) — entregue na `main` (medido em `9308eab`, depois da versão 1 deste
+  documento); falta a conferência na instância.
 
 ## Fora do Estado da Arte, de propósito
 
@@ -227,7 +257,10 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
 
 ## Perguntas ao dono
 
-Nenhuma em aberto.
+- **Situação dos terrenos e Empresas (item 11):** ficam como estão os cinco limites que a sessão decidiu a
+  seu pedido? São a regra automática de cada situação; a marca à mão, por quem tem nível de escrita, que os
+  estudos não mudam; um estudo em no máximo uma Empresa; a página da Empresa somar só os estudos que a
+  pessoa pode abrir; e deixar fora da soma o aprovado sem data de início ou sem produto com preço.
 
 ## Respostas do dono (2026-11-20)
 
