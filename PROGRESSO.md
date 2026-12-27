@@ -14,8 +14,11 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 - **Subtítulo:** estudo sem Empresa não fala dela; o nome longo é cortado em 40 caracteres, como no cartão, e sai inteiro na dica do botão **Empresa**.
 - **Limite conhecido:** o aviso de leitura que falhou, entre o topo e a barra, não entra na conta. Quem só lê o estudo não tem o botão, e vê o nome
   inteiro na dica do cartão em Estudos.
+- **Documentação que sobrou da issue 1233:** `docs/exportacao.md` diz o sinal do custo no resumo do CSV da Empresa, e o `CLAUDE.md` inclui a página da
+  Empresa na exceção do Fluxo de Caixa em inteiros.
 
 ---
+
 ## 2026-12-26 — Acabamento visual da página da Empresa (issue 1233)
 
 Só aparência: nenhuma conta, `schema.json`, migração, `versao`, manifesto ou backend.
