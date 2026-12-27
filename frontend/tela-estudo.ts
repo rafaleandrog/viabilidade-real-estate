@@ -145,8 +145,9 @@ export class ViabTelaEstudo extends LitElement {
   private _observado: HTMLElement | null = null;
 
   private _medirAltura() {
+    if (typeof ResizeObserver === 'undefined') return;
     const alvo = this.renderRoot.querySelector<HTMLElement>('viab-tela-avancado');
-    if (alvo === this._observado || typeof ResizeObserver === 'undefined') return;
+    if (alvo === this._observado) return;
     this._observador ??= new ResizeObserver(([e]) => {
       (e.target as HTMLElement).style.setProperty(ALTURA_DO_ESTUDO, `${Math.floor(e.contentRect.height)}px`);
     });
