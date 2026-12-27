@@ -44,7 +44,8 @@ Quem tem nível de escrita ou admin no app também vê:
 
 ### Escolher a Empresa de um estudo
 
-O cabeçalho do estudo diz, abaixo do nome, em qual Empresa ele está, ou **sem Empresa**. Todos veem.
+O cabeçalho do estudo diz, abaixo do nome, em qual Empresa ele está; sem Empresa, não diz nada. Todos veem.
+O nome longo é cortado com reticências e aparece inteiro na dica do botão **Empresa**.
 
 Quem é `editor` ou `aprovador` do estudo (ou administrador do app) tem ali o botão **Empresa**. Ele abre uma
 janela com a lista: escolha uma Empresa, troque por outra, ou escolha **Sem Empresa** para tirar o estudo.

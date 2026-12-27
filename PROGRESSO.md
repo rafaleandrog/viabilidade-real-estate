@@ -4,6 +4,19 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-27 — A tabela do Fluxo de Caixa cabe abaixo do topo do estudo (issue 1237)
+
+- **Defeito:** com o botão e o texto da Empresa, o topo do estudo passou a duas linhas em 1360px, e a tabela, que descontava uma altura fixa da janela,
+  ficou com 562px numa área de 535px: o cabeçalho dos meses e a barra horizontal não apareciam juntos.
+- **Altura:** `tela-estudo.ts` mede o Avançado abaixo do topo com um `ResizeObserver` e a entrega à `.fx-wrap` por `--viab-altura-estudo`. A unidade de
+  contêiner do CSS mede o mesmo, mas em navegador que ainda aplica contenção de layout ela prenderia as janelas (`urbi-modal`) dentro da página. Fora do
+  estudo, e até 900px, os limites são os de antes.
+- **Subtítulo:** estudo sem Empresa não fala dela; o nome longo é cortado em 40 caracteres, como no cartão, e sai inteiro na dica do botão **Empresa**.
+- **Limite conhecido:** o aviso de leitura que falhou, entre o topo e a barra, não entra na conta. Quem só lê o estudo não tem o botão, e vê o nome
+  inteiro na dica do cartão em Estudos.
+
+---
+
 ## 2026-12-26 — Fechamento do arco Terrenos e Empresas (issue 1224, fase 7; guarda-chuva 1099)
 
 O app passa a dizer o que os estudos fazem com cada terreno do módulo imobiliário e a somar o caixa dos estudos aprovados por Empresa. Nada é

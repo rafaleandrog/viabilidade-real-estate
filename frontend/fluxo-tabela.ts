@@ -60,10 +60,13 @@ export const estiloFluxoTabela = css`
   .reconciliacao-lista strong { color: inherit; }
 
   .fx-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--cor-borda); border-radius: 8px; }
-  /* No computador a faixa de indicadores e a barra ficam paradas acima da página: sem
-     descontar as duas, a tabela passaria da área que rola, e o cabeçalho preso não
-     ficaria na tela junto com a barra horizontal dos meses. */
-  @media (min-width: 901px) { .fx-wrap { max-height: clamp(240px, 100vh - 340px, 72vh); } }
+  /* No computador o topo do estudo, a faixa de indicadores e a barra ficam parados acima
+     da página: a tabela tem de caber no que sobra, senão o cabeçalho preso não fica na tela
+     junto com a barra horizontal dos meses. A altura do estudo abaixo do topo vem medida
+     (ALTURA_DO_ESTUDO, em tela-estudo.ts), porque o topo tem uma, duas ou três linhas; os
+     147px são a faixa (104), a barra (27), as bordas da tabela (2) e uma folga. Fora do
+     estudo ninguém mede, e vale a altura da janela com um topo de uma linha. */
+  @media (min-width: 901px) { .fx-wrap { max-height: clamp(240px, var(--viab-altura-estudo, 100vh - 193px) - 147px, 72vh); } }
   table.fx { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; width: max-content; min-width: 100%; }
   table.fx th, table.fx td {
     padding: 5px 8px; font-size: 0.75rem; white-space: nowrap;

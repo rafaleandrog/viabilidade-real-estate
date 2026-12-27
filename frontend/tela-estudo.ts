@@ -26,11 +26,14 @@ import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
 import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
 import { SequenciaDeCargas, semAcessoAoEstudo } from './estudo-carga.js';
-import { nomeDaEmpresa, opcoesDeAlocacao, SEM_EMPRESA, type Empresa } from './empresas.js';
+import { nomeCurto, nomeDaEmpresa, opcoesDeAlocacao, SEM_EMPRESA, type Empresa } from './empresas.js';
 import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from './membros-regras.js';
 
 /** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
 type RespostaPergunta = 'salvar' | 'seguir' | 'cancelar';
+
+/** A altura do Avançado, lida pela tabela do Fluxo de Caixa (`.fx-wrap`). */
+const ALTURA_DO_ESTUDO = '--viab-altura-estudo';
 
 interface Pergunta {
   /** O que acontece com o que não foi salvo se a pessoa seguir sem salvar. */
@@ -131,6 +134,25 @@ export class ViabTelaEstudo extends LitElement {
     .relatorio-nota { color: var(--cor-texto-sec); }
   `];
 
+  /**
+   * A altura do Avançado abaixo do topo do estudo, para a tabela do Fluxo de Caixa caber na
+   * área que rola (`.fx-wrap`, em `fluxo-tabela.ts`). No computador ela vem da janela e do
+   * topo, nunca do conteúdo, então medir não realimenta a medida; até 900px ninguém a lê.
+   */
+  private _observador: ResizeObserver | null = null;
+  private _observado: HTMLElement | null = null;
+
+  private _medirAltura() {
+    const alvo = this.renderRoot.querySelector<HTMLElement>('viab-tela-avancado');
+    if (alvo === this._observado || typeof ResizeObserver === 'undefined') return;
+    this._observador ??= new ResizeObserver(([e]) => {
+      (e.target as HTMLElement).style.setProperty(ALTURA_DO_ESTUDO, `${Math.floor(e.contentRect.height)}px`);
+    });
+    this._observador.disconnect();
+    if (alvo) this._observador.observe(alvo);
+    this._observado = alvo;
+  }
+
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('beforeunload', this._antesDeSair);
@@ -142,6 +164,8 @@ export class ViabTelaEstudo extends LitElement {
 
   disconnectedCallback() {
     window.removeEventListener('beforeunload', this._antesDeSair);
+    this._observador?.disconnect();
+    this._observado = null;
     this.cancelarPergunta();
     super.disconnectedCallback();
   }
@@ -308,6 +332,7 @@ export class ViabTelaEstudo extends LitElement {
   }
 
   updated(changed: Map<string, unknown>) {
+    this._medirAltura();
     if (changed.has('estudoId')) {
       this.relatorioDerivacao = null;
       this._saidaLiberada = false;
@@ -415,7 +440,7 @@ export class ViabTelaEstudo extends LitElement {
       // Título e UF do cabeçalho são os gravados: o digitado em Informações ainda não vale.
       this._estudoSalvo?.uf || '',
       p.funcao ? `sua função: ${p.funcao}` : '',
-      this._textoEmpresa(),
+      this._textoEmpresa(nomeCurto),
     ].filter(Boolean).join(' · ');
     return html`
       <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this._estudoSalvo)}
@@ -512,7 +537,7 @@ export class ViabTelaEstudo extends LitElement {
         : nothing}
       ${this._podeAlocar
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-building" class="abrir-empresa"
-            title="Escolher, trocar ou tirar a Empresa do estudo" @click=${this._abrirEmpresa}>Empresa</urbi-botao>`
+            title=${[this._textoEmpresa(), 'Escolher, trocar ou tirar a Empresa do estudo'].filter(Boolean).join(' · ')} @click=${this._abrirEmpresa}>Empresa</urbi-botao>`
         : nothing}
       <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-users"
         @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
@@ -784,10 +809,11 @@ export class ViabTelaEstudo extends LitElement {
     return !!(p.podeEditar || p.podeAprovar);
   }
 
-  private _textoEmpresa(): string {
+  /** "Empresa: <nome>", ou vazio no estudo sem Empresa. O subtítulo corta o nome longo; a dica do botão o traz inteiro. */
+  private _textoEmpresa(encurtar = (nome: string) => nome): string {
     const id = this._estudoSalvo?.empresa_id;
-    if (id == null) return 'sem Empresa';
-    return `Empresa: ${this.empresas || this.falhaEmpresas ? nomeDaEmpresa(id, this.empresas) : '…'}`;
+    if (id == null) return '';
+    return `Empresa: ${this.empresas || this.falhaEmpresas ? encurtar(nomeDaEmpresa(id, this.empresas)) : '…'}`;
   }
 
   private async _carregarEmpresas(): Promise<void> {
