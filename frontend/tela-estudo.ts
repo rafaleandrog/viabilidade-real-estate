@@ -132,6 +132,8 @@ export class ViabTelaEstudo extends LitElement {
     .relatorio-itens { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
     .relatorio-alerta { font-weight: 600; }
     .relatorio-nota { color: var(--cor-texto-sec); }
+    /* Até a primeira medida (_medirAltura): a janela com um topo de uma linha. */
+    viab-tela-avancado { --viab-altura-estudo: calc(100vh - 193px); }
   `];
 
   /**
