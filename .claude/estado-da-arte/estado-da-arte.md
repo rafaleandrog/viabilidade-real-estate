@@ -229,15 +229,20 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
     anual e mensal e CSV.
 - **Por que importa:** pedido do dono (#1099): saber quais terrenos já estão em uso por estudos e ver
   somado o fluxo de caixa dos estudos aprovados.
-- **Limites decididos pelo dono:** a situação é aviso, não trava, e nada é gravado no módulo imobiliário;
-  só estudo aprovado soma; Preliminar aprovado entra só nos totais; o consolidado soma o que o motor de
-  cada estudo já calcula, sem cálculo novo. Simular outra data dentro da Empresa ficou fora.
+- **Limites já decididos:** a situação é aviso, não trava, e nada é gravado no módulo imobiliário. Só estudo
+  aprovado soma, e o Preliminar aprovado entra só nos totais; aprovado sem a data de início (Avançado) ou
+  sem produto com preço (Preliminar) fica fora da soma, com aviso. O consolidado soma o que o motor de cada
+  estudo já calcula, sem cálculo novo. Quem tem nível de escrita no app cria Empresas; quem põe o estudo
+  numa delas é o editor ou o aprovador dele, ou o administrador do app, também depois de aprovado. Estudo com terreno digitado pode
+  entrar em Empresa, só não tem situação de terreno. Simular outra data dentro da Empresa e registrar data
+  e autor da aprovação ficaram fora.
 - **Limites decididos pela sessão, a pedido do dono, que pode trocá-los (?):** a regra automática de cada
-  situação, descrita acima; um estudo fica em no máximo uma Empresa; a página soma só os estudos que a
-  pessoa pode abrir e diz quantos ficaram de fora.
-- **Pronto quando:** o roteiro de teste publicado na #1099 for percorrido na instância e o resultado
-  registrado lá, com a situação dos terrenos reais e os totais de uma Empresa com dois estudos aprovados
-  de datas de início diferentes. Rodar o roteiro é do dono; a rotina só confere o registro.
+  situação e a marca à mão, descritas acima; um estudo fica em no máximo uma Empresa; a página soma só os
+  estudos que a pessoa pode abrir e diz quantos ficaram de fora.
+- **Pronto quando:** o roteiro de teste publicado na #1099 for percorrido na instância, com a situação dos
+  terrenos reais e os totais de uma Empresa com dois estudos aprovados de datas de início diferentes, e o
+  resultado registrado lá não tiver divergência em aberto. Rodar o roteiro é do dono; a rotina só confere
+  o registro.
 - **Situação:** parcial (quase feito) — entregue na `main` (medido em `9308eab`, depois da versão 1 deste
   documento); falta a conferência na instância.
 
@@ -252,9 +257,10 @@ capacidades. Pelo princípio do topo, **cada uma se soma ao que o app já faz**.
 
 ## Perguntas ao dono
 
-- **Situação dos terrenos e Empresas (item 11):** ficam como estão os três limites que a sessão decidiu a
-  seu pedido? São a regra automática de cada situação, um estudo em no máximo uma Empresa, e a página da
-  Empresa somar só os estudos que a pessoa pode abrir.
+- **Situação dos terrenos e Empresas (item 11):** ficam como estão os quatro limites que a sessão decidiu a
+  seu pedido? São a regra automática de cada situação; a marca à mão, por quem tem nível de escrita, que os
+  estudos não mudam; um estudo em no máximo uma Empresa; e a página da Empresa somar só os estudos que a
+  pessoa pode abrir.
 
 ## Respostas do dono (2026-11-20)
 
