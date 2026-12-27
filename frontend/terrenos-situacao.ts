@@ -13,6 +13,8 @@ export interface SituacaoDoTerreno {
   /** Marcada à mão por alguém: a regra automática não a muda. */
   manual: boolean;
   observacao: string;
+  /** Quem marcou à mão. `null` na situação automática. */
+  autor: { id: number | null; nome: string } | null;
   /** Os estudos que a pessoa pode abrir, aprovados primeiro. */
   estudos: EstudoQueCita[];
   /** Quantos outros citam o terreno sem que a pessoa possa abri-los. */
@@ -27,7 +29,7 @@ const COR_SITUACAO: Record<Situacao, string> = {
   livre: 'sucesso', em_estudo: 'info', comprometido: 'alerta', usado: 'padrao',
 };
 
-const LIVRE: SituacaoDoTerreno = { situacao: 'livre', manual: false, observacao: '', estudos: [], semAcesso: 0 };
+const LIVRE: SituacaoDoTerreno = { situacao: 'livre', manual: false, observacao: '', autor: null, estudos: [], semAcesso: 0 };
 const chave = (tipo: string, id: unknown): string => `${tipo}:${Number(id)}`;
 
 /** Lança com qualquer resposta que não seja a lista: o terreno que faltasse seria lido como livre. */
@@ -39,7 +41,9 @@ export function indexarSituacoes(resposta: any): Situacoes {
     const estudos = [...(t.estudos ?? [])] as EstudoQueCita[];
     estudos.sort((a, b) => Number(b.status === 'aprovado') - Number(a.status === 'aprovado') || a.nome.localeCompare(b.nome));
     return [chave(t.tipo_imovel, t.imovel_nucleo_id), {
-      situacao, manual: t.origem === 'manual', observacao: t.observacao ?? '', estudos, semAcesso: Number(t.estudos_sem_acesso) || 0,
+      situacao, manual: t.origem === 'manual', observacao: t.observacao ?? '',
+      autor: t.origem === 'manual' ? { id: t.autor_id == null ? null : Number(t.autor_id), nome: String(t.autor_nome ?? '').trim() } : null,
+      estudos, semAcesso: Number(t.estudos_sem_acesso) || 0,
     }];
   }));
 }
@@ -63,6 +67,17 @@ export function textoDosOutros(s: SituacaoDoTerreno | null, estudoAberto: unknow
 }
 
 export const textoSemAcesso = (n: number): string => `${n} ${n === 1 ? 'estudo' : 'estudos'} sem acesso para você`;
+
+/**
+ * De quem é a marcação que vai ser apagada; vazio só quando é comprovadamente de quem está na tela.
+ * Sem saber quem é a pessoa ou quem marcou, o aviso aparece: calar diria que a marcação é dela.
+ */
+export function avisoDoAutor(s: SituacaoDoTerreno | null, pessoaId: unknown): string {
+  if (!s?.autor) return '';
+  const { id, nome } = s.autor;
+  if (id !== null && pessoaId != null && id === Number(pessoaId)) return '';
+  return nome ? `Quem marcou foi ${nome}.` : 'A marcação pode ser de outra pessoa.';
+}
 
 export function seloSituacao(s: SituacaoDoTerreno | null): TemplateResult {
   if (!s) return html`<span>—</span>`;

@@ -363,6 +363,15 @@ test('marcar e voltar ao automático: grava a marca da pessoa e devolve o que a 
   assert.deepEqual(d.linhas('terreno_situacoes'), linhas);
 });
 
+test('a leitura diz quem marcou, e só na marcação à mão', async () => {
+  const d = await cenario(12);
+  // O nome vem do `campos_incluir` da coluna, que o SDK junta na leitura.
+  d.linhas('terreno_situacoes', { imovel_nucleo_id: 12 })[0].autor_nome = 'Marina';
+  const t = terrenos((await pedir(d, 'GET', '/imoveis/situacao', undefined, LEITOR)).j);
+  assert.deepEqual([t.get('lote:12').autor_id, t.get('lote:12').autor_nome], [26, 'Marina']);
+  assert.ok([...t.values()].filter((x) => x.origem !== 'manual').every((x) => !('autor_id' in x) && !('autor_nome' in x)));
+});
+
 test('marcar a gleba não mexe no lote de mesmo id', async () => {
   const d = await cenario();
   assert.equal((await pedir(d, 'PUT', '/imoveis/situacao/gleba/10', { situacao: 'usado' })).status, 200);

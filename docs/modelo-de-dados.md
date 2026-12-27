@@ -124,7 +124,8 @@ token somente leitura, recebe a mesma situação certa, mas a leitura dele não 
 
 Quem tem nível de escrita pode marcar o terreno à mão como `comprometido` ou `usado`, com observação: a
 linha passa a `origem` `manual` e guarda o autor. Ela nunca é alterada nem apagada pela regra. **Voltar ao
-automático** apaga a observação e o autor e refaz a situação pelos estudos na mesma transação.
+automático** apaga a observação e o autor e refaz a situação pelos estudos na mesma transação; a tela pede
+confirmação antes. `GET /imoveis/situacao` devolve a observação e o autor a qualquer nível de acesso ao app.
 
 ## Empresas
 

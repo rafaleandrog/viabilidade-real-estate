@@ -20,6 +20,7 @@ export class ViabSituacaoTerreno extends LitElement {
   @state() private observacao = '';
 
   static styles = css`
+    .observacao { display: flex; flex-direction: column; gap: 4px; }
     .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
   `;
 
@@ -51,14 +52,18 @@ export class ViabSituacaoTerreno extends LitElement {
             .opcoes=${MARCAVEIS.map((valor) => ({ valor, rotulo: ROTULO_SITUACAO[valor] }))}
             @urbi:select-change=${(e: CustomEvent) => { this.situacao = e.detail.valor; }}
           ></urbi-select>
-          <urbi-textarea
-            label="Observação"
-            placeholder="Por que o terreno está nesta situação"
-            rows="3"
-            ?desabilitado=${this.salvando}
-            .valor=${this.observacao}
-            @urbi:input-change=${(e: CustomEvent) => { this.observacao = String(e.detail.valor ?? ''); }}
-          ></urbi-textarea>
+          <div class="observacao">
+            <urbi-textarea
+              label="Observação"
+              placeholder="Por que o terreno está nesta situação"
+              rows="3"
+              ?desabilitado=${this.salvando}
+              .valor=${this.observacao}
+              @urbi:input-change=${(e: CustomEvent) => { this.observacao = String(e.detail.valor ?? ''); }}
+            ></urbi-textarea>
+            <urbi-prosa papel="dica" data-campo="visibilidade">A observação é visível a todos que usam o app, inclusive quem não tem
+              acesso aos estudos deste terreno.</urbi-prosa>
+          </div>
           ${this.erro ? html`<urbi-banner variante="erro">${this.erro}</urbi-banner>` : nothing}
         </urbi-grid>
         <div class="acoes">

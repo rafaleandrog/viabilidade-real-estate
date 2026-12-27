@@ -4,6 +4,19 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-27 — Confirmação no "Voltar ao automático" do terreno e aviso de visibilidade da observação (issue 1239)
+
+- **Voltar ao automático** abre uma janela antes de apagar a marcação e a observação, e diz quem marcou quando não é a própria pessoa. Se quem marcou
+  não puder ser identificado, a janela diz que a marcação pode ser de outra pessoa. A recusa do servidor aparece na janela, e não mais num aviso solto.
+- **Marcar situação** avisa, embaixo da observação, que ela é visível a todos que usam o app.
+- **Backend:** `GET /imoveis/situacao` passa a devolver `autor_id` e `autor_nome` na marcação à mão. O nome já vinha do `campos_incluir` da coluna. Sem
+  migração, sem `schema.json`, sem `versao`.
+- **Só no Painel:** o terreno do estudo mostra a situação e não oferece a marcação nem a volta.
+- **Limite conhecido:** editar a marcação troca o autor, e a janela cita o último que a gravou, como estava na última leitura da lista.
+- **Fica para o dono:** conferir na instância, depois da release.
+
+---
+
 ## 2026-12-27 — A tabela do Fluxo de Caixa cabe abaixo do topo do estudo (issue 1237)
 
 - **Defeito:** com o botão e o texto da Empresa, o topo do estudo passou a duas linhas em 1360px, e a tabela, que descontava uma altura fixa da janela,

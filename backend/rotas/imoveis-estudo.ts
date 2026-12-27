@@ -53,6 +53,8 @@ rotasImoveisEstudo.get('/imoveis/situacao', async (req: Request, res: Response) 
         situacao: linha?.situacao ?? null, // nulo = livre
         origem: linha?.origem ?? null,
         observacao: linha?.observacao ?? null,
+        // Quem marcou à mão, para a tela dizer de quem é a marcação antes de apagá-la.
+        ...(linha?.origem === 'manual' ? { autor_id: linha.autor_id ?? null, autor_nome: linha.autor_nome ?? null } : {}),
         estudos: visiveis.map((e) => ({ id: Number(e.id), nome: e.nome, status: e.status })),
         estudos_sem_acesso: estudos.length - visiveis.length,
       };
