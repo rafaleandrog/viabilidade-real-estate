@@ -34,6 +34,19 @@ gravado no módulo, nenhum número que já existia mudou, e a `versao` foi de 0.
   erro.
 - **Fica para o dono:** a release, o roteiro de teste (no PR desta fase) e duas perguntas. "Voltar ao automático" apaga a observação de outra pessoa sem
   confirmar: pede confirmação? A janela de marcar deve avisar que todos do app leem a observação? O item do Estado da Arte vai em PR próprio.
+## 2026-12-26 — Alinhamentos das telas de Terrenos e Empresas (issue 1230)
+
+Só aparência: sem migração, `versao`, `schema.json`, manifesto ou backend. Nenhum número nem texto muda.
+
+- **Detalhe do terreno:** "Marcar situação", "Editar marcação" e "Voltar ao automático" ocupam a largura toda, como os outros botões do painel.
+- **Tabela de terrenos:** o link do estudo começa na borda do selo. No celular, todas as células da linha ficam na mesma borda; no computador, os
+  números seguem à direita. O `urbi-tabela` empilhado mantém o alinhamento da coluna, então a tela só o declara acima de 600px.
+- **Filtros:** "Importar coeficientes (CSV)" termina na linha dos campos.
+- **Cartão da Empresa:** Estudos e Aprovados no desenho do cartão de estudo, à direita no computador e em três colunas no celular.
+- **Terreno do estudo:** respiro de 8px entre nome, selo, textos e botões, e de 16px entre um terreno e outro.
+- Cada geometria tem teste de render (`painel-terrenos-alinhamento`, `empresas-lista` e `terreno-nucleo-situacao`), conferido por mutação.
+- **Fica para o dono:** conferir na instância, depois da release. As tabelas de Cenários, Funding, Análise de mercado e Benchmark têm o mesmo
+  desalinho no celular e não foram tocadas.
 
 ## 2026-12-26 — Página da Empresa com o fluxo consolidado (issue 1223, fase 6 de Terrenos e Empresas)
 

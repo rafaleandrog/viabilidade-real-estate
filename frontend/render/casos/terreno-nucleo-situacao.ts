@@ -78,6 +78,14 @@ export const caso = {
         abaixoDoNome: s.top >= i.querySelector('.nome')!.getBoundingClientRect().bottom - 0.5, altura: Math.round(s.height),
       };
     });
+    // O respiro entre o nome, o selo, cada texto da situação, os dados do terreno e os botões.
+    const respiros = itens().map((i) => {
+      const s = i.querySelector('.situacao')!;
+      const blocos = [i.querySelector('.item')!, ...s.children, i.querySelector('.detalhes')!, i.lastElementChild!].filter((n) => n.getBoundingClientRect().height > 0);
+      return blocos.slice(1).map((n, k) => Math.round(n.getBoundingClientRect().top - blocos[k].getBoundingClientRect().bottom));
+    });
+    const [um, dois] = itens().map((i) => i.getBoundingClientRect());
+    const entreTerrenos = Math.round(dois.top - um.bottom);
     const rolagem = document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
     // Terreno usado segue escolhível.
@@ -101,6 +109,6 @@ export const caso = {
     const glebas = ((sr.querySelector('urbi-select') as any)?.opcoes ?? []).map((o: any) => o.rotulo);
     el.estudo = incorporacao;
     await assentar();
-    return { lido, geometria, rolagem, vinculou, falha, depois, glebas };
+    return { lido, geometria, respiros, entreTerrenos, rolagem, vinculou, falha, depois, glebas };
   },
 };
