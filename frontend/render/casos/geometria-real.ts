@@ -28,7 +28,8 @@ function regra(el: Element): string {
         + `grid-template-columns:repeat(auto-fill, minmax(min(${el.getAttribute('min') ?? '240px'}, 100%), 1fr))}`;
     case 'urbi-linha': {
       const j = ({ fim: 'flex-end', entre: 'space-between', centro: 'center' } as Record<string, string>)[el.getAttribute('justificar') ?? ''] ?? 'flex-start';
-      return `.rc-corpo{flex-direction:row;align-items:center;gap:${gap ?? '8px'};justify-content:${j};`
+      const a = el.getAttribute('alinhar') === 'fim' ? 'flex-end' : 'center';
+      return `.rc-corpo{flex-direction:row;align-items:${a};gap:${gap ?? '8px'};justify-content:${j};`
         + `flex-wrap:${el.hasAttribute('quebrar') ? 'wrap' : 'nowrap'}} ::slotted([expandir]){flex:1;min-width:0}`;
     }
     case 'urbi-prosa':

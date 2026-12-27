@@ -27,6 +27,7 @@ export const caso = {
   aceitaNaoReproduzido: [
     // A barra de filtros da aba Terrenos: a linha que a organiza e o botão de importar coeficientes.
     'urbi-botao.variante',
+    'urbi-linha.alinhar',
     'urbi-linha.quebrar',
     'urbi-abas.abas',
     'urbi-abas.ativa',
