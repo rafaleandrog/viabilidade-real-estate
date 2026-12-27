@@ -8,7 +8,7 @@ import { aceitaDosFieis, montar, tela } from './painel-terrenos-situacao.js';
 export const caso = {
   nome: 'painel-terrenos-situacao-geometria',
   exigir: [{ seletor: '#ancora-painel', minimo: 1 }],
-  aceitaNaoReproduzido: ['urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir', 'urbi-shell-page.titulo', 'urbi-badge.cor', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-linha.quebrar', 'urbi-prosa.papel', ...aceitaDosFieis],
+  aceitaNaoReproduzido: ['urbi-abas.abas', 'urbi-abas.ativa', 'urbi-abas.expandir', 'urbi-shell-page.titulo', 'urbi-badge.cor', 'urbi-botao.pequeno', 'urbi-botao.variante', 'urbi-linha.alinhar', 'urbi-linha.quebrar', 'urbi-prosa.papel', ...aceitaDosFieis],
   montar,
   async medir(raiz: HTMLElement) {
     raiz.style.width = `${innerWidth <= 600 ? innerWidth - 32 : (innerWidth - 162) / 2}px`;

@@ -20,6 +20,9 @@ test('Terreno do estudo: situação e outros estudos no vinculado e nos candidat
       candidatos: ['L4 Usado Manual', 'L5 Livre'], aviso: '',
     }, 'o estudo aberto não é "outro", e o lote 1 não pega a situação da gleba 1' + relato(a));
     for (const g of m.geometria) assert.deepEqual([g.dentro, g.abaixoDoNome], [true, true], `${l}px: a situação cabe no cartão, sob o nome` + relato(a));
+    assert.ok(m.respiros[0].length >= 3, `${l}px: ${JSON.stringify(m.respiros)}`);
+    for (const r of m.respiros.flat()) assert.ok(r >= 8, `${l}px: nome, selo e textos têm respiro entre si (${JSON.stringify(m.respiros)})`);
+    assert.ok(m.entreTerrenos > Math.max(...m.respiros.flat()), `${l}px: um terreno se separa do outro mais que as linhas dele (${m.entreTerrenos})`);
     assert.equal(m.rolagem, 0, `${l}px: nada rola de lado` + relato(a));
     assert.equal(m.vinculou, 1, 'terreno usado continua escolhível: é aviso' + relato(a));
     assert.equal(m.falha.vinculados, 0);

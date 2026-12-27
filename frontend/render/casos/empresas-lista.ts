@@ -32,6 +32,8 @@ export const caso = {
     const el = document.createElement('viab-tela-empresas') as any;
     raiz.appendChild(el);
     await el.updateComplete; await esperar(); await el.updateComplete;
+    // O medidor da lista responde depois do quadro, e troca a disposição do cartão.
+    await new Promise((r) => setTimeout(r, 60)); await el.updateComplete;
     aplicarGeometria(el.shadowRoot);
   },
   async medir(raiz: HTMLElement): Promise<Record<string, unknown>> {
@@ -43,7 +45,12 @@ export const caso = {
     const geometria = cartoes.map((c) => {
       const k = c.getBoundingClientRect(); const nome = c.querySelector('[data-campo="nome"]')!;
       const menu = c.querySelector('.cartao-menu')!.getBoundingClientRect();
+      const bloco = c.querySelector('[data-numero="estudos"]')!.parentElement!.getBoundingClientRect();
+      // Borda direita do número e a do rótulo, contra a da coluna deles.
+      const sobras = [...c.querySelectorAll('[data-numero]')].flatMap((n) => [...n.querySelectorAll('urbi-prosa')]
+        .map((p) => { const r = document.createRange(); r.selectNodeContents(p); return Math.round(n.getBoundingClientRect().right - r.getBoundingClientRect().right); }));
       return {
+        sobras, inicioDosNumeros: (bloco.left - k.left) / k.width, passo: x(c.querySelector('[data-numero="aprovados"]')!) - x(c.querySelector('[data-numero="estudos"]')!), larguraDoBloco: bloco.width,
         estudos: x(c.querySelector('[data-numero="estudos"]')!), aprovados: x(c.querySelector('[data-numero="aprovados"]')!),
         foto: x(c.querySelector('urbi-avatar')!), nomeAltura: Math.round(nome.getBoundingClientRect().height),
         nomeLargura: Math.round(nome.getBoundingClientRect().width),

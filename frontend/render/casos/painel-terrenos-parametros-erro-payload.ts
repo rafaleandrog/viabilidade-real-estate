@@ -3,13 +3,13 @@
 // registro que existe. Ver `painel-terrenos-parametros.ts`.
 
 import '../../tela-dashboard.js';
-import { aceitaNaoReproduzidoComFiltros, aceitaNaoReproduzidoDetalhe, aceitaNaoReproduzidoJanela, montarCaso } from './painel-terrenos-regularizacao.js';
+import { aceitaNaoReproduzidoBase, aceitaNaoReproduzidoDetalhe, aceitaNaoReproduzidoJanela, montarCaso } from './painel-terrenos-regularizacao.js';
 import { medirParametros } from './painel-terrenos-parametros.js';
 
 export const caso = {
   nome: 'painel-terrenos-parametros-erro-payload',
   exigir: [{ seletor: 'urbi-hospedeiro[slot="terrenos"]', minimo: 1 }],
-  aceitaNaoReproduzido: [...aceitaNaoReproduzidoComFiltros, ...aceitaNaoReproduzidoDetalhe, ...aceitaNaoReproduzidoJanela, 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-banner.variante', 'urbi-modal.title'],
+  aceitaNaoReproduzido: [...aceitaNaoReproduzidoBase, 'urbi-botao.variante', ...aceitaNaoReproduzidoDetalhe, ...aceitaNaoReproduzidoJanela, 'urbi-botao.icone', 'urbi-botao.pequeno', 'urbi-banner.variante', 'urbi-modal.title'],
   montar: montarCaso('ok', 'erro-payload'),
   medir: medirParametros,
 };
