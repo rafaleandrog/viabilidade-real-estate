@@ -25,7 +25,7 @@ import {
   indexarParametros, MAX_ITENS_IMPORTACAO, statusVinculo, registrosOrfaos, ROTULO_STATUS, paraNumero, areaMaxConstruida, type LoteNucleo, type StatusVinculo,
 } from './lote-parametros.js';
 import {
-  lerSituacoesDosTerrenos, ROTULO_SITUACAO, seloSituacao, situacaoDe, textoSemAcesso, type SituacaoDoTerreno, type Situacoes,
+  avisoDoAutor, lerSituacoesDosTerrenos, ROTULO_SITUACAO, seloSituacao, situacaoDe, textoSemAcesso, type SituacaoDoTerreno, type Situacoes,
 } from './terrenos-situacao.js';
 import './tela-lote-parametros.js';
 import './tela-situacao-terreno.js';
@@ -234,8 +234,13 @@ export class ViabTelaDashboard extends LitElement {
   private situacoesSeq = 0;
   /** O terreno cuja janela de marcação está aberta. */
   @state() private marcando: any = null;
+  /** O terreno cuja volta ao automático espera a confirmação. */
+  @state() private desmarcando: any = null;
   @state() private situacaoSalvando = false;
   @state() private situacaoErro = '';
+  /** A mesma largura em que a tabela de terrenos vira uma coluna só (o `multiline` do `urbi-tabela`). */
+  private _telaEstreita: MediaQueryList | null = null;
+  private _aoMudarLargura = () => this.requestUpdate();
   @state() private terrenosCarregando = false;
   @state() private terrenosDisponivel = true;
   @state() private terrenosMotivo = '';
@@ -283,6 +288,8 @@ export class ViabTelaDashboard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this._telaEstreita ??= matchMedia('(max-width: 600px)');
+    this._telaEstreita.addEventListener('change', this._aoMudarLargura);
     // A primeira carga é a de `updated()`: na primeira atualização `aba` conta como
     // mudada. Carregar aqui também lia `/estudos` duas vezes a cada abertura (e, no
     // Avançado, refazia cada cálculo). Só o elemento reconectado ao DOM, que não passa
@@ -292,6 +299,7 @@ export class ViabTelaDashboard extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._telaEstreita?.removeEventListener('change', this._aoMudarLargura);
     this._medidor?.disconnect();
     this._medida = null;
   }
@@ -442,10 +450,35 @@ export class ViabTelaDashboard extends LitElement {
     urbiVerso.notificar('Situação marcada.', 'sucesso');
   }
 
-  private async _voltarAoAutomatico(t: any) {
-    if (this.situacaoSalvando) return;
+  /** Só a janela de confirmação chama: o terreno é o que ela mostra. */
+  private _voltarAoAutomatico = async () => {
+    const t = this.desmarcando;
+    if (!t || this.situacaoSalvando) return;
+    this.situacaoErro = '';
     const falha = await this._gravarSituacao(() => voltarSituacaoAoAutomatico(t._tipo, Number(t.id)));
-    urbiVerso.notificar(falha || 'A situação voltou a seguir os estudos.', falha ? 'erro' : 'sucesso');
+    // A releitura decide: sem a marca, a volta valeu mesmo que a resposta tenha se perdido.
+    if (falha && this._situacao(t)?.manual !== false) { this.situacaoErro = falha; return; }
+    this.desmarcando = null;
+    urbiVerso.notificar('A situação voltou a seguir os estudos.', 'sucesso');
+  };
+
+  private _renderConfirmVoltar(t: any): TemplateResult {
+    const s = this._situacao(t);
+    const autor = avisoDoAutor(s, urbiVerso.usuario?.()?.id);
+    const fechar = () => { if (!this.situacaoSalvando) this.desmarcando = null; };
+    return html`
+      <urbi-modal class="confirmar-volta" title="Voltar ao automático" maxWidth="440px" @urbi-modal:close=${fechar}>
+        <div class="form-campos">
+          <urbi-prosa data-campo="aviso">A marcação de <strong>${nomeTerreno(t)}</strong>${s && !s.observacao
+            ? ' será apagada' : ' e a observação serão apagadas'}, e a situação volta a seguir os estudos.</urbi-prosa>
+          ${autor ? html`<urbi-prosa data-campo="autor">${autor}</urbi-prosa>` : nothing}
+          ${this.situacaoErro ? html`<urbi-banner variante="erro">${this.situacaoErro}</urbi-banner>` : nothing}
+          <div class="form-acoes">
+            <urbi-botao variante="fantasma" ?desabilitado=${this.situacaoSalvando} @click=${fechar}>Cancelar</urbi-botao>
+            <urbi-botao variante="perigo" ?carregando=${this.situacaoSalvando} @click=${this._voltarAoAutomatico}>Apagar marcação</urbi-botao>
+          </div>
+        </div>
+      </urbi-modal>`;
   }
 
   private async _selecionarTerreno(l: any) {
@@ -949,6 +982,8 @@ export class ViabTelaDashboard extends LitElement {
     }
     // O tipo vai sob o nome: uma coluna a mais não cabe em meia tela.
     const tipo = (l: any) => html`<urbi-badge cor=${l._tipo === 'gleba' ? 'info' : 'padrao'}>${ROTULO_TIPO_TERRENO[l._tipo]}</urbi-badge>`;
+    // O `multiline` mantém o alinhamento da coluna: empilhada, cada célula iria para um lado.
+    const alinhar = (lado: 'direita' | 'centro') => (this._telaEstreita?.matches ? undefined : lado);
     const colunas = [
       {
         id: 'nome', label: 'Imóvel',
@@ -957,12 +992,12 @@ export class ViabTelaDashboard extends LitElement {
           ? html`<urbi-linha quebrar><span>${nomeTerreno(l)}</span>${tipo(l)}<urbi-badge cor="sucesso">Selecionado</urbi-badge></urbi-linha>`
           : html`<urbi-linha quebrar><span>${nomeTerreno(l)}</span>${tipo(l)}</urbi-linha>`),
       },
-      { id: 'area', label: 'Área', alinhamento: 'direita', valor: (l: any) => areaTerreno(l).replace(' ', '\u00a0') }, // o "m²" não cai sozinho para a linha de baixo
+      { id: 'area', label: 'Área', alinhamento: alinhar('direita'), valor: (l: any) => areaTerreno(l).replace(' ', '\u00a0') }, // o "m²" não cai sozinho para a linha de baixo
       // Meia tela não comporta os demais parâmetros sem rolar de lado: eles ficam no painel de detalhe.
-      { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: 'direita', valor: (l: any) => this._parametro(l, 'coef_maximo') },
+      { id: 'coef_maximo', label: 'Coef. máx.', alinhamento: alinhar('direita'), valor: (l: any) => this._parametro(l, 'coef_maximo') },
       // Sem `colapsarMobile`: numa coluna só, ele põe as outras lado a lado no celular, e o nome do imóvel sai cortado.
       { id: 'situacao', label: 'Situação', render: (l: any) => this._celulaSituacao(l) },
-      { id: 'vinculo', label: 'Vínculo', alinhamento: 'centro', render: (l: any) => this._vinculoLote(l) },
+      { id: 'vinculo', label: 'Vínculo', alinhamento: alinhar('centro'), render: (l: any) => this._vinculoLote(l) },
     ];
     const linhas = filtrarTerrenos(this.terrenos, this.filtroTerreno, this.buscaTerreno, this.parametros)
       .filter((t) => !this.situacoes || !this.filtroSituacao || this._situacao(t)?.situacao === this.filtroSituacao);
@@ -975,7 +1010,7 @@ export class ViabTelaDashboard extends LitElement {
           Lotes ocultos: sem saber quais parcelamentos são de regularização fundiária, ${this.terrenosAvisoLotes}
           ${botaoTentarDeNovo(this._tentarTerrenos)}
         </urbi-banner>` : nothing}
-      <urbi-linha quebrar>
+      <urbi-linha quebrar alinhar="fim">
         <urbi-input
           icone="fa-solid fa-magnifying-glass"
           placeholder="Buscar terreno"
@@ -1058,6 +1093,7 @@ export class ViabTelaDashboard extends LitElement {
           @viab-situacao-fechar=${() => { this.marcando = null; }}
           @viab-situacao-salvar=${(e: CustomEvent) => this._marcarSituacao(e.detail)}
         ></viab-situacao-terreno>` : nothing}
+      ${this.desmarcando ? this._renderConfirmVoltar(this.desmarcando) : nothing}
       ${this.importarAberto ? html`
         <viab-lote-parametros-importar
           .lotes=${this.lotesTodos}
@@ -1080,9 +1116,10 @@ export class ViabTelaDashboard extends LitElement {
     const s = this._situacao(t);
     if (!s) return seloSituacao(s);
     // O clique no link abre o estudo; sem parar aqui, também selecionaria a linha.
+    // O link tem 4px de respiro lateral por dentro, que o `compacto` não tira nesta variante: a margem o alinha ao selo.
     return html`
       <div title=${s.observacao || nothing}>${seloSituacao(s)}</div>
-      ${s.estudos.map((e) => html`<div @click=${(ev: Event) => ev.stopPropagation()}>
+      ${s.estudos.map((e) => html`<div style="margin-inline-start:-4px" @click=${(ev: Event) => ev.stopPropagation()}>
         <urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/detalhe/${e.id}`)}>${e.nome}</urbi-botao></div>`)}
       ${s.semAcesso ? html`<urbi-prosa papel="dica">${textoSemAcesso(s.semAcesso)}</urbi-prosa>` : nothing}`;
   }
@@ -1095,13 +1132,11 @@ export class ViabTelaDashboard extends LitElement {
       ${s.observacao ? html`<urbi-prosa papel="secundario" class="observacao" pre>${s.observacao}</urbi-prosa>` : nothing}
       ${s.semAcesso ? html`<urbi-prosa papel="dica">${textoSemAcesso(s.semAcesso)}</urbi-prosa>` : nothing}
       ${podeEditar ? html`
-        <urbi-linha quebrar>
-          <urbi-botao variante="secundario" ?desabilitado=${this.situacaoSalvando}
-            @click=${() => { this.situacaoErro = ''; this.marcando = t; }}>${s.manual ? 'Editar marcação' : 'Marcar situação'}</urbi-botao>
-          ${s.manual ? html`
-            <urbi-botao variante="fantasma" ?carregando=${this.situacaoSalvando && !this.marcando}
-              @click=${() => this._voltarAoAutomatico(t)}>Voltar ao automático</urbi-botao>` : nothing}
-        </urbi-linha>` : nothing}`;
+        <urbi-botao variante="secundario" bloco ?desabilitado=${this.situacaoSalvando}
+          @click=${() => { this.situacaoErro = ''; this.marcando = t; }}>${s.manual ? 'Editar marcação' : 'Marcar situação'}</urbi-botao>
+        ${s.manual ? html`
+          <urbi-botao variante="fantasma" bloco ?desabilitado=${this.situacaoSalvando}
+            @click=${() => { this.situacaoErro = ''; this.desmarcando = t; }}>Voltar ao automático</urbi-botao>` : nothing}` : nothing}`;
   }
 
   /** Coeficiente ou gabarito do registro do lote; gleba e lote sem registro mostram "—". */

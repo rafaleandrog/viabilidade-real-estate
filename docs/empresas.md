@@ -44,7 +44,8 @@ Quem tem nível de escrita ou admin no app também vê:
 
 ### Escolher a Empresa de um estudo
 
-O cabeçalho do estudo diz, abaixo do nome, em qual Empresa ele está, ou **sem Empresa**. Todos veem.
+O cabeçalho do estudo diz, abaixo do nome, em qual Empresa ele está; sem Empresa, não diz nada. Todos veem.
+O nome longo é cortado com reticências e aparece inteiro na dica do botão **Empresa**.
 
 Quem é `editor` ou `aprovador` do estudo (ou administrador do app) tem ali o botão **Empresa**. Ele abre uma
 janela com a lista: escolha uma Empresa, troque por outra, ou escolha **Sem Empresa** para tirar o estudo.
@@ -68,16 +69,23 @@ do cartão da Empresa.
 Só estudo **aprovado** soma. A página calcula cada um com os dados atuais dele, pelo mesmo caminho da tela do
 estudo, e soma no calendário: o primeiro mês de cada Avançado é a data de início do projeto dele.
 
+A linha do tempo, o gráfico e o fluxo de caixa, com o botão **CSV**, só aparecem quando há ao menos um Avançado
+aprovado na soma. Sem nenhum aprovado na soma, os cartões em R$ mostram “—”. Se os
+aprovados são todos Preliminares, só a exposição máxima e o mês dela mostram “—”.
+
+O custo é o total do estudo. Num Avançado, isso é o custo direto, o indireto, a corretagem e o marketing: na Proforma,
+esses dois últimos aparecem antes, como deduções da receita.
+
 De cima para baixo:
 
 - **Cartões:** VGV, custo e resultado, somados da Proforma de cada estudo; a exposição máxima e o mês dela; e
   quantos estudos estão aprovados. "4 de 5" quer dizer que você acessa quatro dos cinco. Resultado e exposição
   são antes do funding. O valor com centavos aparece ao passar o ponteiro.
 - **Avisos** do que ficou de fora, descritos abaixo.
-- **Linha do tempo dos estudos:** uma barra por estudo, do primeiro ao último mês do fluxo dele.
+- **Linha do tempo dos estudos:** uma barra por Avançado da soma, do primeiro ao último mês do fluxo dele.
 - **Caixa mensal por estudo, antes do funding:** as colunas empilham os estudos, com entrada acima do zero e saída
-  abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto no mês da exposição máxima.
-- **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, com duas casas. **Anual** e **Mensal** trocam a
+  abaixo; a linha é o acumulado do conjunto, no eixo da direita, com um ponto vermelho no mês da exposição máxima.
+- **Fluxo de caixa consolidado:** receita, custo, fluxo e acumulado, em reais inteiros. **Anual** e **Mensal** trocam a
   visão, e cada linha abre por estudo. As linhas de depois do funding aparecem quando algum estudo tem funding.
   **CSV** baixa a visão da tela com todos os estudos abertos, os mesmos valores e os totais.
 - **Estudos da Empresa:** todos os que você acessa, com nome (abre o estudo), tipo, status, terreno e a situação
@@ -90,7 +98,7 @@ O que cada aviso diz:
 | **Só nos totais** | Estudo Preliminar aprovado: entra no VGV, no custo e no resultado. Como não tem fluxo mensal, não entra na exposição, nos gráficos nem na tabela. |
 | **Fora da soma** | Avançado aprovado sem a data de início do projeto, ou Preliminar aprovado sem produto com preço. |
 | **Não entra na sua visão** | Quantos estudos da Empresa você não acessa. Por isso duas pessoas podem ver totais diferentes. |
-| **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta os dois. |
+| **Terreno citado por mais de um estudo** | Dois ou mais aprovados citam o mesmo terreno. Se são alternativas, a soma conta todos. |
 | **Saldo devedor em aberto** | Algum estudo da tabela termina o prazo devendo. O valor é informado à parte e não entra nas linhas. |
 
 Se um estudo aprovado não puder ser lido ou calculado, um aviso diz qual. Os outros continuam somados, os cartões,
@@ -105,7 +113,8 @@ novo em cada um.
 
 ## Para administradores
 
-Criar, editar e excluir Empresa exige nível `escrita` ou `admin` no app; quem tem `leitura` só vê a lista.
+Criar, editar e excluir Empresa exige nível `escrita` ou `admin` no app; quem tem `leitura` vê a lista e a
+página de cada uma.
 Alocar pede a função `editor` ou `aprovador` no estudo, que por sua vez exige o nível correspondente no app; o
 `admin` do app aloca qualquer estudo, mesmo sem ser membro. Ver [Permissões e ciclo de vida](permissoes).
 

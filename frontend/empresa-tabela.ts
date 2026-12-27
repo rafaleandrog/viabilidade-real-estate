@@ -1,9 +1,9 @@
-// A tabela do fluxo consolidado da Empresa e o CSV dela: as MESMAS linhas, os mesmos valores, em 2 casas.
-// Módulo puro.
+// A tabela do fluxo consolidado da Empresa e o CSV dela: as MESMAS linhas, os mesmos valores, em inteiros
+// como o Fluxo de Caixa de Resultados. É só exibição: `linhasDaEmpresa` segue com as 2 casas. Módulo puro.
 
 import { celulaTextoCsv } from './csv-escape.js';
 import type { EmpresaConsolidada, SeriesConsolidadas, VisaoConsolidada } from './empresa-consolidado.js';
-import { fmtR$ } from './viab-format.js';
+import { celulaFluxo, inteiroExibido } from './viab-format.js';
 
 export type Visao = 'mensal' | 'anual';
 
@@ -49,13 +49,10 @@ export function linhasDaEmpresa(r: EmpresaConsolidada, visao: Visao): LinhaConso
   ];
 }
 
-/** Em 2 casas; sem movimento, vazio. Negativo entre parênteses na tela e com sinal de menos no CSV, que a planilha lê. */
+/** Em inteiros; o que arredonda a zero sai vazio. Negativo entre parênteses na tela e com sinal de menos no CSV, que a planilha lê. */
 export function celulaConsolidada(v: number | null, tipo: LinhaConsolidada['tipo'], comParenteses: boolean): string {
-  if (v === null || Math.abs(v) < 0.005) return '';
-  const negativo = tipo === 'custo' ? v > 0 : v < 0;
-  const abs = fmtR$(Math.abs(v), false);
-  if (!negativo) return abs;
-  return comParenteses ? `(${abs})` : `-${abs}`;
+  // O app grava custo como valor positivo: trocar o sinal dá o parêntese na tela e o menos no CSV.
+  return v === null ? '' : celulaFluxo(tipo === 'custo' ? -v : v, { comParenteses });
 }
 
 /** O que o arquivo diz além da tabela, porque ele não leva os avisos da página. */
@@ -64,7 +61,7 @@ export interface NotasDoCsv { empresa: string; semAcesso: number; saldoEmAberto:
 export function csvEmpresa(r: EmpresaConsolidada, visao: Visao, notas: NotasDoCsv): string {
   const nomes = (l: readonly { nome: string | null }[]) => celulaTextoCsv(l.map((e) => e.nome).join(', '));
   const t = r.totais;
-  const reais = (v: number) => fmtR$(v, false);
+  const reais = (v: number) => celulaFluxo(v, { comParenteses: false, sempreExibir: true });
   const foraAprovados = r.foraDaSoma.filter((e) => e.motivo !== 'nao_aprovado' && e.motivo !== 'sem_acesso');
   const linhas = linhasDaEmpresa(r, visao).map((l) => [
     celulaTextoCsv(l.nome, l.pai ? '  ' : ''),
@@ -86,6 +83,6 @@ export function csvEmpresa(r: EmpresaConsolidada, visao: Visao, notas: NotasDoCs
     `Resultado antes do funding;${reais(t.resultado)}`,
     `Exposição máxima antes do funding;${reais(Math.abs(t.exposicaoMaxima.valor))};${t.exposicaoMaxima.data ?? ''}`,
     ...(temFunding(r) ? [`Exposição máxima depois do funding;${reais(Math.abs(t.exposicaoMaximaAposFunding.valor))};${t.exposicaoMaximaAposFunding.data ?? ''}`] : []),
-    ...(notas.saldoEmAberto > 0 ? [`Saldo devedor em aberto;${reais(notas.saldoEmAberto)}`] : []),
+    ...(inteiroExibido(notas.saldoEmAberto) > 0 ? [`Saldo devedor em aberto;${reais(notas.saldoEmAberto)}`] : []),
   ].join('\n');
 }

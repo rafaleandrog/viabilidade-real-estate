@@ -26,7 +26,7 @@ aqui: o que existe é o que se descreve abaixo.
 
 O cabeçalho do estudo traz o nome e, ao lado dele, o **status** (Rascunho, Em análise, Aprovado,
 Reprovado ou Arquivado), com o lápis de **Renomear** para quem pode editar. Logo abaixo do nome
-ficam o nível, o tipo de empreendimento, a UF (quando informada), a sua função no estudo e a [Empresa](empresas) em que ele está, ou "sem Empresa". À direita, as ações: **Salvar
+ficam o nível, o tipo de empreendimento, a UF (quando informada), a sua função no estudo e a [Empresa](empresas) em que ele está, quando há uma. À direita, as ações: **Salvar
 alterações**, para quem pode editar; os botões do
 ciclo de vida (Submeter para análise, Aprovar, Reprovar, Devolver ao rascunho, Reabrir), conforme o
 status e a sua função; **Exportar**, que abre o mesmo **Dossiê do projeto** que a página Resultados

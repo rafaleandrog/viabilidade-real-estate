@@ -196,7 +196,7 @@ ou agendá-la na instância. Um estudo arquivado pode ser reaberto pelo `aprovad
 
 O nível dado à pessoa em *Admin → Apps → viabilidade* decide o que ela pode fazer fora de um
 estudo: `leitura` só vê os estudos de que é membro; `escrita` também cria estudos (e nasce como
-`editor` deles); `admin` vê e edita todos os estudos, escreve nas três telas de configuração e
+`editor` deles), cria, edita e exclui [Empresas](empresas), marca a situação dos terrenos e edita o cadastro deles; `admin` vê e edita todos os estudos, escreve nas três telas de configuração e
 dispara a manutenção. Dentro de um estudo, o que vale é a função de membro — ver
 [Permissões e ciclo de vida](permissoes).
 
@@ -219,5 +219,5 @@ automaticamente.
 
 ## Veja também
 
-- [Benchmarks](benchmarks) · [Análise de Mercado](analise-mercado) · [Permissões e ciclo de vida](permissoes)
+- [Benchmarks](benchmarks) · [Análise de Mercado](analise-mercado) · [Empresas](empresas) · [Permissões e ciclo de vida](permissoes)
 - [Estudo de Viabilidade](readme) · [Estudo Avançado](avancado)

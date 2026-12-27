@@ -4,6 +4,89 @@ Memória entre sessões. Uma etapa por sessão. Atualizar ao fim de cada etapa.
 
 ---
 
+## 2026-12-27 — Confirmação no "Voltar ao automático" do terreno e aviso de visibilidade da observação (issue 1239)
+
+- **Voltar ao automático** abre uma janela antes de apagar a marcação e a observação, e diz quem marcou quando não é a própria pessoa. Se quem marcou
+  não puder ser identificado, a janela diz que a marcação pode ser de outra pessoa. A recusa do servidor aparece na janela, e não mais num aviso solto.
+- **Marcar situação** avisa, embaixo da observação, que ela é visível a todos que usam o app.
+- **Backend:** `GET /imoveis/situacao` passa a devolver `autor_id` e `autor_nome` na marcação à mão. O nome já vinha do `campos_incluir` da coluna. Sem
+  migração, sem `schema.json`, sem `versao`.
+- **Só no Painel:** o terreno do estudo mostra a situação e não oferece a marcação nem a volta.
+- **Limite conhecido:** editar a marcação troca o autor, e a janela cita o último que a gravou, como estava na última leitura da lista.
+- **Fica para o dono:** conferir na instância, depois da release.
+
+---
+
+## 2026-12-27 — A tabela do Fluxo de Caixa cabe abaixo do topo do estudo (issue 1237)
+
+- **Defeito:** com o botão e o texto da Empresa, o topo do estudo passou a duas linhas em 1360px, e a tabela, que descontava uma altura fixa da janela,
+  ficou com 562px numa área de 535px: o cabeçalho dos meses e a barra horizontal não apareciam juntos.
+- **Altura:** a tabela mede a barra de etapas, dona da área que rola, com um `ResizeObserver` (`caberNaArea`, em `fluxo-tabela.ts`). A unidade de
+  contêiner do CSS mede o mesmo, mas em navegador que ainda aplica contenção de layout ela prenderia as janelas (`urbi-modal`) dentro da página. Na
+  página da Empresa, e até 900px, os limites são os de antes.
+- **Subtítulo:** estudo sem Empresa não fala dela; o nome longo é cortado em 40 caracteres, como no cartão, e sai inteiro na dica do botão **Empresa**.
+- **Limite conhecido:** quem só lê o estudo não tem o botão, e vê o nome inteiro na dica do cartão em Estudos.
+- **Documentação que sobrou da issue 1233:** `docs/exportacao.md` diz o sinal do custo no resumo do CSV da Empresa, e o `CLAUDE.md` inclui a página da
+  Empresa na exceção do Fluxo de Caixa em inteiros.
+
+---
+
+## 2026-12-26 — Acabamento visual da página da Empresa (issue 1233)
+
+Só aparência: nenhuma conta, `schema.json`, migração, `versao`, manifesto ou backend.
+
+- **Tabela do fluxo consolidado e o CSV dela em reais inteiros**, pela `celulaFluxo` do Fluxo de Caixa de Resultados, com a mesma regra de cor e
+  de célula vazia. Os totais do rodapé do CSV também. As séries somadas seguem em 2 casas.
+- **16px entre os blocos** (eram 8), com a pilha que Cenários e Resultados usam; o nome do estudo na lista começa na borda da coluna; a legenda do
+  gráfico diz o ponto da exposição máxima; e o nome de linha que quebra na tabela continua embaixo do texto, não da seta.
+- **O aviso de terreno repetido** diz "a soma conta todos" quando são três ou mais estudos.
+- **Roteiro novo**, `scripts/celular/roteiros/empresa-pagina.mjs`: um estudo, quatro de datas diferentes com quatro avisos, tudo aberto em Mensal, e "(parcial)".
+- **Fica para o dono:** conferir na instância, depois da release.
+
+## 2026-12-26 — Fechamento do arco Terrenos e Empresas (issue 1224, fase 7; guarda-chuva 1099)
+
+O app passa a dizer o que os estudos fazem com cada terreno do módulo imobiliário e a somar o caixa dos estudos aprovados por Empresa. Nada é
+gravado no módulo, nenhum número que já existia mudou, e a `versao` foi de 0.1.43 para 0.1.45 pelas migrações `045` e `046`.
+
+| Fase | PR | O que entrou |
+|---|---|---|
+| 1 | 1225 | Tabela `terreno_situacoes`, regra automática, migração `045` e rotas |
+| 5 | 1226 | `frontend/empresa-consolidado.ts`, o módulo puro que soma os estudos no calendário |
+| 3 | 1227 | Tabela `empresas`, `estudos.empresa_id`, migração `046`, rotas; o terreno passa a poder ficar Usado |
+| 2 | 1228 | Situação na aba Terrenos e no terreno do estudo; marcação à mão |
+| 4 | 1229 | Aba Empresas, escolha da Empresa no cabeçalho do estudo, nome no cartão e filtro |
+| 6 | 1231 | Página da Empresa: cartões, avisos, linha do tempo, gráfico, tabela e CSV |
+
+- **Guias, conferidos nesta fase contra a função que desenha cada tela:** `empresas`, `exportacao`, `permissoes`, `readme`, `administracao` e
+  `modelo-de-dados` ganharam o que faltava. O principal: `permissoes` dizia que toda escrita em estudo aprovado é do aprovador, e o editor escolhe a
+  Empresa em qualquer status. `avancado` e `preliminar` batiam com as telas.
+- **Revisão:** 15 rodadas nos seis PRs e 15 bloqueantes, todos consertados antes do merge (1, 1, 0, 1, 9 e 3, na ordem da tabela). Cinco deles eram frase
+  falsa ou faltando em guia, e dois PRs foram abertos com a suíte vermelha. O bloqueante de celular da fase 2 só apareceu com os componentes reais: o
+  teste de geometria não via o corte.
+- **Motores:** o App do Codex respondeu nos seis PRs e achou um P2, que ficou como observação. O Kimi rodou nas fases 1, 5 e 3 e ficou sem saldo durante a
+  revisão da fase 2; dali em diante as lentes foram nativas, declaradas em cada relatório como menos adversariais.
+- **Não conferido:** nada disto rodou na instância. Faltam a sincronização do `schema.json`, as duas migrações num Postgres, a restauração pela Lixeira, a
+  lista real de lotes e "Sem Empresa" no seletor de verdade.
+- **Fora desta contagem, só aparência, de outra sessão:** PR 1232 (telas das fases 2 e 4) e o PR da issue 1233 (página da Empresa).
+- **Sobras de revisão, sem conserto:** com a gravação da Empresa incerta, reabrir a janela não relê o estudo; trocar de estudo no meio dessa gravação engole
+  o aviso; na página da Empresa, o CSV manda "Tentar de novo" também quando a falha é de cálculo; e do nono estudo em diante as cores do gráfico incluem a de
+  erro.
+- **Fica para o dono:** a release, o roteiro de teste (no PR desta fase) e duas perguntas. "Voltar ao automático" apaga a observação de outra pessoa sem
+  confirmar: pede confirmação? A janela de marcar deve avisar que todos do app leem a observação? O item do Estado da Arte vai em PR próprio.
+## 2026-12-26 — Alinhamentos das telas de Terrenos e Empresas (issue 1230)
+
+Só aparência: sem migração, `versao`, `schema.json`, manifesto ou backend. Nenhum número nem texto muda.
+
+- **Detalhe do terreno:** "Marcar situação", "Editar marcação" e "Voltar ao automático" ocupam a largura toda, como os outros botões do painel.
+- **Tabela de terrenos:** o link do estudo começa na borda do selo. No celular, todas as células da linha ficam na mesma borda; no computador, os
+  números seguem à direita. O `urbi-tabela` empilhado mantém o alinhamento da coluna, então a tela só o declara acima de 600px.
+- **Filtros:** "Importar coeficientes (CSV)" termina na linha dos campos.
+- **Cartão da Empresa:** Estudos e Aprovados no desenho do cartão de estudo, à direita no computador e em três colunas no celular.
+- **Terreno do estudo:** respiro de 8px entre nome, selo, textos e botões, e de 16px entre um terreno e outro.
+- Cada geometria tem teste de render (`painel-terrenos-alinhamento`, `empresas-lista` e `terreno-nucleo-situacao`), conferido por mutação.
+- **Fica para o dono:** conferir na instância, depois da release. As tabelas de Cenários, Funding, Análise de mercado e Benchmark têm o mesmo
+  desalinho no celular e não foram tocadas.
+
 ## 2026-12-26 — Página da Empresa com o fluxo consolidado (issue 1223, fase 6 de Terrenos e Empresas)
 
 Só frontend, documentação e smoke: sem migração, `versao`, `schema.json`, rota de backend ou dependência. Nenhum número existente muda.

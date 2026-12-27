@@ -23,7 +23,7 @@ export const aceitaNaoReproduzidoBase = [
 // Com a barra de filtros na tela (aba carregada e sem falha nos parâmetros): a linha que a organiza e o
 // botão "Importar coeficientes (CSV)", que só aparece para quem edita e com os parâmetros lidos.
 export const aceitaNaoReproduzidoComFiltros = [
-  ...aceitaNaoReproduzidoBase, 'urbi-botao.variante', 'urbi-linha.quebrar',
+  ...aceitaNaoReproduzidoBase, 'urbi-botao.variante', 'urbi-linha.alinhar', 'urbi-linha.quebrar',
 ];
 
 // Com um lote selecionado: os cartões do painel de detalhe, as linhas "rótulo: valor" e o selo do vínculo.

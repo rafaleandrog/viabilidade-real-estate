@@ -26,7 +26,7 @@ import { LigacaoRascunho } from './rascunho-ligacao.js';
 import type { DetalheAntesDeExportar } from './exportacao-pergunta.js';
 import { avisarSeGravou, type ParteEstudo } from './estudo-alterado.js';
 import { SequenciaDeCargas, semAcessoAoEstudo } from './estudo-carga.js';
-import { nomeDaEmpresa, opcoesDeAlocacao, SEM_EMPRESA, type Empresa } from './empresas.js';
+import { nomeCurto, nomeDaEmpresa, opcoesDeAlocacao, SEM_EMPRESA, type Empresa } from './empresas.js';
 import { acoesDoMembro, opcoesDeFuncao, podeGerirMembros, formNovoMembro } from './membros-regras.js';
 
 /** Resposta à pergunta feita quando uma ação encontra alterações não salvas. */
@@ -415,7 +415,7 @@ export class ViabTelaEstudo extends LitElement {
       // Título e UF do cabeçalho são os gravados: o digitado em Informações ainda não vale.
       this._estudoSalvo?.uf || '',
       p.funcao ? `sua função: ${p.funcao}` : '',
-      this._textoEmpresa(),
+      this._textoEmpresa(nomeCurto),
     ].filter(Boolean).join(' · ');
     return html`
       <urbi-shell-page dashboard .titulo=${nomeDoEstudo(this._estudoSalvo)}
@@ -512,7 +512,7 @@ export class ViabTelaEstudo extends LitElement {
         : nothing}
       ${this._podeAlocar
         ? html`<urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-building" class="abrir-empresa"
-            title="Escolher, trocar ou tirar a Empresa do estudo" @click=${this._abrirEmpresa}>Empresa</urbi-botao>`
+            title=${[this._textoEmpresa(), 'Escolher, trocar ou tirar a Empresa do estudo'].filter(Boolean).join(' · ')} @click=${this._abrirEmpresa}>Empresa</urbi-botao>`
         : nothing}
       <urbi-botao slot="actions" pequeno variante="secundario" icone="fa-solid fa-users"
         @click=${() => { this.mostrarMembros = true; this._carregarUsuarios(); }}>Membros</urbi-botao>
@@ -784,10 +784,11 @@ export class ViabTelaEstudo extends LitElement {
     return !!(p.podeEditar || p.podeAprovar);
   }
 
-  private _textoEmpresa(): string {
+  /** "Empresa: <nome>", ou vazio no estudo sem Empresa. O subtítulo corta o nome longo; a dica do botão o traz inteiro. */
+  private _textoEmpresa(encurtar = (nome: string) => nome): string {
     const id = this._estudoSalvo?.empresa_id;
-    if (id == null) return 'sem Empresa';
-    return `Empresa: ${this.empresas || this.falhaEmpresas ? nomeDaEmpresa(id, this.empresas) : '…'}`;
+    if (id == null) return '';
+    return `Empresa: ${this.empresas || this.falhaEmpresas ? encurtar(nomeDaEmpresa(id, this.empresas)) : '…'}`;
   }
 
   private async _carregarEmpresas(): Promise<void> {

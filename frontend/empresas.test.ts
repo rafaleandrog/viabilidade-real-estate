@@ -118,7 +118,7 @@ test('ponta a ponta: cria a Empresa, aloca o estudo pela tela dele, vê na Empre
   tela.estudoId = estudo.id;
   await tela._carregar();
   assert.equal(tela._podeAlocar, true);
-  assert.equal(tela._textoEmpresa(), 'sem Empresa');
+  assert.equal(tela._textoEmpresa(), '');
   tela._abrirEmpresa();
   await tela._carregarEmpresas();
   tela.empresaEscolha = String(id);
@@ -186,7 +186,7 @@ test('estudo já alocado: abrir a tela lê o nome da Empresa', async () => {
     tela.empresaEscolha = '';
     await tela._salvarEmpresa();
     assert.deepEqual([tela.empresaAberta, tela.salvandoEmpresa, tela.empresaIncerta, tela.empresaErro], [false, false, false, '']);
-    assert.equal(tela._textoEmpresa(), 'sem Empresa');
+    assert.equal(tela._textoEmpresa(), '');
     // Nem a releitura chega: a janela fica aberta, travada até a releitura acabar, e depois deixa gravar de novo.
     tela._abrirEmpresa();
     semRede = true;

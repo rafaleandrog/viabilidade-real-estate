@@ -64,6 +64,13 @@ export const caso = {
     await escolher('');
     await clicar('.salvar-empresa');
     const tirado = { sub: sub(), puts: g.__puts.splice(0) };
+    // Nome que não cabe: cortado no subtítulo, inteiro na dica do botão.
+    const lista = el.empresas;
+    el.empresas = [{ ...lista[0], nome: 'Incorporadora Parque das Nações Unidas do Setor Noroeste' }];
+    el._estudoSalvo = { ...el._estudoSalvo, empresa_id: 7 }; el._recompor();
+    await el.updateComplete;
+    const longo = { sub: sub(), dica: sr.querySelector('.abrir-empresa')!.getAttribute('title') };
+    el.empresas = lista;
     // Quem só lê: o nome, sem o botão.
     el._estudoSalvo = { ...el._estudoSalvo, empresa_id: 8 };
     permissao(false, false, 'leitor', 'rascunho');
@@ -82,6 +89,6 @@ export const caso = {
     const semMudanca = parado();
     el.empresaIncerta = true; await el.updateComplete;
     const incerta = [semMudanca, parado()];
-    return { incerta, opcoes, dentro, botaoDentro, antes, escolhido, alocado, aprovado, tirado, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
+    return { incerta, opcoes, dentro, botaoDentro, antes, escolhido, alocado, aprovado, tirado, longo, leitor, falha, voltou: !!sr.querySelector('urbi-modal urbi-select') };
   },
 };

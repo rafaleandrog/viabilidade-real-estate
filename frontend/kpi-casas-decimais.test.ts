@@ -87,7 +87,7 @@ const CARDS: { arquivo: string; chamadas: number; quais: string }[] = [
   },
   {
     arquivo: 'tela-empresa.ts', chamadas: 1,
-    quais: 'os cartões da página da Empresa (VGV, Custo, Resultado e Exposição máxima), num só construtor; a tabela e o CSV dela seguem em `fmtR$`, 2 casas',
+    quais: 'os cartões da página da Empresa (VGV, Custo, Resultado e Exposição máxima), num só construtor; a tabela e o CSV dela saem por `celulaFluxo`',
   },
 ];
 

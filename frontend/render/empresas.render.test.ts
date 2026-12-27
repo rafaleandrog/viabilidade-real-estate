@@ -9,8 +9,8 @@ import { declaracoesOciosas, larguraComOverflowDeDocumento, motivoParaPular, nao
 const pular = await motivoParaPular();
 const LARGURAS = [1360, 390, 360];
 
-async function medir(caso: string) {
-  const a = await verificarRender({ caso, larguras: LARGURAS });
+async function medir(caso: string, larguras = LARGURAS) {
+  const a = await verificarRender({ caso, larguras });
   assert.deepEqual(a.erroConsole, [], 'a página lançou erro' + relato(a));
   assert.equal(a.montagem?.assentou, true, 'o Lit não assentou' + relato(a));
   assert.deepEqual(naoDeclaradas(a), [], 'prop não reproduzida e não declarada' + relato(a));
@@ -20,19 +20,26 @@ async function medir(caso: string) {
 }
 
 test('aba Empresas: cartões, criar, editar e excluir', { skip: pular ?? false }, async () => {
-  const a = await medir('empresas-lista');
-  for (const l of LARGURAS) {
+  // 880px: a lista mais estreita ainda lado a lado, onde os números quase não cabem junto dos botões.
+  const larguras = [...LARGURAS, 880];
+  const a = await medir('empresas-lista', larguras);
+  for (const l of larguras) {
     const m = a.extra?.[String(l)] as any;
     const [g0] = m.geometria;
     for (const g of m.geometria) {
       assert.deepEqual([g.foto, g.estudos, g.aprovados], [g0.foto, g0.estudos, g0.aprovados], `${l}px: números na mesma coluna`);
       assert.equal(g.menuDentro, true, `${l}px: o menu fica dentro do cartão`);
       assert.equal(g.nomeAltura, g0.nomeAltura, `${l}px: o nome longo fica em uma linha`);
-      assert.equal(g.empilhado, l < 900, `${l}px: números abaixo do nome só no celular`);
+      assert.equal(g.empilhado, l < 880, `${l}px: números abaixo do nome só no celular`);
       assert.ok(g.nomeLargura >= 200, `${l}px: sobra largura para o nome (${g.nomeLargura}px)`);
+      // O desenho do cartão de estudo: à direita e juntos no computador; em três colunas, a partir da foto, no celular.
+      if (l >= 880) {
+        assert.ok(g.sobras.every((s: number) => Math.abs(s) <= 1), `${l}px: número e rótulo encostam à direita (${g.sobras})`);
+        assert.ok(g.inicioDosNumeros > 0.7, `${l}px: os números ficam no fim do cartão (${g.inicioDosNumeros})`);
+      } else assert.ok(Math.abs(g.passo - (g.larguraDoBloco + 8) / 3) <= 1, `${l}px: cada número ocupa um terço (${g.passo} de ${g.larguraDoBloco})`);
     }
     assert.ok(g0.estudos < g0.aprovados);
-    if (l < 900) assert.equal(g0.estudos, g0.foto, `${l}px: os números começam na linha da foto`);
+    if (l < 880) assert.equal(g0.estudos, g0.foto, `${l}px: os números começam na linha da foto`);
   }
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.textos, [['120', '48'], ['1', '0'], ['0', '0']]);
@@ -64,7 +71,7 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   for (const l of LARGURAS) assert.equal((a.extra?.[String(l)] as any).botaoDentro, true, `${l}px: o botão Empresa do cabeçalho cabe na tela`);
   const m = a.extra?.['1360'] as any;
   assert.deepEqual(m.opcoes, ['Sem Empresa', 'Norte', 'Sul']);
-  assert.match(m.antes.sub, / · sem Empresa$/);
+  assert.doesNotMatch(m.antes.sub, /Empresa/, 'sem Empresa, o subtítulo não fala dela');
   assert.deepEqual([m.antes.aviso, m.antes.desabilitado], [null, true]);
   assert.match(m.escolhido.aviso, /só entra no consolidado depois de aprovado/);
   assert.equal(m.escolhido.desabilitado, false);
@@ -73,7 +80,9 @@ test('estudo: escolher, trocar e tirar a Empresa grava na hora', { skip: pular ?
   assert.equal(m.alocado.janela, false);
   assert.equal(m.aprovado.aviso, null, 'aprovado já entra no consolidado');
   assert.deepEqual(m.tirado.puts, [['PUT', '/estudos/833/empresa', { empresa_id: null }]]);
-  assert.match(m.tirado.sub, / · sem Empresa$/);
+  assert.doesNotMatch(m.tirado.sub, /Empresa/);
+  assert.match(m.longo.sub, / · Empresa: Incorporadora Parque das Nações Unidas…$/, 'o nome longo sai com reticências');
+  assert.equal(m.longo.dica, 'Empresa: Incorporadora Parque das Nações Unidas do Setor Noroeste · Escolher, trocar ou tirar a Empresa do estudo');
   assert.match(m.leitor.sub, / · Empresa: Sul$/);
   assert.equal(m.leitor.botao, false, 'quem só lê não vê o controle de edição');
   assert.match(m.falha.texto, /^Não foi possível ler as Empresas\./);

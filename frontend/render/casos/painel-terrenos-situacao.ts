@@ -13,11 +13,13 @@ import { aceitaNaoReproduzidoBase, montarCaso } from './painel-terrenos-regulari
 import { REGISTRO, assentar, botaoDe, selecionarTerreno } from './painel-terrenos-parametros.js';
 
 const OBSERVACAO = 'Vendido em 2025 para a incorporadora vizinha, com escritura já registrada no cartório.';
+/** Quem está com a tela aberta. A marca da GLEBA-A é de outra pessoa. */
+export const PESSOA = { id: 1, nome: 'Rui Prado' };
 const terreno = (tipo_imovel: string, imovel_nucleo_id: number, situacao: string | null, extra: any = {}) => ({
   tipo_imovel, imovel_nucleo_id, situacao, origem: situacao && 'automatica', observacao: null, estudos: [], estudos_sem_acesso: 0, ...extra,
 });
 const inicial = () => [
-  terreno('gleba', 7, 'usado', { origem: 'manual', observacao: OBSERVACAO }),
+  terreno('gleba', 7, 'usado', { origem: 'manual', observacao: OBSERVACAO, autor_id: 9, autor_nome: 'Marina Duarte de Albuquerque' }),
   terreno('lote', 7, 'em_estudo'),
   terreno('gleba', 3, 'usado'),
   terreno('lote', 3, 'em_estudo', {
@@ -54,6 +56,7 @@ export async function montar(raiz: HTMLElement): Promise<void> {
   ancora.textContent = 'Painel de estudos';
   raiz.appendChild(ancora);
   const u = (globalThis as any).urbiVerso;
+  u.usuario = () => PESSOA;
   const anterior = u.api;
   u.api = async (rota: string, opts?: any) => {
     if (!rota.startsWith('/imoveis/situacao')) return anterior(rota, opts);
@@ -68,7 +71,9 @@ export async function montar(raiz: HTMLElement): Promise<void> {
     if (servidor.falharGravacao) return { erro: true, mensagem: servidor.falharGravacao };
     const [, tipo, id] = rota.match(/^\/imoveis\/situacao\/(gleba|lote)\/(\d+)/)!;
     servidor.situacoes = servidor.situacoes.filter((t) => t.tipo_imovel !== tipo || t.imovel_nucleo_id !== Number(id));
-    if (opts.method === 'PUT') servidor.situacoes.push(terreno(tipo, Number(id), JSON.parse(opts.body).situacao, { origem: 'manual', observacao: JSON.parse(opts.body).observacao }));
+    if (opts.method === 'PUT') servidor.situacoes.push(terreno(tipo, Number(id), JSON.parse(opts.body).situacao, {
+      origem: 'manual', observacao: JSON.parse(opts.body).observacao, autor_id: PESSOA.id, autor_nome: PESSOA.nome,
+    }));
     return { ok: true };
   };
   await (raiz.querySelector('viab-tela-dashboard') as any)._carregarSituacoes();

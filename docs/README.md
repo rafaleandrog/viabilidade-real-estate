@@ -23,6 +23,8 @@ empresa, cenários de sensibilidade e uma leitura do mercado local.
 | **Tipo de empreendimento** | **Loteamento** (venda de lotes de uma gleba) ou **Incorporação** (venda de unidades construídas sobre um ou mais lotes). Define quais premissas, custos e indicadores aparecem. Não muda depois de criado: para outro tipo, cria-se um estudo novo. |
 | **Nível de análise** | **Preliminar**: análise estática, sem dimensão temporal — a Proforma sai das premissas na hora. **Avançado**: cronograma, vendas por safra, custos distribuídos no tempo, funding e fluxo de caixa mensal, com TIR, VPL, payback e exposição máxima. Escolhido na criação e imutável depois. As bases dos dois níveis são equivalentes: ver [Fórmulas](formulas). |
 | **Terreno** | Vem do **Núcleo** da instância (uma gleba para Loteamento; um ou mais lotes para Incorporação, com a área somada) ou é **inserido manualmente** (nome e área digitados). A origem se escolhe na criação e o vínculo só muda em Rascunho. A área que entra nas contas é sempre a da origem escolhida: o que sobrou da outra origem é ignorado. |
+| **Situação do terreno** | O que os estudos fazem com um terreno do módulo imobiliário: Livre, Em estudo, Comprometido ou Usado. O app a mantém sozinho, e ela pode ser marcada à mão. É aviso, não trava. |
+| **Empresa** | Um agrupamento de estudos, com o fluxo de caixa dos aprovados somado num calendário só. Ver [Empresas](empresas). |
 | **Proforma** | A tabela de resultado do estudo: VGV, deduções da receita, custos diretos e indiretos, resultado e indicadores (margem, ROI, custo de obras sobre VGV). Ver [Fórmulas da Proforma](formulas). |
 | **Benchmark** | Valores de referência por tipo de empreendimento, mantidos pelo administrador: validam os indicadores (verde ou vermelho) e dão as faixas padrão dos cenários. Ver [Benchmarks](benchmarks). |
 | **Membro e função** | Cada estudo tem os próprios membros. `leitor` vê e exporta; `editor` cria, edita e remove; `aprovador` aprova, reprova e devolve. A função nunca passa do nível no app (`aprovador` exige `admin`). Ver [Permissões e ciclo de vida](permissoes). |
@@ -76,8 +78,10 @@ da tela e um aviso oferece **Tentar de novo**: "—" não quer dizer que o terre
 Clicar num terreno mostra, sem abrir janela:
 
 - os **dados** dele no Núcleo e a **situação**. Quem tem nível de escrita ou admin pode **Marcar situação**
-  à mão, como Comprometido ou Usado, com uma observação. A marca aparece com o selo **Manual** e não muda
-  com os estudos, até alguém usar **Voltar ao automático**. Quem só lê vê a marca e a observação;
+  à mão, como Comprometido ou Usado, com uma observação, visível a todos que usam o app, inclusive quem não
+  tem acesso aos estudos do terreno. A marca aparece com o selo **Manual** e não muda com os estudos, até
+  alguém usar **Voltar ao automático**, que pede confirmação antes de apagar a marcação e a observação e
+  diz quem marcou, quando foi outra pessoa. Quem só lê vê a marca e a observação;
 - a **localização** que o app guarda por conta própria, em lote e em gleba: cidade, UF e bairro, setor ou
   endereço. Na gleba, **Editar localização** abre a janela de edição;
 - num lote, os **parâmetros urbanísticos** que o app guarda por conta própria — coeficiente de
@@ -176,7 +180,8 @@ administradores). O `aprovador` pode reabrir um Arquivado. Aprovado é estado fi
 No Preliminar, a Proforma sai em PDF e Excel a partir da própria aba. No Avançado, o que se exporta
 é o **Fluxo de Caixa** (CSV e PDF), na visão mensal ou anual escolhida; a Proforma do Avançado não
 tem exportação própria. Nos dois níveis há ainda o **Dossiê do projeto** (PDF), que o botão
-**Exportar** do cabeçalho do estudo abre de qualquer página. Ver [Exportação](exportacao).
+**Exportar** do cabeçalho do estudo abre de qualquer página. A página da Empresa exporta o fluxo de caixa
+consolidado em CSV. Ver [Exportação](exportacao).
 
 ### Quando a tela não consegue ler
 
@@ -237,7 +242,7 @@ Rotas relativas; a instância as expõe sob `/api/viabilidade/`. A permissão do
 | Produtos do Preliminar | `GET`/`POST /estudos/:id/preliminar/produtos` · `PATCH /estudos/:id/preliminar/produtos/:pid` · `PATCH …/:pid/remover` |
 | Membros | `GET /estudos/:id/membros` · `POST /estudos/:id/membros` · `PATCH /estudos/:id/membros/:usuarioId` · `PATCH /estudos/:id/membros/:usuarioId/remover` |
 | Terreno (Núcleo) | `GET /estudos/:id/imoveis` · `POST /estudos/:id/imoveis` · `PATCH /estudos/:id/imoveis/:vinculoId/remover` |
-| Situação dos terrenos | `GET /imoveis/situacao` (por terreno: `situacao`, nula quando livre, `origem`, `observacao`, os `estudos` que o citam e `estudos_sem_acesso`, a contagem dos que a pessoa não pode abrir) · `PUT /imoveis/situacao/:tipo/:id` (marca à mão; `tipo` é `gleba` ou `lote`) e `PATCH /imoveis/situacao/:tipo/:id/remover` (volta ao automático), com nível de escrita · `POST /imoveis/situacao/recalcular` (só `admin` do app) |
+| Situação dos terrenos | `GET /imoveis/situacao` (por terreno: `situacao`, nula quando livre, `origem`, `observacao`, `autor_id` e `autor_nome` na marcada à mão, os `estudos` que o citam e `estudos_sem_acesso`, a contagem dos que a pessoa não pode abrir) · `PUT /imoveis/situacao/:tipo/:id` (marca à mão; `tipo` é `gleba` ou `lote`) e `PATCH /imoveis/situacao/:tipo/:id/remover` (volta ao automático), com nível de escrita · `POST /imoveis/situacao/recalcular` (só `admin` do app) |
 | Empresas | `GET /empresas` (cada uma com `estudos_alocados` e `estudos_aprovados`, contando também os estudos que a pessoa não pode abrir) · `POST /empresas` · `PATCH /empresas/:id` (`nome`, `descricao`) · `PATCH /empresas/:id/remover` (responde `estudos_desalocados`) · `PUT /estudos/:id/empresa` (`{ empresa_id }`; `null` tira o estudo da Empresa) |
 | Apelo comercial | `GET`/`POST /estudos/:id/apelo-comercial` · `POST /estudos/:id/apelo-comercial/documentos` · `PATCH …/documentos/:docId/remover` |
 | Análise de mercado | `GET`/`POST /estudos/:id/analise-mercado` · `PATCH /estudos/:id/analise-mercado/regiao` · `POST /estudos/:id/analise-mercado/coletar` · `GET`/`POST /mercado/regioes` · `PATCH`/`DELETE /mercado/regioes/:rid` · `GET /mercado/regioes/:rid/coletas` · `GET /mercado/coletas-recentes` |
@@ -281,7 +286,7 @@ O app publica três eventos no barramento da instância: `estudo_criado`, `estud
 
 ## Veja também
 
-- Telas: [Estudo Preliminar](preliminar) · [Estudo Avançado](avancado) · [Administração](administracao)
+- Telas: [Estudo Preliminar](preliminar) · [Estudo Avançado](avancado) · [Empresas](empresas) · [Administração](administracao)
 - Regras: [Fórmulas da Proforma](formulas) · [Funding](funding) · [Benchmarks](benchmarks) · [Permissões e ciclo de vida](permissoes)
 - Mercado: [Análise de Mercado](analise-mercado) · [Apelo Comercial (IA)](apelo-comercial)
 - Dados: [Modelo de Dados](modelo-de-dados) · [Exportação](exportacao)

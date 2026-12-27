@@ -140,7 +140,8 @@ export class ViabTerrenoNucleo extends LitElement {
   private _idsRegularizacaoPromise: Promise<void> | null = null;
 
   static styles = [estiloConteudo, css`
-    .lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .lista { display: flex; flex-direction: column; gap: 16px; margin-bottom: 12px; }
+    .imovel, .situacao { display: flex; flex-direction: column; gap: 8px; }
     .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .item .nome { flex: 1; font-size: var(--texto-corpo, 0.8125rem); }
     .item .area { color: var(--cor-texto-sec); font-variant-numeric: tabular-nums; text-align: right; }
@@ -583,7 +584,7 @@ export class ViabTerrenoNucleo extends LitElement {
             <span class="area">${v.area === null ? (v.situacao === 'removido' ? 'removido' : 'indisponível') : fmtM2(v.area).replaceAll(' ', '\u00a0')}</span>
           </div>
             ${this._renderSituacao(this._situacaoDoVinculado(v))}
-            ${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}
+            <div class="detalhes">${this._detalhes(v).map((d) => html`<urbi-prosa papel="secundario">${d}</urbi-prosa>`)}</div>
             <urbi-linha quebrar>
             <urbi-botao class="ver-terreno" variante="texto" pequeno icone="fa-solid fa-map-location-dot"
               .ariaLabel=${`Ver ${v.rotulo} em Terrenos`}
@@ -601,7 +602,7 @@ export class ViabTerrenoNucleo extends LitElement {
   private _renderSituacao(s: SituacaoDoTerreno | null) {
     if (!s) return nothing;
     const outros = this._outros(s);
-    return html`<div class="situacao">${seloSituacao(s)}
+    return html`<div class="situacao"><div>${seloSituacao(s)}</div>
       ${s.observacao ? html`<urbi-prosa papel="secundario" pre>${s.observacao}</urbi-prosa>` : nothing}
       ${outros ? html`<urbi-prosa papel="secundario">Outros estudos: ${outros}</urbi-prosa>` : nothing}</div>`;
   }
