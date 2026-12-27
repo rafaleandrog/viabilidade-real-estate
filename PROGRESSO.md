@@ -28,7 +28,7 @@ gravado no módulo, nenhum número que já existia mudou, e a `versao` foi de 0.
   revisão da fase 2; dali em diante as lentes foram nativas, declaradas em cada relatório como menos adversariais.
 - **Não conferido:** nada disto rodou na instância. Faltam a sincronização do `schema.json`, as duas migrações num Postgres, a restauração pela Lixeira, a
   lista real de lotes e "Sem Empresa" no seletor de verdade.
-- **Em andamento noutra sessão, só aparência:** PR 1232 (telas das fases 2 e 4) e issue 1233 (página da Empresa).
+- **Fora desta contagem, só aparência, de outra sessão:** PR 1232 (telas das fases 2 e 4) e o PR da issue 1233 (página da Empresa).
 - **Sobras de revisão, sem conserto:** com a gravação da Empresa incerta, reabrir a janela não relê o estudo; trocar de estudo no meio dessa gravação engole
   o aviso; na página da Empresa, o CSV manda "Tentar de novo" também quando a falha é de cálculo; e do nono estudo em diante as cores do gráfico incluem a de
   erro.
